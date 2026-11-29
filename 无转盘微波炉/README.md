@@ -23,6 +23,7 @@
 | `sim3d/analyze.py`、`build_data.py` | 统计 CV，把结果打包给网页 |
 | `sim3d/results.json` | 所有工况的统计数字 |
 | `web/` | 页面源码（three.js、2D FDTD、对比实验） |
+| `web/test_fdtd.mjs` | 自检：2D FDTD 和三维结果数据（`node test_fdtd.mjs`） |
 
 ## 重新构建
 
@@ -40,6 +41,7 @@ python3 build_data.py ../web/src/sim.simz runs3
 # 3. 打包页面
 cd ../web
 npm install
+node test_fdtd.mjs    # 自检
 node build.mjs        # 同时更新上一级的 index.html
 ```
 
