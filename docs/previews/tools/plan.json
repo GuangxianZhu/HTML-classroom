@@ -1,4 +1,41 @@
 {
+ "h200": {
+  "page": "H200显卡拆解/index.html",
+  "colors": 72,
+  "loadWait": 6000,
+  "steps": [
+   [
+    "mark"
+   ],
+   [
+    "click",
+    "2 一层层拆开"
+   ],
+   [
+    "wait",
+    3000
+   ],
+   [
+    "drag"
+   ],
+   [
+    "click",
+    "6 剖开封装"
+   ],
+   [
+    "wait",
+    3000
+   ],
+   [
+    "click",
+    "7 放大到微米"
+   ],
+   [
+    "wait",
+    4000
+   ]
+  ]
+ },
  "hotphos": {
   "page": "热磷酸槽补水控温/index.html",
   "colors": 64,
