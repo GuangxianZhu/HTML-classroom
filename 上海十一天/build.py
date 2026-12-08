@@ -21,9 +21,15 @@ def ul(items, cls="plain"):
     return f'<ul class="{cls}">' + "".join(f"<li>{i}</li>" for i in items) + "</ul>"
 
 
-def card(title, body, cls=""):
+def card(title, body, cls="", fold=False):
+    if fold and title:
+        return f'<details class="card fold {cls}" open><summary><h3>{title}</h3></summary>{body}</details>'
     h = f"<h3>{title}</h3>" if title else ""
     return f'<div class="card {cls}">{h}{body}</div>'
+
+
+def fcard(title, body, cls=""):
+    return card(title, body, cls, fold=True)
 
 
 def note(text, kind="warn"):
@@ -209,6 +215,15 @@ def render_day(d):
             f'{{AUDIO:day{d["date"]}}}{rows}{"".join(bits)}</article>')
 
 
+def day_strip():
+    out = []
+    for d in DAYS:
+        wk = d["w"].split(" ")[1]
+        out.append(f'<a class="dchip {d["kind"]}" href="#d{d["date"]}" data-date="{d["date"]}">'
+                   f'<b>{d["n"]}</b><small>{wk}</small></a>')
+    return '<div class="dstrip" id="dstrip">' + "".join(out) + "</div>"
+
+
 # ---------- 私人信息 ----------
 def P(key, default=""):
     return PRIV.get(key, default)
@@ -238,6 +253,29 @@ def wifi_block(private):
 def sections(private):
     S = []
 
+    # 0 首页
+    def tile(href, color, icon, name, sub):
+        return (f'<a href="#{href}" class="c-{color}"><i>{icon}</i><span>{name}</span><small>{sub}</small></a>')
+    S.append(dict(id="home", icon="今", color="blue", title="上海十一天", say=None,
+        body='<a class="now" id="now" href="#days"><small>12月23日 周三 到 1月2日 周六</small>'
+             '<b>上海十一天</b><span>我们三口，加四位老人</span></a>'
+             + '<div class="tiles">'
+             + tile("days", "blue", "日", "每天行程", "一天一页，带下雨备选")
+             + tile("sit", "green", "娃", "老人看孩子", "作息、吃饭、安全、找谁")
+             + tile("car", "teal", "车", "打车地址", "点一下复制到滴滴")
+             + tile("food", "orange", "饭", "吃饭", "民宿不能做饭")
+             + tile("lists", "green", "单", "清单", "带什么，买什么")
+             + tile("help", "red", "医", "生病和应急", "医院、电话")
+             + tile("before", "purple", "前", "出发前", "按时间倒着做")
+             + tile("stay", "indigo", "住", "住在民宿", "入住、规矩、退房")
+             + '</div>'
+             + '<a class="note bad linknote" href="#ask"><b>最要紧：</b>先问房东 301 住不住得下 6 大 1 小。点这里看要问的话。</a>'
+             + card("听，和看", '<p>每一部分上面都有“朗读”。也可以从头连着听，大约 14 分钟。</p>'
+                    '<div class="btnrow"><button type="button" id="playall" class="pbtn">从头连着听</button>'
+                    '<button type="button" id="bigtext" class="pbtn ghost">字放大</button></div>', "jsonly")
+             + '<div class="grid places">' + home_place(private) + '</div>'
+             + card("管家", f'<p>{host_block(private)}</p>')))
+
     # 1 总览
     S.append(dict(id="who", icon="人", color="blue", title="谁，哪天，住哪",
         say="这是我们年底回上海的行程。一共十一天，从12月23日到1月2日，住在浦东六灶的一间民宿。12月23日，我们三口和岳父岳母同一天到。12月27日晚上，我父母到。1月2日，七个人一起退房。大多数日子节奏很慢：一天出门，一天休息。有两天是我们俩单独出门，老人在家看孩子，分别是12月25日和12月30日。页面上每一部分都有朗读，点一下就能听。",
@@ -253,8 +291,7 @@ def sections(private):
             + card("航班", ul([
                 "去程：12/23 春秋航空，关西 T2 12:20 起飞，13:50 到浦东 T2。",
                 "回程：1/2 浦东 T2 10:45 起飞，13:55 到关西 T2。",
-                "老人都是飞到浦东机场，离民宿打车约 20 分钟。"]))
-            + card("管家", f'<p>{host_block(private)}</p>')))
+                "老人都是飞到浦东机场，离民宿打车约 20 分钟。"]))))
 
     # 2 先确认
     msg = ("您好，我们订了 12/23 到 1/2 的 301，想确认几点：\n"
@@ -282,27 +319,27 @@ def sections(private):
         say="出发前要做的事，按时间分成四段。两周前，确认民宿能住几个人，买好手机流量，试一下微信支付、滴滴和美团还能不能用。一周前，网购尿不湿和水寄到民宿，提醒四位老人带身份证和常用药。出发前一天，清空冰箱，倒垃圾，关燃气。出发当天早上，带齐护照和在留卡，三个人每人都要带。在关西机场出境的时候，要在再入国卡上打勾，这一步忘了，在留资格会失效。",
         body=note("<b>在留卡三张都要带，孩子的也要。</b>出境时在“再入国出国记录”卡上勾选“一时出国、预定再入国”，交给审查官。不勾就出境，在留资格会失效。", "bad")
             + '<div class="grid">'
-            + card("两周前", checks("b2w", [
+            + fcard("两周前", checks("b2w", [
                 "把上面那段话发给房东，定下床位",
                 "护照有效期、在留卡有效期，三个人都看一遍",
                 ("手机流量：开通漫游，或者买中国的 eSIM", "国内很多软件登录要收短信验证码"),
                 "微信或支付宝能付款，滴滴、美团能登录",
                 "看一眼春秋航空的行程单：托运额、柜台截止时间",
                 "迪士尼乐园 12/30 的票：提前 30 天能看到当天价格"]))
-            + card("一周前", checks("b1w", [
+            + fcard("一周前", checks("b1w", [
                 "网购寄到民宿：尿不湿、湿巾、大瓶水、取暖器、被子",
                 "提醒四位老人：身份证、常用药多带 3 天的量、厚衣服、拖鞋",
                 "把这个页面发给老人，教他们点“朗读”",
                 "打印健康保险的海外疗养费表格（看病那一部分有说明）",
                 "和公司、保育园说好请假日期"]))
-            + card("前一天", checks("b1d", [
+            + fcard("前一天", checks("b1d", [
                 "清空冰箱，倒垃圾（看年底的垃圾收集日）",
                 "关燃气总阀，拔掉不用的插头，窗户锁好",
                 "行李称重：托运每人 20 公斤，手提每人 1 件 7 公斤",
                 "手机上查好明早的电车，买好はるか的指定席",
                 "充电宝放随身包，不能托运",
                 "孩子飞机上吃的、玩的装进随身包"]))
-            + card("当天早上", checks("b0d", [
+            + fcard("当天早上", checks("b0d", [
                 "护照 3 本，在留卡 3 张",
                 "钥匙、钱包、手机、充电器",
                 "推车、背带",
@@ -337,9 +374,12 @@ def sections(private):
         say="这一部分是每天的安排，每一天都可以单独点朗读。每天的节奏差不多：早上九点半出门，中午在外面吃，下午三点半前往回走，冬天五点天就黑了。孩子晚上七点睡。标着“全家”的是一起出门的日子，标着“我们俩”的是老人在家看孩子的日子，标着“休息”的那天不安排出门。每一天下面都写了下雨怎么办。",
         body='<div class="legend"><span class="chip fam">全家</span><span class="chip duo">我们俩</span>'
              '<span class="chip rest">休息</span><span class="chip fly">航班</span></div>'
-             '<div class="rhythm"><div><b>9:30</b><span>出门</span></div><div><b>12:00</b><span>在外面吃</span></div>'
-             '<div><b>15:30</b><span>往回走</span></div><div><b>17:00</b><span>天黑</span></div><div><b>19:00</b><span>孩子睡</span></div></div>'
-             + f'<div class="days">{days_html}</div>'
+             + day_strip()
+             + f'<div class="days" id="daylist">{days_html}</div>'
+             + '<div class="daynav jsonly"><button type="button" id="dprev">上一天</button>'
+               '<button type="button" id="dall">看全部</button><button type="button" id="dnext">下一天</button></div>'
+             + '<h3 class="sub">每天的节奏</h3><div class="rhythm"><div><b>9:30</b><span>出门</span></div><div><b>12:00</b><span>在外面吃</span></div>'
+               '<div><b>15:30</b><span>往回走</span></div><div><b>17:00</b><span>天黑</span></div><div><b>19:00</b><span>孩子睡</span></div></div>'
              + '<h3 class="sub">两个雨天备选</h3><div class="grid">'
              + card("周浦万达广场（近）", "<p>打车约 25 分钟。商场里有室内儿童乐园，吃饭的地方多。去之前在大众点评看一眼乐园还在不在营业，1 岁半能不能进。</p>", "rainc")
              + card("上海海洋水族馆（远）", "<p>在陆家嘴，打车约 50 分钟。全程室内，推车好走。9:00 到 18:00，成人 155 到 160 元，1 米以下免票。</p>", "rainc")
@@ -389,7 +429,19 @@ def sections(private):
     # 7 交通
     S.append(dict(id="car", icon="车", color="teal", title="打车，地铁，地址",
         say="出门基本靠打车。要注意人数：一辆普通的车最多坐四位乘客，孩子也算一个人。所以12月27日之前，我们是四个大人加一个孩子，要叫六座的商务车，或者分两辆。27日之后是六个大人加一个孩子，一定要两辆车。两辆车出发的时候，每辆车上都要有一个会用手机导航的人，目的地用页面上的复制按钮，粘贴到滴滴里。我们俩单独出门的那两天坐地铁，从迪士尼站坐十一号线，不用换乘就能到徐家汇。",
-        body=card("几个人，叫什么车", table(["日期", "人数", "怎么叫"], [
+        body='<h3 class="sub first">地址，点复制粘贴到滴滴</h3><p class="nojs-tip">长按地址那一行可以选中复制。</p><div class="grid places">'
+            + home_place(private)
+            + place("浦东机场 T2", "上海浦东国际机场T2航站楼", "回程选“出发层”", "上海浦东国际机场T2航站楼")
+            + place("迪士尼小镇", "浦东新区申迪北路753号", "星愿公园就在小镇对面")
+            + place("迪士尼地铁站", "11 号线终点站", "我们俩进城在这里换地铁", "迪士尼地铁站")
+            + place("上海迪士尼乐园", "浦东新区川沙新镇黄赵路310号", "12/30 我们俩去")
+            + place("上海野生动物园", "浦东新区南六公路178号")
+            + place("川沙古镇", "浦东新区川沙新镇东城壕路8弄1号", "川沙公园走路能到")
+            + place("新场古镇", "浦东新区新场镇海泉街128号")
+            + place("周浦万达广场", "浦东新区年家浜路518号", "雨天备选")
+            + place("上海海洋水族馆", "浦东新区陆家嘴环路1388号", "雨天备选")
+            + "</div>"
+            + card("几个人，叫什么车", table(["日期", "人数", "怎么叫"], [
                 ["12/23 到 12/27 白天", "4 大 1 小", "滴滴六座商务车，或者两辆"],
                 ["12/27 晚以后", "6 大 1 小", "两辆车"],
                 ["我们俩出门", "2 大", "打车到迪士尼站，换地铁"]])
@@ -411,18 +463,6 @@ def sections(private):
                 "不换乘：徐家汇（商场），交通大学（武康路）。大约 50 分钟。",
                 "去外滩：江苏路换 2 号线，到南京东路。大约 75 分钟。",
                 "回来：11 号线往迪士尼方向，末班车 23:39 到迪士尼站。"]))
-            + '<h3 class="sub">地址，点复制粘贴到滴滴</h3><p class="nojs-tip">长按地址那一行可以选中复制。</p><div class="grid places">'
-            + home_place(private)
-            + place("浦东机场 T2", "上海浦东国际机场T2航站楼", "回程选“出发层”", "上海浦东国际机场T2航站楼")
-            + place("迪士尼小镇", "浦东新区申迪北路753号", "星愿公园就在小镇对面")
-            + place("迪士尼地铁站", "11 号线终点站", "我们俩进城在这里换地铁", "迪士尼地铁站")
-            + place("上海迪士尼乐园", "浦东新区川沙新镇黄赵路310号", "12/30 我们俩去")
-            + place("上海野生动物园", "浦东新区南六公路178号")
-            + place("川沙古镇", "浦东新区川沙新镇东城壕路8弄1号", "川沙公园走路能到")
-            + place("新场古镇", "浦东新区新场镇海泉街128号")
-            + place("周浦万达广场", "浦东新区年家浜路518号", "雨天备选")
-            + place("上海海洋水族馆", "浦东新区陆家嘴环路1388号", "雨天备选")
-            + "</div>"
             + wifi_block(private)
             + card("开车来的话", "<p>楼下地下车库免费。开出去之前把车牌号发给管家，发完 1 小时内开走。</p>")))
 
@@ -462,13 +502,13 @@ def sections(private):
     S.append(dict(id="lists", icon="单", color="green", title="清单",
         say="这一部分是清单，可以一项一项打勾。从日本带的东西里，最要紧的是护照和在留卡，孩子平时吃的药和体温计，够路上用的尿不湿，还有焖烧杯。牙刷、梳子、剃须刀这些，上海的住宿不主动提供，要自己带。日本买的吹风机和电热水壶不要带，中国的电压是二百二十伏，插上会烧坏。尿不湿、水、纸巾这些占地方的东西，到了上海再买，或者提前网购寄到民宿。四位老人请带好身份证、常用的药、厚衣服和拖鞋，屋里只有空调，会比较冷。",
         body='<div class="grid">'
-            + card("从日本带：证件和钱", checks("la", [
+            + fcard("从日本带：证件和钱", checks("la", [
                 "护照 3 本",
                 ("在留卡 3 张", "孩子的也要"),
                 "手机里存好护照、在留卡的照片",
                 "少量人民币现金",
                 "日本的健康保险证或资格确认书"]))
-            + card("从日本带：孩子", checks("lb", [
+            + fcard("从日本带：孩子", checks("lb", [
                 ("尿不湿，够路上和第一晚", "大约 8 片，剩下的到了再买"),
                 "平时用的常备药和体温计",
                 "吃惯的奶粉或零食，够头两天",
@@ -478,7 +518,7 @@ def sections(private):
                 ("睡袋或厚睡衣", "屋里只靠空调制热，夜里凉"),
                 ("隔尿垫", "铺在民宿床上，弄脏床垫要赔"),
                 "安抚玩具、两本绘本"]))
-            + card("从日本带：大人", checks("lc", [
+            + fcard("从日本带：大人", checks("lc", [
                 ("牙刷、牙膏、梳子、剃须刀", "牙刷、梳子、剃须刀这类，上海的住宿不主动提供"),
                 "拖鞋",
                 ("充电器，先看上面的 INPUT", "写着 100-240V 的才能直接插。国内是 220V，插孔能插日本的两脚扁插头"),
@@ -486,14 +526,14 @@ def sections(private):
                 "暖宝宝",
                 "大人的常备药"])
                 + note("日本买的吹风机、电热水壶、温奶器大多只支持 100V，别带，插上会烧。"))
-            + card("四位老人自己带", checks("ld", [
+            + fcard("四位老人自己带", checks("ld", [
                 "身份证",
                 ("常用药，多带 3 天的量", "降压药这类每天要吃的，放随身包"),
                 "厚衣服、厚袜子、帽子",
                 "拖鞋、洗漱用品、毛巾",
                 "手机充电器、老花镜",
                 "保温杯"]))
-            + card("到了再买（按 7 个人的量）", checks("le", [
+            + fcard("到了再买（按 7 个人的量）", checks("le", [
                 ("尿不湿一大包", "一天 5 到 6 片，10 晚大约 60 片。花王、尤妮佳、大王国内都有"),
                 "湿巾、棉柔巾",
                 ("大桶饮用水", "一天大约 10 升"),
@@ -504,7 +544,7 @@ def sections(private):
                 ("洗衣液或洗衣凝珠", "先问清楚有没有洗衣机"),
                 ("儿童润肤霜", "开着空调制热，屋里很干"),
                 "一次性杯子、纸碗，人多的时候用"]))
-            + card("每次出门的包", checks("lf", [
+            + fcard("每次出门的包", checks("lf", [
                 "尿不湿 4 片、湿巾、隔尿垫",
                 "孩子的换洗衣服一套",
                 "保温杯热水、他的吸管杯",
@@ -514,7 +554,7 @@ def sections(private):
                 "帽子、手套",
                 "充电宝",
                 "老人的身份证（买优惠票用）"]))
-            + card("怎么买最省事", ul([
+            + fcard("怎么买最省事", ul([
                 "提前几天在拼多多或京东下单，收货地址填民宿，落地当天就能用。先问管家能不能代收。",
                 "临时缺东西，用美团或叮咚买菜，定位到民宿看能不能送。",
                 "民宿取暖不够的话，一起网购一个带防烫罩的取暖器。"]))
@@ -651,7 +691,8 @@ JS = (HERE / "src" / "app.js").read_text("utf-8")
 def narration(private_sections):
     out = {}
     for s in private_sections:
-        out[s["id"]] = s["say"]
+        if s.get("say"):
+            out[s["id"]] = s["say"]
     for d in DAYS:
         out["day" + d["date"]] = d["say"]
     return out
@@ -667,22 +708,41 @@ def audio_tag(key, offline, nar):
     return f'<div class="listen tts" data-say="{text}"><button type="button" class="say">朗读</button></div>'
 
 
+GROUPS = [("", ["home"]),
+          ("概览", ["who", "ask"]),
+          ("在上海", ["days", "sit", "car", "food", "stay"]),
+          ("路上", ["before", "go", "back"]),
+          ("备着", ["lists", "help"])]
+
+
 def page(offline):
     private = offline and bool(PRIV)
     S = sections(private)
+    by = {s["id"]: s for s in S}
     nar = narration(S)
-    nav = "".join(f'<a href="#{s["id"]}" class="c-{s["color"]}"><i>{s["icon"]}</i><span>{s["title"]}</span></a>' for s in S)
+    nav = []
+    for g, ids in GROUPS:
+        if g:
+            nav.append(f'<b class="grp">{g}</b>')
+        for k in ids:
+            x = by[k]
+            name = "首页" if k == "home" else x["title"]
+            nav.append(f'<a href="#{k}" class="c-{x["color"]}" data-sec="{k}"><i>{x["icon"]}</i><span>{name}</span></a>')
+    nav = "".join(nav)
     body = []
     for s in S:
         b = s["body"]
         for d in DAYS:
             k = "day" + d["date"]
             b = b.replace("{AUDIO:%s}" % k, audio_tag(k, offline, nar))
-        body.append(f'<section id="{s["id"]}" class="c-{s["color"]}">'
+        au = audio_tag(s["id"], offline, nar) if s.get("say") else ""
+        body.append(f'<section id="{s["id"]}" class="c-{s["color"]}" data-title="{s["title"]}">'
                     f'<div class="sh"><i>{s["icon"]}</i><h2>{s["title"]}</h2></div>'
-                    f'{audio_tag(s["id"], offline, nar)}{b}</section>')
+                    f'{au}{b}</section>')
     src = "".join(f"<li>{x}</li>" for x in SOURCES)
     robots = "" if offline else '<meta name="robots" content="noindex,nofollow">'
+    tabs = "".join(f'<a href="#{k}" class="c-{by[k]["color"]}" data-sec="{k}"><i>{by[k]["icon"]}</i><span>{n}</span></a>'
+                   for k, n in [("home", "首页"), ("days", "行程"), ("car", "地址"), ("lists", "清单")])
     return f"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -695,14 +755,11 @@ def page(offline):
 <style>{CSS}</style>
 </head>
 <body>
+<div class="bar"><button type="button" id="menu" aria-label="打开目录"><span></span><span></span><span></span></button><b id="bartitle">上海十一天</b></div>
 <div class="layout">
-<nav aria-label="目录"><div class="brand">上海十一天</div>{nav}</nav>
+<nav id="nav" aria-label="目录"><div class="brand">上海十一天</div>{nav}</nav>
+<div class="shade" id="shade"></div>
 <main>
-<header class="top">
-  <h1>上海十一天</h1>
-  <p class="range">12月23日 周三 到 1月2日 周六。我们三口，加四位老人。</p>
-  <a class="todaycard" id="todaycard" hidden></a>
-</header>
 {''.join(body)}
 <footer>
   <p>开放时间和票价会变，去之前再看一眼。打车时间和车费是估算。</p>
@@ -710,6 +767,8 @@ def page(offline):
 </footer>
 </main>
 </div>
+<div class="mini" id="mini" hidden><span id="minititle"></span><button type="button" id="ministop">停止</button></div>
+<div class="tabs" id="tabs">{tabs}<button type="button" id="more" class="c-gray"><i>全</i><span>全部</span></button></div>
 <script>{JS}</script>
 </body>
 </html>
