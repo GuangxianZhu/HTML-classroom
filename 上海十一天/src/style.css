@@ -58,9 +58,9 @@ h3.sub{margin:22px 4px 10px; font-size:19px}
 .meta{color:var(--ink2); font-size:14px; margin-top:8px}
 
 /* 朗读 */
-.listen{display:flex; align-items:center; gap:10px; background:var(--cb, var(--fill)); border-radius:var(--r); padding:8px 12px; margin-bottom:10px}
+.listen{display:flex; align-items:center; gap:8px; overflow:hidden; background:var(--cb, var(--fill)); border-radius:var(--r); padding:8px 10px; margin-bottom:10px}
 .listen span{flex:0 0 auto; font-size:14px; font-weight:700; color:var(--ct, var(--ink2))}
-.listen audio{flex:1; min-width:0; height:34px}
+.listen audio{flex:1 1 0; width:0; min-width:0; max-width:100%; height:36px}
 .listen .say{font:inherit; font-size:15px; font-weight:600; border:0; border-radius:999px; padding:7px 18px; background:var(--c, var(--blue)); color:#fff}
 .listen.tts{display:none}
 .js.can-tts .listen.tts{display:flex}
