@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="format-detection" content="telephone=no">
+<meta name="robots" content="noindex,nofollow">
+<title>上海十一天</title>
+<style>:root{
+  color-scheme:light;
+  --bg:#F2F2F7; --card:#FFFFFF; --ink:#1C1C1E; --ink2:#5F5F66; --sep:#E3E3E8; --fill:#EFEFF4;
+  --blue:#007AFF; --blue-t:#0062CC; --blue-bg:#E5F1FF;
+  --green:#34C759; --green-t:#1E7F38; --green-bg:#E6F7EA;
+  --orange:#FF9500; --orange-t:#B25000; --orange-bg:#FFF1DC;
+  --red:#FF3B30; --red-t:#C4180F; --red-bg:#FFE9E7;
+  --purple:#AF52DE; --purple-t:#7D2FAE; --purple-bg:#F4E8FB;
+  --teal:#30B0C7; --teal-t:#00768A; --teal-bg:#E1F4F7;
+  --indigo:#5856D6; --indigo-t:#3F3DB8; --indigo-bg:#EAEAFB;
+  --gray:#8E8E93; --gray-bg:#EDEDF0;
+  --r:14px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%; scroll-behavior:smooth; scroll-padding-top:64px}
+body{margin:0; background:var(--bg); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  font-size:17px; line-height:1.6; -webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,ol{margin:0} ul,ol{padding:0; list-style:none}
+a{color:var(--blue-t)}
+b{font-weight:600}
+
+.c-blue{--c:var(--blue);--ct:var(--blue-t);--cb:var(--blue-bg)}
+.c-green{--c:var(--green);--ct:var(--green-t);--cb:var(--green-bg)}
+.c-orange{--c:var(--orange);--ct:var(--orange-t);--cb:var(--orange-bg)}
+.c-red{--c:var(--red);--ct:var(--red-t);--cb:var(--red-bg)}
+.c-purple{--c:var(--purple);--ct:var(--purple-t);--cb:var(--purple-bg)}
+.c-teal{--c:var(--teal);--ct:var(--teal-t);--cb:var(--teal-bg)}
+.c-indigo{--c:var(--indigo);--ct:var(--indigo-t);--cb:var(--indigo-bg)}
+
+/* 布局 */
+.layout{max-width:760px; margin:0 auto}
+main{padding:0 16px 64px; min-width:0}
+nav{position:sticky; top:0; z-index:9; display:flex; gap:8px; overflow-x:auto; padding:10px 16px;
+  background:rgba(242,242,247,.92); -webkit-backdrop-filter:saturate(180%) blur(16px); backdrop-filter:saturate(180%) blur(16px);
+  border-bottom:1px solid var(--sep); scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav .brand{display:none}
+nav a{flex:0 0 auto; display:flex; align-items:center; gap:7px; padding:6px 12px 6px 6px; border-radius:999px;
+  background:var(--card); color:var(--ink); text-decoration:none; font-size:15px; white-space:nowrap}
+nav i, .sh i{font-style:normal; display:inline-grid; place-items:center; color:#fff; background:var(--c); font-weight:700}
+nav i{width:26px; height:26px; border-radius:7px; font-size:14px}
+
+.top{padding:26px 4px 6px}
+.top h1{font-size:34px; line-height:1.15; font-weight:800; letter-spacing:.01em}
+.top .range{margin-top:6px; color:var(--ink2)}
+.todaycard{display:block; margin-top:16px; padding:14px 16px; border-radius:var(--r); background:var(--blue); color:#fff; text-decoration:none}
+.todaycard[hidden]{display:none}
+.todaycard small{display:block; opacity:.85; font-size:14px}
+.todaycard b{font-size:20px}
+
+section{padding-top:34px}
+.sh{display:flex; align-items:center; gap:12px; margin:0 4px 12px}
+.sh i{width:36px; height:36px; border-radius:10px; font-size:19px; flex:0 0 auto}
+h2{font-size:24px; font-weight:800; line-height:1.2}
+h3{font-size:17px; font-weight:700; margin-bottom:8px}
+h3.sub{margin:22px 4px 10px; font-size:19px}
+.meta{color:var(--ink2); font-size:14px; margin-top:8px}
+
+/* 朗读 */
+.listen{display:flex; align-items:center; gap:10px; background:var(--cb, var(--fill)); border-radius:var(--r); padding:8px 12px; margin-bottom:10px}
+.listen span{flex:0 0 auto; font-size:14px; font-weight:700; color:var(--ct, var(--ink2))}
+.listen audio{flex:1; min-width:0; height:34px}
+.listen .say{font:inherit; font-size:15px; font-weight:600; border:0; border-radius:999px; padding:7px 18px; background:var(--c, var(--blue)); color:#fff}
+.listen.tts{display:none}
+.js.can-tts .listen.tts{display:flex}
+
+/* 卡片 */
+.card{background:var(--card); border-radius:var(--r); padding:14px 16px; margin-top:10px}
+.grid{display:grid; grid-template-columns:1fr; gap:10px; margin-top:10px}
+.grid>.card,.grid>.place{margin-top:0}
+.plain li{position:relative; padding:5px 0 5px 18px}
+.plain li::before{content:""; position:absolute; left:3px; top:16px; width:7px; height:7px; border-radius:50%; background:var(--c, var(--blue))}
+.note{border-radius:var(--r); padding:12px 14px; margin-top:10px; font-size:16px}
+.note.warn{background:var(--orange-bg); color:var(--orange-t)}
+.note.bad{background:var(--red-bg); color:var(--red-t)}
+.note.info{background:var(--blue-bg); color:var(--blue-t)}
+.card .note{margin-top:12px}
+
+/* 时间线 */
+.tl li{display:flex; gap:12px; padding:7px 0; border-top:1px solid var(--sep)}
+.tl li:first-child{border-top:0}
+.tl time{flex:0 0 3.6em; font-variant-numeric:tabular-nums; font-weight:700; color:var(--ct, var(--ink2)); font-size:15px; padding-top:2px}
+.tl span{flex:1; min-width:0}
+
+/* 表格 */
+.tblwrap{overflow-x:auto}
+table{border-collapse:collapse; width:100%; font-size:16px}
+th{text-align:left; font-size:13px; color:var(--ink2); font-weight:600; padding:4px 8px 6px 0}
+td{padding:8px 8px 8px 0; border-top:1px solid var(--sep); vertical-align:top}
+
+/* 每天 */
+.legend{display:flex; gap:8px; flex-wrap:wrap; margin:0 4px 10px}
+.chip{display:inline-block; padding:2px 10px; border-radius:999px; font-size:13px; font-weight:700}
+.chip.fam{background:var(--green-bg); color:var(--green-t)}
+.chip.duo{background:var(--purple-bg); color:var(--purple-t)}
+.chip.rest{background:var(--gray-bg); color:#55555B}
+.chip.fly{background:var(--orange-bg); color:var(--orange-t)}
+.rhythm{display:grid; grid-template-columns:repeat(5,1fr); background:var(--card); border-radius:var(--r); text-align:center; overflow:hidden}
+.rhythm div{padding:10px 2px; border-left:1px solid var(--sep)}
+.rhythm div:first-child{border-left:0}
+.rhythm b{display:block; font-size:17px; font-variant-numeric:tabular-nums}
+.rhythm span{font-size:12px; color:var(--ink2)}
+.days{display:grid; grid-template-columns:1fr; gap:12px; margin-top:12px}
+.day{background:var(--card); border-radius:var(--r); padding:14px 16px; border-left:6px solid var(--dc); scroll-margin-top:64px}
+.day.fam{--dc:var(--green);--ct:var(--green-t);--cb:var(--green-bg);--c:var(--green)}
+.day.duo{--dc:var(--purple);--ct:var(--purple-t);--cb:var(--purple-bg);--c:var(--purple)}
+.day.rest{--dc:#C7C7CC;--ct:#55555B;--cb:var(--gray-bg);--c:var(--gray)}
+.day.fly{--dc:var(--orange);--ct:var(--orange-t);--cb:var(--orange-bg);--c:var(--orange)}
+.day header{display:flex; gap:14px; align-items:flex-start; margin-bottom:10px}
+.day .date{flex:0 0 58px; text-align:center}
+.day .date .n{display:block; font-size:38px; line-height:1; font-weight:800; color:var(--ct); font-variant-numeric:tabular-nums}
+.day .date .w{display:block; margin-top:4px; font-size:12px; color:var(--ink2)}
+.day .hd{flex:1; min-width:0}
+.day .hd h3{font-size:19px; margin:6px 0 2px; line-height:1.3}
+.day .who{color:var(--ink2); font-size:15px}
+.line{margin-top:8px; padding:9px 12px; border-radius:10px; font-size:15.5px}
+.line b{display:inline-block; margin-right:8px; font-weight:700}
+.line.rain{background:var(--blue-bg); color:var(--blue-t)}
+.line.car{background:var(--teal-bg); color:var(--teal-t)}
+.line.home{background:var(--green-bg); color:var(--green-t)}
+.line.info{background:var(--orange-bg); color:var(--orange-t)}
+.day.today{box-shadow:0 0 0 3px var(--blue)}
+.day.today .date::after{content:"今天"; display:block; margin-top:5px; font-size:12px; font-weight:800; color:var(--blue-t)}
+.card.rainc{border-left:6px solid var(--blue)}
+
+/* 地址 */
+.place{background:var(--card); border-radius:var(--r); padding:12px 14px; margin-top:10px; display:flex; gap:10px; align-items:center}
+.place .t{flex:1; min-width:0}
+.place .name{display:block; font-weight:700}
+.place .addr{display:block; font-size:15px; -webkit-user-select:all; user-select:all; word-break:break-all}
+.place .hint{display:block; font-size:13px; color:var(--ink2)}
+.copy{display:none; flex:0 0 auto; font:inherit; font-size:15px; font-weight:600; padding:7px 16px; border-radius:999px; border:0; background:var(--fill); color:var(--blue-t)}
+.copy.wide{margin-top:10px}
+.js .copy{display:inline-block}
+.copy.done{background:var(--green); color:#fff}
+.nojs-tip{font-size:14px; color:var(--ink2); margin:0 4px}
+.js .nojs-tip{display:none}
+.msg{white-space:pre-wrap; background:var(--fill); border-radius:10px; padding:12px; font-size:15.5px; -webkit-user-select:all; user-select:all}
+.big-tel{font-size:22px; font-weight:800; font-variant-numeric:tabular-nums; text-decoration:none}
+.card small{display:block; color:var(--ink2); font-size:14px}
+
+/* 清单 */
+.checks li{border-top:1px solid var(--sep)}
+.checks li:first-child{border-top:0}
+.checks label{display:flex; gap:12px; padding:10px 0; align-items:flex-start}
+.checks input{flex:0 0 auto; width:24px; height:24px; margin:1px 0 0; accent-color:var(--green)}
+.checks input:checked + span{color:var(--gray); text-decoration:line-through}
+
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--blue); outline-offset:2px}
+footer{margin-top:40px; padding:16px 4px 0; border-top:1px solid var(--sep); color:var(--ink2); font-size:13px}
+footer li{padding:2px 0}
+
+/* 电脑 */
+@media (min-width:1000px){
+  .layout{max-width:1240px; display:grid; grid-template-columns:250px minmax(0,1fr); gap:28px; padding:0 24px}
+  nav{position:sticky; top:0; align-self:start; height:100vh; flex-direction:column; gap:2px; overflow-y:auto; padding:28px 0 20px;
+    background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; border-bottom:0}
+  nav .brand{display:block; font-size:22px; font-weight:800; padding:0 10px 14px}
+  nav a{background:transparent; border-radius:10px; padding:8px 10px; font-size:16px; white-space:normal}
+  nav a:hover{background:#E6E6EB}
+  nav i{width:30px; height:30px; border-radius:8px; font-size:16px}
+  main{padding:0 0 80px}
+  .top h1{font-size:42px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start}
+  .days{grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start}
+  .listen{max-width:520px}
+  html{scroll-padding-top:16px}
+  .day{scroll-margin-top:16px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{nav,.listen,.copy{display:none!important} body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav aria-label="目录"><div class="brand">上海十一天</div><a href="#who" class="c-blue"><i>人</i><span>谁，哪天，住哪</span></a><a href="#ask" class="c-red"><i>问</i><span>现在就要确认的事</span></a><a href="#before" class="c-purple"><i>前</i><span>出发前</span></a><a href="#go" class="c-orange"><i>去</i><span>12/23 去程</span></a><a href="#days" class="c-blue"><i>日</i><span>每天行程</span></a><a href="#sit" class="c-green"><i>娃</i><span>老人看孩子的日子</span></a><a href="#car" class="c-teal"><i>车</i><span>打车，地铁，地址</span></a><a href="#food" class="c-orange"><i>饭</i><span>吃饭（民宿不能做饭）</span></a><a href="#lists" class="c-green"><i>单</i><span>清单</span></a><a href="#stay" class="c-indigo"><i>住</i><span>住在民宿</span></a><a href="#help" class="c-red"><i>医</i><span>生病和应急</span></a><a href="#back" class="c-orange"><i>回</i><span>1/2 回程</span></a></nav>
+<main>
+<header class="top">
+  <h1>上海十一天</h1>
+  <p class="range">12月23日 周三 到 1月2日 周六。我们三口，加四位老人。</p>
+  <a class="todaycard" id="todaycard" hidden></a>
+</header>
+<section id="who" class="c-blue"><div class="sh"><i>人</i><h2>谁，哪天，住哪</h2></div><div class="listen tts" data-say="这是我们年底回上海的行程。一共十一天，从12月23日到1月2日，住在浦东六灶的一间民宿。12月23日，我们三口和岳父岳母同一天到。12月27日晚上，我父母到。1月2日，七个人一起退房。大多数日子节奏很慢：一天出门，一天休息。有两天是我们俩单独出门，老人在家看孩子，分别是12月25日和12月30日。页面上每一部分都有朗读，点一下就能听。"><button type="button" class="say">朗读</button></div><div class="card "><div class="tblwrap"><table><thead><tr><th>日期</th><th>谁到</th><th>屋里几个人</th></tr></thead><tbody><tr><td>12/23 周三</td><td>我们三口，岳父岳母</td><td>4 大 1 小</td></tr><tr><td>12/27 周日晚</td><td>我父母</td><td>6 大 1 小</td></tr><tr><td>1/2 周六</td><td>一起退房</td><td></td></tr></tbody></table></div></div><div class="card "><h3>十一天怎么过</h3><ul class="plain"><li><b>全家出门 5 次</b>：迪士尼小镇、川沙古镇、团圆饭、野生动物园、新场古镇。都是半天，下午 3 点前回。</li><li><b>我们俩出门 2 天</b>：12/25 进城，12/30 迪士尼乐园。老人在家看孩子。</li><li><b>休息 2 天</b>：12/26 和 1/1。</li><li>老人不想出门的日子就在家，不用勉强。</li></ul></div><div class="card "><h3>航班</h3><ul class="plain"><li>去程：12/23 春秋航空，关西 T2 12:20 起飞，13:50 到浦东 T2。</li><li>回程：1/2 浦东 T2 10:45 起飞，13:55 到关西 T2。</li><li>老人都是飞到浦东机场，离民宿打车约 20 分钟。</li></ul></div><div class="card "><h3>管家</h3><p>电话和微信在入住指引里<small>微信没回就直接打电话</small></p></div></section><section id="ask" class="c-red"><div class="sh"><i>问</i><h2>现在就要确认的事</h2></div><div class="listen tts" data-say="有几件事要现在就确认。最要紧的是，这间民宿能不能住下六个大人和一个孩子，有几张床，几套被子。如果住不下，要在同一家再订一间，从12月27日住到1月2日。第二件，孩子没有身份证，登记能不能用护照。第三件，屋里取暖够不够，有没有电水壶、微波炉和洗衣机。页面上有一段写好的话，可以直接复制发给房东。"><button type="button" class="say">朗读</button></div><p class="note bad"><b>最要紧：</b>301 能不能住 6 大 1 小。住不下就在同一家再订一间，12/27 住到 1/2。越早订越好，元旦前后房紧。</p><div class="card "><h3>发给房东的话</h3><div class="msg" id="hostmsg">您好，我们订了 12/23 到 1/2 的 301，想确认几点：
+1. 12/23 入住 4 大 1 小（宝宝 1 岁半），12/27 晚上再来 2 位老人，一共 6 大 1 小。301 能住下吗？有几张床、几套被子？加人要加钱吗？
+2. 宝宝没有身份证，入住登记可以用护照吗？老人用身份证登记，提前在码里填好就行吗？
+3. 空调能制热吗？有取暖器或电热毯吗？
+4. 房间里有电水壶、微波炉、冰箱、洗衣机吗？能不能做饭？
+5. 能提供婴儿床或床边护栏吗？
+6. 我们想提前网购尿不湿和水寄过来，可以代收吗？收件怎么写？
+7. 1/2 早上 7 点我们先走，老人中午前退房，怎么交接？</div><button class="copy wide" type="button" data-copy-from="hostmsg">复制这段话</button></div><div class="card "><h3>问完以后要做的</h3><ul class="checks"><li><label><input type="checkbox" id="ask0"><span>床位不够：再订一间，或者问能不能加床</span></label></li><li><label><input type="checkbox" id="ask1"><span>被子不够：网购两床，寄到民宿</span></label></li><li><label><input type="checkbox" id="ask2"><span>取暖不够：网购一个带防烫罩的取暖器<small>有孩子，不要买小太阳那种裸露发热的</small></span></label></li><li><label><input type="checkbox" id="ask3"><span>不能代收快递：改成落地当天用美团下单</span></label></li><li><label><input type="checkbox" id="ask4"><span>把四位老人的身份证信息填进入住码</span></label></li></ul></div></section><section id="before" class="c-purple"><div class="sh"><i>前</i><h2>出发前</h2></div><div class="listen tts" data-say="出发前要做的事，按时间分成四段。两周前，确认民宿能住几个人，买好手机流量，试一下微信支付、滴滴和美团还能不能用。一周前，网购尿不湿和水寄到民宿，提醒四位老人带身份证和常用药。出发前一天，清空冰箱，倒垃圾，关燃气。出发当天早上，带齐护照和在留卡，三个人每人都要带。在关西机场出境的时候，要在再入国卡上打勾，这一步忘了，在留资格会失效。"><button type="button" class="say">朗读</button></div><p class="note bad"><b>在留卡三张都要带，孩子的也要。</b>出境时在“再入国出国记录”卡上勾选“一时出国、预定再入国”，交给审查官。不勾就出境，在留资格会失效。</p><div class="grid"><div class="card "><h3>两周前</h3><ul class="checks"><li><label><input type="checkbox" id="b2w0"><span>把上面那段话发给房东，定下床位</span></label></li><li><label><input type="checkbox" id="b2w1"><span>护照有效期、在留卡有效期，三个人都看一遍</span></label></li><li><label><input type="checkbox" id="b2w2"><span>手机流量：开通漫游，或者买中国的 eSIM<small>国内很多软件登录要收短信验证码</small></span></label></li><li><label><input type="checkbox" id="b2w3"><span>微信或支付宝能付款，滴滴、美团能登录</span></label></li><li><label><input type="checkbox" id="b2w4"><span>看一眼春秋航空的行程单：托运额、柜台截止时间</span></label></li><li><label><input type="checkbox" id="b2w5"><span>迪士尼乐园 12/30 的票：提前 30 天能看到当天价格</span></label></li></ul></div><div class="card "><h3>一周前</h3><ul class="checks"><li><label><input type="checkbox" id="b1w0"><span>网购寄到民宿：尿不湿、湿巾、大瓶水、取暖器、被子</span></label></li><li><label><input type="checkbox" id="b1w1"><span>提醒四位老人：身份证、常用药多带 3 天的量、厚衣服、拖鞋</span></label></li><li><label><input type="checkbox" id="b1w2"><span>把这个页面发给老人，教他们点“朗读”</span></label></li><li><label><input type="checkbox" id="b1w3"><span>打印健康保险的海外疗养费表格（看病那一部分有说明）</span></label></li><li><label><input type="checkbox" id="b1w4"><span>和公司、保育园说好请假日期</span></label></li></ul></div><div class="card "><h3>前一天</h3><ul class="checks"><li><label><input type="checkbox" id="b1d0"><span>清空冰箱，倒垃圾（看年底的垃圾收集日）</span></label></li><li><label><input type="checkbox" id="b1d1"><span>关燃气总阀，拔掉不用的插头，窗户锁好</span></label></li><li><label><input type="checkbox" id="b1d2"><span>行李称重：托运每人 20 公斤，手提每人 1 件 7 公斤</span></label></li><li><label><input type="checkbox" id="b1d3"><span>手机上查好明早的电车，买好はるか的指定席</span></label></li><li><label><input type="checkbox" id="b1d4"><span>充电宝放随身包，不能托运</span></label></li><li><label><input type="checkbox" id="b1d5"><span>孩子飞机上吃的、玩的装进随身包</span></label></li></ul></div><div class="card "><h3>当天早上</h3><ul class="checks"><li><label><input type="checkbox" id="b0d0"><span>护照 3 本，在留卡 3 张</span></label></li><li><label><input type="checkbox" id="b0d1"><span>钥匙、钱包、手机、充电器</span></label></li><li><label><input type="checkbox" id="b0d2"><span>推车、背带</span></label></li><li><label><input type="checkbox" id="b0d3"><span>出门前再看一眼燃气和窗户</span></label></li></ul></div></div></section><section id="go" class="c-orange"><div class="sh"><i>去</i><h2>12/23 去程</h2></div><div class="listen tts" data-say="12月23日去程。早上七点半出门，坐电车到关西空港站。春秋航空在二号航站楼，出了检票口往右走，穿过一栋叫 Aeroplaza 的楼，在一楼坐免费的接驳巴士，大约十分钟。十点前到柜台托运行李。推车可以推到登机口再托运。过出境审查的时候，记得交再入国卡。飞机上没有免费的餐食，孩子的午饭要自己带。落地浦东以后，走中国公民通道，取了行李，在到达大厅和岳父岳母会合，然后打车去民宿，大约二十分钟。"><button type="button" class="say">朗读</button></div><div class="card "><h3>从家到登机口</h3><ol class="tl"><li><time>7:30</time><span>出门。工作日早高峰，带着推车和箱子，早一班更稳</span></li><li><time>9:30</time><span>到关西空港站。出检票口往右，穿过 Aeroplaza，在 1 楼坐免费接驳巴士去 T2，约 10 分钟</span></li><li><time>10:00</time><span>到 T2 春秋航空柜台，托运</span></li><li><time>10:45</time><span>安检，出境审查。交再入国卡，出示在留卡</span></li><li><time>11:40</time><span>登机口。推车在这里交给地勤</span></li><li><time>12:20</time><span>起飞</span></li></ol></div><div class="card "><h3>飞机上</h3><ul class="plain"><li>没有免费餐食，12:20 正好是饭点。孩子的午饭、零食、水自己带。</li><li>起飞和降落时给孩子喝水或吃东西，耳朵不难受。</li><li>手提行李每人 1 件、7 公斤，登机口会称。</li></ul></div><div class="card "><h3>落地浦东</h3><ol class="tl"><li><time>13:50</time><span>落地。走中国公民通道，孩子跟着大人</span></li><li><time>14:20</time><span>取行李和推车</span></li><li><time>14:30</time><span>T2 到达大厅和岳父岳母会合</span></li><li><time>14:45</time><span>叫车。六座商务车，或者两辆</span></li><li><time>15:30</time><span>到民宿</span></li></ol></div><p class="note info">入住指引里有一段“打车路线”的视频，上车前看一遍，快到的时候给司机指路。</p></section><section id="days" class="c-blue"><div class="sh"><i>日</i><h2>每天行程</h2></div><div class="listen tts" data-say="这一部分是每天的安排，每一天都可以单独点朗读。每天的节奏差不多：早上九点半出门，中午在外面吃，下午三点半前往回走，冬天五点天就黑了。孩子晚上七点睡。标着“全家”的是一起出门的日子，标着“我们俩”的是老人在家看孩子的日子，标着“休息”的那天不安排出门。每一天下面都写了下雨怎么办。"><button type="button" class="say">朗读</button></div><div class="legend"><span class="chip fam">全家</span><span class="chip duo">我们俩</span><span class="chip rest">休息</span><span class="chip fly">航班</span></div><div class="rhythm"><div><b>9:30</b><span>出门</span></div><div><b>12:00</b><span>在外面吃</span></div><div><b>15:30</b><span>往回走</span></div><div><b>17:00</b><span>天黑</span></div><div><b>19:00</b><span>孩子睡</span></div></div><div class="days"><article class="day fly" data-date="2026-12-23" id="d2026-12-23"><header><div class="date"><span class="n">23</span><span class="w">12月 周三</span></div><div class="hd"><span class="chip fly">航班</span><h3>到上海，和岳父岳母会合</h3><p class="who">我们三口和岳父岳母同一天到，住进 301</p></div></header><div class="listen tts" data-say="12月23日，星期三，到上海的日子。早上七点半从家出发，十点到关西机场二号航站楼，十二点二十起飞，北京时间下午两点左右落地浦东。在到达大厅和岳父岳母会合，谁先到谁等一会儿。四个大人加孩子加行李，一辆普通车坐不下，叫一辆六座商务车，或者分两辆车。三点半左右到民宿，先入住、检查房间，再买水、牛奶、尿不湿和第二天的早饭。晚饭点外卖，孩子七点睡。"><button type="button" class="say">朗读</button></div><ol class="tl"><li><time>7:30</time><span>从家出发去关西机场</span></li><li><time>10:00</time><span>到关西 T2，托运行李，过出境</span></li><li><time>12:20</time><span>起飞</span></li><li><time>13:50</time><span>落地浦东 T2（北京时间，比日本晚 1 小时）</span></li><li><time>14:30</time><span>T2 到达大厅和岳父岳母会合，谁先到谁等</span></li><li><time>15:30</time><span>到民宿，入住，检查房间</span></li><li><time>16:30</time><span>采购：水、牛奶、尿不湿、明天的早饭</span></li><li><time>17:30</time><span>晚饭点外卖</span></li><li><time>19:00</time><span>孩子睡觉，大人收拾</span></li></ol><p class="line car"><b>车</b>4 个大人加孩子加行李，一辆普通车坐不下。叫滴滴的六座商务车，或者分两辆。</p><p class="line rain"><b>下雨</b>不影响。</p></article><article class="day fam" data-date="2026-12-24" id="d2026-12-24"><header><div class="date"><span class="n">24</span><span class="w">12月 周四</span></div><div class="hd"><span class="chip fam">全家</span><h3>迪士尼小镇，星愿公园</h3><p class="who">5 个人一起，半天</p></div></header><div class="listen tts" data-say="12月24日，星期四，全家一起去迪士尼小镇和星愿公园。这两处都不要门票，离民宿大约五公里。九点半出门，上午逛小镇，中午在小镇吃饭，饭后推着车绕星愿湖走一段，孩子可以在推车里午睡。两点半回到民宿，下午在家休息。如果下雨，就只逛小镇，雨大的话老人和孩子留在家里。"><button type="button" class="say">朗读</button></div><ol class="tl"><li><time>9:30</time><span>出门，打车约 15 分钟</span></li><li><time>10:00</time><span>逛迪士尼小镇，乐高店，拍照</span></li><li><time>11:30</time><span>在小镇吃午饭</span></li><li><time>12:30</time><span>推车绕星愿湖走一段，孩子在推车里午睡</span></li><li><time>14:30</time><span>回到民宿</span></li><li><time>15:00</time><span>下午在家休息</span></li></ol><p class="line car"><b>车</b>六座商务车，或者两辆车。单程每辆约 20 元。</p><p class="line rain"><b>下雨</b>只逛小镇，店多能躲雨。雨大就老人和孩子留在家，我们俩去超市采购。</p></article><article class="day duo" data-date="2026-12-25" id="d2026-12-25"><header><div class="date"><span class="n">25</span><span class="w">12月 周五</span></div><div class="hd"><span class="chip duo">我们俩</span><h3>我们俩进城，岳父岳母看孩子</h3><p class="who">我们俩出门，老人和孩子在家</p></div></header><div class="listen tts" data-say="12月25日，星期五，我们俩进城，岳父岳母在家看孩子。九点出门，打车到迪士尼地铁站，坐十一号线。可以在交通大学站下车逛武康路，也可以在江苏路换二号线去外滩和南京路。午饭和晚饭，我们会用手机给家里点好外卖，送到民宿门口。下午五点往回走，六点半左右到家。如果下雨，就改成逛商场。"><button type="button" class="say">朗读</button></div><ol class="tl"><li><time>9:00</time><span>出门，打车到迪士尼地铁站，换 11 号线</span></li><li><time>10:15</time><span>路线一：交通大学站下车，逛武康路、安福路</span></li><li><time></time><span>路线二：江苏路站换 2 号线到南京东路，逛外滩、南京路、豫园</span></li><li><time>12:00</time><span>在外面吃午饭。用手机给家里点外卖</span></li><li><time>14:00</time><span>徐家汇商场，买要带回日本的东西</span></li><li><time>17:00</time><span>往回走</span></li><li><time>18:30</time><span>到家</span></li></ol><p class="line car"><b>车</b>不带孩子，坐地铁最省钱。11 号线从迪士尼站不用换乘就到徐家汇和交通大学。回来在迪士尼站下车，打车 5 公里到家。</p><p class="line home"><b>家里</b>岳父岳母按“看孩子的日子”那一部分来。午饭和晚饭我们在外面用手机下单，送到民宿。</p><p class="line rain"><b>下雨</b>改成逛商场、看电影。徐家汇的商场都连着地铁站。</p></article><article class="day rest" data-date="2026-12-26" id="d2026-12-26"><header><div class="date"><span class="n">26</span><span class="w">12月 周六</span></div><div class="hd"><span class="chip rest">休息</span><h3>全家休息</h3><p class="who">周末到处人多，不安排出门</p></div></header><div class="listen tts" data-say="12月26日，星期六，全家休息。周末到处人多，这一天不安排出门。上午洗衣服、补货，下午带孩子在小区附近走走。晚上把我父母的身份证信息登记好，再确认一下明晚的航班。"><button type="button" class="say">朗读</button></div><ol class="tl"><li><time>上午</time><span>洗衣服，补货</span></li><li><time>下午</time><span>带孩子在小区和附近走走</span></li><li><time>晚上</time><span>把我父母的身份证信息登记进入住码，确认明晚的航班</span></li></ol><p class="line rain"><b>下雨</b>在家，本来就是休息日。</p></article><article class="day fam" data-date="2026-12-27" id="d2026-12-27"><header><div class="date"><span class="n">27</span><span class="w">12月 周日</span></div><div class="hd"><span class="chip fam">全家</span><h3>上午川沙古镇，晚上接我父母</h3><p class="who">上午 5 个人出门，晚上我一个人去机场</p></div></header><div class="listen tts" data-say="12月27日，星期日。上午全家去川沙古镇，老街不要门票，旁边的川沙公园里有儿童乐园。中午吃完饭，一点半回到民宿，孩子午睡。下午给我父母收拾好床位和被子。晚上我一个人打车去浦东机场接他们，航班落地前半小时出门。孩子照常七点睡，不用等。"><button type="button" class="say">朗读</button></div><ol class="tl"><li><time>9:30</time><span>出门，打车约 20 分钟</span></li><li><time>10:00</time><span>逛川沙老街，边走边吃</span></li><li><time>11:00</time><span>川沙公园，里面有儿童乐园</span></li><li><time>12:00</time><span>午饭</span></li><li><time>13:30</time><span>回到民宿，孩子午睡</span></li><li><time>下午</time><span>给我父母收拾出床位和被子</span></li><li><time>晚上</time><span>我一个人打车去浦东机场接人，航班落地前 30 分钟出门</span></li><li><time>19:00</time><span>孩子照常睡，不用等</span></li></ol><p class="line car"><b>车</b>上午六座商务车或两辆车。晚上接机回来是 3 个大人加行李，一辆车够。</p><p class="line rain"><b>下雨</b>上午不出门。晚上接机不受影响。</p></article><article class="day fam" data-date="2026-12-28" id="d2026-12-28"><header><div class="date"><span class="n">28</span><span class="w">12月 周一</span></div><div class="hd"><span class="chip fam">全家</span><h3>团圆饭，带老人熟悉屋子</h3><p class="who">7 个人到齐的第一天，不走远</p></div></header><div class="listen tts" data-say="12月28日，星期一，七个人到齐的第一天，不走远。上午我父母休息。中午找一家饭店吃团圆饭，订一个七人的包间。下午带四位老人把屋子走一遍，门锁怎么开，空调和热水怎么用，燃气在哪里关，外卖送来放在哪。傍晚把孩子的作息和吃饭讲一遍，为后天做准备。"><button type="button" class="say">朗读</button></div><ol class="tl"><li><time>上午</time><span>我父母休息。孩子在附近玩</span></li><li><time>中午</time><span>找一家饭店吃团圆饭，订 7 人包间，要一把宝宝椅</span></li><li><time>下午</time><span>带四位老人把屋子走一遍：门锁、空调、热水、燃气、外卖放哪</span></li><li><time>傍晚</time><span>把孩子的作息和吃饭讲一遍，为后天做准备</span></li></ol><p class="line car"><b>车</b>7 个人要两辆车。饭店选打车 15 分钟以内的。</p><p class="line rain"><b>下雨</b>不影响。</p></article><article class="day fam" data-date="2026-12-29" id="d2026-12-29"><header><div class="date"><span class="n">29</span><span class="w">12月 周二</span></div><div class="hd"><span class="chip fam">全家</span><h3>上海野生动物园</h3><p class="who">7 个人一起，工作日人少</p></div></header><div class="listen tts" data-say="12月29日，星期二，七个人一起去上海野生动物园。九点出门，打车二十分钟。进园先坐大巴看老虎、狮子和熊，再去步行区看大熊猫和长颈鹿。老人买票有优惠，记得带身份证，孩子不要票。走累了可以坐园里的电瓶车。冬天动物园四点半关门，我们两点半就往回走。如果下雨，动物园改到31日上午。"><button type="button" class="say">朗读</button></div><ol class="tl"><li><time>9:00</time><span>出门，打车约 20 分钟</span></li><li><time>9:15</time><span>进园，先坐车入区的大巴看老虎、狮子、熊</span></li><li><time>10:30</time><span>步行区：大熊猫、长颈鹿、小动物乐园</span></li><li><time>12:00</time><span>午饭。孩子的饭自己带，园里吃的贵</span></li><li><time>13:30</time><span>孩子在推车里午睡，大人接着逛或者休息</span></li><li><time>14:30</time><span>往回走，车入区 15:30 就停了</span></li><li><time>15:00</time><span>到家</span></li></ol><p class="line car"><b>车</b>两辆车，单程每辆约 30 元。</p><p class="line info"><b>注意</b>成人票 190 元左右，老人有优惠票，带身份证。孩子免票。走不动的老人可以坐园里的电瓶车，另外收费。</p><p class="line rain"><b>下雨</b>动物园改到 12 月 31 日上午，今天换成周浦万达，或者在家。</p></article><article class="day duo" data-date="2026-12-30" id="d2026-12-30"><header><div class="date"><span class="n">30</span><span class="w">12月 周三</span></div><div class="hd"><span class="chip duo">我们俩</span><h3>我们俩去迪士尼乐园，四位老人看孩子</h3><p class="who">我们俩出门一整天，老人和孩子在家</p></div></header><div class="listen tts" data-say="12月30日，星期三，我们俩去迪士尼乐园，四位老人在家看孩子。我们七点半出门，八点半开园。家里的三顿饭，我们会用手机点好外卖。孩子照常七点睡觉，不用等我们。我们最晚九点到家。白天有什么事，先给我们打电话。"><button type="button" class="say">朗读</button></div><ol class="tl"><li><time>7:30</time><span>出门，打车约 15 分钟</span></li><li><time>8:30</time><span>开园（时间以乐园 App 为准）。先去最想玩的项目</span></li><li><time>12:00</time><span>午饭。给家里点外卖</span></li><li><time>下午</time><span>演出、花车，排队短的项目</span></li><li><time>傍晚</time><span>想早回就 18:00 走。想看烟花就看完再走，时间看乐园 App</span></li><li><time>21:00</time><span>最晚到家</span></li></ol><p class="line car"><b>车</b>打车单程约 20 元。散场时叫车的人多，往外走一段再叫。</p><p class="line home"><b>家里</b>四位老人按“看孩子的日子”那一部分来。三顿饭我们用手机下单。孩子 19:00 睡，不用等我们。</p><p class="line info"><b>注意</b>门票按日期分 6 档，一位 475 到 799 元。提前在官方 App 用护照买，入园也刷护照。买之前看清能不能改期。</p><p class="line rain"><b>下雨</b>小雨照去，带雨衣，人反而少。大雨就改成进城逛商场。</p></article><article class="day fam" data-date="2026-12-31" id="d2026-12-31"><header><div class="date"><span class="n">31</span><span class="w">12月 周四</span></div><div class="hd"><span class="chip fam">全家</span><h3>新场古镇，采购，在家跨年</h3><p class="who">上午想去的人去，下午买东西打包</p></div></header><div class="listen tts" data-say="12月31日，星期四。上午想出门的人去新场古镇逛两个小时，那里不要门票。下午买要带回日本的东西，然后称行李，每个大人托运不能超过二十公斤。晚上在家跨年，点一桌外卖，不出门，因为跨年夜迪士尼一带人多车堵。"><button type="button" class="say">朗读</button></div><ol class="tl"><li><time>9:30</time><span>想出门的人去新场古镇，逛两小时</span></li><li><time>12:00</time><span>午饭后回来</span></li><li><time>下午</time><span>采购要带回日本的东西。网购的今天必须全部到货</span></li><li><time>傍晚</time><span>称行李，每个大人托运不超过 20 公斤</span></li><li><time>晚上</time><span>在家跨年，点一桌外卖。不出门，迪士尼一带跨年夜人多车堵</span></li></ol><p class="line car"><b>车</b>新场古镇打车约 20 分钟。石桥多，推车要抬，带上背带。</p><p class="line rain"><b>下雨</b>上午不出门，直接采购打包。</p></article><article class="day rest" data-date="2027-01-01" id="d2027-01-01"><header><div class="date"><span class="n">1</span><span class="w">1月 周五</span></div><div class="hd"><span class="chip rest">休息</span><h3>元旦，收拾行李</h3><p class="who">放假第一天，景点都挤，就近活动</p></div></header><div class="listen tts" data-say="1月1日，元旦，星期五。放假第一天景点都很挤，我们就近活动。下午收拾行李，吃不完用不完的东西分给老人带走。傍晚在滴滴上预约好第二天早上的车，我们七点出发，老人按各自的航班时间。晚上告诉管家退房时间，全家早点睡。"><button type="button" class="say">朗读</button></div><ol class="tl"><li><time>上午</time><span>带孩子在附近走走</span></li><li><time>下午</time><span>收拾行李。吃不完用不完的东西分给老人带走</span></li><li><time>傍晚</time><span>在滴滴预约明早的车：我们 7:00 出发，老人按各自的航班</span></li><li><time>晚上</time><span>告诉管家明天退房的时间。护照、在留卡放进随身包</span></li><li><time>20:00</time><span>全家早睡</span></li></ol><p class="line rain"><b>下雨</b>不影响。</p></article><article class="day fly" data-date="2027-01-02" id="d2027-01-02"><header><div class="date"><span class="n">2</span><span class="w">1月 周六</span></div><div class="hd"><span class="chip fly">航班</span><h3>退房，回日本</h3><p class="who">7 个人同一天退房</p></div></header><div class="listen tts" data-say="1月2日，星期六，回程。我们三口早上七点出发去浦东机场，十点四十五起飞，日本时间下午两点左右到关西。四位老人的航班如果晚一些，可以和我们一起去机场等，也可以留下来，中午十二点之前退房。走之前关好水、电、燃气和窗户，垃圾带下楼，电梯卡放回原处，再给管家发一条消息。"><button type="button" class="say">朗读</button></div><ol class="tl"><li><time>6:00</time><span>起床，孩子吃早饭</span></li><li><time>6:40</time><span>最后检查：水、电、燃气、窗户、垃圾、电梯卡</span></li><li><time>7:00</time><span>我们三口出发去浦东 T2</span></li><li><time>7:30</time><span>到机场，托运，过安检和边检</span></li><li><time>10:45</time><span>起飞</span></li><li><time>13:55</time><span>到关西 T2（日本时间）</span></li><li><time>12:00 前</time><span>老人最晚这个时间退房，给管家发消息</span></li></ol><p class="line car"><b>车</b>老人的航班如果比我们晚，可以 7 点一起去机场等，也可以留下来 12 点前退房再走。</p><p class="line rain"><b>下雨</b>不影响。</p></article></div><h3 class="sub">两个雨天备选</h3><div class="grid"><div class="card rainc"><h3>周浦万达广场（近）</h3><p>打车约 25 分钟。商场里有室内儿童乐园，吃饭的地方多。去之前在大众点评看一眼乐园还在不在营业，1 岁半能不能进。</p></div><div class="card rainc"><h3>上海海洋水族馆（远）</h3><p>在陆家嘴，打车约 50 分钟。全程室内，推车好走。9:00 到 18:00，成人 155 到 160 元，1 米以下免票。</p></div></div></section><section id="sit" class="c-green"><div class="sh"><i>娃</i><h2>老人看孩子的日子</h2></div><div class="listen tts" data-say="这一部分是写给在家看孩子的爸爸妈妈的。孩子的作息大概是这样：早上六点半起床，七点吃早饭，上午在屋里或者小区里玩，十一点半吃午饭，十二点半到两点半午睡，三点吃点水果，五点半吃晚饭，六点半洗澡，七点睡觉。吃饭不用操心，我们会用手机点好外卖，送到门口，电话响了去拿就行。有几件事请一定注意。第一，孩子洗澡和靠近水的时候，手不能离开他。第二，窗户和大门要锁好，这里是三楼。第三，热水壶、取暖器、还有你们自己的药，都放在他够不着的高处。第四，整颗的坚果、葡萄、果冻不要给他吃，容易呛到。有什么事先给我们打电话，打不通就打管家的电话。孩子如果摔了、烫了，或者喘不上气，直接打一二零。"><button type="button" class="say">朗读</button></div><div class="card "><h3>孩子的一天（参考，按他平时的来）</h3><ol class="tl"><li><time>6:30</time><span>起床，换尿不湿</span></li><li><time>7:00</time><span>早饭</span></li><li><time>9:00</time><span>在屋里或小区里玩</span></li><li><time>10:00</time><span>喝水，吃点水果</span></li><li><time>11:30</time><span>午饭</span></li><li><time>12:30</time><span>午睡，大约两小时</span></li><li><time>15:00</time><span>加餐：水果、酸奶、小面包</span></li><li><time>17:30</time><span>晚饭</span></li><li><time>18:30</time><span>洗澡</span></li><li><time>19:00</time><span>睡觉</span></li></ol></div><p class="note info">中国比日本晚 1 小时，头几天他会醒得早、困得早，顺着他来。</p><div class="grid"><div class="card "><h3>吃饭</h3><ul class="plain"><li>午饭和晚饭我们在外面用手机下单，送到民宿。电话响了去门口或楼下拿。</li><li>孩子吃的单独点：蒸蛋、小馄饨、白粥、清汤面，都备注了少盐不辣。</li><li>零食和牛奶在固定的地方，出门前指给你们看。</li><li>他不想吃不用追着喂，下一顿会补上。</li></ul></div><div class="card "><h3>安全，这几条一定要做到</h3><ul class="plain"><li>洗澡、靠近水的时候，手不离开他。</li><li>窗户和大门锁好。这里是三楼。</li><li>热水壶、取暖器、充电线放在他够不着的地方。</li><li>你们自己的药收在高处，掉在地上的药片马上捡起来。</li><li>整颗的坚果、葡萄、果冻、硬糖不给他吃，容易呛。</li><li>用完燃气马上关，开着燃气的时候留一条窗缝。</li></ul></div><div class="card "><h3>找谁</h3><ul class="plain"><li>先打我们俩的电话。</li><li>打不通，打管家的电话。</li><li>摔得重、烫伤、喘不上气、抽搐：直接打 <a href="tel:120">120</a>，地址报民宿地址。</li><li>发烧先量体温，给我们打电话，我们往回赶。</li></ul></div><div class="card "><h3>我们出门前会做好的</h3><ul class="checks"><li><label><input type="checkbox" id="sit0"><span>尿不湿、湿巾、换洗衣服放在一处</span></label></li><li><label><input type="checkbox" id="sit1"><span>零食、牛奶、他的碗勺放在一处</span></label></li><li><label><input type="checkbox" id="sit2"><span>午饭和晚饭的外卖订好送达时间</span></label></li><li><label><input type="checkbox" id="sit3"><span>空调温度调好，遥控器放在高处</span></label></li><li><label><input type="checkbox" id="sit4"><span>手机充满电，铃声开到最大</span></label></li></ul></div></div></section><section id="car" class="c-teal"><div class="sh"><i>车</i><h2>打车，地铁，地址</h2></div><div class="listen tts" data-say="出门基本靠打车。要注意人数：一辆普通的车最多坐四位乘客，孩子也算一个人。所以12月27日之前，我们是四个大人加一个孩子，要叫六座的商务车，或者分两辆。27日之后是六个大人加一个孩子，一定要两辆车。两辆车出发的时候，每辆车上都要有一个会用手机导航的人，目的地用页面上的复制按钮，粘贴到滴滴里。我们俩单独出门的那两天坐地铁，从迪士尼站坐十一号线，不用换乘就能到徐家汇。"><button type="button" class="say">朗读</button></div><div class="card "><h3>几个人，叫什么车</h3><div class="tblwrap"><table><thead><tr><th>日期</th><th>人数</th><th>怎么叫</th></tr></thead><tbody><tr><td>12/23 到 12/27 白天</td><td>4 大 1 小</td><td>滴滴六座商务车，或者两辆</td></tr><tr><td>12/27 晚以后</td><td>6 大 1 小</td><td>两辆车</td></tr><tr><td>我们俩出门</td><td>2 大</td><td>打车到迪士尼站，换地铁</td></tr></tbody></table></div><ul class="plain"><li>普通车最多坐 4 位乘客，孩子也算一位。</li><li>两辆车时，每辆车上要有一个会看导航的人。</li><li>出租车上没有儿童座椅。孩子坐后排，用背带固定在大人身上。</li><li>老人单独出门时，我们可以用自己的手机替他们叫车。</li></ul></div><div class="card "><h3>车费估算（单程，一辆车）</h3><div class="tblwrap"><table><thead><tr><th>去哪</th><th>大约几公里</th><th>大约多少钱</th></tr></thead><tbody><tr><td>迪士尼小镇、迪士尼地铁站</td><td>5</td><td>20 元</td></tr><tr><td>野生动物园</td><td>9</td><td>30 元</td></tr><tr><td>川沙古镇</td><td>12</td><td>40 元</td></tr><tr><td>浦东机场</td><td>15</td><td>50 元</td></tr><tr><td>新场古镇</td><td>13</td><td>45 元</td></tr><tr><td>周浦万达</td><td>14</td><td>50 元</td></tr><tr><td>陆家嘴</td><td>35</td><td>130 元</td></tr></tbody></table></div><p class="meta">按起步 14 元 3 公里、之后每公里 2.7 元估的，超过 15 公里的部分更贵。六座商务车比这个贵一些。</p></div><div class="card "><h3>我们俩坐地铁</h3><ul class="plain"><li>打车到迪士尼地铁站，坐 11 号线。</li><li>不换乘：徐家汇（商场），交通大学（武康路）。大约 50 分钟。</li><li>去外滩：江苏路换 2 号线，到南京东路。大约 75 分钟。</li><li>回来：11 号线往迪士尼方向，末班车 23:39 到迪士尼站。</li></ul></div><h3 class="sub">地址，点复制粘贴到滴滴</h3><p class="nojs-tip">长按地址那一行可以选中复制。</p><div class="grid places"><div class="place"><div class="t"><span class="name">民宿</span><span class="addr">浦东新区六灶，六灶社区卫生服务中心南门旁边</span><span class="hint">门牌号在入住指引里</span></div><button class="copy" type="button" data-copy="六灶社区卫生服务中心-南门">复制</button></div><div class="place"><div class="t"><span class="name">浦东机场 T2</span><span class="addr">上海浦东国际机场T2航站楼</span><span class="hint">回程选“出发层”</span></div><button class="copy" type="button" data-copy="上海浦东国际机场T2航站楼">复制</button></div><div class="place"><div class="t"><span class="name">迪士尼小镇</span><span class="addr">浦东新区申迪北路753号</span><span class="hint">星愿公园就在小镇对面</span></div><button class="copy" type="button" data-copy="迪士尼小镇">复制</button></div><div class="place"><div class="t"><span class="name">迪士尼地铁站</span><span class="addr">11 号线终点站</span><span class="hint">我们俩进城在这里换地铁</span></div><button class="copy" type="button" data-copy="迪士尼地铁站">复制</button></div><div class="place"><div class="t"><span class="name">上海迪士尼乐园</span><span class="addr">浦东新区川沙新镇黄赵路310号</span><span class="hint">12/30 我们俩去</span></div><button class="copy" type="button" data-copy="上海迪士尼乐园">复制</button></div><div class="place"><div class="t"><span class="name">上海野生动物园</span><span class="addr">浦东新区南六公路178号</span></div><button class="copy" type="button" data-copy="上海野生动物园">复制</button></div><div class="place"><div class="t"><span class="name">川沙古镇</span><span class="addr">浦东新区川沙新镇东城壕路8弄1号</span><span class="hint">川沙公园走路能到</span></div><button class="copy" type="button" data-copy="川沙古镇">复制</button></div><div class="place"><div class="t"><span class="name">新场古镇</span><span class="addr">浦东新区新场镇海泉街128号</span></div><button class="copy" type="button" data-copy="新场古镇">复制</button></div><div class="place"><div class="t"><span class="name">周浦万达广场</span><span class="addr">浦东新区年家浜路518号</span><span class="hint">雨天备选</span></div><button class="copy" type="button" data-copy="周浦万达广场">复制</button></div><div class="place"><div class="t"><span class="name">上海海洋水族馆</span><span class="addr">浦东新区陆家嘴环路1388号</span><span class="hint">雨天备选</span></div><button class="copy" type="button" data-copy="上海海洋水族馆">复制</button></div></div><div class="card "><h3>民宿 WiFi</h3><p>名称和密码在入住指引里，到了以后连一次，手机会记住。</p></div><div class="card "><h3>开车来的话</h3><p>楼下地下车库免费。开出去之前把车牌号发给管家，发完 1 小时内开走。</p></div></section><section id="food" class="c-orange"><div class="sh"><i>饭</i><h2>吃饭（民宿不能做饭）</h2></div><div class="listen tts" data-say="民宿不能做饭，七口人这样吃。早饭，前一天晚上买好：包子、馒头、鸡蛋、牛奶、水果。或者早上点外卖，包子、粥和豆浆。午饭，出门的日子在外面吃，在家的日子点外卖。晚饭点外卖，送到民宿。点菜的时候照顾老人和孩子：要软一点、清淡一点的，蒸蛋、清蒸鱼、炖菜、青菜、汤。孩子的那一份单独点，备注少盐、不辣。12月28日中午吃团圆饭，要提前订一个七人的包间。"><button type="button" class="say">朗读</button></div><div class="grid"><div class="card "><h3>早饭</h3><ul class="plain"><li>前一晚买好：包子或馒头、鸡蛋、牛奶、酸奶、水果。</li><li>或者早上点外卖：包子、白粥、豆浆。7 个人的量提前一晚预约送达时间。</li><li>有电水壶的话，冲燕麦、泡奶粉都行。</li></ul></div><div class="card "><h3>午饭</h3><ul class="plain"><li>出门的日子在外面吃。孩子吃完正好在车上或推车里午睡。</li><li>在家的日子点外卖。</li><li>动物园里吃的贵，孩子的饭用焖烧杯带着。</li></ul></div><div class="card "><h3>晚饭</h3><ul class="plain"><li>点外卖送到民宿。收货地址填民宿地址，电话留能打通的。</li><li>外卖可能只送到楼下，下去一个人拿。</li><li>7 个人点 5 到 6 个菜加一个汤，米饭单点。</li></ul></div><div class="card "><h3>照顾老人和孩子的点法</h3><ul class="plain"><li>老人：软、清淡、热乎的。清蒸鱼、炖菜、青菜、汤、面条。</li><li>孩子单独点：蒸蛋、小馄饨、白粥、清汤面、番茄炒蛋。备注“少盐，不辣，不放味精”。</li><li>带一个焖烧杯。倒开水进去能焖粥，也能把面条泡软。</li><li>常备：常温牛奶、香蕉、橘子、小面包、米饼。</li></ul></div><div class="card "><h3>团圆饭 12/28</h3><ul class="plain"><li>在大众点评搜附近的本帮菜或家常菜，选有包间的。</li><li>提前一两天打电话订：7 位，一把宝宝椅，中午 11:30。</li><li>选打车 15 分钟以内的，孩子午睡前能回来。</li></ul></div><div class="card "><h3>吃完以后</h3><ul class="plain"><li>孩子的碗勺在卫生间洗，所以要买小瓶洗洁精和海绵。</li><li>7 个人的外卖盒很多，垃圾每天带下楼。</li><li>上海要分类：剩饭是湿垃圾，盒子和纸巾是干垃圾。</li><li>喝的水买大桶的，烧开再喝。7 个人一天大约 10 升。</li></ul></div></div></section><section id="lists" class="c-green"><div class="sh"><i>单</i><h2>清单</h2></div><div class="listen tts" data-say="这一部分是清单，可以一项一项打勾。从日本带的东西里，最要紧的是护照和在留卡，孩子平时吃的药和体温计，够路上用的尿不湿，还有焖烧杯。牙刷、梳子、剃须刀这些，上海的住宿不主动提供，要自己带。日本买的吹风机和电热水壶不要带，中国的电压是二百二十伏，插上会烧坏。尿不湿、水、纸巾这些占地方的东西，到了上海再买，或者提前网购寄到民宿。四位老人请带好身份证、常用的药、厚衣服和拖鞋，屋里只有空调，会比较冷。"><button type="button" class="say">朗读</button></div><div class="grid"><div class="card "><h3>从日本带：证件和钱</h3><ul class="checks"><li><label><input type="checkbox" id="la0"><span>护照 3 本</span></label></li><li><label><input type="checkbox" id="la1"><span>在留卡 3 张<small>孩子的也要</small></span></label></li><li><label><input type="checkbox" id="la2"><span>手机里存好护照、在留卡的照片</span></label></li><li><label><input type="checkbox" id="la3"><span>少量人民币现金</span></label></li><li><label><input type="checkbox" id="la4"><span>日本的健康保险证或资格确认书</span></label></li></ul></div><div class="card "><h3>从日本带：孩子</h3><ul class="checks"><li><label><input type="checkbox" id="lb0"><span>尿不湿，够路上和第一晚<small>大约 8 片，剩下的到了再买</small></span></label></li><li><label><input type="checkbox" id="lb1"><span>平时用的常备药和体温计</span></label></li><li><label><input type="checkbox" id="lb2"><span>吃惯的奶粉或零食，够头两天</span></label></li><li><label><input type="checkbox" id="lb3"><span>勺子、碗、吸管杯、围兜</span></label></li><li><label><input type="checkbox" id="lb4"><span>焖烧杯</span></label></li><li><label><input type="checkbox" id="lb5"><span>推车、雨罩、背带</span></label></li><li><label><input type="checkbox" id="lb6"><span>睡袋或厚睡衣<small>屋里只靠空调制热，夜里凉</small></span></label></li><li><label><input type="checkbox" id="lb7"><span>隔尿垫<small>铺在民宿床上，弄脏床垫要赔</small></span></label></li><li><label><input type="checkbox" id="lb8"><span>安抚玩具、两本绘本</span></label></li></ul></div><div class="card "><h3>从日本带：大人</h3><ul class="checks"><li><label><input type="checkbox" id="lc0"><span>牙刷、牙膏、梳子、剃须刀<small>牙刷、梳子、剃须刀这类，上海的住宿不主动提供</small></span></label></li><li><label><input type="checkbox" id="lc1"><span>拖鞋</span></label></li><li><label><input type="checkbox" id="lc2"><span>充电器，先看上面的 INPUT<small>写着 100-240V 的才能直接插。国内是 220V，插孔能插日本的两脚扁插头</small></span></label></li><li><label><input type="checkbox" id="lc3"><span>充电宝，放随身包</span></label></li><li><label><input type="checkbox" id="lc4"><span>暖宝宝</span></label></li><li><label><input type="checkbox" id="lc5"><span>大人的常备药</span></label></li></ul><p class="note warn">日本买的吹风机、电热水壶、温奶器大多只支持 100V，别带，插上会烧。</p></div><div class="card "><h3>四位老人自己带</h3><ul class="checks"><li><label><input type="checkbox" id="ld0"><span>身份证</span></label></li><li><label><input type="checkbox" id="ld1"><span>常用药，多带 3 天的量<small>降压药这类每天要吃的，放随身包</small></span></label></li><li><label><input type="checkbox" id="ld2"><span>厚衣服、厚袜子、帽子</span></label></li><li><label><input type="checkbox" id="ld3"><span>拖鞋、洗漱用品、毛巾</span></label></li><li><label><input type="checkbox" id="ld4"><span>手机充电器、老花镜</span></label></li><li><label><input type="checkbox" id="ld5"><span>保温杯</span></label></li></ul></div><div class="card "><h3>到了再买（按 7 个人的量）</h3><ul class="checks"><li><label><input type="checkbox" id="le0"><span>尿不湿一大包<small>一天 5 到 6 片，10 晚大约 60 片。花王、尤妮佳、大王国内都有</small></span></label></li><li><label><input type="checkbox" id="le1"><span>湿巾、棉柔巾</span></label></li><li><label><input type="checkbox" id="le2"><span>大桶饮用水<small>一天大约 10 升</small></span></label></li><li><label><input type="checkbox" id="le3"><span>牛奶、酸奶、水果、面包、鸡蛋</span></label></li><li><label><input type="checkbox" id="le4"><span>卷纸、抽纸<small>7 个人 10 晚，民宿给的不够用</small></span></label></li><li><label><input type="checkbox" id="le5"><span>垃圾袋，大号的</span></label></li><li><label><input type="checkbox" id="le6"><span>小瓶洗洁精、海绵</span></label></li><li><label><input type="checkbox" id="le7"><span>洗衣液或洗衣凝珠<small>先问清楚有没有洗衣机</small></span></label></li><li><label><input type="checkbox" id="le8"><span>儿童润肤霜<small>开着空调制热，屋里很干</small></span></label></li><li><label><input type="checkbox" id="le9"><span>一次性杯子、纸碗，人多的时候用</span></label></li></ul></div><div class="card "><h3>每次出门的包</h3><ul class="checks"><li><label><input type="checkbox" id="lf0"><span>尿不湿 4 片、湿巾、隔尿垫</span></label></li><li><label><input type="checkbox" id="lf1"><span>孩子的换洗衣服一套</span></label></li><li><label><input type="checkbox" id="lf2"><span>保温杯热水、他的吸管杯</span></label></li><li><label><input type="checkbox" id="lf3"><span>零食、焖烧杯里的午饭、勺子、围兜</span></label></li><li><label><input type="checkbox" id="lf4"><span>纸巾、垃圾袋</span></label></li><li><label><input type="checkbox" id="lf5"><span>推车雨罩、背带、小毯子</span></label></li><li><label><input type="checkbox" id="lf6"><span>帽子、手套</span></label></li><li><label><input type="checkbox" id="lf7"><span>充电宝</span></label></li><li><label><input type="checkbox" id="lf8"><span>老人的身份证（买优惠票用）</span></label></li></ul></div><div class="card "><h3>怎么买最省事</h3><ul class="plain"><li>提前几天在拼多多或京东下单，收货地址填民宿，落地当天就能用。先问管家能不能代收。</li><li>临时缺东西，用美团或叮咚买菜，定位到民宿看能不能送。</li><li>民宿取暖不够的话，一起网购一个带防烫罩的取暖器。</li></ul></div></div></section><section id="stay" class="c-indigo"><div class="sh"><i>住</i><h2>住在民宿</h2></div><div class="listen tts" data-say="这一部分讲住在民宿的事。民宿是智能门锁，自助入住，管家会在入住前联系我们。所有住进来的人都要扫码登记。进门以后先做一遍检查：窗户能不能锁，空调能不能制热，热水正不正常，哪里已经坏了、脏了，拍照发给管家，免得退房的时候说不清。屋里装了烟雾报警器，不能抽烟，楼外面有抽烟的地方。用燃气的时候开一点窗，用完马上关。七个人住，洗澡排个顺序，孩子先洗，然后是老人。晚上九点以后小点声，不要吵到邻居。"><button type="button" class="say">朗读</button></div><div class="grid"><div class="card "><h3>入住当天</h3><ol class="tl"><li><time>到之前</time><span>管家会联系，发门锁密码。所有人扫码登记</span></li><li><time>进门</time><span>连 WiFi，开空调制热</span></li><li><time>检查</time><span>窗户锁、热水、燃气、烟雾报警器</span></li><li><time>拍照</time><span>已经坏的、脏的地方拍下来发给管家</span></li><li><time>收拾</time><span>把孩子能碰到的危险东西挪到高处</span></li></ol></div><div class="card "><h3>有孩子，进门先看这些</h3><ul class="checks"><li><label><input type="checkbox" id="st0"><span>窗户能锁，窗边没有能爬上去的椅子</span></label></li><li><label><input type="checkbox" id="st1"><span>阳台门能锁</span></label></li><li><label><input type="checkbox" id="st2"><span>热水壶、刀、清洁剂放到高处</span></label></li><li><label><input type="checkbox" id="st3"><span>插线板、充电线收起来</span></label></li><li><label><input type="checkbox" id="st4"><span>桌角、楼梯、台阶看一遍</span></label></li><li><label><input type="checkbox" id="st5"><span>大门从里面能反锁</span></label></li></ul></div><div class="card "><h3>7 个人怎么住</h3><ul class="plain"><li>床位按房东回复的来，孩子跟我们睡。</li><li>洗澡顺序：孩子，老人，我们。洗之前先开浴室取暖，地上铺防滑垫。</li><li>衣服两天洗一次。冬天湿冷，干得慢，挂在空调出风的地方。</li><li>晚上 9 点以后小声，别吵到邻居。</li></ul></div><div class="card "><h3>屋里的规矩</h3><ul class="plain"><li>装了烟雾报警器，屋里不能抽烟。外面有抽烟的地方。</li><li>用燃气时开一点窗，用完马上关。</li><li>出门关水、关电、关燃气。</li><li>垃圾每天带下楼，分干垃圾和湿垃圾。</li><li>电梯卡用完放回原处。</li><li>聚会和拍摄要提前和房东说。</li></ul></div><div class="card "><h3>冬天</h3><ul class="plain"><li>上海 12 月到 1 月，最低 1 到 2 度，最高 8 到 11 度，又湿又冷。</li><li>屋里只靠空调。睡前把卧室先吹热，夜里温度调到 22 度左右。</li><li>空调吹着很干，床头放一杯水，孩子多喝水、擦润肤霜。</li><li>每天早上看天气预报，决定当天出不出门。</li></ul></div><div class="card "><h3>退房 1/2</h3><ul class="checks"><li><label><input type="checkbox" id="out0"><span>前一晚告诉管家退房时间</span></label></li><li><label><input type="checkbox" id="out1"><span>关水、关电、关燃气、关窗</span></label></li><li><label><input type="checkbox" id="out2"><span>垃圾带下楼</span></label></li><li><label><input type="checkbox" id="out3"><span>电梯卡放回原处</span></label></li><li><label><input type="checkbox" id="out4"><span>看一遍抽屉、床底、卫生间、充电器</span></label></li><li><label><input type="checkbox" id="out5"><span>锁门，给管家发一条消息</span></label></li><li><label><input type="checkbox" id="out6"><span>最后走的人（老人）负责上面这几条</span></label></li></ul></div></div></section><section id="help" class="c-red"><div class="sh"><i>医</i><h2>生病和应急</h2></div><div class="listen tts" data-say="万一有人生病，这样办。孩子发烧，先量体温，按他平时用的药的说明书来。如果精神很差、一直高烧不退、喘气很费力、抽搐，或者不肯喝水、尿很少，马上去医院，情况急就打一二零。最近的大医院是惠南的浦东医院，打车二十分钟左右，夜里去之前先打电话确认儿科急诊开着。儿童专科医院是上海儿童医学中心，比较远，打车要四十分钟以上。我们三口没有国内的医保，看病先自己付钱，发票、费用明细和病历都要留好，回日本以后可以向健康保险申请报销一部分。四位老人如果不舒服，带着身份证和医保卡去医院。"><button type="button" class="say">朗读</button></div><div class="grid"><div class="card "><h3>电话</h3><ul class="plain"><li>急救 <a href="tel:120">120</a>，报警 <a href="tel:110">110</a></li><li>管家：电话在入住指引里</li><li>报地址时说民宿的地址，再加一句“六灶社区卫生服务中心南门旁边”。</li></ul></div><div class="card "><h3>孩子发烧</h3><ul class="plain"><li>先量体温，记下时间和度数。</li><li>退烧药用他平时用的那一种，按说明书或平时医生说的量。</li><li>多喝水，少穿一点，别捂。</li><li><b>马上去医院：</b>精神很差叫不醒、高烧不退、喘气费力、抽搐、不肯喝水而且尿很少。</li></ul></div><div class="card "><h3>看病怎么走</h3><ul class="plain"><li>带护照。在挂号窗口人工挂号，说“没有身份证，用护照”。</li><li>我们三口没有国内医保，全部自费。</li><li>老人带身份证和医保卡。</li><li>夜里去之前先打医院电话，确认儿科急诊开着。</li></ul></div><div class="card "><h3>回日本能报销一部分</h3><ul class="plain"><li>日本的健康保险有“海外疗养费”：在国外因为急病看病，回去可以申请退一部分。</li><li>要留好：发票原件、费用明细、病历或诊断证明。</li><li>保险的两张表（诊疗内容明细书、领收明细书）最好打印带着，请医生填。</li><li>护照上的出入境章也要，证明当时人在国外。</li><li>具体问自己加入的健康保险。</li></ul></div></div><div class="grid places"><div class="place"><div class="t"><span class="name">上海市浦东医院</span><span class="addr">浦东新区惠南镇拱为路2800号</span><span class="hint">最近的大医院，有儿科。打车约 20 分钟</span></div><button class="copy" type="button" data-copy="上海市浦东医院">复制</button></div><div class="place"><div class="t"><span class="name">上海儿童医学中心</span><span class="addr">浦东新区东方路1678号</span><span class="hint">儿童专科，24 小时。打车 40 分钟以上</span></div><button class="copy" type="button" data-copy="上海儿童医学中心">复制</button></div></div><div class="card "><p>民宿定位旁边的六灶社区卫生服务中心是社区诊所，白天的小毛病可以先去那里。</p></div><div class="card "><h3>东西丢了</h3><ul class="plain"><li>护照、在留卡丢了：马上告诉我们，先去派出所开证明。在留卡丢了回日本入境会很麻烦，所以平时锁在箱子里，只带照片出门。</li><li>手机丢了：用另一个人的手机登录微信，冻结支付。</li></ul></div></section><section id="back" class="c-orange"><div class="sh"><i>回</i><h2>1/2 回程</h2></div><div class="listen tts" data-say="1月2日回程。前一天晚上预约好早上七点的车，护照和在留卡放进随身包。当天六点起床，七点出发，七点半到浦东机场二号航站楼。元旦假期机场人多，所以提前三个小时到。十点四十五起飞，日本时间下午两点左右到关西。有几样东西不能带进日本：肉做的东西都不行，包括香肠、肉松、带肉的零食和月饼，新鲜的水果和蔬菜也不行，被查到会罚款。回到家冰箱是空的，日本新年头几天很多店休息，所以在机场或者路上的便利店先买好当天的晚饭和第二天的早饭。"><button type="button" class="say">朗读</button></div><p class="note bad"><b>不能带进日本：</b>肉做的东西全部不行，香肠、肉松、肉干、带肉的零食和月饼都算。新鲜水果、蔬菜也不行。被查到最高罚 300 万日元。</p><div class="grid"><div class="card "><h3>前一天</h3><ul class="checks"><li><label><input type="checkbox" id="bk0"><span>滴滴预约 7:00 的车</span></label></li><li><label><input type="checkbox" id="bk1"><span>行李称重：托运每人 20 公斤，手提每人 7 公斤</span></label></li><li><label><input type="checkbox" id="bk2"><span>检查箱子里有没有肉制品、水果</span></label></li><li><label><input type="checkbox" id="bk3"><span>充电宝放随身包，不能托运</span></label></li><li><label><input type="checkbox" id="bk4"><span>打火机、火柴不能带，托运和随身都不行</span></label></li><li><label><input type="checkbox" id="bk5"><span>护照 3 本、在留卡 3 张放进随身包</span></label></li><li><label><input type="checkbox" id="bk6"><span>孩子的早饭和飞机上的零食备好</span></label></li><li><label><input type="checkbox" id="bk7"><span>告诉管家退房时间</span></label></li></ul></div><div class="card "><h3>当天</h3><ol class="tl"><li><time>6:00</time><span>起床，孩子吃早饭</span></li><li><time>7:00</time><span>出发</span></li><li><time>7:30</time><span>到浦东 T2 出发层，春秋航空柜台托运</span></li><li><time>8:30</time><span>安检，边检。孩子的奶和辅食拿出来给安检看</span></li><li><time>10:00</time><span>登机口，推车交给地勤</span></li><li><time>10:45</time><span>起飞</span></li><li><time>13:55</time><span>到关西 T2</span></li></ol></div><div class="card "><h3>到关西以后</h3><ul class="plain"><li>入境走“再入国”通道，出示护照和在留卡。</li><li>海关申报可以提前在 Visit Japan Web 上填好。</li><li>坐接驳巴士回关西空港站，再坐电车回家。新年期间电车按节假日时刻表开。</li><li>家里冰箱是空的，新年头几天很多店休息。在机场或便利店买好当天晚饭和第二天早饭。</li></ul></div></div></section>
+<footer>
+  <p>开放时间和票价会变，去之前再看一眼。打车时间和车费是估算。</p>
+  <ul><li>民宿信息：入住指引</li><li>元旦放假：国务院办公厅关于 2027 年部分节假日安排的通知</li><li>再入国：出入国在留管理庁“みなし再入国許可”</li><li>海外疗养费：全国健康保険協会</li><li>带入日本的限制：農林水産省 動物検疫所</li><li>关西机场 T2 接驳巴士：关西机场官网</li><li>野生动物园、水族馆、古镇、迪士尼：各景点的公开信息和携程、途牛的景点页</li><li>迪士尼票价：上海迪士尼度假区公布的六级票价</li><li>出租车价格：上海市巡游出租车运价</li><li>电压和插头：Panasonic 各国用电情况表</li><li>儿科服务医院：上海市卫生健康委公布的名单</li></ul>
+</footer>
+</main>
+</div>
+<script>(function(){
+  var root=document.documentElement; root.className+=' js';
+  if('speechSynthesis' in window){ root.className+=' can-tts'; }
+
+  // 今天
+  try{
+    var today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai'}).format(new Date());
+    var el=document.querySelector('.day[data-date="'+today+'"]');
+    if(el){
+      el.className+=' today';
+      var card=document.getElementById('todaycard');
+      card.href='#'+el.id;
+      card.innerHTML='<small>今天 '+el.querySelector('.w').textContent+' '+el.querySelector('.n').textContent+' 日</small><b>'+el.querySelector('h3').textContent+'</b>';
+      card.hidden=false;
+    }
+  }catch(e){}
+
+  // 复制
+  function fallbackCopy(text){
+    var ta=document.createElement('textarea'); ta.value=text;
+    ta.setAttribute('readonly',''); ta.style.position='fixed'; ta.style.top='0'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0,text.length);
+    var ok=false; try{ ok=document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(ta); return ok;
+  }
+  function flash(btn,ok){
+    var old=btn.getAttribute('data-label')||btn.textContent;
+    btn.setAttribute('data-label',old);
+    btn.textContent=ok?'已复制':'请长按文字复制';
+    if(ok){ btn.className+=' done'; }
+    setTimeout(function(){ btn.textContent=old; btn.className=btn.className.replace(' done',''); },1600);
+  }
+  document.addEventListener('click',function(ev){
+    var t=ev.target; if(!t.closest) return;
+    var btn=t.closest('.copy');
+    if(btn){
+      var text=btn.getAttribute('data-copy');
+      if(!text){ var src=document.getElementById(btn.getAttribute('data-copy-from')); text=src?src.textContent:''; }
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(function(){flash(btn,true);},function(){flash(btn,fallbackCopy(text));});
+      }else{ flash(btn,fallbackCopy(text)); }
+      return;
+    }
+    // 没有录音时用系统语音朗读
+    var say=t.closest('.say');
+    if(say){
+      var synth=window.speechSynthesis; if(!synth) return;
+      var playing=say.getAttribute('data-on')==='1';
+      synth.cancel();
+      var all=document.querySelectorAll('.say'); for(var i=0;i<all.length;i++){ all[i].textContent='朗读'; all[i].removeAttribute('data-on'); }
+      if(playing) return;
+      var u=new SpeechSynthesisUtterance(say.parentNode.getAttribute('data-say'));
+      u.lang='zh-CN'; u.rate=0.95;
+      var vs=synth.getVoices(), pick=null;
+      for(var j=0;j<vs.length;j++){ if(/Xiaoxiao|晓晓/.test(vs[j].name)){ pick=vs[j]; break; } }
+      if(!pick){ for(var k=0;k<vs.length;k++){ if(/^zh[-_]CN/i.test(vs[k].lang)){ pick=vs[k]; break; } } }
+      if(pick) u.voice=pick;
+      u.onend=u.onerror=function(){ say.textContent='朗读'; say.removeAttribute('data-on'); };
+      say.textContent='停止'; say.setAttribute('data-on','1');
+      synth.speak(u);
+    }
+  });
+
+  // 同时只放一段录音
+  document.addEventListener('play',function(ev){
+    var a=document.querySelectorAll('audio');
+    for(var i=0;i<a.length;i++){ if(a[i]!==ev.target){ a[i].pause(); } }
+  },true);
+
+  // 记住勾选
+  var boxes=document.querySelectorAll('.checks input[type=checkbox]');
+  for(var i=0;i<boxes.length;i++){(function(b){
+    var key='sh11-'+b.id;
+    try{ if(localStorage.getItem(key)==='1'){ b.checked=true; } }catch(e){}
+    b.addEventListener('change',function(){ try{ localStorage.setItem(key,b.checked?'1':'0'); }catch(e){} });
+  })(boxes[i]);}
+})();
+</script>
+</body>
+</html>
