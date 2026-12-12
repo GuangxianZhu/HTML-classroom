@@ -19,24 +19,37 @@ const VIEWS = {
 };
 
 export function createStage({ canvas, glb, spec, pinsEl, onPick }) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
   renderer.localClippingEnabled = true;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.setClearColor(0x000000, 0);            // 背景交给 CSS 的浅色渐变
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#10171B');
   const pm = new THREE.PMREMGenerator(renderer);
   scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.6;
+  scene.environmentIntensity = 0.75;
   const cam = new THREE.PerspectiveCamera(30, 1.6, 2, 9000);
   const ctl = new OrbitControls(cam, canvas);
   ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.minDistance = 80; ctl.maxDistance = 3200;
   canvas.style.touchAction = 'pan-y';
-  scene.add(new THREE.HemisphereLight('#E4EEF3', '#30383E', 1.1));
-  const key = new THREE.DirectionalLight('#FFFFFF', 2.2);
+  scene.add(new THREE.HemisphereLight('#F2F5F7', '#3A4046', 0.9));
+  const key = new THREE.DirectionalLight('#FFFFFF', 2.4);
   key.position.copy(V(-300, -500, 520));
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.radius = 6;
+  key.shadow.bias = -0.0004;
+  Object.assign(key.shadow.camera, { left: -420, right: 420, top: 420, bottom: -420, near: 10, far: 2000 });
   scene.add(key);
+  // 地面只接影子，模型像悬在浅色背景上
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.ShadowMaterial({ opacity: 0.16 }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -150;
+  ground.receiveShadow = true;
+  scene.add(ground);
   const fill = new THREE.DirectionalLight('#CFE3FF', 0.7);
   fill.position.copy(V(500, 300, 200));
   scene.add(fill);
@@ -61,8 +74,9 @@ export function createStage({ canvas, glb, spec, pinsEl, onPick }) {
       o.traverse((m) => {
         if (!m.isMesh) return;
         m.userData.key = k;
+        m.castShadow = true;
         const mats = Array.isArray(m.material) ? m.material : [m.material];
-        const cloned = mats.map((mm) => { const c = mm.clone(); c.side = THREE.DoubleSide; return c; });
+        const cloned = mats.map((mm) => { const c = restyle(mm, k); c.side = THREE.DoubleSide; return c; });
         m.material = Array.isArray(m.material) ? cloned : cloned[0];
       });
       (parts[k] ||= {})[variant] = o;
@@ -71,6 +85,40 @@ export function createStage({ canvas, glb, spec, pinsEl, onPick }) {
     setView(view, true);
     applyState();
   }, (err) => console.error(err));
+
+  // ---------- 材质：白 / 金属 / 深灰三类，按 Blender 材质名换 ----------
+  const PAL = {
+    steel: { color: '#C9CDD1', metalness: 1, roughness: 0.22 },          // 输入件：亮钢
+    steelMark: { color: '#8E949A', metalness: 1, roughness: 0.42 },      // 输入件上看转动的扇区
+    polish: { color: '#F2F3F5', metalness: 1, roughness: 0.07 },         // 行星锥盘：镜面
+    polishMark: { color: '#9AA0A6', metalness: 1, roughness: 0.34 },
+    white: { color: '#E9EAE8', metalness: 0, roughness: 0.45, clearcoat: 0.2, clearcoatRoughness: 0.1 },   // 行星架 = 输出
+    whiteMark: { color: '#B9BDBB', metalness: 0, roughness: 0.5 },
+    whiteCut: { color: '#D3D5D2', metalness: 0, roughness: 0.6 },
+    darksteel: { color: '#70767C', metalness: 1, roughness: 0.3 },       // 不转的环 + 调速机构
+    machined: { color: '#8D9399', metalness: 1, roughness: 0.42 },       // 金属件的剖切面
+    spring: { color: '#3A3F44', metalness: 1, roughness: 0.35 },
+    dark: { color: '#3E4247', metalness: 0, roughness: 0.56 },           // 壳体、电机
+    darkCut: { color: '#5A5E63', metalness: 0, roughness: 0.62 },
+    knob: { color: '#25282B', metalness: 0, roughness: 0.45 },
+    red: { color: '#C8322B', metalness: 0, roughness: 0.4 },
+    dial: { color: '#F2F2EA', metalness: 0, roughness: 0.5 },
+  };
+  const BY_NAME = {
+    in: 'steel', in_mark: 'steelMark', in_cut: 'machined', planet: 'polish', p_mark: 'polishMark', planet_cut: 'machined',
+    out: 'white', out_mark: 'whiteMark', out_cut: 'whiteCut', slider: 'steel', slider_cut: 'machined',
+    ring: 'darksteel', ring_cut: 'machined', adj: 'darksteel', adj_cut: 'machined', spring: 'spring', spring_cut: 'spring',
+    alu: 'dark', alu_dk: 'dark', alu_cut: 'darkCut', alu_dk_cut: 'darkCut', motor: 'dark', motor_cut: 'darkCut',
+    fan: 'dark', fan_cut: 'darkCut', knob: 'knob', knob_cut: 'knob', red: 'red', red_cut: 'red', dial: 'dial', dial_cut: 'dial',
+    dark: 'dark', dark_cut: 'darkCut', steel: 'steel', steel_cut: 'machined', key: 'steel', key_cut: 'machined',
+  };
+  function restyle(mm, k) {
+    const nm = (mm.name || '').replace(/\.\d+$/, '');
+    const p = PAL[k === 'out_shaft' && !nm.endsWith('_cut') ? 'steel' : BY_NAME[nm]];     // 输出轴用钢色，跟轴的样子对得上
+    if (!p) return mm.clone();
+    return new THREE.MeshPhysicalMaterial({ name: mm.name, color: p.color, metalness: p.metalness, roughness: p.roughness,
+      clearcoat: p.clearcoat || 0, clearcoatRoughness: p.clearcoatRoughness || 0 });
+  }
 
   const meshMats = (o) => { const out = []; o.traverse((m) => { if (m.isMesh) out.push(...(Array.isArray(m.material) ? m.material : [m.material])); }); return out; };
 
@@ -81,11 +129,21 @@ export function createStage({ canvas, glb, spec, pinsEl, onPick }) {
   let selected = null;
 
   // ---------- 接触点 ----------
-  const dotGeo = new THREE.SphereGeometry(1.6, 16, 12);
-  const mkDot = (col) => new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({ color: col, depthTest: false, transparent: true, opacity: 0.95 }));
+  // 绿点 + 一圈淡绿光晕：唯一的强调色只给接触点
+  const GREEN = '#8BE04A', SLIP = '#FF3B2F';
+  const dotGeo = new THREE.SphereGeometry(1.5, 16, 12);
+  const haloGeo = new THREE.SphereGeometry(4.2, 16, 12);
+  const mkDot = () => {
+    const m = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({ color: GREEN, depthTest: false, transparent: true, opacity: 0.98 }));
+    const h = new THREE.Mesh(haloGeo, new THREE.MeshBasicMaterial({ color: GREEN, depthTest: false, transparent: true, opacity: 0.28,
+      blending: THREE.AdditiveBlending, depthWrite: false }));
+    h.renderOrder = 9;
+    m.add(h);
+    return m;
+  };
   const contacts = [];
   for (let i = 0; i < C.PARAMS.geom.n_planet; i++) {
-    const d = { ip: mkDot('#FFB238'), in: mkDot('#FFB238'), op: mkDot('#55D6F2'), on: mkDot('#55D6F2') };
+    const d = { ip: mkDot(), in: mkDot(), op: mkDot(), on: mkDot() };
     for (const m of Object.values(d)) { m.renderOrder = 10; scene.add(m); }
     contacts.push(d);
   }
@@ -158,7 +216,9 @@ export function createStage({ canvas, glb, spec, pinsEl, onPick }) {
       const slipIn = s.slipping && s.critical === 'inner', slipOut = s.slipping && s.critical === 'outer';
       for (const [m, slip] of [[d.ip, slipIn], [d.in, slipIn], [d.op, slipOut], [d.on, slipOut]]) {
         m.visible = vis && (view !== 'cut' || m.position.z <= 0.5);
-        m.material.color.set(slip ? '#FF3B2F' : (m === d.ip || m === d.in ? '#FFB238' : '#55D6F2'));
+        const col = slip ? SLIP : GREEN;
+        m.material.color.set(col);
+        m.children[0].material.color.set(col);
       }
     });
   }

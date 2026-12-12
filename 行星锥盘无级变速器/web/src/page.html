@@ -45,10 +45,10 @@ b{font-weight:700}
 .btns button:hover{border-color:var(--accent)}
 .btns button[aria-pressed="true"]{background:var(--accent);color:var(--panel);border-color:var(--accent);font-weight:700}
 
-.bench{display:grid;grid-template-columns:minmax(0,1fr) 390px;background:#10171B;border-block:1px solid var(--line)}
+.bench{display:grid;grid-template-columns:minmax(0,1fr) 390px;background:linear-gradient(#F5F6F7,#D3D6D9);border-block:1px solid var(--line)}
 .viewport{position:relative;min-height:600px;height:min(80vh,800px);min-width:0;overflow:hidden}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block}
-#loading{position:absolute;inset:0;display:grid;place-items:center;color:#A9BBC4;font:500 14px var(--mono);padding:24px;text-align:center}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:#5F6D76;font:500 14px var(--mono);padding:24px;text-align:center}
 #pins{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .pin{position:absolute;left:0;top:0;pointer-events:auto;border:0;background:none;padding:0;display:flex;align-items:center;gap:6px;color:#E8F0F3;font:500 12.5px/1.2 var(--sans);margin:-7px 0 0 -7px;white-space:nowrap}
 .pin b{display:block;width:14px;height:14px;border-radius:7px;background:#11202A;border:1.5px solid #7FC8DE}
@@ -190,15 +190,15 @@ footer{padding-block:22px calc(34px + env(safe-area-inset-bottom,0px));font-size
         <label><input type="checkbox" id="tContacts" checked> 接触点</label>
         <label><input type="checkbox" id="tPins" checked> 标注</label>
       </div>
-      <div class="legend"><span><i style="background:#D2862C"></i>输入（跟电机转）</span><span><i style="background:#D4DADE"></i>行星锥盘</span><span><i style="background:#2F78C4"></i>行星架 = 输出</span><span><i style="background:#56616A"></i>不转的环</span><span><i style="background:#7E62B8"></i>调速机构</span><span><i style="background:#FFB238;border-radius:5px"></i>内侧接触点</span><span><i style="background:#55D6F2;border-radius:5px"></i>外侧接触点</span></div>
+      <div class="legend"><span><i style="background:linear-gradient(135deg,#E4E7EA,#9AA0A6)"></i>输入（跟电机转）</span><span><i style="background:linear-gradient(135deg,#FFFFFF,#B9BEC3)"></i>行星锥盘</span><span><i style="background:#F1F2F0"></i>行星架 = 输出</span><span><i style="background:linear-gradient(135deg,#8C9298,#4E5459)"></i>不转的环 + 调速机构</span><span><i style="background:#43474C"></i>壳体 / 电机</span><span><i style="background:#8BE04A;border-radius:5px;box-shadow:0 0 6px #8BE04A"></i>接触点</span></div>
     </div>
   </div>
   <aside class="manual">
     <div id="detail">
       <p class="kicker">检修台 · 点零件或标注看说明</p>
       <h2>边拧手轮边看</h2>
-      <p>先点<b>剖开</b>，再把下面的手轮从最快拖到最慢：6 个银色的行星锥盘会整体<b>往外挪</b>，橙色的主动轮和压盘被它们的楔形让开、合拢，深灰的两个外环往两边张开。</p>
-      <p><b>正对截面</b>是沿最上面那个盘的轴线切开正对着看：盘中间厚、边上薄，内侧被橙色的两片夹着，外侧被深灰的两片夹着，两对夹子各在一个点上用力（黄点、蓝点）。</p>
+      <p>先点<b>剖开</b>，再把下面的手轮从最快拖到最慢：6 个镜面的行星锥盘会整体<b>往外挪</b>，亮钢色的主动轮和压盘被它们的楔形让开、合拢，深钢色的两个外环往两边张开。</p>
+      <p><b>正对截面</b>是沿最上面那个盘的轴线切开正对着看：盘中间厚、边上薄，内侧被亮钢色的两片夹着，外侧被深钢色的两片夹着，两对夹子各在一个点上用力（绿点）。</p>
       <p>动画是慢放的：实际电机 1400 r/min，行星盘自转比电机还快（快挡约 <span class="mono" data-k="spin_fast"></span> r/min）。</p>
     </div>
     <div id="knobs" class="ctl">
@@ -222,10 +222,10 @@ footer{padding-block:22px calc(34px + env(safe-area-inset-bottom,0px));font-size
 <section class="thesis wrap">
   <h2>一句话版：行星机构 + 摩擦 + 能挪的接触点</h2>
   <div class="who">
-    <div><h3>输入</h3><b style="color:var(--c-in)">主动轮 + 压盘</b><p>跟电机同速转，被碟簧夹紧，从两侧夹住 6 个行星锥盘的内侧，靠摩擦搓它们。</p></div>
+    <div><h3>输入</h3><b>主动轮 + 压盘</b><p>跟电机同速转，被碟簧夹紧，从两侧夹住 6 个行星锥盘的内侧，靠摩擦搓它们。</p></div>
     <div><h3>行星</h3><b style="color:var(--ink2)">6 个双锥盘</b><p>外侧被两个不转的环夹着，只能沿着环滚，于是一边自转一边绕中心公转。</p></div>
-    <div><h3>输出</h3><b style="color:var(--c-out)">行星架</b><p>盘的心轴插在行星架的径向槽里，盘公转就推着行星架转。输出和输入同轴、同方向。</p></div>
-    <div><h3>调速</h3><b style="color:var(--c-adj)">手轮 → 凸轮环</b><p>凸轮环把外夹缝收窄或放宽，盘在槽里整体往里或往外挪，两个接触点离盘心的距离一个变大一个变小，速比就变了。</p></div>
+    <div><h3>输出</h3><b>行星架</b><p>盘的心轴插在行星架的径向槽里，盘公转就推着行星架转。输出和输入同轴、同方向。</p></div>
+    <div><h3>调速</h3><b>手轮 → 凸轮环</b><p>凸轮环把外夹缝收窄或放宽，盘在槽里整体往里或往外挪，两个接触点离盘心的距离一个变大一个变小，速比就变了。</p></div>
   </div>
 </section>
 
