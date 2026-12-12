@@ -138,7 +138,7 @@ MAT = dict(
     dark_cut=principled("hero_dark_cut", (0.11, 0.12, 0.13), 0.0, 0.62),
     silver=principled("hero_silver", (0.74, 0.76, 0.78), 1.0, 0.30, aniso=0.4),
     ghost=ghost("hero_ghost"),
-    glow=emissive("hero_glow", GREEN, 14.0),
+    glow=emissive("hero_glow", GREEN, 18.0),
 )
 
 # 原脚本的材质名 → 新材质
@@ -235,11 +235,11 @@ def arc_tube(name, x, r, a_mid, span, rad, n=10):
 for i, a in enumerate(PLANET_ANG):
     if f"planet{i}" not in keep_planet:
         continue
-    arc_tube(f"glow_in{i}", GIN + 0.15, RS + 0.25, a, math.radians(56), 1.0)       # 主动轮刃口 ↔ 行星盘
-    arc_tube(f"glow_out{i}", GOUT + 0.15, RR - 0.25, a, math.radians(40), 1.0)     # 定环刃口 ↔ 行星盘
+    arc_tube(f"glow_in{i}", GIN + 0.15, RS + 0.25, a, math.radians(60), 1.4)       # 主动轮刃口 ↔ 行星盘
+    arc_tube(f"glow_out{i}", GOUT + 0.15, RR - 0.25, a, math.radians(44), 1.4)     # 定环刃口 ↔ 行星盘
 # 拉开的压盘、调速环：刃口整圈描一道细绿线（它们本来压在行星盘的另一面）
-arc_tube("glow_press", -(GIN + 0.1) - EXPLODE["press"], RS + 0.1, 0, TAU * 0.999, 0.6)
-arc_tube("glow_ringcam", -(GOUT + 0.1) - EXPLODE["ring_cam"], RR - 0.1, 0, TAU * 0.999, 0.6)
+arc_tube("glow_press", -(GIN + 0.1) - EXPLODE["press"], RS + 0.1, 0, TAU * 0.999, 0.8)
+arc_tube("glow_ringcam", -(GOUT + 0.1) - EXPLODE["ring_cam"], RR - 0.1, 0, TAU * 0.999, 0.8)
 
 # ---------- 5. 换成真实尺寸（毫米 → 米），景深才对 ----------
 ROOT.scale = (0.001, 0.001, 0.001)
@@ -297,8 +297,8 @@ cd.clip_start, cd.clip_end = 0.005, 20
 cam = bpy.data.objects.new("hero_cam", cd)
 sc.collection.objects.link(cam)
 sc.camera = cam
-CAM_LOC = Vector((-0.36, -0.26, 0.15))
-CAM_AT = Vector((-0.015, 0.0, 0.005))
+CAM_LOC = Vector((-0.34, -0.30, 0.16))
+CAM_AT = Vector((-0.005, 0.0, 0.008))
 FOCUS = Vector((0.0, -0.035, 0.030))          # 朝镜头那几个行星盘
 cam.location = CAM_LOC
 q = (CAM_AT - CAM_LOC).to_track_quat("-Z", "Y")
