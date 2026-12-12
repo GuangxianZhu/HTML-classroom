@@ -1,5 +1,5 @@
 @echo off
-rem Re-record the README preview GIFs (docs/previews/*.gif).
+rem Re-record the README preview animations (docs/previews/*.webp).
 rem Needs: git, Node.js, ffmpeg in PATH. Playwright is installed on first run.
 rem Usage: double-click to re-record all, or: record_previews.bat pump flash
 setlocal
@@ -22,5 +22,5 @@ if not exist "docs\previews\tools\node_modules\playwright" (
 
 echo [3/3] Recording...
 node docs\previews\tools\record.js %*
-echo Done. GIFs are in docs\previews\
+echo Done. WebP files are in docs\previews\
 pause

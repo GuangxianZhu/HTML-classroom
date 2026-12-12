@@ -1,7 +1,6 @@
 {
  "h200": {
   "page": "H200显卡拆解/index.html",
-  "colors": 72,
   "loadWait": 6000,
   "steps": [
    [
@@ -38,7 +37,6 @@
  },
  "hotphos": {
   "page": "热磷酸槽补水控温/index.html",
-  "colors": 64,
   "loadWait": 1500,
   "steps": [
    [
@@ -56,7 +54,6 @@
  },
  "variator": {
   "page": "行星锥盘无级变速器/index.html",
-  "colors": 64,
   "loadWait": 4000,
   "steps": [
    [
@@ -114,7 +111,6 @@
  },
  "cmd2finger": {
   "page": "一条指令到手指/index.html",
-  "colors": 64,
   "loadWait": 3500,
   "steps": [
    [
@@ -215,7 +211,6 @@
  },
  "gpio": {
   "page": "GPIO引脚实验台/index.html",
-  "colors": 64,
   "loadWait": 3000,
   "steps": [
    [
@@ -300,7 +295,6 @@
  },
  "scooter": {
   "page": "踏板摩托车动力系统/index.html",
-  "colors": 64,
   "steps": [
    [
     "wait",
@@ -325,7 +319,6 @@
  },
  "pump": {
   "page": "半导体湿法设备的泵/index.html",
-  "colors": 48,
   "steps": [
    [
     "click",
@@ -350,7 +343,6 @@
  },
  "flowmeter": {
   "page": "湿法设备流量计/index.html",
-  "colors": 80,
   "steps": [
    [
     "wait",
@@ -376,7 +368,6 @@
  },
  "liquid-reg": {
   "page": "液体调压阀/index.html",
-  "colors": 48,
   "steps": [
    [
     "scroll",
@@ -412,7 +403,6 @@
  },
  "gas-reg": {
   "page": "气体调压阀/pages/A-spring.html",
-  "colors": 56,
   "loadWait": 5000,
   "steps": [
    [
@@ -470,7 +460,6 @@
  },
  "concentration": {
   "page": "湿法浓度计原理/index.html",
-  "colors": 48,
   "steps": [
    [
     "wait",
@@ -499,7 +488,6 @@
  },
  "temperature": {
   "page": "湿法温调器原理/index.html",
-  "colors": 48,
   "steps": [
    [
     "wait",
@@ -528,7 +516,6 @@
  },
  "cleanroom": {
   "page": "无尘室空气过滤/index.html",
-  "colors": 80,
   "steps": [
    [
     "scroll",
@@ -561,7 +548,6 @@
  },
  "current-field": {
   "page": "电流怎么转动磁场/index.html",
-  "colors": 80,
   "steps": [
    [
     "wait",
@@ -587,7 +573,6 @@
  },
  "ev-motor": {
   "page": "电动车电机调速/index.html",
-  "colors": 80,
   "steps": [
    [
     "wait",
@@ -613,7 +598,6 @@
  },
  "sdv": {
   "page": "软件定义汽车/index.html",
-  "colors": 48,
   "steps": [
    [
     "wait",
@@ -639,7 +623,6 @@
  },
  "microwave": {
   "page": "无转盘微波炉/index.html",
-  "colors": 80,
   "steps": [
    [
     "scroll",
@@ -667,7 +650,6 @@
  },
  "flash": {
   "page": "按D到闪现/index.html",
-  "colors": 80,
   "steps": [
    [
     "sel",
@@ -700,7 +682,6 @@
  },
  "etcher": {
   "page": "干法刻蚀机/output/干法刻蚀机_离线版.html",
-  "colors": 80,
   "steps": [
    [
     "selopt",
@@ -726,7 +707,6 @@
  },
  "ehev": {
   "page": "飞度混动原理/index.html",
-  "colors": 40,
   "steps": [
    [
     "sel",
@@ -771,7 +751,6 @@
  },
  "carsim": {
   "page": "汽车模拟器/index.html",
-  "colors": 64,
   "loadWait": 20000,
   "steps": [
    [
@@ -813,7 +792,6 @@
  },
  "ultrasonic": {
   "page": "超声波流量计参数实验室/index.html",
-  "colors": 64,
   "loadWait": 4000,
   "steps": [
    [
@@ -871,7 +849,6 @@
  },
  "parking": {
   "page": "立体车库原理/index.html",
-  "colors": 72,
   "loadWait": 3000,
   "steps": [
    [
@@ -916,7 +893,6 @@
  },
  "cpu4": {
   "page": "4位CPU互动教学/index.html",
-  "colors": 64,
   "loadWait": 1500,
   "steps": [
    [
@@ -1025,7 +1001,6 @@
  },
  "elevator": {
   "page": "电梯调度算法/index.html",
-  "colors": 56,
   "loadWait": 1200,
   "steps": [
    [
@@ -1058,7 +1033,6 @@
  },
  "mechanics": {
   "page": "力学课/lessons/05.html",
-  "colors": 64,
   "loadWait": 1500,
   "steps": [
    [

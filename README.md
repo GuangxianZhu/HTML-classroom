@@ -11,37 +11,37 @@
 
 按真实尺寸从散热器一层层拆到 HBM 的 TSV 和微凸点，八章讲散热、供电、CoWoS · [源码和说明](H200%E6%98%BE%E5%8D%A1%E6%8B%86%E8%A7%A3/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/H200%E6%98%BE%E5%8D%A1%E6%8B%86%E8%A7%A3/index.html"><img src="docs/previews/h200.gif" width="360" alt="H200 显卡拆解"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/H200%E6%98%BE%E5%8D%A1%E6%8B%86%E8%A7%A3/index.html"><img src="docs/previews/h200.webp" width="360" alt="H200 显卡拆解"></a>
 
 ### [热磷酸槽补水控温](https://guangxianzhu.github.io/HTML-classroom/%E7%83%AD%E7%A3%B7%E9%85%B8%E6%A7%BD%E8%A1%A5%E6%B0%B4%E6%8E%A7%E6%B8%A9/index.html)
 
 160 ℃ 热磷酸槽怎么同时控住温度和浓度：两种控制路线 + 8 个一键场景 · [源码和说明](%E7%83%AD%E7%A3%B7%E9%85%B8%E6%A7%BD%E8%A1%A5%E6%B0%B4%E6%8E%A7%E6%B8%A9/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E7%83%AD%E7%A3%B7%E9%85%B8%E6%A7%BD%E8%A1%A5%E6%B0%B4%E6%8E%A7%E6%B8%A9/index.html"><img src="docs/previews/hotphos.gif" width="360" alt="热磷酸槽补水控温"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E7%83%AD%E7%A3%B7%E9%85%B8%E6%A7%BD%E8%A1%A5%E6%B0%B4%E6%8E%A7%E6%B8%A9/index.html"><img src="docs/previews/hotphos.webp" width="360" alt="热磷酸槽补水控温"></a>
 
 ### [力学课：一辆车讲到底](https://guangxianzhu.github.io/HTML-classroom/%E5%8A%9B%E5%AD%A6%E8%AF%BE/index.html)
 
 一辆车从高中讲到大学物理，先猜再拖，每课配随机练习题 · [源码和说明](%E5%8A%9B%E5%AD%A6%E8%AF%BE/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E5%8A%9B%E5%AD%A6%E8%AF%BE/index.html"><img src="docs/previews/mechanics.gif" width="360" alt="力学课：一辆车讲到底"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E5%8A%9B%E5%AD%A6%E8%AF%BE/index.html"><img src="docs/previews/mechanics.webp" width="360" alt="力学课：一辆车讲到底"></a>
 
 ### [电梯调度算法](https://guangxianzhu.github.io/HTML-classroom/%E7%94%B5%E6%A2%AF%E8%B0%83%E5%BA%A6%E7%AE%97%E6%B3%95/index.html)
 
 FCFS / SSTF / SCAN / LOOK 四种调度动画对比，每一步写出决策理由 · [源码和说明](%E7%94%B5%E6%A2%AF%E8%B0%83%E5%BA%A6%E7%AE%97%E6%B3%95/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E7%94%B5%E6%A2%AF%E8%B0%83%E5%BA%A6%E7%AE%97%E6%B3%95/index.html"><img src="docs/previews/elevator.gif" width="360" alt="电梯调度算法"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E7%94%B5%E6%A2%AF%E8%B0%83%E5%BA%A6%E7%AE%97%E6%B3%95/index.html"><img src="docs/previews/elevator.webp" width="360" alt="电梯调度算法"></a>
 
 ### [4 位 CPU 互动教学](https://guangxianzhu.github.io/HTML-classroom/4%E4%BD%8DCPU%E4%BA%92%E5%8A%A8%E6%95%99%E5%AD%A6/index.html)
 
 零基础看懂一台 4 位 CPU：每条指令拆成五小步，12 章 · [源码和说明](4%E4%BD%8DCPU%E4%BA%92%E5%8A%A8%E6%95%99%E5%AD%A6/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/4%E4%BD%8DCPU%E4%BA%92%E5%8A%A8%E6%95%99%E5%AD%A6/index.html"><img src="docs/previews/cpu4.gif" width="360" alt="4 位 CPU 互动教学"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/4%E4%BD%8DCPU%E4%BA%92%E5%8A%A8%E6%95%99%E5%AD%A6/index.html"><img src="docs/previews/cpu4.webp" width="360" alt="4 位 CPU 互动教学"></a>
 
 ### [立体车库原理](https://guangxianzhu.github.io/HTML-classroom/%E7%AB%8B%E4%BD%93%E8%BD%A6%E5%BA%93%E5%8E%9F%E7%90%86/index.html)
 
 6 种立体车库的三维存取车演示，可单步讲解、随机存取比效率 · [源码和说明](%E7%AB%8B%E4%BD%93%E8%BD%A6%E5%BA%93%E5%8E%9F%E7%90%86/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E7%AB%8B%E4%BD%93%E8%BD%A6%E5%BA%93%E5%8E%9F%E7%90%86/index.html"><img src="docs/previews/parking.gif" width="360" alt="立体车库原理"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E7%AB%8B%E4%BD%93%E8%BD%A6%E5%BA%93%E5%8E%9F%E7%90%86/index.html"><img src="docs/previews/parking.webp" width="360" alt="立体车库原理"></a>
 
 ### [DF-01 数字工厂：总装车间数字孪生](https://guangxianzhu.github.io/HTML-classroom/%E6%95%B0%E5%AD%97%E5%B7%A5%E5%8E%82/index.html)
 
@@ -53,7 +53,7 @@ FCFS / SSTF / SCAN / LOOK 四种调度动画对比，每一步写出决策理由
 
 时间差式超声波流量计的参数逐个拆：十关讲零点、阻尼、报警、脉冲 · [源码和说明](%E8%B6%85%E5%A3%B0%E6%B3%A2%E6%B5%81%E9%87%8F%E8%AE%A1%E5%8F%82%E6%95%B0%E5%AE%9E%E9%AA%8C%E5%AE%A4/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E8%B6%85%E5%A3%B0%E6%B3%A2%E6%B5%81%E9%87%8F%E8%AE%A1%E5%8F%82%E6%95%B0%E5%AE%9E%E9%AA%8C%E5%AE%A4/index.html"><img src="docs/previews/ultrasonic.gif" width="360" alt="超声波流量计参数实验室"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E8%B6%85%E5%A3%B0%E6%B3%A2%E6%B5%81%E9%87%8F%E8%AE%A1%E5%8F%82%E6%95%B0%E5%AE%9E%E9%AA%8C%E5%AE%A4/index.html"><img src="docs/previews/ultrasonic.webp" width="360" alt="超声波流量计参数实验室"></a>
 
 ### [现代建筑工地：超高层 4D 施工进度](https://guangxianzhu.github.io/HTML-classroom/%E7%8E%B0%E4%BB%A3%E5%BB%BA%E7%AD%91%E5%B7%A5%E5%9C%B0/index.html)
 
@@ -65,7 +65,7 @@ FCFS / SSTF / SCAN / LOOK 四种调度动画对比，每一步写出决策理由
 
 带手轮的 MB 型机械无级变速器剖开看，七章讲摩擦传动和调速链 · [源码和说明](%E8%A1%8C%E6%98%9F%E9%94%A5%E7%9B%98%E6%97%A0%E7%BA%A7%E5%8F%98%E9%80%9F%E5%99%A8/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E8%A1%8C%E6%98%9F%E9%94%A5%E7%9B%98%E6%97%A0%E7%BA%A7%E5%8F%98%E9%80%9F%E5%99%A8/index.html"><img src="docs/previews/variator.gif" width="360" alt="行星锥盘无级变速器"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E8%A1%8C%E6%98%9F%E9%94%A5%E7%9B%98%E6%97%A0%E7%BA%A7%E5%8F%98%E9%80%9F%E5%99%A8/index.html"><img src="docs/previews/variator.webp" width="360" alt="行星锥盘无级变速器"></a>
 
 ### [车钻铣三合一机床：电子挂轮](https://guangxianzhu.github.io/HTML-classroom/%E8%BD%A6%E9%92%BB%E9%93%A3%E4%B8%89%E5%90%88%E4%B8%80%E6%9C%BA%E5%BA%8A/index.html)
 
@@ -77,109 +77,109 @@ FCFS / SSTF / SCAN / LOOK 四种调度动画对比，每一步写出决策理由
 
 跟着一条“食指弯到 45°”从电脑走到腱绳手指尖，零基础十五关 · [源码和说明](%E4%B8%80%E6%9D%A1%E6%8C%87%E4%BB%A4%E5%88%B0%E6%89%8B%E6%8C%87/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E4%B8%80%E6%9D%A1%E6%8C%87%E4%BB%A4%E5%88%B0%E6%89%8B%E6%8C%87/index.html"><img src="docs/previews/cmd2finger.gif" width="360" alt="一条指令到手指"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E4%B8%80%E6%9D%A1%E6%8C%87%E4%BB%A4%E5%88%B0%E6%89%8B%E6%8C%87/index.html"><img src="docs/previews/cmd2finger.webp" width="360" alt="一条指令到手指"></a>
 
 ### [GPIO 引脚实验台](https://guangxianzhu.github.io/HTML-classroom/GPIO%E5%BC%95%E8%84%9A%E5%AE%9E%E9%AA%8C%E5%8F%B0/index.html)
 
 零基础讲代码怎么控制芯片的一根引脚，十关小实验 · [源码和说明](GPIO%E5%BC%95%E8%84%9A%E5%AE%9E%E9%AA%8C%E5%8F%B0/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/GPIO%E5%BC%95%E8%84%9A%E5%AE%9E%E9%AA%8C%E5%8F%B0/index.html"><img src="docs/previews/gpio.gif" width="360" alt="GPIO 引脚实验台"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/GPIO%E5%BC%95%E8%84%9A%E5%AE%9E%E9%AA%8C%E5%8F%B0/index.html"><img src="docs/previews/gpio.webp" width="360" alt="GPIO 引脚实验台"></a>
 
 ### [踏板摩托车的发动机和动力系统](https://guangxianzhu.github.io/HTML-classroom/%E8%B8%8F%E6%9D%BF%E6%91%A9%E6%89%98%E8%BD%A6%E5%8A%A8%E5%8A%9B%E7%B3%BB%E7%BB%9F/index.html)
 
 踏板车发动机、CVT、离合器剖开看，十五章讲到轻混和电动 · [源码和说明](%E8%B8%8F%E6%9D%BF%E6%91%A9%E6%89%98%E8%BD%A6%E5%8A%A8%E5%8A%9B%E7%B3%BB%E7%BB%9F/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E8%B8%8F%E6%9D%BF%E6%91%A9%E6%89%98%E8%BD%A6%E5%8A%A8%E5%8A%9B%E7%B3%BB%E7%BB%9F/index.html"><img src="docs/previews/scooter.gif" width="360" alt="踏板摩托车的发动机和动力系统"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E8%B8%8F%E6%9D%BF%E6%91%A9%E6%89%98%E8%BD%A6%E5%8A%A8%E5%8A%9B%E7%B3%BB%E7%BB%9F/index.html"><img src="docs/previews/scooter.webp" width="360" alt="踏板摩托车的发动机和动力系统"></a>
 
 ### [飞度混动原理](https://guangxianzhu.github.io/HTML-classroom/%E9%A3%9E%E5%BA%A6%E6%B7%B7%E5%8A%A8%E5%8E%9F%E7%90%86/index.html)
 
 飞度 e:HEV 两电机混动：为什么多数时候电机推车、高速才直驱 · [源码和说明](%E9%A3%9E%E5%BA%A6%E6%B7%B7%E5%8A%A8%E5%8E%9F%E7%90%86/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E9%A3%9E%E5%BA%A6%E6%B7%B7%E5%8A%A8%E5%8E%9F%E7%90%86/index.html"><img src="docs/previews/ehev.gif" width="360" alt="飞度混动原理"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E9%A3%9E%E5%BA%A6%E6%B7%B7%E5%8A%A8%E5%8E%9F%E7%90%86/index.html"><img src="docs/previews/ehev.webp" width="360" alt="飞度混动原理"></a>
 
 ### [半导体湿法设备的泵](https://guangxianzhu.github.io/HTML-classroom/%E5%8D%8A%E5%AF%BC%E4%BD%93%E6%B9%BF%E6%B3%95%E8%AE%BE%E5%A4%87%E7%9A%84%E6%B3%B5/index.html)
 
 湿法设备里的五种泵剖开看，八章讲原理和选型 · [源码和说明](%E5%8D%8A%E5%AF%BC%E4%BD%93%E6%B9%BF%E6%B3%95%E8%AE%BE%E5%A4%87%E7%9A%84%E6%B3%B5/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E5%8D%8A%E5%AF%BC%E4%BD%93%E6%B9%BF%E6%B3%95%E8%AE%BE%E5%A4%87%E7%9A%84%E6%B3%B5/index.html"><img src="docs/previews/pump.gif" width="360" alt="半导体湿法设备的泵"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E5%8D%8A%E5%AF%BC%E4%BD%93%E6%B9%BF%E6%B3%95%E8%AE%BE%E5%A4%87%E7%9A%84%E6%B3%B5/index.html"><img src="docs/previews/pump.webp" width="360" alt="半导体湿法设备的泵"></a>
 
 ### [湿法设备流量计](https://guangxianzhu.github.io/HTML-classroom/%E6%B9%BF%E6%B3%95%E8%AE%BE%E5%A4%87%E6%B5%81%E9%87%8F%E8%AE%A1/index.html)
 
 湿法设备里的九种流量计剖面 + 八个原理实验 · [源码和说明](%E6%B9%BF%E6%B3%95%E8%AE%BE%E5%A4%87%E6%B5%81%E9%87%8F%E8%AE%A1/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E6%B9%BF%E6%B3%95%E8%AE%BE%E5%A4%87%E6%B5%81%E9%87%8F%E8%AE%A1/index.html"><img src="docs/previews/flowmeter.gif" width="360" alt="湿法设备流量计"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E6%B9%BF%E6%B3%95%E8%AE%BE%E5%A4%87%E6%B5%81%E9%87%8F%E8%AE%A1/index.html"><img src="docs/previews/flowmeter.webp" width="360" alt="湿法设备流量计"></a>
 
 ### [液体调压阀](https://guangxianzhu.github.io/HTML-classroom/%E6%B6%B2%E4%BD%93%E8%B0%83%E5%8E%8B%E9%98%80/index.html)
 
 四种液体调压阀剖切，讲下垂、开环闭环和背压阀 · [源码和说明](%E6%B6%B2%E4%BD%93%E8%B0%83%E5%8E%8B%E9%98%80/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E6%B6%B2%E4%BD%93%E8%B0%83%E5%8E%8B%E9%98%80/index.html"><img src="docs/previews/liquid-reg.gif" width="360" alt="液体调压阀"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E6%B6%B2%E4%BD%93%E8%B0%83%E5%8E%8B%E9%98%80/index.html"><img src="docs/previews/liquid-reg.webp" width="360" alt="液体调压阀"></a>
 
 ### [气体调压阀](https://guangxianzhu.github.io/HTML-classroom/%E6%B0%94%E4%BD%93%E8%B0%83%E5%8E%8B%E9%98%80/index.html)
 
 八种气体调压阀，每种一页，实时仿真压力和气流 · [源码和说明](%E6%B0%94%E4%BD%93%E8%B0%83%E5%8E%8B%E9%98%80/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E6%B0%94%E4%BD%93%E8%B0%83%E5%8E%8B%E9%98%80/index.html"><img src="docs/previews/gas-reg.gif" width="360" alt="气体调压阀"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E6%B0%94%E4%BD%93%E8%B0%83%E5%8E%8B%E9%98%80/index.html"><img src="docs/previews/gas-reg.webp" width="360" alt="气体调压阀"></a>
 
 ### [湿法浓度计原理](https://guangxianzhu.github.io/HTML-classroom/%E6%B9%BF%E6%B3%95%E6%B5%93%E5%BA%A6%E8%AE%A1%E5%8E%9F%E7%90%86/index.html)
 
 九种浓度计：模型、原理小实验和专利解读 · [源码和说明](%E6%B9%BF%E6%B3%95%E6%B5%93%E5%BA%A6%E8%AE%A1%E5%8E%9F%E7%90%86/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E6%B9%BF%E6%B3%95%E6%B5%93%E5%BA%A6%E8%AE%A1%E5%8E%9F%E7%90%86/index.html"><img src="docs/previews/concentration.gif" width="360" alt="湿法浓度计原理"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E6%B9%BF%E6%B3%95%E6%B5%93%E5%BA%A6%E8%AE%A1%E5%8E%9F%E7%90%86/index.html"><img src="docs/previews/concentration.webp" width="360" alt="湿法浓度计原理"></a>
 
 ### [湿法温调器原理](https://guangxianzhu.github.io/HTML-classroom/%E6%B9%BF%E6%B3%95%E6%B8%A9%E8%B0%83%E5%99%A8%E5%8E%9F%E7%90%86/index.html)
 
 七种药液加热方式 + PID、SSR、安全互锁实验 · [源码和说明](%E6%B9%BF%E6%B3%95%E6%B8%A9%E8%B0%83%E5%99%A8%E5%8E%9F%E7%90%86/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E6%B9%BF%E6%B3%95%E6%B8%A9%E8%B0%83%E5%99%A8%E5%8E%9F%E7%90%86/index.html"><img src="docs/previews/temperature.gif" width="360" alt="湿法温调器原理"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E6%B9%BF%E6%B3%95%E6%B8%A9%E8%B0%83%E5%99%A8%E5%8E%9F%E7%90%86/index.html"><img src="docs/previews/temperature.webp" width="360" alt="湿法温调器原理"></a>
 
 ### [无尘室空气过滤](https://guangxianzhu.github.io/HTML-classroom/%E6%97%A0%E5%B0%98%E5%AE%A4%E7%A9%BA%E6%B0%94%E8%BF%87%E6%BB%A4/index.html)
 
 厂房剖面、FFU、MAU 三个模型 + 四个原理实验 · [源码和说明](%E6%97%A0%E5%B0%98%E5%AE%A4%E7%A9%BA%E6%B0%94%E8%BF%87%E6%BB%A4/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E6%97%A0%E5%B0%98%E5%AE%A4%E7%A9%BA%E6%B0%94%E8%BF%87%E6%BB%A4/index.html"><img src="docs/previews/cleanroom.gif" width="360" alt="无尘室空气过滤"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E6%97%A0%E5%B0%98%E5%AE%A4%E7%A9%BA%E6%B0%94%E8%BF%87%E6%BB%A4/index.html"><img src="docs/previews/cleanroom.webp" width="360" alt="无尘室空气过滤"></a>
 
 ### [干法刻蚀机](https://guangxianzhu.github.io/HTML-classroom/%E5%B9%B2%E6%B3%95%E5%88%BB%E8%9A%80%E6%9C%BA/output/%E5%B9%B2%E6%B3%95%E5%88%BB%E8%9A%80%E6%9C%BA_%E7%A6%BB%E7%BA%BF%E7%89%88.html)
 
 在网页里操作 ICP 刻蚀机跑完一次工艺，15 步逐步讲解 · [源码和说明](%E5%B9%B2%E6%B3%95%E5%88%BB%E8%9A%80%E6%9C%BA/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E5%B9%B2%E6%B3%95%E5%88%BB%E8%9A%80%E6%9C%BA/output/%E5%B9%B2%E6%B3%95%E5%88%BB%E8%9A%80%E6%9C%BA_%E7%A6%BB%E7%BA%BF%E7%89%88.html"><img src="docs/previews/etcher.gif" width="360" alt="干法刻蚀机"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E5%B9%B2%E6%B3%95%E5%88%BB%E8%9A%80%E6%9C%BA/output/%E5%B9%B2%E6%B3%95%E5%88%BB%E8%9A%80%E6%9C%BA_%E7%A6%BB%E7%BA%BF%E7%89%88.html"><img src="docs/previews/etcher.webp" width="360" alt="干法刻蚀机"></a>
 
 ### [电流怎么转动磁场](https://guangxianzhu.github.io/HTML-classroom/%E7%94%B5%E6%B5%81%E6%80%8E%E4%B9%88%E8%BD%AC%E5%8A%A8%E7%A3%81%E5%9C%BA/index.html)
 
 零基础电机课：从指南针讲到三相电和逆变器 · [源码和说明](%E7%94%B5%E6%B5%81%E6%80%8E%E4%B9%88%E8%BD%AC%E5%8A%A8%E7%A3%81%E5%9C%BA/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E7%94%B5%E6%B5%81%E6%80%8E%E4%B9%88%E8%BD%AC%E5%8A%A8%E7%A3%81%E5%9C%BA/index.html"><img src="docs/previews/current-field.gif" width="360" alt="电流怎么转动磁场"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E7%94%B5%E6%B5%81%E6%80%8E%E4%B9%88%E8%BD%AC%E5%8A%A8%E7%A3%81%E5%9C%BA/index.html"><img src="docs/previews/current-field.webp" width="360" alt="电流怎么转动磁场"></a>
 
 ### [电动车电机调速](https://guangxianzhu.github.io/HTML-classroom/%E7%94%B5%E5%8A%A8%E8%BD%A6%E7%94%B5%E6%9C%BA%E8%B0%83%E9%80%9F/index.html)
 
 三合一电驱 + 实时 dq 仿真，十章讲到 FOC、弱磁和能量回收 · [源码和说明](%E7%94%B5%E5%8A%A8%E8%BD%A6%E7%94%B5%E6%9C%BA%E8%B0%83%E9%80%9F/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E7%94%B5%E5%8A%A8%E8%BD%A6%E7%94%B5%E6%9C%BA%E8%B0%83%E9%80%9F/index.html"><img src="docs/previews/ev-motor.gif" width="360" alt="电动车电机调速"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E7%94%B5%E5%8A%A8%E8%BD%A6%E7%94%B5%E6%9C%BA%E8%B0%83%E9%80%9F/index.html"><img src="docs/previews/ev-motor.webp" width="360" alt="电动车电机调速"></a>
 
 ### [软件定义汽车](https://guangxianzhu.github.io/HTML-classroom/%E8%BD%AF%E4%BB%B6%E5%AE%9A%E4%B9%89%E6%B1%BD%E8%BD%A6/index.html)
 
 同一辆车、三代电子电气架构，八章讲 SDV 和经典研发的差别 · [源码和说明](%E8%BD%AF%E4%BB%B6%E5%AE%9A%E4%B9%89%E6%B1%BD%E8%BD%A6/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E8%BD%AF%E4%BB%B6%E5%AE%9A%E4%B9%89%E6%B1%BD%E8%BD%A6/index.html"><img src="docs/previews/sdv.gif" width="360" alt="软件定义汽车"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E8%BD%AF%E4%BB%B6%E5%AE%9A%E4%B9%89%E6%B1%BD%E8%BD%A6/index.html"><img src="docs/previews/sdv.webp" width="360" alt="软件定义汽车"></a>
 
 ### [汽车模拟器](https://guangxianzhu.github.io/HTML-classroom/%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/index.html)
 
 老式三厢车，燃油 CVT / 两电机混动两套动力，能坐进驾驶位开 · [源码和说明](%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/index.html"><img src="docs/previews/carsim.gif" width="360" alt="汽车模拟器"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/index.html"><img src="docs/previews/carsim.webp" width="360" alt="汽车模拟器"></a>
 
 ### [无转盘微波炉](https://guangxianzhu.github.io/HTML-classroom/%E6%97%A0%E8%BD%AC%E7%9B%98%E5%BE%AE%E6%B3%A2%E7%82%89/index.html)
 
 三维电磁仿真：地板下的回转天线怎么让加热变匀 · [源码和说明](%E6%97%A0%E8%BD%AC%E7%9B%98%E5%BE%AE%E6%B3%A2%E7%82%89/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E6%97%A0%E8%BD%AC%E7%9B%98%E5%BE%AE%E6%B3%A2%E7%82%89/index.html"><img src="docs/previews/microwave.gif" width="360" alt="无转盘微波炉"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E6%97%A0%E8%BD%AC%E7%9B%98%E5%BE%AE%E6%B3%A2%E7%82%89/index.html"><img src="docs/previews/microwave.webp" width="360" alt="无转盘微波炉"></a>
 
 ### [按D到闪现](https://guangxianzhu.github.io/HTML-classroom/%E6%8C%89D%E5%88%B0%E9%97%AA%E7%8E%B0/index.html)
 
 从按 D 到屏幕上闪现，一次按键往返的 12 站和延迟预算 · [源码和说明](%E6%8C%89D%E5%88%B0%E9%97%AA%E7%8E%B0/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E6%8C%89D%E5%88%B0%E9%97%AA%E7%8E%B0/index.html"><img src="docs/previews/flash.gif" width="360" alt="按D到闪现"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E6%8C%89D%E5%88%B0%E9%97%AA%E7%8E%B0/index.html"><img src="docs/previews/flash.webp" width="360" alt="按D到闪现"></a>
 
 ## 需要先在电脑上跑 Blender 的项目
 

@@ -1,4 +1,4 @@
-// 录 README 用的预览动图：起一个本地静态服务器 -> Playwright 打开页面按 plan.json 点几下并录屏 -> ffmpeg 转成 GIF。
+// 录 README 用的预览动图：起一个本地静态服务器 -> Playwright 打开页面按 plan.json 点几下并录屏 -> ffmpeg 转成动态 WebP。
 // 用法：node docs/previews/tools/record.js [名字 ...]   （不写名字就全部重录；名字见 plan.json）
 // 依赖：Node.js、playwright（npm i playwright && npx playwright install chromium）、ffmpeg（在 PATH 里）
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
@@ -9,7 +9,7 @@ const ROOT = path.resolve(__dirname, '../../..');           // 仓库根目录
 const OUT = path.resolve(__dirname, '..');                   // docs/previews
 const plan = JSON.parse(fs.readFileSync(path.join(__dirname, 'plan.json'), 'utf8'));
 const W = 960, H = 600;          // 录制窗口
-const GIF_W = 440, FPS = 6;      // GIF 宽度和帧率：控制体积的两个主要旋钮
+const OUT_W = 440, FPS = 6, QUALITY = 70;   // 宽度、帧率、WebP 质量：控制体积的三个旋钮
 const MAX_SEC = 9;               // 超过这个长度就加速播放
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.glb': 'model/gltf-binary', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
@@ -62,10 +62,11 @@ async function recordOne(base, name, cfg, tmp) {
   await ctx.close(); await b.close();
   const webm = path.join(vdir, fs.readdirSync(vdir)[0]);
   const dur = end - start, speed = Math.max(1, dur / MAX_SEC);
-  const gif = path.join(OUT, name + '.gif');
-  const vf = `setpts=PTS/${speed},fps=${FPS},scale=${GIF_W}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=${cfg.colors || 80}:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`;
-  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-ss', String(start), '-t', String(dur), '-i', webm, '-vf', vf, gif]);
-  console.log(`${name}: ${(fs.statSync(gif).size / 1024).toFixed(0)} KB, ${dur.toFixed(1)} s x${speed.toFixed(1)} ${log.join('; ')}`);
+  const out = path.join(OUT, name + '.webp');
+  const vf = `setpts=PTS/${speed},fps=${FPS},scale=${OUT_W}:-1:flags=lanczos`;
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-ss', String(start), '-t', String(dur), '-i', webm, '-vf', vf,
+    '-c:v', 'libwebp_anim', '-q:v', String(QUALITY), '-compression_level', '6', '-loop', '0', out]);
+  console.log(`${name}: ${(fs.statSync(out).size / 1024).toFixed(0)} KB, ${dur.toFixed(1)} s x${speed.toFixed(1)} ${log.join('; ')}`);
 }
 
 (async () => {
