@@ -1,0 +1,5 @@
+/node_modules/
+/dist/
+*.exe
+*.mech.json
+.DS_Store

@@ -1,0 +1,57 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light">
+<title>机造工坊 · MechLab</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ed632b' rx='8'/%3E%3Cpath d='M6 11L16 5L26 11V22L16 28L6 22Z M6 11L16 17L26 11M16 17V28' stroke='white' fill='none' stroke-width='2'/%3E%3C/svg%3E">
+<style>/*STYLE*/</style></head><body>
+<header>
+ <div class="brand"><svg width="34" height="36" viewBox="0 0 36 36" fill="none"><path d="M18 1 33 9.5 18 18 3 9.5Z" fill="#fa7a37"/><path d="M3 12.5 16.6 20.2v15L3 27.3Z" fill="#dc4818"/><path d="M33 12.5 19.4 20.2v15L33 27.3Z" fill="#fa6324"/><path d="m18 6.3 5.6 3.2-5.6 3.2-5.6-3.2Z" fill="white"/></svg><strong>MechLab</strong><span>机造工坊</span></div>
+ <button data-act="examples" class="hbutton"><i data-i="layout"></i>模板库</button>
+ <div class="separator"></div><button data-act="undo" title="撤销 Ctrl Z" id="undo"><i data-i="undo"></i></button><button data-act="redo" id="redo" title="重做 Ctrl Y"><i data-i="redo"></i></button>
+ <button class="project" data-act="title" title="修改工程名"><span id="projectName"></span><i data-i="edit"></i></button>
+ <button data-act="help" title="帮助与快捷键"><i data-i="help"></i></button><div class="separator"></div>
+ <button data-act="open" title="打开工程" class="hbutton"><i data-i="folder"></i><span>打开</span></button>
+ <button data-act="save" title="保存工程 Ctrl S" class="hbutton"><i data-i="save"></i><span>保存</span></button>
+ <button data-act="export" class="dark hbutton"><i data-i="export"></i>导出</button>
+</header>
+<main>
+<aside class="left">
+ <section class="composer">
+ <div class="row between"><h2><i data-i="wand"></i>智能建模</h2><button data-act="config" title="本机模型设置"><i data-i="setting"></i></button></div>
+ <div class="connection"><b id="light"></b><select id="models" aria-label="本机 Ollama 模型"><option value="">本机 Ollama</option></select><button data-act="refresh" title="重新检测 Ollama"><i data-i="refresh"></i></button></div>
+ <div id="genmodes" class="seg"><button data-gen="new" class="active">新建</button><button data-gen="add">追加</button><button data-gen="edit">修改</button></div>
+ <div class="textbox"><textarea id="prompt" maxlength="3000" aria-label="中文建模需求" placeholder="描述你想做的模型，例如一台缸径 86 mm、行程 90 mm 的四缸发动机…"></textarea><div class="row between"><button data-act="ideas" class="link"><i data-i="bulb"></i>试试示例</button><kbd>Ctrl + Enter</kbd></div></div>
+ <button class="primary wide" data-act="generate" id="generate"><i data-i="wand"></i>生成模型</button>
+ <div id="notice" hidden></div>
+ </section>
+ <section class="tree"><div class="row between treehead"><h2><i data-i="tree"></i>装配树 <small id="pieceCount"></small></h2><button data-act="add" class="minor"><i data-i="plus"></i>添加零件</button></div><div id="list"></div></section>
+ <button class="foot" data-act="json"><i data-i="code"></i>工程 JSON<i data-i="chev"></i></button>
+</aside>
+<section id="stage">
+ <div id="viewport">
+  <div class="tools float">
+   <button data-tool="select" title="选择 Q" class="active"><i data-i="select"></i></button><button data-tool="translate" title="移动 W"><i data-i="move"></i></button><button data-tool="rotate" title="旋转 E"><i data-i="rotate"></i></button>
+   <div class="separator"></div>
+   <button data-tool="measure" title="测量两点 M"><i data-i="ruler"></i></button><button data-act="snap" title="吸附到 5 mm 或 5°"><i data-i="magnet"></i></button>
+   <div class="separator"></div>
+   <button data-act="grid" title="显示网格 G" class="active"><i data-i="grid"></i></button><button data-act="wire" title="线框模式"><i data-i="wire"></i></button>
+   <button data-act="fit" title="适合窗口 F"><i data-i="fit"></i></button><button data-act="focus" title="专注模式 Tab"><i data-i="expand"></i></button>
+  </div>
+  <div id="measureInfo" class="float" hidden></div>
+  <div class="orientation"><svg id="axes" viewBox="0 0 84 84" width="78" height="78"></svg><select id="viewMode" aria-label="视图方向"><option value="iso">轴测图</option><option value="front">正视图</option><option value="top">俯视图</option><option value="side">右视图</option><option value="same" hidden>自由视图</option></select></div>
+  <div class="legend"><span id="spacing"></span><span id="helpLine">拖动旋转　右键平移　滚轮缩放</span></div>
+  <div id="review" hidden class="float"></div>
+ </div>
+ <div class="playbar">
+  <button data-act="reset" title="回到零度"><i data-i="reset"></i></button><button id="play" class="play" data-act="play" title="播放或暂停 空格"><i data-i="play"></i></button>
+  <div class="timeline"><input type="range" min="0" max="360" step=".1" id="phase" aria-label="主轴转角"><div class="marks"><span>0°</span><span>90°</span><span>180°</span><span>270°</span><span>360°</span></div></div><output id="angle">0°</output>
+  <div class="separator"></div><label class="speed"><input id="rpm" type="number" min=".1" max="600" step=".1" aria-label="主轴转速"> rpm</label>
+ </div>
+</section>
+<aside class="right" id="inspector"></aside>
+</main>
+<div id="mobile"><button data-act="showLeft"><i data-i="wand"></i>建模</button><button data-act="showStage" class="active"><i data-i="box"></i>视图</button><button data-act="showRight"><i data-i="setting"></i>参数</button></div>
+<div id="toast" hidden role="status"></div>
+<dialog id="dialog"><div class="row between dialogTitle"><h2 id="dialogTitle"></h2><button data-act="close"><i data-i="x"></i></button></div><div id="dialogBody"></div></dialog>
+<input type="file" id="openFile" accept=".json,.mech,.mechlab" hidden>
+<script id="initial" type="application/json">null</script>
+<script>/*APP*/</script>
+</body></html>

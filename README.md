@@ -7,6 +7,10 @@
 下面这些页面都是单个 html 文件，放在 GitHub Pages 上，手机和电脑点开就能用，不用装任何东西。动图是用无头浏览器实际打开页面、点几下录下来的（比实际播放快一些）。
 页面里嵌着三维模型，单页 0.1 ~ 11 MB，第一次打开要等几秒。
 
+### [MechLab 机造工坊](https://guangxianzhu.github.io/HTML-classroom/MechLab/)
+
+用本机 Ollama 把中文描述变成可编辑的 3D 装配。网页可直接调参数、搭零件、播放机构运动。自动生成请用 [Windows x64 版](https://github.com/GuangxianZhu/HTML-classroom/raw/refs/heads/main/MechLab/MechLab-Windows-x64.zip) · [源码和说明](MechLab/)
+
 ### [飞度 e:HEV 动力总成拆解](https://guangxianzhu.github.io/HTML-classroom/%E9%A3%9E%E5%BA%A6%E5%8A%A8%E5%8A%9B%E6%80%BB%E6%88%90%E6%8B%86%E8%A7%A3/index.html)
 
 切换纯电、混动和高速直驱，看哪根轴在转、离合器何时接合。拖动分解滑块，拆开两台同轴电机 · [源码和说明](%E9%A3%9E%E5%BA%A6%E5%8A%A8%E5%8A%9B%E6%80%BB%E6%88%90%E6%8B%86%E8%A7%A3/) · [38 秒视频](https://guangxianzhu.github.io/HTML-classroom/%E9%A3%9E%E5%BA%A6%E5%8A%A8%E5%8A%9B%E6%80%BB%E6%88%90%E6%8B%86%E8%A7%A3/out/FIT-eHEV-Mobile.mp4)

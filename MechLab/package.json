@@ -1,0 +1,18 @@
+{
+  "version": "1.0.0",
+  "dependencies": {
+    "esbuild": "^0.25.5",
+    "gltf-validator": "^2.0.0-dev.3.10",
+    "lucide": "^0.503.0",
+    "three": "^0.160.0",
+    "three-bvh-csg": "^0.0.16",
+    "three-mesh-bvh": "^0.8.3"
+  },
+  "name": "mechlab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node qa/geometry.mjs && node qa/assistant.mjs && node qa/export.mjs"
+  }
+}
