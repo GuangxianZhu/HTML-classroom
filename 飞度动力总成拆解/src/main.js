@@ -8,7 +8,7 @@ const TAU=Math.PI*2,rad=Math.PI/180,wrap=(a,n)=>((a%n)+n)%n;
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 const mm=(x,y,z)=>V(x*.001,y*.001,z*.001);
 const hub=$('viewer'),canvas=$('stage'), bar=$('busy');
-let ren,scene,cam,nav,world,model,fog,plane,clock=0,fr=0,parts=[],nodes=[],selected=null,solo=null,hidden=new Set(),section='core',visible=parse('core'),W,H,box,mode=2,sim={},playing=true,tags=true,flow=true,axis='',flip=1,explode=0,cover=0,cut=.5,lock=0,e=.71,t=.12,fan=0,soc=65,v=45,pedal=37,brake=0,animRate=1,show=true,tween=null,proj=new T.Vector3(),spin=0,refresh=true,dirtyFlow=true,isMovie=false;
+let ren,scene,cam,nav,world,model,fog,plane,clock=0,fr=0,parts=[],nodes=[],selected=null,solo=null,hidden=new Set(),section='core',visible=parse('core'),W,H,box,mode=2,sim={},playing=true,tags=true,flow=true,axis='',flip=1,explode=0,cover=0,cut=.5,lock=0,e=.71,t=.12,fan=0,soc=65,v=45,pedal=37,brake=0,assist=0,animRate=1,show=true,tween=null,proj=new T.Vector3(),spin=0,refresh=true,dirtyFlow=true,isMovie=false;
 const bnd=new T.Box3(),tmp=new T.Box3(),q=new T.Quaternion(),dir=V(),rx=V(1,0,0),rz=V(0,0,1),ray=new T.Raycaster();
 const axle=89/26,drv=54/22,direct=33/41;
 const small=()=>W<595;
@@ -188,25 +188,30 @@ function calc(){
   rpm=pe?Math.min(6200,Math.max(1150,1000+pe*64,pe*9549/121)):1180;
   pb=pm/.935-pe*.93
  }
- if(mode===4){rpm=wheel*axle*direct;pe=Math.min(rpm*115/9549,load*52)}
+ if(mode===4){rpm=wheel*axle*direct;pe=Math.min(rpm*115/9549,load*52);pm=clamp(assist,-cap,cap);pb=pm>0?pm/.935:pm*.9}
  if(mode===5){pm=-regen*(.06+.94*brake/100);pb=pm*.88}
- sim={motor,rpm,pe,pm,pb,gen:rpm*56/35,wheel};
+ // 48 cells in series: about 3.4-3.9 V each over the 20-90 % demo window, plus a small sag under load.
+ const vbat=163+24*(soc-20)/70-pb*.75,ib=pb*1000/vbat;
+ // Teaching sketch of the VCU: the bus stays at battery voltage while the inverters idle, and is raised with motor speed and power up to about 570 V.
+ const vbus=Math.abs(pm)<.05&&!(mode===2||mode===3)?vbat:Math.min(570,Math.max(vbat,200+motor*.04+Math.abs(pm)*2.2));
+ sim={motor,rpm,pe,pm,pb,gen:rpm*56/35,wheel,vbat,vbus,ib};
 }
 function setMode(m,defaults=true){
  const old=mode;mode=m;let d=modes[m];
- if(defaults){v=d[4];pedal=m===5?0:d[5];brake=m===5?d[5]:0;if(soc<21||soc>89)soc=65}
+ if(defaults){v=d[4];pedal=m===5?0:d[5];brake=m===5?d[5]:0;assist=0;if(soc<21||soc>89)soc=65}
  calc();if(!playing||isMovie)lock=mode===4?1:0;
- signal(color[m]);$('modeCode').textContent=d[2];$('explain').textContent=d[6];
+ signal(color[m]);$('modeCode').textContent=d[2];$('explain').textContent=d[6]+(m===4&&Math.abs(assist)>=.5?(assist>0?'现在电机助力 '+Math.round(assist)+' kW，电池放电。':'现在发动机多出 '+Math.round(-assist)+' kW，由电机发电充进电池。'):'');
  [...$('presets').children,...$('mpreset').children].forEach((b,i)=>act(b,i%6===m));
- for(const [id,val] of [['speed',v],['pedal',pedal],['brake',brake]]){
-  rng($(id),val);$(id+'O').textContent=val+(id==='speed'?' km/h':'%')
+ for(const [id,val] of [['speed',v],['pedal',pedal],['brake',brake],['assist',assist]]){
+  rng($(id),val);$(id+'O').textContent=id==='assist'?(val>0?'助力 '+val:val<0?'充电 '+(-val):'0')+' kW':val+(id==='speed'?' km/h':'%')
  }
+ $('assist').parentNode.hidden=m!==4;$('brake').parentNode.hidden=m===4;
  const route=[
   [[cN,'idle','高压就绪'],[cN,'lock','离合器断开']],
   [[cP,'bat','电池'],[cP,'chip','PCU'],[cE,'dual','驱动电机'],[cE,'wheel','车轮']],
   [[cM,'ice','发动机'],[cM,'dual','发电机'],[cP,'chip','PCU'],[cE,'dual','驱动电机'],[cE,'wheel','车轮']],
   [[cM,'ice','发动机'],[cP,'ev','发电机 + 电池'],[cP,'chip','PCU'],[cE,'dual','驱动电机'],[cE,'wheel','车轮']],
-  [[cM,'ice','发动机'],[cM,'lock','离合器接合'],[cM,'gear','主减速'],[cM,'wheel','车轮']],
+  [[cM,'ice','发动机'],[cM,'lock','离合器接合'],...(assist>=.5?[[cP,'bat','+ 电池 → 电机助力']]:assist<=-.5?[[cR,'bat','分出一部分 → 电机发电']]:[]),[cM,'gear','主减速'],[cM,'wheel','车轮']],
   [[cR,'wheel','车轮'],[cR,'dual','驱动电机'],[cR,'chip','PCU'],[cR,'bat','电池']]
  ][m];
  $('route').innerHTML=route.map(([co,ic,txt],i)=>(i?(m?'<span class="run" style="--co:'+co+'"></span>':'<span style="width:16px"></span>'):'')+'<span class="block" style="--co:'+co+'">'+icon(ic)+txt+'</span>').join('');
@@ -216,6 +221,7 @@ function updateReadings(){
  $('sv').textContent=v;$('sb').textContent=Math.round(soc);$('svb').style.width=v/135*100+'%';$('sbb').style.width=soc+'%';
  for(const id in spec){
   if(id==='cl'){$('cl').textContent=lock>=.99?'接合':lock<=.01?'断开':'同步中';$('cl').style.color=lock>=.99?cM:cN;continue}
+  if(id==='vbus'){$('vbus').innerHTML=Math.round(sim.vbus)+'<span class="u" style="width:auto;margin:0 10px 0 4px">V</span>'+Math.round(sim.ib)+'<span class="u" style="width:auto;margin-left:4px">A</span>';$('vbus').style.color=sim.vbus>sim.vbat+1?cP:'#e6eff7';continue}
   let x=sim[id],n=spec[id][1]==='rpm'?Math.round(x):Math.abs(x)<.05?'0.0':x.toFixed(1);
   $(id).textContent=n;$(id).style.color=x<-.04?cR:x===0?'#94a8b8':id==='rpm'?cM:id==='motor'?cE:'#e6eff7'
  }
@@ -230,6 +236,7 @@ function updateReadings(){
 }
 function pedalInput(id){
  const val=+$(id).value;
+ if(id==='assist'){assist=val;setMode(4,false);return}
  if(id==='speed'){v=val;
   if(!v){setMode(0);return}
   if(mode===0){pedal=20;mode=v<=35?1:2}
@@ -292,10 +299,10 @@ function initUI(){
   let b=document.createElement('button');b.innerHTML=id==='presets'?icon(m[3])+m[0]:m[1];b.onclick=()=>setMode(i);$(id).append(b)
  }});
  for(const id in spec){
-  let [name,unit]=spec[id];$('metrics').insertAdjacentHTML('beforeend','<div class="metric"><span>'+name+'</span>'+(unit?'<div><span class="num" id="'+id+'"></span><span class="u">'+unit+'</span></div>':'<strong id="cl"></strong>')+'</div>')
+  let [name,unit]=spec[id];$('metrics').insertAdjacentHTML('beforeend','<div class="metric"><span>'+name+'</span>'+(unit==='bus'?'<div><span class="num" id="vbus"></span></div>':unit?'<div><span class="num" id="'+id+'"></span><span class="u">'+unit+'</span></div>':'<strong id="cl"></strong>')+'</div>')
  }
- for(const [id,name,max,c] of [['speed','车速',135,cE],['pedal','加速踏板',100,cM],['brake','制动踏板',100,cR]]){
-  let div=document.createElement('div');div.innerHTML='<label class="row" for="'+id+'">'+name+'<output class="num" id="'+id+'O"></output></label><input type="range" style="--slider:'+c+'" id="'+id+'" min="0" max="'+max+'">';$('pedals').append(div);$(id).oninput=()=>pedalInput(id)
+ for(const [id,name,max,c,min=0] of [['speed','车速',135,cE],['pedal','加速踏板',100,cM],['brake','制动踏板',100,cR],['assist','电机助力 / 充电',20,cP,-15]]){
+  let div=document.createElement('div');div.innerHTML='<label class="row" for="'+id+'">'+name+'<output class="num" id="'+id+'O"></output></label><input type="range" style="--slider:'+c+'" id="'+id+'" min="'+min+'" max="'+max+'">';$('pedals').append(div);$(id).oninput=()=>pedalInput(id)
  }
  on('def',()=>setMode(mode));on('play',()=>setPlay(!playing));on('step',()=>skip(10*rad));$('rate').onchange=()=>animRate=+$('rate').value;
  $('scrub').oninput=()=>{const len=sim.rpm?720:360,cur=wrap((sim.rpm?e:t)/rad,len);skip((Math.min(len-.001,+$('scrub').value)-cur)*rad)};
@@ -309,7 +316,7 @@ function initUI(){
  on('tags',()=>{tags=!tags;act($('tags'),tags);refresh=true});on('flow',()=>{flow=!flow;act($('flow'),flow);$('route').style.visibility=flow?'visible':'hidden';dirtyFlow=refresh=true});
  on('orbit',()=>{nav.autoRotate=!nav.autoRotate;act($('orbit'),nav.autoRotate);refresh=true});on('fit',()=>fit(true));on('help',()=>$('docs').showModal());
  on('fs',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(err){$('fs').style.display='none'}});if(!document.fullscreenEnabled)$('fs').hidden=true;
- on('reset',()=>{nav.autoRotate=false;act($('orbit'),false);if(!tags)$('tags').click();if(!flow)$('flow').click();v=45;soc=65;e=.71;t=.12;fan=0;lock=0;animRate=1;$('rate').value='1';setMode(2);setView('core');setPlay(true)});
+ on('reset',()=>{assist=0;nav.autoRotate=false;act($('orbit'),false);if(!tags)$('tags').click();if(!flow)$('flow').click();v=45;soc=65;e=.71;t=.12;fan=0;lock=0;animRate=1;$('rate').value='1';setMode(2);setView('core');setPlay(true)});
  on('list',()=>{closeSide();catalog();$('catalog').showModal()});$('find').oninput=catalog;
  on('partlist',ev=>{let b=ev.target.closest('button');if(b){$('catalog').close();locate(parts[+b.dataset.i])}});
  on('zoomOne',()=>fit(false,false,selected));on('solo',()=>{solo=selected;updateVisible();fit(false)});on('hideOne',()=>{hidden.add(selected.id);solo=null;clearPick();updateVisible()});on('clear',()=>{if(solo)back();else clearPick()});on('back',back);
@@ -345,22 +352,22 @@ function initFlows(){
  line([2,3],'core layout',cM,engpath,6);
  line([2,3],'gear',cM,engpath.slice(1),4);
  line([2,3],'core layout',cP,genpath,3);
- line([1,2,3],'core layout',cE,drivepath,3);
- line([1,2,3],'core layout gear',cE,gearpath,5);
+ line([1,2,3,'a'],'core layout',cE,drivepath,3);
+ line([1,2,3,'a'],'core layout gear',cE,gearpath,5);
  line([4],'core layout',cM,directpath,7);
  line([4],'gear',cM,directpath.slice(1),4);
- line([1,3],'layout',cP,hv,10,5.4);
- line([5,2],'layout',cR,[...hv].reverse(),11,5.4);
- line([5],'core layout gear',cR,[...gearpath].reverse(),5);
- line([5],'core layout',cR,[...drivepath].reverse(),3);
+ line([1,3,'a'],'layout',cP,hv,10,5.4);
+ line([5,2,'c'],'layout',cR,[...hv].reverse(),11,5.4);
+ line([5,'c'],'core layout gear',cR,[...gearpath].reverse(),5);
+ line([5,'c'],'core layout',cR,[...drivepath].reverse(),3);
  for(const path of [wheelpath.slice(2),wheelpath.slice(0,3).reverse()]){
   line([1,2,3],'layout wheel',cE,path,4,4.2);
   line([4],'layout wheel',cM,path,4,4.2);
   line([5],'layout wheel',cR,[...path].reverse(),4,4.2)
  }
  line([2,3],'dual mg1',cM,[[380,-280,333],[325,-280,333],[325,-280,460]],2,1.9);
- line([1,2,3],'dual mg2',cE,[[228,-280,475],[228,-280,333],[178,-280,333]],2,1.9);
- line([5],'dual mg2',cR,[[178,-280,333],[228,-280,333],[228,-280,475]],2,1.9);
+ line([1,2,3,'a'],'dual mg2',cE,[[228,-280,475],[228,-280,333],[178,-280,333]],2,1.9);
+ line([5,'c'],'dual mg2',cR,[[178,-280,333],[228,-280,333],[228,-280,475]],2,1.9);
  line([4],'lock',cM,[[77,-142,289],[132,-142,289]],3,.9);
  line([2,3,4],'ice timing',cM,engpath.slice(0,2),4);
  [-328,-246,-164,-82].forEach((x,i)=>{
@@ -373,7 +380,7 @@ function initFlows(){
 const axisY=V(0,1,0);
 function runLines(){
  for(const f of flowLines){
-  if(dirtyFlow||f.gas)f.group.visible=flow&&f.ms.includes(mode)&&f.vs.includes(section)&&!solo&&!axis&&explode===0&&hidden.size===0&&[...parse(section)].every(g=>visible.has(g));
+  if(dirtyFlow||f.gas)f.group.visible=flow&&(f.ms.includes(mode)||mode===4&&f.ms.includes(assist>=.5?'a':assist<=-.5?'c':''))&&f.vs.includes(section)&&!solo&&!axis&&explode===0&&hidden.size===0&&[...parse(section)].every(g=>visible.has(g));
   if(f.gas){
    const [i,ex]=f.gas,deg=wrap(e/rad-[0,540,180,360][i],720);
    f.group.visible=f.group.visible&&(ex?deg>518:deg<180)
@@ -391,7 +398,7 @@ const ann={
  dual:[['驱动电机 · H5',211,-302,430,-1,-57,cE,'mg2'],['发电电机',348,-308,435,1,-51,cP,'mg1'],['定子绕组',316,-379,274,-1,55,cM,'mg1'],['转子',356,-268,295,1,40,cE,'mg1']],
  gear:[['发动机输入轴',32,-190,425,1,-77,cM,'gear'],['发电机长轴',173,-280,333,-1,-42,cP,'gear'],['直连离合器',111,-160,261,-1,53,cM,'lock'],['差速器齿圈',13,58,344,1,36,cN,'diff'],['减速齿轮',146,-117,226,1,62,cE,'gear']],
  ipu:[['48 节锂电芯',-131,2566,412,-1,-52,cE,'ipu'],['监控电路',265,2733,390,1,-29,cR,'ipu'],['冷却风扇',264,2481,367,1,45,cN,'ipu'],['高压接口',-236,2390,355,-1,44,cM,'ipu']],
- pcu:[['控制板',214,-269,572,-1,-65,cR,'pcu'],['电抗器',336,-173,551,1,-55,cM,'pcu'],['三相铜排',152,-345,539,-1,50,cM,'pcu'],['水冷底座',295,-373,507,1,46,cE,'pcu']],
+ pcu:[['控制板',214,-269,572,-1,-65,cR,'pcu'],['电抗器 · 升压',336,-173,551,1,-55,cM,'pcu'],['三相铜排',152,-345,539,-1,50,cM,'pcu'],['水冷底座',295,-373,507,1,46,cE,'pcu']],
  wheel:[['右前轮',-742,0,445,-1,-38,cN,'wheel'],['左前轮',740,0,446,1,-35,cN,'wheel'],['差速器',26,0,328,-1,65,cE,'diff'],['半轴',386,0,302,1,70,cN,'axle']],
  layout:[['动力总成',-135,-239,568,-1,-55,cM,'ice'],['高压电池',0,2630,385,1,-54,cR,'ipu'],['高压线束',-236,1290,200,1,59,cP,'hv'],['前轴',326,0,303,-1,75,cE,'axle']],
  lock:[['摩擦片组',98,-169,313,-1,-37,cM,'lock'],['压盘',119,-180,290,1,55,'#ff775b','lock']],
