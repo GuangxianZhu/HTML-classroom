@@ -7,6 +7,7 @@
  <button data-act="examples" class="hbutton"><i data-i="layout"></i>模板库</button>
  <div class="separator"></div><button data-act="undo" title="撤销 Ctrl Z" id="undo"><i data-i="undo"></i></button><button data-act="redo" id="redo" title="重做 Ctrl Y"><i data-i="redo"></i></button>
  <button class="project" data-act="title" title="修改工程名"><span id="projectName"></span><i data-i="edit"></i></button>
+ <button data-act="checks" id="qaBtn" title="模型检查"><i data-i="checklist"></i>检查<small id="qaCount">…</small></button>
  <button data-act="help" title="帮助与快捷键"><i data-i="help"></i></button><div class="separator"></div>
  <button data-act="open" title="打开工程" class="hbutton"><i data-i="folder"></i><span>打开</span></button>
  <button data-act="save" title="保存工程 Ctrl S" class="hbutton"><i data-i="save"></i><span>保存</span></button>
@@ -50,7 +51,7 @@
 </main>
 <div id="mobile"><button data-act="showLeft"><i data-i="wand"></i>建模</button><button data-act="showStage" class="active"><i data-i="box"></i>视图</button><button data-act="showRight"><i data-i="setting"></i>参数</button></div>
 <div id="toast" hidden role="status"></div>
-<dialog id="dialog"><div class="row between dialogTitle"><h2 id="dialogTitle"></h2><button data-act="close"><i data-i="x"></i></button></div><div id="dialogBody"></div></dialog>
+<dialog id="dialog"><div class="row between dialogTitle"><h2 id="dialogTitle"></h2><button data-act="close" aria-label="关闭"><i data-i="x"></i></button></div><div id="dialogBody"></div></dialog>
 <input type="file" id="openFile" accept=".json,.mech,.mechlab" hidden>
 <script id="initial" type="application/json">null</script>
 <script>/*APP*/</script>

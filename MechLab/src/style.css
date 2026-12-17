@@ -1313,3 +1313,354 @@ dialog::backdrop {
 .metrics > div:nth-child(3) output {
   font-size: 14px;
 }
+
+/* Model checks */
+[data-level='pass'] {
+  --status: #13735b;
+  --tint: #e4f6ee;
+}
+[data-level='error'] {
+  --status: #b52d31;
+  --tint: #fff0ef;
+}
+[data-level='warning'] {
+  --status: #99600b;
+  --tint: #fff5d9;
+}
+[data-level='note'] {
+  --status: #4e6177;
+  --tint: #edf3f8;
+}
+#qaBtn {
+  font-weight: 600;
+  border: 1px solid var(--line);
+  min-height: 36px;
+  padding: 4px 9px;
+  gap: 6px;
+}
+#qaCount,
+.qaTag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--status, var(--muted));
+  background: var(--tint, var(--faint));
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 21px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+#qaBtn svg,
+.qaVerdict {
+  color: var(--status, var(--muted));
+}
+.qaVerdict {
+  font-weight: 600;
+  margin-top: 6px;
+}
+#review {
+  max-height: 65%;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+#review .row {
+  flex-wrap: wrap;
+}
+dialog:has(.qaRoot) {
+  width: min(710px, 95vw);
+  min-height: min(505px, 86dvh);
+  max-height: 92dvh;
+}
+#dialogBody:has(.qaRoot) {
+  padding-top: 0;
+  gap: 0;
+}
+.qaRoot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.qaRoot h3 {
+  margin-top: 6px;
+}
+.qaTabs,
+.qaBar,
+.qaLine,
+.qaHead,
+.qaForm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.qaTabs {
+  border-bottom: 1px solid var(--line);
+  padding: 9px 0;
+  position: sticky;
+  top: 63px;
+  z-index: 1;
+  background: white;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.qaTabs button {
+  padding: 6px 13px;
+}
+.qaTabs button.active {
+  font-weight: 650;
+  color: #bf410f;
+}
+.qaHead,
+.qaLine {
+  justify-content: space-between;
+}
+.qaHead strong {
+  font-size: 16px;
+  line-height: 1.5;
+}
+.qaLink {
+  color: var(--blue);
+  font-size: 13px;
+  flex-shrink: 0;
+  gap: 4px;
+}
+.qaLink svg {
+  width: 16px;
+}
+.qaSummary,
+.qaChecks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.qaSummary div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 15px;
+  border-radius: 9px;
+  background: var(--tint);
+  color: var(--status);
+  font-weight: 600;
+}
+.qaSummary strong {
+  font-size: 25px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.qaNote,
+.qaItem > div > div,
+.qaTranscript,
+.qaLine span div {
+  font-size: 13px;
+  line-height: 1.7;
+  color: #53667b;
+  white-space: pre-wrap;
+}
+.qaGood {
+  color: #10775b;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.qaItem {
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  gap: 12px;
+  align-items: start;
+  padding-top: 12px;
+}
+.qaItem .qaLink {
+  padding: 2px 4px;
+  min-height: 23px;
+}
+.qaItem small {
+  line-height: 1.4;
+}
+.qaLog {
+  background: #f5f8fb;
+  border-radius: 10px;
+  padding: 10px 13px;
+  overflow-wrap: anywhere;
+}
+.qaLog summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+}
+.qaLog > .qaItem,
+.qaLog > .qaNote,
+.qaLog > details {
+  margin-top: 10px;
+}
+.qaLog .qaNote {
+  max-height: 165px;
+  overflow: auto;
+}
+.qaBar {
+  padding: 12px 0 2px;
+  border-top: 1px solid var(--line);
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  position: sticky;
+  bottom: 0;
+  background: white;
+  box-shadow: 0 -10px 12px -8px #fff;
+}
+.qaForm > label,
+.qaForm > select,
+.qaForm > input,
+.qaLine > span {
+  flex: 1;
+  min-width: 0;
+}
+.qaForm label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.qaForm label > * {
+  width: 100%;
+  color: var(--ink);
+}
+.qaLine {
+  border: 1px solid var(--line);
+  padding: 6px 8px 6px 12px;
+  border-radius: 8px;
+}
+.qaChecks label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.qaChecks input {
+  width: 17px;
+  height: 17px;
+}
+.qaTranscript {
+  max-height: 250px;
+  overflow: auto;
+  background: var(--faint);
+  border-radius: 10px;
+  padding: 11px;
+}
+.qaTranscript > div + div {
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.qaTranscript small {
+  margin-left: 8px;
+}
+.qaPhoto {
+  width: 100%;
+  object-fit: contain;
+  max-height: 34dvh;
+  background: var(--faint);
+  border-radius: 8px;
+}
+@media (max-width: 770px) {
+  #qaBtn {
+    font-size: 13px;
+    min-height: 32px;
+    padding: 3px 6px;
+    gap: 3px;
+  }
+  #qaBtn svg {
+    display: none;
+  }
+}
+@media (max-width: 550px) {
+  #dialogBody:has(.qaRoot) {
+    padding: 0 12px 16px;
+  }
+  .qaTabs {
+    gap: 2px;
+    justify-content: space-between;
+  }
+  .qaTabs button {
+    font-size: 13px;
+    padding: 5px 4px;
+    min-width: 25px;
+  }
+  .qaSummary div {
+    padding: 8px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .qaSummary strong {
+    font-size: 20px;
+  }
+  .qaItem {
+    gap: 6px;
+  }
+  .qaItem .qaLink svg,
+  .qaBar button svg {
+    display: none;
+  }
+  .qaItem .qaLink {
+    padding: 0;
+  }
+  .qaChecks {
+    grid-template-columns: 1fr 1fr;
+  }
+  .qaForm button,
+  .qaBar button {
+    font-size: 13px;
+    padding: 6px 8px;
+  }
+  .qaBar {
+    gap: 5px;
+    padding-bottom: 8px;
+  }
+  .qaHead strong {
+    font-size: 15px;
+  }
+  .qaRoot .qaForm select {
+    padding-left: 6px;
+    padding-right: 14px;
+    font-size: 13px;
+  }
+  #review .row {
+    gap: 4px;
+  }
+  #review button {
+    font-size: 13px;
+    padding: 4px 6px;
+  }
+}
+@media (max-width: 400px) {
+  #qaBtn {
+    border: 0;
+    padding: 3px;
+  }
+  #qaCount {
+    font-size: 11px;
+    min-width: 15px;
+    padding: 0 2px;
+  }
+  header button[data-act='help'] {
+    display: none;
+  }
+  .project {
+    padding: 0 1px;
+  }
+}
+@media (max-width: 350px) {
+  header #redo {
+    display: none;
+  }
+  .qaTabs button {
+    font-size: 12px;
+    padding: 4px 2px;
+  }
+}

@@ -1,3 +1,4 @@
+import { cleanQA } from './constraints.js'
 // All dimensions use millimetres. The catalog is shared by the inspector,
 // validator and Ollama prompt. No user or model text is interpreted as code.
 export const clamp = (v, min, max) => Math.min(max, Math.max(min, v))
@@ -293,6 +294,21 @@ export function normalize(p, warn = []) {
     pivot: vec(m.pivot),
   }
   a.cut = !!p.cut && !!a.parent && ['cylinder', 'box', 'sphere', 'cone', 'tube', 'profile'].includes(a.type)
+  for (const [key, source, target] of [
+    ['位置', p.pos, a.pos],
+    ['角度', p.rot, a.rot],
+    ['支点', m.pivot, a.motion.pivot],
+  ]) {
+    if (
+      source != null &&
+      (!Array.isArray(source) || source.length !== 3 || target.some((x, i) => x !== Number(source[i])))
+    )
+      warn.push(a.name + key + '已转换成 ' + target.join(', '))
+  }
+  for (const k of ['ratio', 'phase', 'amplitude'])
+    if (m[k] != null && Number(m[k]) !== a.motion[k])
+      warn.push(a.name + ' 的 ' + k + ' 已限制到 ' + a.motion[k])
+  if (m.mode != null && m.mode !== a.motion.mode) warn.push(a.name + ' 运动模式无效')
   if (a.cut) a.motion.mode = 'none'
   return a
 }
@@ -326,7 +342,16 @@ export function validate(project, warn = []) {
             : 1
   }
   if (weight > 380) throw Error('重复机构太多，请分成两个工程')
+  if (project.rpm != null && num(project.rpm, 12, 0.1, 600) !== Number(project.rpm))
+    warn.push(
+      '主轴转速要求 ' +
+        String(project.rpm).slice(0, 30) +
+        ' rpm，实际限制到 ' +
+        num(project.rpm, 12, 0.1, 600) +
+        ' rpm',
+    )
   return {
+    ...(project.qa ? { qa: cleanQA(project.qa) } : {}),
     version: 1,
     title: cleanStr(project.title, '未命名工程'),
     rpm: num(project.rpm, 12, 0.1, 600),
@@ -351,7 +376,8 @@ export function mergePlan(base, data, mode, warn = []) {
   if (!Array.isArray(data?.parts)) throw Error('未收到 parts 数组')
   const old = mode === 'new' ? [] : copy(base.parts)
   const del = new Set(mode === 'edit' && Array.isArray(data.remove) ? data.remove : [])
-  if (!data.parts.length && !del.size) throw Error('本次没有有效零件。请补充形状、尺寸或轴向。')
+  if (!data.parts.length && !del.size && !(mode === 'edit' && data.rpm !== undefined))
+    throw Error('本次没有有效零件。请补充形状、尺寸或轴向。')
   const seen = new Set()
   for (const raw of data.parts) {
     const p = { ...raw }
@@ -384,6 +410,7 @@ export function mergePlan(base, data, mode, warn = []) {
   const result = validate(
     {
       title: mode === 'new' ? data.title : base.title,
+      ...(mode !== 'new' && base.qa ? { qa: base.qa } : {}),
       rpm: mode === 'new' ? data.rpm : mode === 'edit' ? (data.rpm ?? base.rpm) : base.rpm,
       parts: old.filter((o) => !del.has(o.id)),
     },

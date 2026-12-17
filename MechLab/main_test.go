@@ -20,6 +20,15 @@ func TestRelay(t *testing.T) {
 			if json.NewDecoder(r.Body).Decode(&data) != nil || data["model"] != "local:27b" || data["stream"] != false || data["think"] != false || data["tools"] != nil {
 				t.Errorf("Unexpected request %+v", data)
 			}
+			if messages, ok := data["messages"].([]any); ok && len(messages) == 1 {
+				msg := messages[0].(map[string]any)
+				if msg["content"] == "检查视图" {
+					images, ok := msg["images"].([]any)
+					if !ok || len(images) != 1 || images[0] != "QUJD" {
+						t.Error("missing vision payload")
+					}
+				}
+			}
 			io.WriteString(w, `{"message":{"role":"assistant","content":"{\"parts\":[]}"}}`)
 		default:
 			t.Errorf("Unknown path %s", r.URL.Path)
@@ -52,6 +61,7 @@ func TestRelay(t *testing.T) {
 	if !strings.Contains(call("POST", "/api/chat", body, "http://"+host, 200), "parts") {
 		t.Fatal("missing result")
 	}
+	call("POST", "/api/chat", strings.Replace(body, `"添加一个长方体"`, `"检查视图","images":["QUJD"]`, 1), "http://"+host, 200)
 	call("POST", "/api/chat", body, "https://example.org", 403)
 	call("POST", "/api/chat", strings.Replace(body, "local:27b", "demo:cloud", 1), "", 400)
 	call("GET", "/main.go", "", "", 404)

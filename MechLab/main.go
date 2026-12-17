@@ -95,8 +95,9 @@ func handler(host string) http.Handler {
 		var q struct {
 			Model    string `json:"model"`
 			Messages []struct {
-				Role    string `json:"role"`
-				Content string `json:"content"`
+				Role    string   `json:"role"`
+				Content string   `json:"content"`
+				Images  []string `json:"images,omitempty"`
 			} `json:"messages"`
 			Format  json.RawMessage `json:"format"`
 			Options struct {
@@ -107,7 +108,7 @@ func handler(host string) http.Handler {
 			Think  *bool `json:"think,omitempty"`
 			Stream bool  `json:"stream"`
 		}
-		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&q) != nil || len(q.Messages) == 0 {
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 3<<20)).Decode(&q) != nil || len(q.Messages) == 0 {
 			http.Error(w, "无效请求或工程过大。", 400)
 			return
 		}

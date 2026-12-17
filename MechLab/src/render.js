@@ -118,7 +118,33 @@ export function makeViewport(view, events) {
         ),
       )
   })
+  let marked = [],
+    clearTimer
+  function highlight(ids = []) {
+    clearTimeout(clearTimer)
+    for (const [mesh, original] of marked) {
+      mesh.material.dispose()
+      mesh.material = original
+    }
+    if (marked.length) dirty = true
+    marked = []
+    if (!ids.length) return
+    current.root.traverse((o) => {
+      if (!o.isMesh) return
+      let p = o
+      while (p && !p.userData.partID) p = p.parent
+      const i = ids.indexOf(p?.userData.partID)
+      if (i < 0) return
+      marked.push([o, o.material])
+      o.material = o.material.clone()
+      o.material.color.set(i % 2 ? '#f99e22' : '#e33549')
+      o.material.emissive?.set(i % 2 ? '#472306' : '#4c0715')
+    })
+    dirty = true
+    clearTimer = setTimeout(() => highlight(), 8500)
+  }
   function selection(id) {
+    highlight()
     sel = id
     gizmo.detach()
     const obj = current?.nodes.get(sel)?.base
@@ -310,6 +336,7 @@ export function makeViewport(view, events) {
     dirty = true
   }
   function replace(pr, angle, doFit = false) {
+    highlight()
     const fresh = build(pr)
     fresh.update(angle, pr.rpm)
     const prev = current
@@ -354,7 +381,21 @@ export function makeViewport(view, events) {
       line.setAttribute('y2', y)
     }
   }
+  function snapshot() {
+    highlight()
+    draw()
+    const pic = document.createElement('canvas')
+    const k = Math.min(1, 1024 / Math.max(canvas.width, canvas.height))
+    pic.width = Math.max(1, Math.round(canvas.width * k))
+    pic.height = Math.max(1, Math.round(canvas.height * k))
+    const context = pic.getContext('2d')
+    context.fillStyle = '#eff3f7'
+    context.fillRect(0, 0, pic.width, pic.height)
+    context.drawImage(canvas, 0, 0, pic.width, pic.height)
+    return pic.toDataURL('image/jpeg', 0.86).split(',')[1]
+  }
   async function exportFile(type) {
+    highlight()
     draw()
     if (type === 'png')
       return await new Promise((resolve) => {
@@ -377,6 +418,8 @@ export function makeViewport(view, events) {
     draw,
     tick,
     exportFile,
+    highlight,
+    snapshot,
     clearMeasure,
     metrics: () => current.metrics,
     grid: () => {

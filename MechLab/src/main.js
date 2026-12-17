@@ -1,5 +1,7 @@
 import {
   createElement,
+  ClipboardCheck,
+  LockKeyhole,
   LayoutGrid,
   Undo2,
   Redo2,
@@ -78,13 +80,14 @@ import {
   palette,
   validate,
   normalize,
-  mergePlan,
   templates,
   example,
   copy,
   idFor,
   clamp,
 } from './catalog.js'
+import { createDesk } from './desk.js'
+import { evaluatePlan, recap, diffProject } from './checks.js'
 import { makeViewport } from './render.js'
 import { machineTypes } from './machines.js'
 import { generate, getModels, decode, prompts, served } from './ollama.js'
@@ -94,6 +97,8 @@ const boot = JSON.parse($('#initial').textContent)
 $('#initial').textContent = 'null'
 const source = '<!doctype html>' + document.documentElement.outerHTML
 const icons = {
+  checklist: ClipboardCheck,
+  lock: LockKeyhole,
   layout: LayoutGrid,
   undo: Undo2,
   redo: Redo2,
@@ -217,7 +222,8 @@ let pr = example(),
   gen = 'new',
   token = null,
   candidate = null,
-  ctx = Number(storage('ctx')) || 8192
+  ctx = Number(storage('ctx')) || 8192,
+  retries = [0, 1, 2].includes(Number(storage('retries') ?? 2)) ? Number(storage('retries') ?? 2) : 2
 let viewport,
   toastTimer,
   snapshot = null,
@@ -310,7 +316,7 @@ function load(next, id = next.parts[0]?.id || '', fit = true, start = 0, record 
   if (record) remember(prev)
   if (fit === true) $('#viewMode').value = 'iso'
   snapshot = null
-  refreshUI()
+  refreshUI(null, warnings)
   if (warnings.length) toast([...new Set(warnings)].slice(0, 3).join('，'))
 }
 function undo(isRedo = false) {
@@ -419,7 +425,7 @@ function renderTree() {
   const row = (a, depth) => {
     const items = pr.parts.filter((p) => p.parent === a.id),
       subs = labels[a.type] || []
-    let html = `<div style="padding-left:${Math.min(depth, 5) * 12}px" class="item ${a.id === sel ? 'chosen' : ''} ${a.hidden ? 'dim' : ''}"><button ${attr('pick', a.id)} title="${esc(a.name)}"><span class="clip row">${items.length || subs.length ? `<span data-fold="${a.id}">${ic(folded.has(a.id) ? 'chev' : 'fold')}</span>` : ''}${ic(a.cut ? 'cut' : kinds[a.type].icon)}<span class="clip">${esc(a.name)}</span></span></button><button ${attr('eye', a.id)} title="显示或隐藏">${ic(a.hidden ? 'hide' : 'show')}</button></div>`
+    let html = `<div style="padding-left:${Math.min(depth, 5) * 12}px" class="item ${a.id === sel ? 'chosen' : ''} ${a.hidden ? 'dim' : ''}"><button ${attr('pick', a.id)} title="${esc(a.name)}"><span class="clip row">${items.length || subs.length ? `<span data-fold="${a.id}">${ic(folded.has(a.id) ? 'chev' : 'fold')}</span>` : ''}${ic(a.cut ? 'cut' : kinds[a.type].icon)}<span class="clip">${esc(a.name)}</span>${pr.qa?.locks.includes(a.id) ? '<small title="已锁定自动修改">' + ic('lock') + '</small>' : ''}</span></button><button ${attr('eye', a.id)} title="显示或隐藏">${ic(a.hidden ? 'hide' : 'show')}</button></div>`
     if (!folded.has(a.id)) {
       if (!a.hidden)
         for (const [s, i] of subs) {
@@ -548,7 +554,9 @@ function timeUI() {
       if (el) el.textContent = v
     })
 }
-function refreshUI() {
+function refreshUI(result = null, warnings = [], keep = false) {
+  if (!keep) desk.reset(result, warnings)
+  else desk.restoreBadge()
   document.title = pr.title + ' · MechLab'
   $('#projectName').textContent = pr.title
   $('#undo').disabled = !history.length
@@ -762,26 +770,31 @@ function lock() {
     $('#redo').disabled = !future.length
   }
 }
-function preview(draft, warn = []) {
+function preview(result, mode = gen) {
+  const { draft, warn = [], report, history: steps = [] } = result
+  if (report.blocked) throw Error('保留原工程。' + recap(report))
   run(false)
   setTool('select')
-  const added = draft.parts.filter((a) => !pr.parts.some((b) => b.id === a.id)).length
-  const removed = pr.parts.filter((a) => !draft.parts.some((b) => b.id === a.id)).length
-  const changes = draft.parts.filter((a) =>
-    pr.parts.some((b) => b.id === a.id && JSON.stringify(a) !== JSON.stringify(b)),
-  ).length
+  const diff = diffProject(pr, draft)
+  const summary =
+    mode === 'new'
+      ? '新工程 · 共 ' + draft.parts.length + ' 件，将替换当前工程'
+      : diff.length + ' 处变更' + (diff.length ? ' · ' + diff[0].slice(0, 50) : '')
   viewport.replace(draft, 0, true)
-  candidate = { draft, prev: state() }
+  candidate = { ...result, diff, mode, prev: state() }
   angle = 0
   const review = $('#review')
-  review.innerHTML = `<strong>预览 · ${esc(draft.title)}</strong><p class="muted">${gen === 'new' ? '新工程 · 共 ' + draft.parts.length + ' 个零件，将替换当前工程' : '新增 ' + added + ' 件，修改 ' + changes + ' 件，删除 ' + removed + ' 件'}${draft.rpm !== pr.rpm ? ' · ' + draft.rpm + ' rpm' : ''}</p>${warn.length ? `<p class="muted">${esc(warn.slice(0, 3).join('，'))}</p>` : ''}<div class="row">${btn('reject', 'x', '放弃') + btn('accept', 'ok', '采用模型', '', 'primary')}</div>`
+  const c = report.counts
+  const label = c.error ? '保留草稿' : mode === 'repair' ? '采用修复' : '采用模型'
+  review.innerHTML = `<strong>${mode === 'repair' ? '修复预览' : '预览'} · ${esc(draft.title)}</strong><p class="muted">${esc(summary)}</p><div class="qaVerdict" data-level="${c.error ? 'error' : c.warning ? 'warning' : 'pass'}">${steps.length ? '修复后 · ' : ''}${c.error} 错误　${c.warning} 复核　${c.pass} 通过</div>${c.error ? '<p>' + esc(report.rows[0].detail.slice(0, 120)) + '</p>' : warn.length ? '<p class="muted">' + esc(warn.slice(0, 2).join('，')) + '</p>' : ''}<div class="row">${btn('checks', 'checklist', '详情') + btn('reject', 'x', '放弃') + btn('accept', 'ok', label, '', c.error ? 'minor' : 'primary')}</div>`
   review.hidden = false
   lock()
   mobile()
   timeUI()
 }
 function reviewResult(ok) {
-  const { draft, prev } = candidate
+  const prior = candidate
+  const { draft, prev, mode } = candidate
   candidate = null
   $('#review').hidden = true
   lock()
@@ -790,28 +803,76 @@ function reviewResult(ok) {
     pr = draft
     remember(prev)
     sel =
-      gen === 'add'
+      (mode === 'add'
         ? draft.parts.find((a) => !prev.pr.parts.some((b) => a.id === b.id))?.id
-        : gen === 'edit' && draft.parts.some((a) => a.id === prev.sel)
+        : mode !== 'new' && draft.parts.some((a) => a.id === prev.sel)
           ? prev.sel
-          : draft.parts[0]?.id
+          : draft.parts[0]?.id) || ''
     saveLocal()
-    $('#prompt').value = ''
-    setGen('edit')
-    toast('已采用，Ctrl Z 可撤销')
+    if (mode !== 'repair') {
+      $('#prompt').value = ''
+      setGen('edit')
+    }
+    toast(prior.report.counts.error ? '已保留草稿，仍有待解决的错误' : '已采用，Ctrl Z 可撤销')
   } else {
     angle = prev.angle
     viewport.replace(pr, (angle * Math.PI) / 180, true)
     status()
   }
-  refreshUI()
+  refreshUI(ok ? prior : undefined, [], !ok)
 }
-async function ask() {
+const desk = createDesk({
+  $,
+  esc,
+  ic,
+  opt,
+  options,
+  showModal,
+  closeModal,
+  save,
+  toast,
+  problem,
+  current: () => pr,
+  selection: () => sel,
+  pending: () => candidate,
+  stop: () => run(false),
+  revise: (qa) => mutate((p) => (p.qa = qa)),
+  replace: (next) => {
+    setTool('select')
+    load(next)
+    mobile()
+    setGen('edit')
+  },
+  locate: (r) => {
+    run(false)
+    setTool('select')
+    mobile()
+    if (!candidate) choose(r.ids.find((id) => pr.parts.some((p) => p.id === id)) || sel)
+    if (Number.isFinite(r.angle)) angle = r.angle
+    viewport.tick((angle * Math.PI) / 180, (candidate?.draft || pr).rpm)
+    viewport.highlight(r.ids)
+    timeUI()
+    toast(
+      r.title + (Number.isFinite(r.angle) ? ' · 主轴 ' + round(angle) + '°' : '') + '　' + r.detail,
+      4800,
+    )
+  },
+  preview: (out) => preview(out, 'repair'),
+  correct: (feed) => {
+    setGen('edit')
+    const instruction = '根据检查报告纠正当前工程。保留全部零件、可见性及验收规则，不改变无关属性。'
+    if ($('#models').value) return ask(feed, instruction)
+    jsonDialog('manual', feed, instruction)
+  },
+  screen: () => viewport.snapshot(),
+})
+
+async function ask(feedback = '', instruction = '') {
   if (token) {
     token.abort()
     return
   }
-  const text = $('#prompt').value.trim(),
+  const text = instruction || $('#prompt').value.trim(),
     model = $('#models').value
   if (!text) {
     $('#prompt').focus()
@@ -837,6 +898,8 @@ async function ask() {
       sel,
       text,
       mode: gen,
+      feedback,
+      retries,
       model,
       ctx,
       signal: token.signal,
@@ -847,7 +910,7 @@ async function ask() {
     })
     token.signal.throwIfAborted()
     status()
-    preview(result.draft, result.warn)
+    preview(result)
   } catch (e) {
     status(token.signal.aborted ? '已停止，原工程保留。' : e.message)
   } finally {
@@ -861,20 +924,25 @@ function configure() {
     '本机 Ollama',
     `<p>在 Windows 电脑上，先运行机造工坊启动器和 Ollama。桌面版可通过「重新检测」列出本地模型。</p><p class="muted">${served ? '桌面启动器只向 127.0.0.1:11434 转发模型列表和生成请求。' : '这是独立页面。请用 Windows 版启动器连接本机 Ollama，也可复制指令到本地对话，再把 JSON 粘贴回来。'}</p>
  <label class="field">上下文长度<select id="context">${[4096, 8192, 16384, 32768, 65536].map((n) => opt(n, n + ' tokens', ctx)).join('')}</select></label><p class="muted">长上下文会占用更多内存。复杂工程可分步追加，或提高上下文。每次只把当前需求和必要的零件数据交给选定模型。</p>
+ <label class="field">最多追问纠错<select id="retries">${[0, 1, 2].map((n) => opt(n, n ? n + ' 次' : '关闭', retries)).join('')}</select></label><p class="muted">本地规则先检查并尝试修复。仍有错误时，将具体差异反馈给所选模型。相同错误连续出现就停止。可预览每次改动，采用后才替换工程。</p>
  ${served ? btn('recheck', 'refresh', '重新检测', '', 'primary wide') : '<p class="muted">仅桌面版可自动读取本机已安装的模型。</p>'}${btn('manual', 'code', '手动复制指令和粘贴 JSON', '', 'wide')}`,
   )
+  $('#retries').onchange = (e) => {
+    retries = +e.target.value
+    storage('retries', retries)
+  }
   $('#context').onchange = (e) => {
     ctx = +e.target.value
     storage('ctx', ctx)
   }
 }
-function jsonDialog(which) {
+function jsonDialog(which, feedback = '', instruction = '') {
   const manual = which === 'manual',
     pts = which === 'points'
   const content = manual
-    ? prompts(pr, sel, $('#prompt').value || '在此补充需求', gen)
+    ? prompts(pr, sel, instruction || $('#prompt').value || '在此补充需求', gen)
         .map((a) => a.content)
-        .join('\n\n')
+        .join('\n\n') + (feedback ? '\n检查结果\n' + feedback : '')
     : JSON.stringify(pts ? chosen().points : pack(), null, 2)
   showModal(
     manual ? '手动建模指令' : pts ? '编辑轮廓点' : '工程 JSON',
@@ -886,8 +954,7 @@ function jsonDialog(which) {
     try {
       const txt = $('#raw').value
       if (manual) {
-        const w = []
-        preview(mergePlan(pr, decode(txt), gen, w), w)
+        preview(evaluatePlan(pr, decode(txt), gen, instruction || $('#prompt').value, sel))
       } else if (pts) {
         const pts = JSON.parse(txt)
         mutate((_, p) => {
@@ -904,6 +971,7 @@ function jsonDialog(which) {
   }
 }
 const actions = {
+  checks: () => desk.open(),
   examples() {
     showModal(
       '从模板开始',
@@ -1043,10 +1111,11 @@ const actions = {
     showModal(
       '使用机造工坊',
       `<h3>从中文描述开始</h3><p>启动本机 Ollama，选择左上角模型。在新建模式写明尺寸、轴向和运动，生成后先旋转检查，再点「采用模型」。追加只添加零件，修改模式可针对选中件继续说。没有连接时，也能使用模板库和添加零件。</p>
+ <h3>检查、修复与案例</h3><p>顶部「检查」会列出错误、待复核项和实测结果。点「故障样例」体验定位和修复。在「规则」指定必须满足的数值、零件关系和锁定件。检查范围内可修的错误可先预览，点采用才生效。仅能自动识别部分中文表达。采用后进入检查报告，点「存为规则」保留识别出的数值条件，也能手动添加。检查通过后可在「案例库」手动收录，供后续本地生成参考。</p>
  <h3>怎样搭一个新机构</h3><p>试试机械臂模板。位置与装配里能指定父级，运动设置里能设置轴、局部支点、速度倍率和相位。子件跟随父级。内置总成的子组可以单独隐藏，总成的形状由右侧参数控制。</p>
  <p>想开孔时，添加一个圆柱，选择普通实体作为父级，调整位置使其穿透实体，勾选「从父级切除」。路径管道、轮廓拉伸和旋转成型能直接编辑坐标。</p>
  <h3>视图与快捷键</h3><p>拖动旋转，右键平移，滚轮缩放。Q 选择，W 移动，E 旋转，M 测距，F 适配画面，G 网格。空格播放，Ctrl S 保存，Ctrl Z 撤销，Ctrl Y 重做。播放时以主轴转速驱动机构。测距取可见表面点。</p>
- <h3>保存与范围</h3><p>「保存」下载可编辑的 .mech.json 工程。「导出」可另存单文件演示或静态网格。桌面版还会在当前浏览器缓存最近的工程，请另存重要文件。</p><p>这是简化的参数化建模与运动学演示。双叉臂按等长平行机构计算，带传动假设无滑动，槽内液位使用周期函数，体积按理想内腔计算。齿轮为近似渐开线。没有自动校核干涉、强度、流体或加工公差。模型建议需人工复核。</p>`,
+ <h3>保存与范围</h3><p>「保存」下载可编辑的 .mech.json 工程。「导出」可另存单文件演示或静态网格。桌面版还会在当前浏览器缓存最近的工程，请另存重要文件。</p><p>这是简化的参数化建模与运动学演示。双叉臂按等长平行机构计算，带传动假设无滑动，槽内液位使用周期函数，体积按理想内腔计算。齿轮为近似渐开线。干涉只在指定范围离散采样，槽体互锁实验与动画独立。未计算强度、流体或加工公差。模型建议需人工复核。</p>`,
     )
   },
 }
