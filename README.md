@@ -7,6 +7,12 @@
 下面这些页面都是单个 html 文件，放在 GitHub Pages 上，手机和电脑点开就能用，不用装任何东西。动图是用无头浏览器实际打开页面、点几下录下来的（比实际播放快一些）。
 页面里嵌着三维模型，单页 0.1 ~ 11 MB，第一次打开要等几秒。
 
+### [双叉臂前悬架](https://guangxianzhu.github.io/HTML-classroom/%E5%8F%8C%E5%8F%89%E8%87%82%E5%89%8D%E6%82%AC%E6%9E%B6/index.html)
+
+拖着车轮上下跳 ±80 mm，看叉臂、转向节、弹簧怎么一起动，外倾和前束实时画曲线 · [源码和说明](%E5%8F%8C%E5%8F%89%E8%87%82%E5%89%8D%E6%82%AC%E6%9E%B6/)
+
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E5%8F%8C%E5%8F%89%E8%87%82%E5%89%8D%E6%82%AC%E6%9E%B6/index.html"><img src="docs/previews/suspension.webp" width="360" alt="双叉臂前悬架"></a>
+
 ### [H200 显卡拆解：从散热器剖到 TSV](https://guangxianzhu.github.io/HTML-classroom/H200%E6%98%BE%E5%8D%A1%E6%8B%86%E8%A7%A3/index.html)
 
 按真实尺寸从散热器一层层拆到 HBM 的 TSV 和微凸点，八章讲散热、供电、CoWoS · [源码和说明](H200%E6%98%BE%E5%8D%A1%E6%8B%86%E8%A7%A3/)

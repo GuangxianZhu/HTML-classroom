@@ -1,0 +1,4 @@
+blender_path.txt
+*.blend1
+__pycache__/
+web/node_modules/

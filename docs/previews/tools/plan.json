@@ -1,4 +1,53 @@
 {
+ "suspension": {
+  "page": "双叉臂前悬架/index.html",
+  "loadWait": 8000,
+  "steps": [
+   [
+    "mark"
+   ],
+   [
+    "sel",
+    "#play"
+   ],
+   [
+    "wait",
+    4000
+   ],
+   [
+    "jsclick",
+    "#wheel"
+   ],
+   [
+    "jsclick",
+    "#lines"
+   ],
+   [
+    "wait",
+    4000
+   ],
+   [
+    "jsclick",
+    "#wheel"
+   ],
+   [
+    "jsclick",
+    "#wheel"
+   ],
+   [
+    "jsclick",
+    "#lines"
+   ],
+   [
+    "jsclick",
+    "[data-view=out]"
+   ],
+   [
+    "wait",
+    4000
+   ]
+  ]
+ },
  "h200": {
   "page": "H200显卡拆解/index.html",
   "loadWait": 6000,
