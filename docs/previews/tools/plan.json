@@ -1,4 +1,73 @@
 {
+ "fit-gr3": {
+  "page": "飞度动力总成拆解/index.html",
+  "loadWait": 9000,
+  "steps": [
+   [
+    "mark"
+   ],
+   [
+    "wait",
+    1900
+   ],
+   [
+    "jsclick",
+    "#mpreset button:nth-child(4)"
+   ],
+   [
+    "selopt",
+    [
+     "#views",
+     "双电机"
+    ]
+   ],
+   [
+    "wait",
+    2600
+   ],
+   [
+    "jsclick",
+    "#mpreset button:nth-child(5)"
+   ],
+   [
+    "selopt",
+    [
+     "#views",
+     "齿轮与离合器"
+    ]
+   ],
+   [
+    "wait",
+    2000
+   ],
+   [
+    "selopt",
+    [
+     "#views",
+     "直连离合器"
+    ]
+   ],
+   [
+    "wait",
+    1600
+   ],
+   [
+    "jsclick",
+    "#mpreset button:nth-child(6)"
+   ],
+   [
+    "selopt",
+    [
+     "#views",
+     "全系统布局"
+    ]
+   ],
+   [
+    "wait",
+    2200
+   ]
+  ]
+ },
  "suspension": {
   "page": "双叉臂前悬架/index.html",
   "loadWait": 8000,

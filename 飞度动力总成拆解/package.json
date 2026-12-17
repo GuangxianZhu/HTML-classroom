@@ -1,0 +1,11 @@
+{
+  "name": "fit-ehev-gr3",
+  "private": true,
+  "dependencies": {
+    "esbuild": "^0.25.5",
+    "three": "^0.160.0"
+  },
+  "devDependencies": {
+    "gltf-validator": "^2.0.0-dev.3.10"
+  }
+}

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c141e">
+<title>FIT e:HEV  /  动力系统交互图解</title>
+<style>
+:root{color-scheme:dark;--base:#0c141e;--panel:#101a26;--dark:#0b131e;--edge:#263542;--txt:#e3ecf4;--dim:#91a5b9;--cyan:#54ddf0;--blue:#6bbaff;--orange:#ffb05a;--green:#68e4ad;--unit:12px;--left:202px;--right:290px;--head:66px;--foot:73px;--accent:var(--cyan)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--base);color:var(--txt);font:14px/1.45 Inter,"Segoe UI","PingFang SC","Microsoft Yahei","Noto Sans CJK SC",sans-serif;-webkit-font-smoothing:antialiased}body{height:100dvh;display:grid;grid-template-rows:var(--head) minmax(0,1fr) var(--foot);letter-spacing:.01em}button,input,select{font:inherit;color:inherit;cursor:pointer;accent-color:var(--cyan);-webkit-tap-highlight-color:transparent}button,select{padding:0;border:0;background:none;border-radius:7px;transition:background .16s,color .16s}button{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}button:hover{color:white;background:#253746}button:focus-visible,select:focus-visible{outline:1px solid var(--cyan)}button:disabled{opacity:.35;cursor:default}svg{display:block;flex:none}b,strong{font-weight:600}small,.muted{color:var(--dim)}small{font-size:12px}.num,.code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;font-variant-numeric:tabular-nums}.code{font-size:10px;letter-spacing:.11em;color:var(--dim)}.row{display:flex;align-items:center;justify-content:space-between;gap:7px}.stack{display:flex;align-items:center;gap:9px}.line{height:1px;background:var(--edge);margin:14px 0}.ic{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}.mini{width:31px;height:31px;color:#9eb1c5}.on,.active{background:#153846;color:var(--cyan)}.pill{border:1px solid #334552;border-radius:6px;color:#b7c8d7;font-size:12px;padding:7px 10px;line-height:1.3}.pill.on{border-color:#2f8394;background:#11323e;color:#73edfb}.mob{display:none!important}
+header{position:relative;z-index:4;display:flex;align-items:center;justify-content:space-between;padding:0 21px;background:#0d1621;border-bottom:1px solid var(--edge)}
+.mark{gap:13px}.mark b{font-size:22px;letter-spacing:-.04em;line-height:1;font-weight:740;font-style:italic}.mark em{font-style:normal;color:var(--cyan);font-weight:550;letter-spacing:-.02em}.brandIcon{width:39px;height:39px}.title{font-size:15px;font-weight:550;letter-spacing:.055em;border-left:1px solid #344252;padding:2px 0 2px 17px;margin-left:5px}.meta{font-size:11px;padding:3px 8px;background:#1c2937;border-radius:5px;color:#a5bacb;letter-spacing:.04em}.tools{gap:12px}.tools button{height:34px;padding:0 9px;font-size:13px;color:#b6c7d7}
+main{display:grid;grid-template-columns:var(--left) minmax(0,1fr) var(--right);min-height:0;position:relative}
+aside{background:var(--panel);min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#354653 transparent}#left{border-right:1px solid var(--edge);padding:20px 13px}#right{border-left:1px solid var(--edge);padding:20px 18px}
+h3,h2,p{margin:0}h3{font-size:14px;letter-spacing:.055em}h2{font-size:17px;letter-spacing:.02em}.section{padding:0 5px;margin-bottom:11px}.navrow{height:37px;display:flex;align-items:center;padding:0 2px 0 0;border-radius:6px;color:#b7c7d5;margin:2px 0}.navrow .nav{flex:1;gap:11px;padding:0 7px;justify-content:start;height:100%;font-size:13px}.navrow.on{background:#143746;color:var(--cyan)}.navrow .mini{color:#73869a;width:28px}.navrow.on .mini{color:#63c9da}.mini .ic{width:15px}.navrow.hide{opacity:.45}.navrow:hover{background:#1e3040}#nav .ic{stroke-width:1.65}.control{padding:0 5px;margin-top:14px}label{font-size:13px;color:#c0d0de}output{font-size:12px;color:#c6daea}input[type=range]{width:100%;margin:7px 0 1px;display:block;height:15px;appearance:none;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--slider,var(--cyan)) 0 var(--val,0%),#344658 var(--val,0%) 100%)}
+input[type=range]::-webkit-slider-thumb{appearance:none;background:#e6f6ff;width:12px;height:12px;border-radius:50%;margin-top:-4px;border:2px solid #8de1ef;box-shadow:0 0 0 2px #0d1820}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:#344658}input[type=range]::-moz-range-progress{background:var(--cyan)}.seg{display:flex;background:#0b151f;border:1px solid #243645;border-radius:7px;padding:3px;gap:2px;margin-top:9px}.seg button{font-size:12px;flex:1;border-radius:4px;color:#acbfd0;height:26px}.seg .on{color:var(--cyan);background:#1a3c4c}#axis{margin-bottom:4px}
+#viewer{isolation:isolate;position:relative;overflow:hidden;min-height:0;background:radial-gradient(ellipse at 49% 44%,#223646 0%,#172734 43%,#101b27 68%,#0b141e 100%)}#viewer:before{content:"";position:absolute;inset:0;opacity:.24;background-size:40px 40px;background-image:linear-gradient(#5c83921e 1px,transparent 1px),linear-gradient(90deg,#5c83921e 1px,transparent 1px);mask-image:linear-gradient(#0000,#000 21%,#000 86%,#0000);pointer-events:none}
+#stage,#labels{width:100%;height:100%;position:absolute;inset:0}#stage{touch-action:none;cursor:grab}#stage:active{cursor:grabbing}#labels{pointer-events:none;overflow:visible}#labels text{font:12px "Segoe UI","Noto Sans CJK SC",sans-serif;letter-spacing:.03em}.toolbar{position:absolute;left:17px;right:17px;top:16px;pointer-events:none;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.toolbar>*{pointer-events:auto}.toolbar .pill{background:#0d1822d9;backdrop-filter:blur(9px)}.toolbar .pill.on{background:#153846}.toolbar .stack{gap:6px}#views{border:1px solid #334552;font-size:13px;padding:7px 10px;background:#0e1a26e8;max-width:174px}.vfoot{position:absolute;left:18px;right:18px;bottom:14px;pointer-events:none}.vfoot>*{pointer-events:auto}#readme{position:absolute;top:64px;left:22px;pointer-events:none;max-width:min(390px,73%)}#readme .code{color:#8fa8bb;font-size:11px}#readme .desc{color:#cbdce8;font-size:13px;line-height:1.65;margin-top:5px;text-shadow:0 1px 4px #071520}#readme .desc:empty{display:none}
+#inspector{position:absolute;bottom:102px;left:19px;background:#0d1925ed;border:1px solid #344d5d;border-left:3px solid var(--cyan);border-radius:8px;padding:11px 14px;width:min(345px,92%);font-size:13px;backdrop-filter:blur(12px)}#inspector p{margin:4px 0 11px;color:var(--dim);font-size:12px}#inspector .pill{padding:5px 10px}
+#route{margin-bottom:12px;display:flex;align-items:center;justify-content:center;gap:0;min-height:36px;pointer-events:none}
+#route .block{display:flex;gap:6px;align-items:center;border:1px solid color-mix(in srgb,var(--co) 46%,#14232e);font-size:12px;color:var(--co);padding:7px 10px;white-space:nowrap;background:#0a151fd9;border-radius:6px}
+#route .run{background:repeating-linear-gradient(90deg,var(--co),var(--co) 5px,transparent 5px,transparent 10px);animation:run .7s linear infinite;position:relative;height:2px;flex:0 1 39px;min-width:10px;opacity:.9}#route .run:after{content:"";position:absolute;right:1px;top:-3px;width:6px;height:6px;transform:rotate(45deg);border-top:2px solid var(--co);border-right:2px solid var(--co)}
+@keyframes run{to{background-position:20px 0}}.paused #route .run{animation-play-state:paused}
+.legend{display:flex;align-items:center;gap:14px;color:#9eb2c2;font-size:11px}.legend span:before{content:"";display:inline-block;background:var(--co);width:7px;height:7px;margin:0 5px 1px 0;border-radius:2px}.hint{font-size:11px;color:#8ea5b7}
+#busy{background:#0d1723;position:absolute;inset:0;display:flex;justify-content:center;align-items:center;z-index:4;font-size:14px;gap:14px;color:#b4ccde}#busy:before{content:'';height:15px;width:15px;border:2px solid var(--cyan);border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+#presets{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:14px 0 12px}#presets button{justify-content:flex-start;height:38px;gap:8px;border:1px solid #2a3b4b;padding:0 10px;color:#b9cbda;font-size:13px;background:#162330}#presets button:hover{background:#223849}#presets .on{border-color:#368898;background:#153744;color:#7ce5f3}#explain{color:#afc3d3;font-size:13px;line-height:1.75;min-height:46px}#live{margin:13px 0 0}.state{display:flex;gap:7px;align-items:center;font-size:12px;color:var(--accent)}.state:before{content:"";background:currentColor;border-radius:50%;height:6px;width:6px;box-shadow:0 0 9px currentColor}
+#big{background:#0b1520;border:1px solid #273849;border-radius:9px;padding:13px 15px 12px;margin:13px 0 8px;display:grid;grid-template-columns:1fr 1fr}#big>div+div{padding-left:15px;border-left:1px solid var(--edge)}.large{font-size:28px;line-height:1.28;font-weight:600;margin:4px 0 3px;letter-spacing:-.04em}.smallunit{font-size:11px;color:var(--dim);margin-left:4px;font-weight:400;letter-spacing:0}.bar{height:4px;border-radius:5px;background:#223342;margin-top:6px;overflow:hidden}.bar>div{height:100%;background:var(--co);border-radius:5px}
+.metric{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#9eb2c2;padding:6px 1px;font-size:13px}.metric .num{font-size:14px;color:#e0ecf5}.metric .num+span{font-size:11px}.metric .u{display:inline-block;width:31px;margin-left:5px;color:#859eb3;font-size:11px;text-align:right}.metric strong{font-size:12px;color:var(--orange);font-weight:500}#pedals{margin-top:11px}#pedals>div{margin-top:8px}#pedals .row{margin:0}.note{color:#829aac;font-size:11px;line-height:1.6;margin-top:12px}#over{position:absolute;inset:0;background:#0007;z-index:6}
+footer{border-top:1px solid var(--edge);display:flex;align-items:center;padding:0 21px;gap:24px;background:#0d1722}.playbtn{width:40px;height:40px;border-radius:50%;background:var(--cyan);color:#0c222e;flex:none}.playbtn:hover{background:#92f0ff;color:#0c222e}.playbtn .ic{fill:currentColor}.playctl{min-width:calc(var(--left) - 42px);gap:9px}#rate{font-size:13px;padding:5px 6px;color:#b9cfdd;background:#142332;border:1px solid #2a3d4d}.scrub{flex:1;min-width:130px}#scrub{margin:4px 0 0}.scrub .code{color:#adbdce}.phases{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;width:calc(var(--right) - 27px)}.phases span{padding:7px 0;text-align:center;font-size:12px;color:#7e96aa;border:1px solid #253648;border-radius:5px;background:#111e2b}.phases .lit{color:var(--co);border-color:var(--co);background:#193143}
+dialog{background:#111e2b;color:var(--txt);border:1px solid #334858;width:min(556px,93vw);border-radius:13px;padding:22px 25px;max-height:87dvh;font-size:13px}dialog::backdrop{background:#030912c9;backdrop-filter:blur(3px)}dialog p{color:#bbcede;margin-top:12px;line-height:1.85}dialog h3{margin-top:17px;color:var(--cyan)}dialog a{color:#80dae8;text-decoration:underline;text-underline-offset:3px}dialog .line{margin:10px 0}#partlist{max-height:54vh;overflow:auto}#partlist button{justify-content:flex-start;display:flex;white-space:normal;text-align:left;width:100%;padding:9px;border-bottom:1px solid #253547;font-size:13px}#find{margin:12px 0;background:#0d1722;border:1px solid #344657;border-radius:5px;padding:10px;width:100%}
+[hidden]{display:none!important}
+@media(max-height:825px){:root{--head:58px;--foot:64px}#left,#right{padding-top:14px;padding-bottom:14px}.navrow{height:32px}.control{margin-top:9px}.line{margin:11px 0}#presets{margin:10px 0;gap:6px}#presets button{height:34px}#big{padding:9px 12px;margin:8px 0 4px}.large{font-size:24px}.metric{padding:4px 1px}#pedals{margin-top:5px}#explain{line-height:1.6;min-height:42px}.note{margin-top:6px}}
+@media(max-width:1250px){:root{--left:177px;--right:258px}#left{padding-left:9px;padding-right:9px}#right{padding-left:14px;padding-right:14px}#presets button{padding:0 7px;font-size:12px}.title{font-size:14px}.hint{display:none}.legend{justify-content:center;width:100%}#route .block{padding:6px 7px;font-size:11px}footer{gap:15px}.navrow .nav{gap:8px}.toolbar .pill{padding:7px 8px}.toolbar .ic{width:15px}.toolbar{left:12px;right:12px}}
+@media(max-width:980px),(max-height:570px){
+:root{--head:52px;--foot:62px}.mob{display:inline-flex!important}.pc{display:none!important}
+header{padding:0 12px}.tools{gap:1px}.tools button{padding:0 6px}.mark{gap:8px}.mark b{font-size:18px}.brandIcon{height:30px;width:30px}.meta{font-size:10px}.title{display:none}
+main{display:flex;flex-direction:column}#viewer{flex:1;min-height:0}.toolbar{top:11px;left:11px;right:11px}.toolbar .pill,.toolbar select{font-size:12px;padding:6px 8px}#views{max-width:130px;font-size:12px}.toolbar .stack{gap:5px}#readme{top:56px;left:14px;right:14px;max-width:95%}#readme .desc{font-size:12px}.vfoot{bottom:9px;left:9px;right:9px}#route{margin:0 0 6px}#route .block{padding:6px 5px;font-size:10px}#route .run{flex-basis:25px;min-width:6px}#route .block .ic{display:none}.legend{font-size:10px;gap:11px}
+aside{position:absolute;top:0;bottom:0;z-index:7;display:none}#left{left:0;width:242px}#right{right:0;width:min(320px,90vw)}aside.open{display:block}.navrow{height:35px}.navrow .nav{font-size:14px}#left,#right{padding:13px 16px}#inspector{bottom:72px;left:12px}
+#mbar{background:#101c29;flex-direction:column;border-top:1px solid var(--edge);padding:9px 11px 8px;gap:8px}#mbar .row{font-size:12px}#mbar small{font-size:11px}#mbar .pill{padding:5px 9px}#mpreset{display:flex;gap:4px}#mpreset button{font-size:12px;flex:1;border:1px solid #304052;padding:7px 0}#mpreset .on{border-color:#368898}#mex{margin:0;flex:1;width:auto}footer{padding:0 11px;gap:14px}.playctl{min-width:0;gap:4px}.playbtn{width:33px;height:33px}#rate{padding:5px;width:57px}#labels text{font-size:10px}.scrub .code{font-size:9px}
+}
+@media(max-width:515px){.toolbar .txt{display:none}.toolbar .pill{height:32px}.toolbar select{max-width:118px!important}#readme .code{font-size:10px}.mark .meta{display:none}.toolbar .stack{gap:4px}#labels text{font-size:10px}#route .run{flex-basis:16px}.toolbar .pill{width:33px;padding:0}#mbar .row{gap:6px}#mbar .row:first-child{gap:3px}}
+@media(max-height:570px){:root{--head:39px;--foot:42px}#mbar{position:absolute;right:7px;top:53px;bottom:auto;border:none;background:none;padding:0}#mbar>.row{display:none}#mbar #mpreset{flex-direction:column;gap:3px}#mpreset button{padding:4px 8px;font-size:11px;background:#102232c9}#readme,.legend,#route,#labels{display:none}.toolbar{top:7px}.vfoot{bottom:4px}.playbtn{height:31px;width:31px}.scrub input{margin:0!important}#scrub{height:11px}#inspector{bottom:5px}.brandIcon{height:26px}.phases{display:grid!important}}
+@media(min-width:981px) and (min-height:571px){
+#right{display:flex;flex-direction:column;padding-top:15px;padding-bottom:10px}
+#right>*{flex-shrink:0}
+#presets{margin:11px 0 9px;gap:6px}
+#presets button{height:35px}
+#explain{font-size:12.6px;min-height:41px;line-height:1.61}
+#right .line{margin:11px 0}
+#big{margin:10px 0 7px;padding:10px 13px}
+.metric{padding:4.5px 1px}
+#pedals,#pedals>div{margin-top:5px}
+#pedals input{margin:4px 0 0}
+#right .note{font-size:10.5px;margin-top:8px;line-height:1.5}
+#right .mini{height:24px}
+}
+@media(min-width:981px) and (max-height:870px) and (min-height:571px){
+#right{padding-top:11px;padding-bottom:6px}
+#right .line{margin:7px 0}
+#big{padding:6px 11px;margin:7px 0 4px}
+#big .large{font-size:22px;margin:1px 0}
+#presets{margin:8px 0 7px;gap:5px}#presets button{height:31px}
+#explain{font-size:12px;line-height:1.54;min-height:37px}
+.metric{font-size:12px;padding:2.6px 0}.metric .num{font-size:13px}
+#pedals{margin-top:0}#pedals>div{margin-top:4px}
+#pedals label{font-size:12px}#pedals input{margin:1px 0 0}
+#right .note{margin-top:5px}
+#right .bar{margin-top:4px}
+}
+@media(min-width:981px) and (max-height:753px) and (min-height:571px){
+#right .note{font-size:10px}
+#right .line{margin:5px 0}
+#left .navrow{height:28px}#left .control{margin-top:7px}
+#right h3{font-size:13px}
+}
+@media(max-width:360px){.toolbar{left:6px;right:6px}.toolbar select{max-width:97px!important}.toolbar .pill{width:29px;height:30px}#mpreset button{font-size:11px}}
+
+@media(min-width:981px) and (min-height:571px) and (max-height:954px){
+#right .note{font-size:10px;margin-top:5px;line-height:1.32}
+#right .line{margin:7px 0}
+#pedals input{margin:0}
+#pedals>div{margin-top:3px}
+#right .metric{padding-top:3px;padding-bottom:3px}
+#big{margin:8px 0 4px}
+}
+@media(min-width:981px) and (min-height:571px) and (max-height:888px){
+#right .line{margin:5px 0}
+#right .metric{padding-top:2px;padding-bottom:2px}
+#pedals>div{margin-top:1px}
+#presets{margin:7px 0;gap:4px}
+#right{padding-bottom:3px}
+#big{padding:5px 12px}
+#right .note{font-size:10px}
+}
+@media(min-width:981px) and (min-height:571px) and (max-height:755px){
+#right .metric{padding-top:1px;padding-bottom:1px}
+#big .large{font-size:20px;margin:0}
+#big{margin:5px 0 3px}
+#right .note{white-space:nowrap;font-size:0}
+#right .note:after{content:"教学模拟 · 功率和电量为估算值";font-size:10px}
+#right{padding-top:7px}
+#left{padding-bottom:5px}
+#presets button{height:28px}
+}
+</style></head>
+<body>
+<header>
+ <div class="stack mark"><svg class="brandIcon" viewBox="0 0 40 40" fill="none"><path d="M18 4H9L2 17l7 13h9l7-13Z" stroke="#53e5ef" stroke-width="2.9" stroke-linejoin="round"/><path d="M31 10h-9l-7 13 7 13h9l7-13Z" stroke="#74a7ff" stroke-width="2.9" stroke-linejoin="round"/><path d="M22 13l-8 10h5l-2 6 9-11h-6Z" fill="#e5faff"/></svg><b>FIT <em>e:HEV</em></b><span class="title">混合动力系统</span><span class="meta">GR3 · FF &nbsp; / &nbsp; 2022 日本版</span></div>
+ <div class="stack tools"><button id="reset" title="复位" data-icon="undo"><span class="pc">复位</span></button><button id="help" title="操作与资料" data-icon="info"><span class="pc">图解说明</span></button><button id="fs" title="全屏" data-icon="full"></button></div>
+</header>
+<main>
+ <aside id="left">
+  <div class="row section"><h3>总成目录</h3><button class="mini" id="list" title="搜索全部零件" data-icon="search"></button><button class="mini mob close" data-icon="x"></button></div>
+  <div id="nav"></div>
+  <div class="line"></div>
+  <div class="row section"><h3>拆解与剖切</h3><button id="cutreset" class="mini" title="恢复装配" data-icon="undo"></button></div>
+  <div class="control"><label class="row" for="explode">分解程度<output id="explodeO" class="num"></output></label><input id="explode" type="range" value="0" min="0" max="100"></div>
+  <div class="control"><label class="row" for="cover">外壳可见度<output id="coverO" class="num"></output></label><input id="cover" type="range" value="0" min="0" max="100"></div>
+  <div class="control"><label class="row" for="cut">剖切平面<button id="flip" data-icon="swap" class="mini" title="切换保留侧"></button></label><div class="seg" id="axis"><button data-axis="" class="on">关</button><button data-axis="X">X</button><button data-axis="Y">Y</button><button data-axis="Z">Z</button></div>
+  <input id="cut" type="range" min="0" max="100" value="50" disabled></div>
+  <div class="control"><button class="pill" id="restore" style="width:100%" data-icon="eye">恢复隐藏零件</button></div>
+ </aside>
+ <div id="viewer">
+  <canvas id="stage"></canvas><svg id="labels"></svg>
+  <div class="toolbar">
+   <div class="stack"><button id="openL" title="总成目录" class="pill mob" data-icon="layers"></button><select id="views" aria-label="快捷视角"></select><button class="pill" data-icon="fit" id="fit" title="适应窗口"></button></div>
+   <div class="stack"><button class="pill on" id="tags" data-icon="tag" title="零件标注"><span class="txt">标注</span></button><button class="pill on" id="flow" data-icon="flow" title="动力流向"><span class="txt">动力流</span></button><button class="pill" id="orbit" data-icon="orbit" title="自动环绕"></button><button class="pill mob" id="openR" title="运行控制" data-icon="adjust"></button></div>
+  </div>
+  <div id="readme"><div class="code" id="viewid"></div><div class="desc" id="desc"></div></div>
+  <div id="inspector" hidden><div class="row"><b id="pname"></b><button class="mini" data-icon="x" id="clear"></button></div><p id="pinfo"></p>
+   <div class="stack"><button class="pill" id="zoomOne">放大</button><button class="pill" id="solo">单独显示</button><button class="pill" id="hideOne">隐藏</button><button class="pill" id="back">返回总成</button></div>
+  </div>
+  <div class="vfoot">
+   <div id="route"></div>
+   <div class="row"><div class="legend"><span style="--co:#ffb05a">机械传动</span><span style="--co:#5edafb">电驱动</span><span style="--co:#ffe279">供电</span><span style="--co:#69ebb6">能量回收</span></div><div class="hint">拖动旋转 · 滚轮缩放 · 点选零件</div></div>
+  </div>
+  <div id="busy">正在装配三维零件…</div>
+ </div>
+ <div id="mbar" class="mob"><div class="row"><span id="mspeed"></span><span id="mstate"></span><button id="mpanel" class="pill" data-icon="adjust">参数</button></div><div id="mpreset"></div><div class="row"><small>分解</small><input id="mex" type="range" min="0" max="100" value="0"><button class="pill" id="mcase">显示外壳</button></div></div>
+ <aside id="right">
+  <div class="row"><h3>运行工况</h3><span class="state" id="modeCode">HYBRID</span><button class="mini mob close" data-icon="x"></button></div>
+  <div id="presets"></div><div id="explain"></div>
+  <div class="line"></div>
+  <div class="row"><h3>实时参数</h3><span class="code" id="sim">SIMULATION</span></div>
+  <div id="big"><div><small>车速</small><div class="large num"><span id="sv">45</span><span class="smallunit">km/h</span></div><div class="bar"><div id="svb" style="--co:var(--cyan)"></div></div></div><div><small>电池 SOC</small><div class="large num"><span id="sb">65</span><span class="smallunit">%</span></div><div class="bar"><div id="sbb" style="--co:var(--green)"></div></div></div></div>
+  <div id="metrics"></div>
+  <div class="line"></div><div class="row"><h3>行驶控制</h3><button class="mini" id="def" data-icon="undo" title="恢复当前工况预设"></button></div>
+  <div id="pedals"></div>
+  <div class="note">稳态教学模拟 · 转速为计算值，功率与电量为估算值。正功率表示输出。</div>
+ </aside>
+ <div id="over" hidden></div>
+</main>
+<footer>
+ <div class="stack playctl"><button class="playbtn" id="play" title="播放或暂停"></button><button class="mini" id="step" title="前进 10°" data-icon="step"></button><select id="rate" title="演示速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1.0×</option><option value="2">2.0×</option></select></div>
+ <div class="scrub"><div class="row"><small id="cycle">1 号缸 · 进气</small><span class="code" id="angle">000° / 720°</span></div><input type="range" id="scrub" min="0" max="720" value="0" aria-label="一缸曲轴角"></div>
+ <div class="phases pc" id="phase"><span style="--co:#6cdcf7">进气</span><span style="--co:#d8b9ff">压缩</span><span style="--co:#ffae61">做功</span><span style="--co:#bccede">排气</span></div>
+</footer>
+<dialog id="docs"><div class="row"><h2>FIT e:HEV · 读图指南</h2><button class="mini" data-icon="x" onclick="this.closest('dialog').close()"></button></div>
+ <p>日本版 GR3 前驱，2022 年 9 月以前的 1.5 L LEB 与 H5。发动机 72 kW，驱动电机 80 kW、253 N·m。整车预留，前后两端通过高压线束连接。</p>
+ <h3>怎样看懂两条传动路径</h3>
+ <p>先选「齿轮与离合器」，在混动与高速直驱间切换，看红色压盘与摩擦片。再选「双电机」，拖动分解滑块分离转子与定子。切到「全系统布局」查看后部 IPU 与两条橙色高压线。</p>
+ <p>鼠标左键旋转，右键平移，滚轮缩放。触屏单指旋转、双指缩放和平移。点选零件可放大或隐藏。左侧眼睛控制整组显隐，名称切换观察视角。键盘空格暂停，数字 1–6 切换工况，R 复位。</p>
+ <h3>如何理解数据</h3>
+ <p>车速滑块指定当前工况的速度，两个踏板用于改变负荷或进入回收，未模拟整车惯性。车轮以 185/60 R15 名义外径换算。动画基础时间缩慢至约 1/84，拖动下方刻度可停在某个曲轴角度。发动机停止时，刻度改为车轮一圈。切换预设会直接切换转速，离合器行程放大显示。</p>
+ <p>动力流线连接功能节点，箭头方向表示能量去向。发动机单独视图另用蓝色表示进气、红色表示排气。分解时关闭空间箭头。发动机气缸颜色表示四冲程，进气门延迟关闭用来说明阿特金森循环。荷电量触及演示边界后会提示，切换预设后可重新开始。电量动画按对应功率以 1/12 速度演算。</p>
+ <h3>资料与精度</h3>
+ <p>本田规格给出的电驱、直驱与主减速比分别为 2.454、0.805、3.423。模型采用 54/22、33/41、89/26 的近似齿数组合。发电增速、轴间距、壳体、配气正时、磁极、电子元件与安装位置按教学需要重建。部分附件与紧固件合并。不可用作维修或加工图纸。</p>
+ <p><a href="https://www.honda.co.jp/auto-archive/fit/2022/common/pdf/fit_spec_list.pdf" target="_blank" rel="noopener">Honda 主要諸元</a>　<a href="https://www.honda.co.jp/factbook/auto/fit/202002/P15.pdf" target="_blank" rel="noopener">本田技术图</a>　<a href="https://auto.jgvogel.cn/c/2021-01-21/1079809.shtml" target="_blank" rel="noopener">双电机拆解</a>　<a href="https://auto.jgvogel.cn/c/2021-07-19/1121918.shtml" target="_blank" rel="noopener">电池拆解</a></p>
+ <div class="line"></div><small>离线文件 · 仅点击资料链接时需要联网。Three.js / MIT</small>
+</dialog>
+<dialog id="catalog"><div class="row"><h2 id="count">零件检索</h2><button class="mini" data-icon="x" onclick="this.closest('dialog').close()"></button></div><input id="find" type="search" placeholder="输入名称或编号，例如 活塞、定子、IPU"><div id="partlist"></div></dialog>
+<script id="binary" type="application/octet-stream">__MODEL__</script>
+<script>const DATA=__DATA__;</script>
+<script>__BUNDLE__</script>
+</body></html>

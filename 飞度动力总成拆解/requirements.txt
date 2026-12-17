@@ -1,0 +1,7 @@
+numpy==2.3.5
+scipy==1.17.0
+embreex==4.4.0.post1
+shapely==2.2.0
+moderngl==5.13.0
+pillow==13.0.0
+playwright==1.62.0

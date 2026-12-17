@@ -6,6 +6,7 @@
 
 - **在线版（手机可看）**：<https://guangxianzhu.github.io/HTML-classroom/%E9%A3%9E%E5%BA%A6%E6%B7%B7%E5%8A%A8%E5%8E%9F%E7%90%86/index.html>（GitHub Pages）
 - **离线版**：`index.html`，模型和 three.js 都打包在里面，双击就能看（约 14 MB；没网时字体回退到系统字体）
+- **动手拆解**　[打开 GR3 动力总成](https://guangxianzhu.github.io/HTML-classroom/%E9%A3%9E%E5%BA%A6%E5%8A%A8%E5%8A%9B%E6%80%BB%E6%88%90%E6%8B%86%E8%A7%A3/index.html)，拖动分解滑块，观察发电机长轴如何穿过驱动电机的空心轴。
 - **相关**：自己开这辆车见 [汽车模拟器](../汽车模拟器/)；电机本身怎么调扭矩、调转速见 [电动车电机调速](../电动车电机调速/)；发动机内部见 [四缸发动机爆炸图](../四缸发动机爆炸图/)
 
 | 前舱 | 动力总成 |

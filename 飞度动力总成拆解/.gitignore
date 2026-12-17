@@ -1,0 +1,4 @@
+work/
+*.blend[0-9]*
+.venv/
+out/FIT-eHEV.glb
