@@ -16,6 +16,10 @@ with sync_playwright() as play:
   if i==5:assert q['pb']<0 and q['pm']<0
   if i==3:assert q['pb']>0 and q['pm']<=80
   if i in [0,1,5]:assert q['rpm']==0
+ do("fitLab.setMode(4);val('assist',15)");q=state()['sim'];assert state()['mode']==4 and q['pm']==15 and q['pb']>15 and q['ib']>0 and q['vbus']>q['vbat']
+ do("val('assist',-10)");q=state()['sim'];assert q['pm']==-10 and q['pb']<0 and q['ib']<0
+ do("fitLab.setMode(4)");q=state()['sim'];assert q['pm']==0 and abs(q['vbus']-q['vbat'])<1e-9
+ do("fitLab.setMode(3)");q=state()['sim'];assert 160<q['vbat']<190 and q['vbus']==570
  do("val('speed',83);val('pedal',89)");assert state()['mode']==3
  do("val('brake',44)");assert state()['mode']==5
  do("fitLab.setMode(2);val('scrub',280);$('step').click()");assert abs((state()['e']*180/3.14159265359)%720-290)<.01
