@@ -35,7 +35,7 @@
 
 ### [热磷酸槽补水控温](https://guangxianzhu.github.io/HTML-classroom/%E7%83%AD%E7%A3%B7%E9%85%B8%E6%A7%BD%E8%A1%A5%E6%B0%B4%E6%8E%A7%E6%B8%A9/index.html)
 
-160 ℃ 热磷酸槽怎么同时控住温度和浓度：两种控制路线 + 8 个一键场景 · [源码和说明](%E7%83%AD%E7%A3%B7%E9%85%B8%E6%A7%BD%E8%A1%A5%E6%B0%B4%E6%8E%A7%E6%B8%A9/)
+160 ℃ 热磷酸槽怎么同时控住温度和浓度：两种控制路线 + 8 个一键场景 · [源码和说明](%E7%83%AD%E7%A3%B7%E9%85%B8%E6%A7%BD%E8%A1%A5%E6%B0%B4%E6%8E%A7%E6%B8%A9/) · [状态事件表练习](https://guangxianzhu.github.io/HTML-classroom/%E7%83%AD%E7%A3%B7%E9%85%B8%E6%A7%BD%E8%A1%A5%E6%B0%B4%E6%8E%A7%E6%B8%A9/practice.html)
 
 <a href="https://guangxianzhu.github.io/HTML-classroom/%E7%83%AD%E7%A3%B7%E9%85%B8%E6%A7%BD%E8%A1%A5%E6%B0%B4%E6%8E%A7%E6%B8%A9/index.html"><img src="docs/previews/hotphos.webp" width="360" alt="热磷酸槽补水控温"></a>
 

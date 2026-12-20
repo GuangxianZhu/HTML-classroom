@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>状态事件表练习 · 热磷酸槽（小号）</title>
+<style>
+:root{--bg:#f4f3ee;--card:#fff;--ink:#1f2328;--mute:#6b7280;--line:#d9d6cc;--g:#0f6e56;--gl:#dff1ea;--r:#b42318;--rl:#fde4e1;--y:#8a6100;--yl:#fff2c7;--b:#1d5fb8;--bl:#e3eefc}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:10px 14px 0}
+h1{font-size:17px;margin:0 0 8px}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{flex:1 0 auto;border:0;background:none;padding:8px 10px;font:inherit;font-size:14px;color:var(--mute);border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav button.on{color:var(--g);border-color:var(--g);font-weight:700}
+nav button .ok{color:var(--g)}
+main{max-width:980px;margin:0 auto;padding:14px 14px 80px}
+section{display:none}section.on{display:block}
+h2{font-size:20px;margin:6px 0 10px}
+h3{font-size:16px;margin:18px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+.tip{background:var(--gl);border-left:5px solid var(--g);border-radius:8px;padding:10px 12px;margin:12px 0}
+.warn{background:var(--yl);border-left:5px solid var(--y);border-radius:8px;padding:10px 12px;margin:12px 0}
+ol.rules{padding-left:22px;margin:6px 0}ol.rules li{margin:6px 0}
+.btn{display:inline-block;border:0;border-radius:10px;background:var(--g);color:#fff;font:inherit;font-weight:700;padding:11px 18px;cursor:pointer}
+.btn.sec{background:#fff;color:var(--g);border:1.5px solid var(--g)}
+.btn.sm{padding:6px 12px;font-size:14px;border-radius:8px}
+.btn:disabled{opacity:.4;cursor:default}
+textarea{width:100%;min-height:90px;font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px}
+.cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.cand{background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:10px}
+.cand b{font-size:17px}
+.cand .yn{display:flex;gap:8px;margin-top:8px}
+.cand .yn button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:7px;font:inherit;cursor:pointer}
+.cand.right{border-color:var(--g);background:var(--gl)}.cand.wrong{border-color:var(--r);background:var(--rl)}
+.cand .fb{font-size:14px;margin-top:6px}
+.tag{display:inline-block;font-size:12px;border-radius:6px;padding:0 6px;background:var(--yl);color:var(--y);margin-left:6px;vertical-align:2px}
+.q{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0}
+.q .t{font-weight:700;margin-bottom:8px}
+.q .opts{display:grid;gap:8px}
+.q .opts button{text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:9px 12px;font:inherit;cursor:pointer}
+.q .opts button.right{border-color:var(--g);background:var(--gl)}
+.q .opts button.wrong{border-color:var(--r);background:var(--rl)}
+.q .fb{font-size:14px;margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:inherit;font-size:14px;cursor:pointer}
+.chip.on{border-color:var(--b);background:var(--bl);font-weight:700}
+.chip.pass{border-color:var(--g);color:var(--g)}
+.chip.part{border-color:var(--y)}
+.grp{font-size:12px;color:var(--mute);margin:8px 0 -2px}
+.rowl{display:grid;grid-template-columns:92px 1fr;gap:8px;align-items:start;padding:8px 0;border-top:1px solid #eee}
+.rowl:first-child{border-top:0}
+.rowl .nm{font-weight:700;padding-top:6px}
+.rowl select{width:100%;font:inherit;padding:8px;border:1.5px solid var(--line);border-radius:8px;background:#fff}
+.rowl.right select{border-color:var(--g);background:var(--gl)}
+.rowl.wrong select{border-color:var(--r);background:var(--rl)}
+.rowl .fb{font-size:14px;margin-top:4px}
+.fb.ok{color:var(--g)}.fb.no{color:var(--r)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.bar select{font:inherit;padding:6px;border:1.5px solid var(--line);border-radius:8px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.m{border-collapse:collapse;font-size:12.5px;white-space:nowrap;background:#fff}
+table.m th,table.m td{border:1px solid var(--line);padding:4px 6px;text-align:center}
+table.m th{background:#eef0f4;font-weight:600}
+table.m th.v{writing-mode:vertical-rl;text-orientation:mixed;height:158px;padding:6px 3px;text-align:left}
+table.m td.e{background:#fafafa;color:#bbb}
+table.m td.go{background:var(--bl)}table.m td.goE{background:var(--rl)}table.m td.rej{background:#eee}
+table.m th.cur,table.m td.cur{outline:2px solid var(--b);outline-offset:-2px}
+table.m th.r{text-align:left}
+.info td,.info th{white-space:normal;text-align:left}
+.trace{font-size:14px;line-height:1.9}
+.trace .s{display:inline-block;border-radius:6px;padding:0 7px;background:var(--bl);font-weight:700}
+.trace .s.E{background:var(--rl)}
+.trace .ev{color:var(--mute)}
+.trace .bad{background:var(--rl);border-radius:6px;padding:2px 6px;display:inline-block}
+.sc{border-top:1px solid #eee;padding:10px 0}.sc:first-child{border-top:0}
+.evb{display:flex;flex-wrap:wrap;gap:6px}
+.evb button{border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font:inherit;font-size:14px;cursor:pointer}
+.now{font-size:20px;font-weight:800}
+svg{max-width:100%;height:auto}
+.small{font-size:13px;color:var(--mute)}
+details summary{cursor:pointer;font-weight:700}
+.hide{display:none}
+@media(max-width:560px){.rowl{grid-template-columns:78px 1fr}h2{font-size:18px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>状态事件表练习 · 热磷酸槽（小号）</h1>
+  <nav id="nav"></nav>
+</header>
+<main>
+
+<section id="p0">
+  <h2>先看懂这台槽，再读 8 条约定</h2>
+  <div class="card scroll" id="sketch"></div>
+  <div class="card">
+    <b>这张小表的约定（答案全在这 8 条里）</b>
+    <ol class="rules" id="rules"></ol>
+  </div>
+  <div class="tip"><b>这一页只练三个动作</b><br>
+    1. <b>定行</b>：状态 = 设备正在等什么。<br>
+    2. <b>定列</b>：事件 = 某件事发生的那一刻。<br>
+    3. <b>填格</b>：在这个状态下来了这件事，去哪。<br>
+    都由你来做。页面只告诉你对不对、为什么。</div>
+  <button class="btn" data-go="1">开始定行 →</button>
+</section>
+
+<section id="p1">
+  <h2>① 定行：这台槽有哪几个状态？</h2>
+  <div class="card" id="own">
+    <b>先自己写</b>（不判分，写完再看候选）
+    <textarea id="mine" placeholder="一行一个，比如：停止"></textarea>
+    <div class="bar"><button class="btn sm" id="showCands">写好了，看候选</button></div>
+  </div>
+  <div id="candWrap" class="hide">
+    <div class="tip"><b>拿不准就用两个测试</b><br>
+      <b>互斥</b>：它成立的时候，别的状态能不能同时成立？能，就不是状态。<br>
+      <b>在等</b>：说得出「它在等哪件事发生才离开」吗？说不出，就不是状态。</div>
+    <p>下面 15 个候选，一个一个判。<span id="candCount" class="small"></span></p>
+    <div class="cands" id="cands"></div>
+    <div id="candDone" class="hide">
+      <div class="card"><b>留下来的 8 个状态</b><div id="stList"></div></div>
+      <div class="tip">被拿掉的 7 个里，5 个是执行器的名字。执行器开没开是<b>输出</b>，写在「进入这个状态时做什么」里。行只放「设备在等什么」。</div>
+      <button class="btn" data-go="2">去定列 →</button>
+    </div>
+  </div>
+</section>
+
+<section id="p2">
+  <h2>② 定列：会发生哪些事件？</h2>
+  <p>列从行里问出来。先问每个状态<b>等什么才走</b>，再问<b>等不到怎么办、谁会来打断</b>。<span id="qCount" class="small"></span></p>
+  <div id="qs"></div>
+  <div id="qDone" class="hide">
+    <div class="card"><b>问出来的 13 列</b><div id="evList"></div>
+      <p class="small">后两类在 IO 表上找不到对应的那根线：温度计只有一个点，「过线」是你定的；计时器根本不在 IO 表里。照着 IO 表列事件，漏的就是它们。</p></div>
+    <div class="card scroll"><b>你定的行，连起来是这样</b><div id="diag1"></div></div>
+    <button class="btn" data-go="3">去填格 →</button>
+  </div>
+</section>
+
+<section id="p3">
+  <h2>③ 填格：8 行 × 13 列</h2>
+  <p><b>按列填</b>：选一列，对 8 个状态问同一句话「这时候来了这件事，怎么办」。填完一列点「判这一列」。</p>
+  <div class="card">
+    <div id="colChips"></div>
+  </div>
+  <div class="card" id="colEd"></div>
+  <details class="card"><summary>各状态进来时做什么（输出，已经给你了）</summary>
+    <div class="scroll"><table class="m info" id="enterT"></table></div></details>
+  <div class="card"><b>全表</b> <span class="small" id="prog"></span>
+    <div class="scroll" style="margin-top:8px"><table class="m" id="mat"></table></div>
+    <div class="bar"><button class="btn sm sec" id="resetAll">全部清空重来</button></div>
+  </div>
+  <div id="fillDone" class="hide">
+    <div class="tip" id="stats"></div>
+    <button class="btn" data-go="4">拿你的表跑一遍 →</button>
+  </div>
+</section>
+
+<section id="p4">
+  <h2>④ 跑一遍：用你填的表</h2>
+  <p>不看答案也能查表：编一段经过，拿表一步一步走，看它停在哪。走不通的地方就是表有问题。</p>
+  <div class="card"><b>7 段经过</b><div id="scs"></div></div>
+  <div class="card"><b>自己点着走</b>
+    <p class="small">现在的状态按你的表变。空着的格子会提示你。</p>
+    <div class="scroll" id="diag2"></div>
+    <div class="now">现在：<span id="nowS"></span></div>
+    <div class="evb" id="evb" style="margin-top:8px"></div>
+    <div class="trace" id="freeLog" style="margin-top:8px"></div>
+    <div class="bar"><button class="btn sm sec" id="freeReset">回到停止</button></div>
+  </div>
+  <div class="card" id="next"></div>
+</section>
+
+</main>
+<script>
+/*DATA-BEGIN*/
+const DATA = {
+  states: [
+    {id:'S', n:'停止',     wait:'「开始」按钮',            enter:'泵停、鼓泡关、加热断、补水关'},
+    {id:'U', n:'升温中',   wait:'槽温升到 设定 −0.5 ℃',    enter:'泵开、鼓泡开、加热 12 kW'},
+    {id:'R', n:'就绪',     wait:'「投入」或「停止」按钮',  enter:'加热改成 8.7 kW，补水控制开始'},
+    {id:'D', n:'投入中',   wait:'提臂下限变 ON',           enter:'提臂下降（加热、补水控制照常）'},
+    {id:'P', n:'处理中',   wait:'处理时间到',              enter:'提臂停，处理计时开始'},
+    {id:'L', n:'投出中',   wait:'提臂上限变 ON',           enter:'提臂上升'},
+    {id:'C', n:'降温中',   wait:'槽温降到 60 ℃ 以下',      enter:'加热断、补水关；泵和鼓泡继续'},
+    {id:'E', n:'异常停止', wait:'人处理完，按「报警复位」', enter:'加热断、补水关、泵停、提臂停，亮报警'}
+  ],
+  groups: {btn:'人按的', di:'开关变的', ai:'数值过线的', tm:'时间到的'},
+  events: [
+    {id:'start', g:'btn', n:'「开始」按钮',        key:'Uxxxxxxx', rule:'2、6'},
+    {id:'load',  g:'btn', n:'「投入」按钮',        key:'xxDxxxxx', rule:'4、6'},
+    {id:'stop',  g:'btn', n:'「停止」按钮',        key:'xCCxxxxx', rule:'5、6'},
+    {id:'reset', g:'btn', n:'「报警复位」按钮',    key:'xxxxxxxS', rule:'8、6'},
+    {id:'lo',    g:'di',  n:'提臂下限 变 ON',      key:'EEEPEEE-', rule:'4、7'},
+    {id:'hi',    g:'di',  n:'提臂上限 变 ON',      key:'EEEEERE-', rule:'4、7'},
+    {id:'pump',  g:'di',  n:'泵运行反馈 变 OFF',   key:'-EEEEEE-', rule:'7'},
+    {id:'ll',    g:'di',  n:'外槽液位 LL 变 ON',   key:'EEEEEEE-', rule:'7'},
+    {id:'ot',    g:'di',  n:'加热器过温 动作',     key:'EEEEEEE-', rule:'7'},
+    {id:'tup',   g:'ai',  n:'槽温 ≥ 设定 −0.5 ℃', key:'-R------', rule:'3'},
+    {id:'tdn',   g:'ai',  n:'槽温 ≤ 60 ℃',        key:'------S-', rule:'5'},
+    {id:'tproc', g:'tm',  n:'处理时间到',          key:'----L---', rule:'4'},
+    {id:'tout',  g:'tm',  n:'本状态的超时到',      key:'-E-E-EE-', rule:'7'}
+  ],
+  rules: [
+    '只走一条路线（沸腾耦合）。槽里已经有药液。本地操作，没有上位机。',
+    '<b>停止</b>时按「开始」：泵、鼓泡打开，加热 12 kW，开始升温。',
+    '槽温升到 设定 −0.5 ℃：到<b>就绪</b>。加热改成 8.7 kW，补水控制开始。',
+    '就绪时按「投入」：提臂下降 → 到下限 → 处理计时 → 时间到 → 提臂上升 → 到上限 → 回到就绪。',
+    '升温中或就绪时按「停止」：加热断、补水关，泵继续转。槽温降到 60 ℃ 以下，回到停止。',
+    '上面没写到的按钮一律不接受。晶圆在槽里、提臂在动、降温中，都不接受按钮。',
+    '出事就去<b>异常停止</b>（加热断、补水关、泵停、提臂停，亮报警）。出事指五种：该转的泵没了运行反馈；外槽液位低低；加热器过温；等的事超时不来；提臂限位在不该来的时候来（下限只该在投入中来，上限只该在投出中来）。',
+    '异常停止后由人处理，包括把晶圆取出来。处理完按「报警复位」，回到停止。'
+  ],
+  why: {
+    start: {S:'约定 2：停止时按「开始」，去升温中。', _:'约定 2 只让停止时接受「开始」。别的状态按约定 6 不接受。按钮是人按的，不接受也要让人知道，所以写「拒绝」。'},
+    load:  {R:'约定 4：就绪时按「投入」，提臂下降，去投入中。', _:'约定 4 只让就绪时接受「投入」。温度没到、已经有一批在槽里、正在降温，都不能再放晶圆。'},
+    stop:  {U:'约定 5：升温中按「停止」，去降温中。', R:'约定 5：就绪时按「停止」，去降温中。', S:'已经停着了，没有可停的。按钮类写「拒绝」。', _:'约定 6：晶圆在槽里、提臂在动、降温中、异常停止，都不接受「停止」。'},
+    reset: {E:'约定 8：人处理完按「报警复位」，回到停止。', _:'没有报警可以复位。'},
+    lo:    {D:'约定 4：投入中等的就是它。提臂停，处理计时开始，去处理中。', E:'已经在异常停止了，输出全关着。记一笔就行。', _:'约定 7：下限只该在投入中来。没叫提臂下降它却到了下限，是限位或机构出了问题。'},
+    hi:    {L:'约定 4：投出中等的就是它。提臂停，回到就绪。', E:'已经在异常停止了。', _:'约定 7：上限只该在投出中来。别的时候「变 ON」，说明它之前掉过 OFF，提臂自己动了。'},
+    pump:  {S:'停止时泵本来就是停的。进停止时把泵关掉，反馈跟着变 OFF，这是正常的。', E:'进异常停止时泵被关掉，反馈跟着变 OFF，是正常的。', _:'从升温到降温泵都该转着（看「进来时做什么」）。该转的泵没了反馈：约定 7。'},
+    ll:    {E:'已经在异常停止了。', _:'约定 7 没有分状态：液位低低就是出事。停止时也一样，药液不该自己变少。'},
+    ot:    {E:'已经在异常停止了，加热已经断开。', _:'约定 7 没有分状态。停止时过温更不对：加热明明是断的。'},
+    tup:   {U:'约定 3：升温中等的就是它，去就绪。', _:'只有升温中在等这条线。就绪以后温度本来就在线上面；停止和降温时加热是断的。'},
+    tdn:   {C:'约定 5：降温中等的就是它，回到停止。', _:'只有降温中在等这条线。'},
+    tproc: {P:'约定 4：处理中等的就是它。提臂上升，去投出中。', _:'处理计时只在处理中跑。别的状态里这个事件不会来。'},
+    tout:  {U:'升温中在等温度。一直等不到：约定 7。', D:'投入中在等下限。提臂卡住就永远等不到：约定 7。', L:'投出中在等上限：约定 7。', C:'降温中在等温度降下来：约定 7。',
+            S:'停止在等人按按钮。等人没有期限。', R:'就绪在等人按按钮。等人没有期限。', P:'处理中等的是它自己的计时，一定会到，不需要再套一个超时。', E:'异常停止在等人处理。等人没有期限。'}
+  },
+  cands: [
+    {n:'停止', ok:1}, {n:'加热中', ok:0, mine:1, fb:'升温中、就绪、处理中都在加热。它和这几个同时成立。加热是输出。'},
+    {n:'升温中', ok:1}, {n:'循环中', ok:0, mine:1, fb:'从升温到降温，泵一直在转。它和六个状态同时成立。循环是输出。'},
+    {n:'就绪', ok:1}, {n:'电源 ON 中', ok:0, mine:1, fb:'上了电以后，设备一定在别的某个状态里。它和所有状态同时成立。'},
+    {n:'投入中', ok:1}, {n:'补水中', ok:0, mine:1, fb:'补水阀 2 秒开关一次，是就绪以后一直在做的控制。说不出它在等哪件事才离开。'},
+    {n:'处理中', ok:1}, {n:'温度过高', ok:0, fb:'这是突然发生的一件事，是事件。它发生以后设备进的那个状态叫异常停止。'},
+    {n:'投出中', ok:1}, {n:'鼓泡中', ok:0, mine:1, fb:'鼓泡阀从升温一直开到降温。是输出。'},
+    {n:'降温中', ok:1}, {n:'晶圆在槽里', ok:0, fb:'投入中的后半段、处理中、投出中的前半段，晶圆都在槽里。它跨了三个状态，是一个事实。'},
+    {n:'异常停止', ok:1}
+  ],
+  quiz: [
+    {t:'「停止」在等什么才走？', o:['「开始」按钮','泵运行反馈变 ON','槽温升到 160 ℃','加热器接通'], a:0, fb:'停止时什么都没开，只有人按了才会动。泵和加热是走了以后才打开的，它们是结果。'},
+    {t:'「升温中」在等什么才走？', o:['加热器输出 12 kW','「加热」按钮','槽温 ≥ 设定 −0.5 ℃','循环泵运行'], a:2, fb:'加热器和泵是升温中自己打开的输出。它等的是温度到线的那一刻。'},
+    {t:'「就绪」在等什么才走？', o:['补水阀打开','「投入」或「停止」按钮','槽温到 160 ℃','处理时间到'], a:1, fb:'就绪就是「可以放晶圆了，等人」。补水阀一直在开开关关，那是控制，不会让它离开就绪。'},
+    {t:'「投入中」在等什么才走？', o:['提臂下降输出 ON','提臂下限 变 ON','「投入」按钮','晶圆进液'], a:1, fb:'下降输出是它自己给的。它等的是提臂到底的那一刻。'},
+    {t:'「处理中」在等什么才走？', o:['提臂上限 变 ON','槽温稳定','处理时间到','「投出」按钮'], a:2, fb:'这张小表里处理多久是定好的。等的是计时器。计时器不在 IO 表上。'},
+    {t:'「降温中」在等什么才走？', o:['加热器断开','泵停','「停止」按钮','槽温 ≤ 60 ℃'], a:3, fb:'加热断开是进降温中时做的动作。它等的是温度降到线以下。'},
+    {t:'「异常停止」在等什么才走？', o:['故障自己消失','「报警复位」按钮','「开始」按钮','过一段时间'], a:1, fb:'约定 8：要人处理完、按了复位才走。故障消失了也不自己恢复。'},
+    {t:'升温中一直升不到温度。靠哪个事件发现？', o:['槽温低','加热器功率反馈','升温超时（计时到）','没有事件，只能等'], a:2, fb:'「一直没到」不是一个瞬间，传感器不会为它发信号。只能自己开一个计时：到时间还没等到，就是事件。每个等传感器的状态都要有一个。'},
+    {t:'哪一组是「不管在哪个状态都可能突然来」的？', o:['开始、投入、停止按钮','泵反馈丢失、液位低低、加热器过温','提臂下限、提臂上限','处理时间到、升温超时'], a:1, fb:'它们不属于哪一步，随时会来。所以这几列差不多整列一个答案。'},
+    {t:'「提臂下限」写成事件，哪个对？', o:['提臂下限','提臂下限 = ON 的期间','提臂下限 变 ON','提臂下限开关'], a:2, fb:'事件是一个瞬间。只写名字，不知道是变 ON 还是变 OFF；「期间」是一段时间，不是事件。'},
+    {t:'「槽温」写成事件，哪个对？', o:['槽温','槽温 159.5 ℃','槽温偏低','槽温 ≥ 设定 −0.5 ℃（过线的那一刻）'], a:3, fb:'模拟量一直在变。要定一条线，过线的那一刻才是事件。线是多少要写出来。'},
+    {t:'第一版里有「加热按钮」「循环按钮」「鼓泡按钮」。按这张小表的约定，它们是？', o:['事件：操作员按了才加热','不放进表：进升温中时自动打开','事件：每个执行器都要有按钮','状态'], a:1, fb:'约定 2：按「开始」以后泵、鼓泡、加热是自动打开的。一个执行器一个按钮是手动面板的想法，那是另一张表（手动维护）。'}
+  ],
+  scenarios: [
+    {n:'正常做一批，再停下来', seq:['start','tup','load','lo','tproc','hi','stop','tdn','pump']},
+    {n:'升温中泵坏了，修好后复位', seq:['start','pump','reset']},
+    {n:'处理中有人按了「停止」', seq:['start','tup','load','lo','stop','tproc','hi']},
+    {n:'提臂下降卡住了', seq:['start','tup','load','tout']},
+    {n:'就绪时液位低低', seq:['start','tup','ll','pump','reset']},
+    {n:'降温到一半又按「开始」', seq:['start','tup','stop','start','tdn']},
+    {n:'没叫提臂动，下限却来了', seq:['start','tup','lo']}
+  ]
+};
+/*DATA-END*/
+
+const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+const ST = DATA.states, EV = DATA.events, SID = ST.map(s => s.id);
+const sname = id => ST.find(s => s.id === id).n;
+const ansText = a => a === '-' ? '— 不用管' : a === 'x' ? '拒绝' : '→ ' + sname(a);
+const ansShort = a => a === '-' ? '—' : a === 'x' ? '拒' : '→' + sname(a);
+
+let S = {mine:'', cand:{}, quiz:{}, cells:{}, tries:{}, passed:{}, firstOk:{}, col:0, tab:0};
+try { const j = JSON.parse(localStorage.getItem('hp_practice_v1') || 'null'); if (j) S = Object.assign(S, j); } catch (e) {}
+const save = () => { try { localStorage.setItem('hp_practice_v1', JSON.stringify(S)); } catch (e) {} };
+const cell = (ei, si) => S.cells[ei + '_' + si] || '';
+
+/* ---------- 导航 ---------- */
+const TABS = ['约定', '① 定行', '② 定列', '③ 填格', '④ 跑一遍'];
+function done(i) {
+  if (i === 1) return DATA.cands.every((c, k) => S.cand[k] === c.ok);
+  if (i === 2) return DATA.quiz.every((q, k) => S.quiz[k] === q.a);
+  if (i === 3) return EV.every((e, k) => S.passed[k]);
+  return false;
+}
+function nav() {
+  $('#nav').innerHTML = TABS.map((t, i) => `<button class="${i === S.tab ? 'on' : ''}" data-go="${i}">${t}${done(i) ? ' <span class="ok">✓</span>' : ''}</button>`).join('');
+  $$('section').forEach((s, i) => s.classList.toggle('on', i === S.tab));
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-go]');
+  if (b) { S.tab = +b.dataset.go; save(); nav(); render(); window.scrollTo(0, 0); }
+});
+
+/* ---------- 图 ---------- */
+function sketch() {
+  const lab = (x, y, t, a) => `<text x="${x}" y="${y}" font-size="13" text-anchor="${a || 'start'}" fill="#1f2328">${t}</text>`;
+  return `<svg viewBox="0 0 640 330" width="640" role="img" aria-label="热磷酸槽示意图">
+  <rect x="150" y="90" width="300" height="190" rx="6" fill="#eef3f7" stroke="#55606e" stroke-width="2"/>
+  <rect x="190" y="110" width="220" height="170" rx="4" fill="#fbe3b5" stroke="#55606e" stroke-width="2"/>
+  <rect x="192" y="140" width="216" height="138" fill="#f6c667" opacity=".75"/>
+  ${[0,1,2,3,4,5,6,7].map(i => `<rect x="${245 + i * 14}" y="170" width="5" height="78" fill="#7c8794"/>`).join('')}
+  <path d="M235 255 H365 M300 255 V60" stroke="#333" stroke-width="5" fill="none"/>
+  <rect x="270" y="38" width="60" height="24" rx="4" fill="#cfd6de" stroke="#55606e"/>
+  ${lab(340, 55, '提臂（上限 / 下限）')}
+  <circle cx="430" cy="126" r="5" fill="#b42318"/>${lab(442, 130, '外槽液位 LL')}
+  <circle cx="215" cy="200" r="5" fill="#1d5fb8"/>${lab(140, 204, '槽温', 'end')}<path d="M145 200 H210" stroke="#1d5fb8" stroke-dasharray="3 3"/>
+  <path d="M430 270 H520 V305 H170 V280" stroke="#55606e" stroke-width="3" fill="none"/>
+  <circle cx="500" cy="305" r="16" fill="#fff" stroke="#55606e" stroke-width="2"/><path d="M492 297 L512 305 L492 313 Z" fill="#55606e"/>
+  ${lab(524, 300, '循环泵')}
+  <rect x="270" y="293" width="90" height="24" rx="4" fill="#f4b6ae" stroke="#b42318" stroke-width="2"/>${lab(315, 310, '加热器', 'middle')}
+  <path d="M60 150 H190" stroke="#1d5fb8" stroke-width="3"/><path d="M96 140 L116 160 M116 140 L96 160" stroke="#1d5fb8" stroke-width="3"/>
+  ${lab(40, 135, '纯水 → 补水阀')}
+  <path d="M60 240 H220 V268" stroke="#0f6e56" stroke-width="2.5" fill="none"/>${lab(40, 232, 'N2 → 鼓泡阀')}
+  ${[0,1,2].map(i => `<circle cx="${222 + i * 3}" cy="${258 - i * 12}" r="3" fill="none" stroke="#0f6e56"/>`).join('')}
+  ${lab(300, 24, '热磷酸槽：约 160 ℃，一次放一批晶圆', 'middle')}
+  </svg>`;
+}
+function diagram(cur) {
+  const P = {S:[70,60], U:[220,60], R:[370,60], D:[520,60], P:[520,170], L:[370,170], C:[220,170], E:[70,170]};
+  const box = id => { const [x, y] = P[id], on = id === cur;
+    return `<rect x="${x - 52}" y="${y - 20}" width="104" height="40" rx="9" fill="${on ? '#1d5fb8' : id === 'E' ? '#fde4e1' : '#e3eefc'}" stroke="${id === 'E' ? '#b42318' : '#1d5fb8'}" stroke-width="1.5"/>
+    <text x="${x}" y="${y + 5}" text-anchor="middle" font-size="15" font-weight="700" fill="${on ? '#fff' : '#1f2328'}">${sname(id)}</text>`; };
+  const ar = (a, b, t, dy) => { const [x1, y1] = P[a], [x2, y2] = P[b];
+    let d, tx, ty;
+    if (y1 === y2) { const s = x2 > x1 ? 1 : -1; d = `M${x1 + 52 * s} ${y1} H${x2 - 56 * s}`; tx = (x1 + x2) / 2; ty = y1 - 8 + (dy || 0); }
+    else if (x1 === x2) { const s = y2 > y1 ? 1 : -1; d = `M${x1} ${y1 + 20 * s} V${y2 - 24 * s}`; tx = x1 + 8; ty = (y1 + y2) / 2 + 4; }
+    else { const sy = y2 > y1 ? 1 : -1, sx = x2 > x1 ? 1 : -1;
+      d = `M${x1 + 26 * sx} ${y1 + 20 * sy} L${x2 - 26 * sx} ${y2 - 25 * sy}`; tx = (x1 + x2) / 2 + 20 * sx * sy; ty = (y1 + y2) / 2 + 6; }
+    return `<path d="${d}" stroke="#55606e" stroke-width="1.6" fill="none" marker-end="url(#ah)"/><text x="${tx}" y="${ty}" font-size="11.5" text-anchor="${x1 === x2 ? 'start' : 'middle'}" fill="#55606e">${t}</text>`; };
+  return `<svg viewBox="0 0 600 240" width="600"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#55606e"/></marker></defs>
+  ${ar('S','U','开始')}${ar('U','R','到温')}${ar('R','D','投入')}${ar('D','P','下限')}${ar('P','L','时间到')}${ar('L','R','上限')}
+  ${ar('U','C','停止')}${ar('R','C','停止')}${ar('C','S','≤60℃')}${ar('E','S','复位')}
+  ${SID.map(box).join('')}
+  <text x="70" y="218" font-size="12" text-anchor="middle" fill="#b42318">任何状态出事 → 这里</text></svg>`;
+}
+
+/* ---------- p0 ---------- */
+function p0() { $('#sketch').innerHTML = sketch(); $('#rules').innerHTML = DATA.rules.map(r => `<li>${r}</li>`).join(''); }
+
+/* ---------- p1 定行 ---------- */
+function p1() {
+  $('#mine').value = S.mine || '';
+  const open = S.candOpen;
+  $('#candWrap').classList.toggle('hide', !open);
+  $('#showCands').textContent = open ? '已经看候选了' : '写好了，看候选';
+  if (!open) return;
+  const n = DATA.cands.filter((c, k) => S.cand[k] === c.ok).length;
+  $('#candCount').textContent = `判对 ${n} / 15`;
+  $('#cands').innerHTML = DATA.cands.map((c, k) => {
+    const a = S.cand[k], dn = a !== undefined, right = a === c.ok;
+    const fb = !dn ? '' : right
+      ? (c.ok ? `对。它在等：${ST.find(s => s.n === c.n).wait}。` : `对，不是状态。${c.fb}`)
+      : (c.ok ? `再想想。它和别的状态不会同时成立，也说得出在等什么：${ST.find(s => s.n === c.n).wait}。` : `再想想。${c.fb}`);
+    return `<div class="cand ${dn ? (right ? 'right' : 'wrong') : ''}"><b>${c.n}</b>${c.mine ? '<span class="tag">你第一版里有</span>' : ''}
+      <div class="yn"><button data-c="${k}" data-v="1">是状态</button><button data-c="${k}" data-v="0">不是</button></div>
+      <div class="fb">${fb}</div></div>`; }).join('');
+  const all = n === 15;
+  $('#candDone').classList.toggle('hide', !all);
+  if (all) $('#stList').innerHTML = '<ol class="rules">' + ST.map(s => `<li><b>${s.n}</b>：在等 ${s.wait}</li>`).join('') + '</ol>';
+}
+$('#mine').addEventListener('input', e => { S.mine = e.target.value; save(); });
+$('#showCands').addEventListener('click', () => { S.candOpen = 1; save(); p1(); });
+$('#cands').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; S.cand[b.dataset.c] = +b.dataset.v; save(); p1(); nav(); });
+
+/* ---------- p2 定列 ---------- */
+function p2() {
+  const n = DATA.quiz.filter((q, k) => S.quiz[k] === q.a).length;
+  $('#qCount').textContent = `答对 ${n} / ${DATA.quiz.length}`;
+  $('#qs').innerHTML = DATA.quiz.map((q, k) => {
+    const a = S.quiz[k], dn = a !== undefined, right = a === q.a;
+    return `<div class="q"><div class="t">${k + 1}. ${q.t}</div><div class="opts">${q.o.map((o, i) =>
+      `<button data-q="${k}" data-v="${i}" class="${dn && i === a ? (right ? 'right' : 'wrong') : ''}">${o}</button>`).join('')}</div>
+      <div class="fb ${right ? 'ok' : 'no'}">${!dn ? '' : right ? '对。' + q.fb : '不对，换一个。想一想：这个选项是它「自己做的动作」，还是「它在等的那件事」？'}</div></div>`; }).join('');
+  const all = n === DATA.quiz.length;
+  $('#qDone').classList.toggle('hide', !all);
+  if (all) {
+    $('#evList').innerHTML = Object.keys(DATA.groups).map(g => `<div class="grp">${DATA.groups[g]}</div><div>${EV.filter(e => e.g === g).map(e => e.n).join('　·　')}</div>`).join('');
+    $('#diag1').innerHTML = diagram();
+  }
+}
+$('#qs').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; S.quiz[b.dataset.q] = +b.dataset.v; save(); p2(); nav(); });
+
+/* ---------- p3 填格 ---------- */
+const OPTS = ['', '-', 'x'].concat(SID);
+function why(ei, si) { const w = DATA.why[EV[ei].id]; return w[SID[si]] || w._; }
+function softHint(ei, si, a) {
+  const e = EV[ei], k = e.key[si];
+  if (e.g === 'btn' && a === '-') return '按钮是人按的。不接受也要让人知道：按钮类不写「不用管」，写「拒绝」。';
+  if (e.g !== 'btn' && a === 'x') return '传感器和计时不会等你答复，没有「拒绝」这回事。要么不用管，要么去某个状态。';
+  if (k !== '-' && k !== 'x' && a !== '-' && a !== 'x') return `方向对了，去的状态不对。看约定第 ${e.rule} 条。`;
+  return `再看约定第 ${e.rule} 条，和这一行「进来时做什么」。`;
+}
+function p3() {
+  const ei = S.col;
+  let html = '';
+  Object.keys(DATA.groups).forEach(g => {
+    html += `<div class="grp">${DATA.groups[g]}</div><div class="chips">` + EV.map((e, k) => e.g !== g ? '' :
+      `<button class="chip ${k === ei ? 'on' : ''} ${S.passed[k] ? 'pass' : SID.some((s, i) => cell(k, i)) ? 'part' : ''}" data-col="${k}">${S.passed[k] ? '✓ ' : ''}${e.n}</button>`).join('') + '</div>';
+  });
+  $('#colChips').innerHTML = html;
+  const e = EV[ei], chk = S.chk && S.chk[ei];
+  $('#colEd').innerHTML = `<b>这一列：${e.n}</b> <span class="small">（${DATA.groups[e.g]}）</span>
+    <div style="margin-top:6px">${ST.map((s, si) => {
+      const a = cell(ei, si), judged = chk && chk[si] !== undefined, right = judged && chk[si] === 1;
+      const t = (S.tries[ei + '_' + si] || 0);
+      const fb = !judged ? '' : right ? `<div class="fb ok">✓ ${why(ei, si)}</div>`
+        : t >= 2 ? `<div class="fb no">应该是「${ansText(e.key[si])}」。${why(ei, si)}</div>`
+        : `<div class="fb no">${softHint(ei, si, a)}</div>`;
+      return `<div class="rowl ${judged ? (right ? 'right' : 'wrong') : ''}"><div class="nm">${s.n}</div><div>
+        <select data-si="${si}">${OPTS.map(o => `<option value="${o}" ${o === a ? 'selected' : ''}>${o === '' ? '（还没填）' : ansText(o)}</option>`).join('')}</select>${fb}</div></div>`; }).join('')}</div>
+    <div class="bar"><span class="small">空着的全部填成</span>
+      <select id="fillV">${OPTS.slice(1).map(o => `<option value="${o}">${ansText(o)}</option>`).join('')}</select>
+      <button class="btn sm sec" id="fillB">填</button>
+      <button class="btn sm" id="judge">判这一列</button>
+      <button class="btn sm sec" id="nextCol">下一列 →</button></div>`;
+  $('#enterT').innerHTML = '<tr><th>状态</th><th>进来时做什么</th><th>在等什么</th></tr>' + ST.map(s => `<tr><th class="r">${s.n}</th><td>${s.enter}</td><td>${s.wait}</td></tr>`).join('');
+  let filled = 0;
+  $('#mat').innerHTML = '<tr><th></th>' + EV.map((e, k) => `<th class="v ${k === ei ? 'cur' : ''}" data-col="${k}">${S.passed[k] ? '✓ ' : ''}${e.n}</th>`).join('') + '</tr>' +
+    ST.map((s, si) => `<tr><th class="r">${s.n}</th>` + EV.map((e, k) => { const a = cell(k, si); if (a) filled++;
+      const cls = !a ? 'e' : a === 'x' ? 'rej' : a === '-' ? '' : a === 'E' ? 'goE' : 'go';
+      return `<td class="${cls} ${k === ei ? 'cur' : ''}" data-col="${k}">${a ? ansShort(a) : '·'}</td>`; }).join('') + '</tr>').join('');
+  const np = EV.filter((e, k) => S.passed[k]).length;
+  $('#prog').textContent = `已填 ${filled} / 104 格，判对 ${np} / 13 列`;
+  const all = np === 13;
+  $('#fillDone').classList.toggle('hide', !all);
+  if (all) {
+    let go = 0, goE = 0, rej = 0, ig = 0;
+    EV.forEach(e => [...e.key].forEach((c, si) => { if (c === '-') ig++; else if (c === 'x') rej++; else if (c === 'E' && SID[si] !== 'E') goE++; else go++; }));
+    const first = EV.filter((e, k) => S.firstOk[k]).length;
+    $('#stats').innerHTML = `<b>104 格都对了。</b>其中一次判对的有 ${first} 列。<br>
+      数一下这张表：按剧本走的只有 <b>${go} 格</b>；去异常停止 ${goE} 格，拒绝 ${rej} 格，不用管 ${ig} 格。<br>
+      只画时序图的话，写下来的是那 ${go} 格。另外 ${104 - go} 格没人定过。`;
+  }
+}
+$('#p3').addEventListener('click', e => {
+  const c = e.target.closest('[data-col]');
+  if (c) { S.col = +c.dataset.col; save(); p3(); if (c.tagName !== 'BUTTON') $('#colEd').scrollIntoView({block:'nearest'}); return; }
+  if (e.target.id === 'fillB') { const v = $('#fillV').value; SID.forEach((s, si) => { if (!cell(S.col, si)) S.cells[S.col + '_' + si] = v; }); unjudge(S.col); save(); p3(); }
+  if (e.target.id === 'nextCol') { S.col = (S.col + 1) % EV.length; save(); p3(); $('#colEd').scrollIntoView({block:'nearest'}); }
+  if (e.target.id === 'judge') judge();
+  if (e.target.id === 'resetAll') { if (confirmReset()) { S.cells = {}; S.tries = {}; S.passed = {}; S.firstOk = {}; S.chk = {}; S.judged = {}; save(); p3(); nav(); } }
+});
+let resetArmed = 0;
+function confirmReset() { if (resetArmed) { resetArmed = 0; $('#resetAll').textContent = '全部清空重来'; return true; } resetArmed = 1; $('#resetAll').textContent = '再点一次确认清空'; setTimeout(() => { resetArmed = 0; const b = $('#resetAll'); if (b) b.textContent = '全部清空重来'; }, 3000); return false; }
+function unjudge(ei) { if (S.chk) delete S.chk[ei]; }
+$('#p3').addEventListener('change', e => {
+  const s = e.target.closest('select[data-si]'); if (!s) return;
+  const si = +s.dataset.si; S.cells[S.col + '_' + si] = s.value;
+  if (S.chk && S.chk[S.col]) delete S.chk[S.col][si];
+  if (S.passed[S.col] && s.value !== EV[S.col].key[si]) delete S.passed[S.col];
+  save(); p3(); nav();
+});
+function judge() {
+  const ei = S.col, e = EV[ei];
+  if (SID.some((s, si) => !cell(ei, si))) { S.chk = S.chk || {}; S.chk[ei] = {}; save(); p3(); const b = $('#judge'); b.textContent = '还有没填的格子'; setTimeout(() => { const x = $('#judge'); if (x) x.textContent = '判这一列'; }, 1800); return; }
+  S.chk = S.chk || {}; S.judged = S.judged || {};
+  const r = {}; let ok = true;
+  SID.forEach((s, si) => { const right = cell(ei, si) === e.key[si]; r[si] = right ? 1 : 0; if (!right) { ok = false; S.tries[ei + '_' + si] = (S.tries[ei + '_' + si] || 0) + 1; } });
+  S.chk[ei] = r;
+  if (ok) { S.passed[ei] = 1; if (!S.judged[ei]) S.firstOk[ei] = 1; }
+  S.judged[ei] = 1;
+  save(); p3(); nav();
+}
+
+/* ---------- p4 跑一遍 ---------- */
+function run(seq, table) {
+  let s = 'S'; const tr = [{s}];
+  for (const id of seq) {
+    const ei = EV.findIndex(e => e.id === id), si = SID.indexOf(s);
+    const a = table(ei, si);
+    if (!a) { tr.push({ev: id, blank: 1, at: s}); break; }
+    const to = (a === '-' || a === 'x') ? s : a;
+    tr.push({ev: id, a, s: to}); s = to;
+  }
+  return tr;
+}
+const keyTable = (ei, si) => EV[ei].key[si];
+function traceHtml(tr, exp) {
+  let h = `<span class="s">${sname(tr[0].s)}</span>`;
+  for (let i = 1; i < tr.length; i++) {
+    const t = tr[i], x = exp && exp[i], en = EV.find(e => e.id === t.ev).n;
+    if (t.blank) { h += ` <span class="ev">—[${en}]→</span> <span class="bad">「${sname(t.at)} × ${en}」这一格还没填</span>`; break; }
+    const bad = x && (x.s !== t.s || x.a !== t.a);
+    const what = t.a === 'x' ? '（拒绝）' : t.a === '-' ? '（不用管）' : '';
+    h += ` <span class="ev">—[${en}]→</span> ` + (bad
+      ? `<span class="bad"><span class="s ${t.s}">${sname(t.s)}</span>${what}　按约定应该是「${ansText(x.a)}」。回去看这一格：${sname(tr[i - 1].s)} × ${en}</span>`
+      : `<span class="s ${t.s}">${sname(t.s)}</span><span class="small">${what}</span>`);
+    if (bad) break;
+  }
+  return h;
+}
+let free = {s: 'S', log: []};
+function p4() {
+  $('#scs').innerHTML = DATA.scenarios.map((sc, k) => {
+    const exp = run(sc.seq, keyTable);
+    const r = S.scRun && S.scRun[k] ? run(sc.seq, cell) : null;
+    let res = '';
+    if (r) { const ok = r.length === exp.length && r.every((t, i) => !t.blank && t.s === exp[i].s && (i === 0 || t.a === exp[i].a));
+      res = `<div class="trace">${traceHtml(r, exp)}</div><div class="fb ${ok ? 'ok' : 'no'}">${ok ? '✓ 走通了，每一步都和约定一样。' : '✗ 走到红的地方不对。改完表再跑。'}</div>`; }
+    return `<div class="sc"><b>${k + 1}. ${sc.n}</b> <button class="btn sm sec" data-sc="${k}">用我的表跑</button>
+      <div class="small">依次发生：${sc.seq.map(id => EV.find(e => e.id === id).n).join(' → ')}</div>${res}</div>`; }).join('');
+  $('#diag2').innerHTML = diagram(free.s);
+  $('#nowS').textContent = sname(free.s);
+  $('#evb').innerHTML = EV.map((e, k) => `<button data-fe="${k}">${e.n}</button>`).join('');
+  $('#freeLog').innerHTML = free.log.join('<br>');
+  const all = done(3);
+  $('#next').innerHTML = `<b>这张小表故意没管的事</b>
+    <ol class="rules"><li>异常停止时晶圆还泡在槽里。约定 8 把它推给了人。真机上要写清楚先救晶圆还是先停。</li>
+    <li>断电再来电、急停。</li><li>补药和排液。IO 表上现在没有它们的阀。</li>
+    <li>第二条控制路线（温浓分离）和投片时的前馈加热。它们主要加的是「数值过线」那一类的列。</li></ol>
+    ${all ? `<div class="tip"><b>13 列都判对了，可以做大的了。</b><br>
+      打开同一个文件夹里的 <code>状态事件表.xlsx</code>，「完整外框」那一页（11 行 × 41 列）是空的。用同样的三个动作自己填：<br>
+      1. 一次只填一列。先填上面四条里你最有把握的那一类。<br>
+      2. 大表没有标准答案。查法就是这一页的办法：编一段经过，拿表一步一步走。<br>
+      3. 全填完以后再看「审查修订」那一页和审查报告，当成别人挑出来的 24 个问题来读。<br>
+      让 AI 出「经过」来考你的表，或者挑你填好的格子，都可以。别让它替你填。</div>`
+      : `<p class="small">③ 的 13 列都判对以后，这里会告诉你怎么接着做 11 × 41 的大表。</p>`}`;
+}
+$('#p4').addEventListener('click', e => {
+  const b = e.target.closest('[data-sc]'); if (b) { S.scRun = S.scRun || {}; S.scRun[b.dataset.sc] = 1; save(); p4(); return; }
+  const f = e.target.closest('[data-fe]');
+  if (f) { const ei = +f.dataset.fe, si = SID.indexOf(free.s), a = cell(ei, si), en = EV[ei].n;
+    if (!a) free.log.push(`<span class="bad">「${sname(free.s)} × ${en}」这一格还没填</span>`);
+    else { const to = (a === '-' || a === 'x') ? free.s : a;
+      free.log.push(`<span class="s ${free.s}">${sname(free.s)}</span> <span class="ev">—[${en}]→</span> <span class="s ${to}">${sname(to)}</span>${a === 'x' ? '（拒绝）' : a === '-' ? '（不用管）' : ''}`); free.s = to; }
+    if (free.log.length > 12) free.log.shift(); p4(); return; }
+  if (e.target.id === 'freeReset') { free = {s: 'S', log: []}; p4(); }
+});
+
+function render() { [p0, p1, p2, p3, p4][S.tab](); }
+nav(); render();
+</script>
+</body>
+</html>
