@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {Controller,alarms,events,states,transition} from './control.js'
+import {Controller,alarms,alarm,events,states,transition} from './control.js'
 import {dt} from './cycle.js'
 const eq=assert.equal
 const at=(t=11.6)=>{
@@ -9,6 +9,8 @@ function until(c,predicate,limit=25){
  for(let i=0;i<limit/dt&&!predicate(c);i++)c.tick(dt)
  assert(predicate(c),[c.d,c.phase,c.elapsed,c.now,...c.latched].join(' '))
 }
+// Inject and wait for the input filter, so the fault really reaches the logic.
+const hit=(c,k)=>{c.toggle(k);c.tick(alarm(k).filter)}
 const has=(c,k)=>assert(c.latched.has(k),k+' missing in '+c.phase)
 function cleared(c){c.clear();c.confirm();assert(c.reset());eq(c.d,7)}
 function save(n=5){
@@ -20,7 +22,10 @@ function safe(c){
  assert([q.DO07,q.DO08,q.DO09].filter(Boolean).length<=1)
  eq(q.DO10,q.DO11)
  if(q.DO10){
-  assert(q.DI01&&q.DI02&&q.DI06&&q.DI14&&q.DI15&&!q.DI16&&q.DI18&&q.AI03>=60)
+  assert(q.DI01&&q.DI02&&q.DI06&&q.DI14&&q.DI15&&!c.leak&&c.drain&&c.air>=60)
+  // A raw fault may coexist with an open valve only while its filter is counting.
+  c.rawTime=q.DI16||!q.DI18||q.AI03<60?(c.rawTime||0)+dt:0
+  assert(c.rawTime<=1+1e-6)
   assert(c.normal||c.d===4&&q.DO08)
   assert(q.DO07?q.DI09&&q.DI11&&q.DI12:q.DO08?q.DI08&&q.DI10&&q.DI12:q.DI09&&q.DI10&&q.DI12)
  }
@@ -41,8 +46,8 @@ test(3,()=>{
   c.clear();assert(c.diagnose());eq(c.d,6)
  }
 })
-test(4,()=>{const c=at();c.toggle('H04');c.toggle('H06');assert(c.cmd.coast);c.toggle('H01');eq(c.stop.first,'H04');eq(c.stop.kind,1);has(c,'H01')})
-test(5,()=>{const c=new Controller();c.sources.add('H03');assert(!c.start());eq(c.d,6);c.clear();c.confirm();c.sources.add('H01');assert(!c.reset());assert(!c.ack.has('H01'))})
+test(4,()=>{const c=at();hit(c,'H04');c.toggle('H06');assert(c.cmd.coast);c.toggle('H01');eq(c.stop.first,'H04');eq(c.stop.kind,1);has(c,'H01')})
+test(5,()=>{const c=new Controller();c.toggle('H03');assert(!c.start());eq(c.d,1);c.tick(.5);eq(c.d,6);c.clear();c.confirm();c.sources.add('H01');assert(!c.reset());assert(!c.ack.has('H01'))})
 test(6,()=>{
  // W02 enters D3 at the final qualifying sample. Shutdown must retain the maintenance block.
  const c=at();c.toggle('W02');c.tick(2);eq(c.d,3);c.tick(50);eq(c.d,1);assert(c.hold)
@@ -52,9 +57,9 @@ test(7,()=>{for(const k of ['wafer','unknown']){const c=new Controller({[k]:true
 test(8,()=>{const c=save();c.tick(20);eq(c.d,6);cleared(c);c.tick(3);eq(c.r,2);assert(c.q.DO01&&!c.q.DO02&&!c.q.DO10&&c.q.DI01)})
 test(9,()=>{
  const c=new Controller({unknown:true});assert(c.reset());assert(!c.manualDone());c.recover();c.toggle('T11');c.manualDone();c.tick(6);has(c,'T11');eq(c.d,6);assert(!c.manualDone())
- const b=save();b.tick(20);cleared(b);b.recover();b.toggle('H03');eq(b.d,6);assert(!b.rescued)
+ const b=save();b.tick(20);cleared(b);b.recover();hit(b,'H03');eq(b.d,6);assert(!b.rescued)
 })
-test(10,()=>{const c=at();c.toggle('H04');assert(!c.q.DO08&&c.q.DO12);eq(c.q.AI03,35);c.tick(5);eq(c.d,6);assert(!c.rescued)})
+test(10,()=>{const c=at();hit(c,'H04');assert(!c.q.DO08&&c.q.DO12);eq(c.q.AI03,35);c.tick(5);eq(c.d,6);assert(!c.rescued)})
 test(11,()=>{for(const t of [11.6,29]){const c=at(t);c.toggle('H09');until(c,x=>x.s===3);eq(c.d,4);assert(!c.q.DO08);until(c,x=>x.s===4);assert(c.q.DO08);safe(c)}})
 test(12,()=>{
  for(const id of ['common','H15','water']){const c=at();if(id==='water')c.sources.add('H09');c.toggle(id);c.tick(2);eq(c.d,6);assert(!c.rescued)}
@@ -66,7 +71,7 @@ test(13,()=>{
 })
 test(14,()=>{const c=save(4);c.toggle('water');c.tick(1);has(c,'H09');has(c,'T10');assert(!c.rescued);eq(c.stop.first,'H09')})
 test(15,()=>{for(const k of ['H07','H08','H03','H10','H01','H04','water']){
- const c=save();c.toggle(k);assert(!c.q.DO08);eq(c.d,5);eq(c.stop.kind,k==='H01'?1:2);c.tick(5);eq(c.d,6);assert(!c.rescued)
+ const c=save();k==='water'?c.toggle(k):hit(c,k);assert(!c.q.DO08);eq(c.d,5);eq(c.stop.kind,k==='H01'?1:2);c.tick(5);eq(c.d,6);assert(!c.rescued)
 }})
 test(16,()=>{const c=save();until(c,x=>x.d===6);eq(c.latched.size,1);eq(c.surface,'干燥已演示');assert(c.rescued);cleared(c);c.recover();c.tick(5);eq(c.d,1);eq(c.quality,'中断待判')})
 test(17,()=>{for(const [n,k] of [[6,'T04'],[7,'T06']]){const c=save(n);c.toggle(k);c.tick(10);has(c,'T10');eq(c.surface,'已冲洗');assert(!c.rescued);eq(c.d,6)}})
@@ -80,12 +85,12 @@ test(19,()=>{
  const c=at(0);c.plant.lift=0;c.step(0);has(c,'T08')
  for(const [t,k] of [[0,'T08'],[49.65,'T09'],[48.5,'T02']]){const b=at(t);b.toggle(k);b.tick(6);has(b,k);eq(b.latched.size,1)}
 })
-test(20,()=>{const c=at(7.3);c.plant.rings[0]=1;c.step(0);assert(!c.q.DO07);c.toggle('H14');has(c,'H14');assert(!c.q.DO07)})
+test(20,()=>{const c=at(7.3);c.plant.rings[0]=1;c.step(0);assert(!c.q.DO07);hit(c,'H14');has(c,'H14');assert(!c.q.DO07)})
 test(21,()=>{const c=at(7.15);assert(c.q.DI06);c.toggle('H07');c.tick(1);has(c,'T03');eq(c.q.DO07,false)})
 test(22,()=>{for(const t of [16.2,32.4]){const c=at(t);c.toggle('H09');c.tick(.4);assert([4,8].includes(c.p));eq(c.effective,t===16.2?8.6:7.6);c.tick(.45);has(c,'H09')}})
 test(23,()=>{const c=at(39.85);c.sources.add('H13');c.tick(.05);has(c,'H13');eq(c.plant.swing,0);eq(c.q.AO01,0)})
-test(24,()=>{const c=at(41.9);c.toggle('T06');c.tick(3);eq(c.p,12);eq(c.effective,0);c.tick(2);has(c,'T06');const b=at(44);b.toggle('H12');has(b,'H12');assert(!b.completed)})
-test(25,()=>{const c=at(47);assert(c.q.AI01>0&&!c.q.DO02);c.toggle('H05');has(c,'H05');eq(c.q.DO01,true)})
+test(24,()=>{const c=at(41.9);c.toggle('T06');c.tick(3);eq(c.p,12);eq(c.effective,0);c.tick(2);has(c,'T06');const b=at(44);hit(b,'H12');has(b,'H12');assert(!b.completed)})
+test(25,()=>{const c=at(47);assert(c.q.AI01>0&&!c.q.DO02);hit(c,'H05');has(c,'H05');eq(c.q.DO01,true)})
 test(26,()=>{const c=at();c.toggle('W02');c.tick(1.95);assert(!c.hold);c.tick(.05);eq(c.d,3);c.tick(50);assert(!c.start());eq(c.d,1)})
 test(27,()=>{const c=at();c.toggle('W02');c.tick(50);c.clear();assert(!c.start());assert(c.verify());assert(c.start())})
 test(28,()=>{
@@ -112,14 +117,40 @@ test(30,()=>{
 })
 test(31,()=>{
  const c=at();c.sources.add('pool');c.toggle('H10');c.tick(5);has(c,'H03');assert(c.snapshots.H03.relation.includes('H10'))
- const b=at();b.toggle('H10');b.tick(6);assert(!b.snapshots.H03);b.toggle('H03');eq(b.snapshots.H03.relation,'')
+ const b=at();b.toggle('H10');b.tick(6);assert(!b.snapshots.H03);hit(b,'H03');eq(b.snapshots.H03.relation,'')
 })
 test(32,()=>{
  const c=at();c.toggle('W02');c.tick(2);c.toggle('H09');c.tick(.8);eq(c.d,4);c.toggle('H01');c.tick(5)
  eq(c.stop.first,'H09');eq(c.stop.kind,1);assert(c.hold);cleared(c);assert(c.history.some(h=>h.text.includes('保护升级')))
 })
-eq(tests.length,32)
-console.log('PASS 32 directed scenarios')
+test(33,()=>{
+ // A flicker shorter than the filter neither closes a valve nor raises an alarm. The full time does both.
+ for(const a of alarms.filter(a=>a.filter)){
+  const c=at(),q0=c.effective
+  c.toggle(a.id);c.tick(a.filter-dt);eq(c.d,2);eq(c.latched.size,0);assert(c.q.DO10,a.id)
+  c.toggle(a.id);c.tick(.5);eq(c.d,2);assert(c.effective>q0)
+  hit(c,a.id);has(c,a.id);assert(!c.q.DO10,a.id)
+ }
+ // The table already shows the raw reading while the filter is still counting.
+ const c=at();c.toggle('H04');c.tick(.5);eq(c.q.AI03,35);eq(c.d,2);assert(!c.startOK)
+ for(const id of ['H01','H02']){const b=at();b.toggle(id);eq(b.d,5)}
+})
+test(34,()=>{
+ // Warnings do not hold back reset, diagnosis or a new wafer. A heavy source still does.
+ for(const id of ['W01','W03']){
+  const c=at();c.toggle(id);c.tick(5.5);assert(c.active.includes(id));hit(c,'H05');c.tick(3);eq(c.d,6)
+  assert(!c.reset());c.toggle('H05');c.confirm();assert(c.reset());eq(c.d,7);assert(c.active.includes(id))
+  assert(c.recover());c.manualDone();c.tick(1);eq(c.d,1);assert(c.start())
+ }
+ const c=at();c.toggle('W01');c.tick(3);hit(c,'H05');hit(c,'H03');c.tick(3);c.toggle('H05');c.confirm();assert(!c.reset())
+})
+test(35,()=>{
+ // Stop 1 coasts, stop 2 brakes. The stop table quotes these times.
+ const time=id=>{const c=at();hit(c,id);let n=0;while(c.d===5){c.tick(dt);n++}return n*dt}
+ for(const [id,t] of [['H01',1.25],['H02',1.25],['H03',.55],['H04',.55]])assert(Math.abs(time(id)-t)<dt/2,id+' '+time(id))
+})
+eq(tests.length,35)
+console.log('PASS 35 directed scenarios')
 let count=0
 for(const a of alarms)for(const t of [0,3.2,4.2,11.6,16.6,19,23.7,26,32.8,35,39.9,41.9,46.4,48.4]){
  const c=at(t)

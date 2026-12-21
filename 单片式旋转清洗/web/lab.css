@@ -183,3 +183,15 @@ main.training{grid-template-columns:minmax(0,1fr) clamp(455px,40%,650px)}
 #lab .path.here{font-weight:500}
 #lab .alarmTabs .sel{box-shadow:inset 0 -2px 0 var(--hi)}
 @media(min-width:801px){.alarmView #lab #alarmBody{scrollbar-width:thin}}
+/* Device table: moves stand out, everything else recedes. */
+#lab .matrix .device button.idle{color:#93A0AB;font-weight:400}
+#lab .matrix .device button.go{color:var(--hi);font-weight:700;background:#EAF0F4}
+#lab .matrix tr.current button.go:not(.chosen){color:var(--good);background:#CFEBDF}
+#lab .matrix tr.current button.idle:not(.chosen){font-weight:400;color:#6E9A88}
+#lab .matrix .device button.chosen{background:#1B2B35;color:#FFFFFF}
+#lab .matrix .groups th{height:28px;padding:3px 9px;border-bottom:1px solid var(--border);color:var(--ink);font-weight:600}
+#lab .matrix .groups+tr th{top:28px}
+#lab a.labbtn{text-decoration:none;color:white;background:var(--hi);border-color:var(--hi)}
+#lab #faultGrid .explain{min-width:168px;line-height:1.5}
+#lab #faultGrid .threshold b{font-weight:600;color:var(--hi)}
+#lab .said{margin-top:12px}

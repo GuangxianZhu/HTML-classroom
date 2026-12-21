@@ -1,11 +1,29 @@
-import {alarms,alarm} from './alarms.js'
-import {actionNames,stops,rescueSteps,recoverySteps} from './sequence.js'
+import {alarms,alarm,waitText} from './alarms.js'
+import {actionNames,stops,autoDo,rescueSteps,recoverySteps} from './sequence.js'
 const $=k=>document.getElementById(k)
 const tabs={quiz:'先猜再试',causes:'报警一览',effects:'四种停法',route:'救援与回收',history:'事件记录',events:'状态事件'}
-const quizzes=[
- ['A 已供了 4 秒，药液支路断供。独立水路可靠，排气、隔离与排废许可均可验证。',['直接甩干','申请救援','照常做完'],1,'H09','H09 只说明供液不足。本例另给了独立水路等保证，才允许进入 D4。看模型怎样先切排废再开水。'],
- ['仍在药液 A 阶段，共用流量测点失效，无法证实供水。',['试开水排查','继续本片','停止并待判'],2,'H15','同一故障测点不能证明冲洗成功。H04 排气不足或 H08 路径异常时，本机也不救援。'],
- ['同时看到 H01 和 H06，哪一个是根因？',['一定是急停','一定是驱动','还要查时序和信号'],2,'H01','本次急停同时撤销就绪。再试独立驱动故障先发，观察事件记录。保护优先级不改写首发。']
+// Question, options with their own feedback, right index, injected fault, what to watch.
+export const quizzes=[
+ ['药液 A 冲到第 4 秒，流量突然掉到 0。纯水那一路还好用。先做什么？',[
+  ['关液，马上甩干','甩得掉大部分药液，甩不掉贴着表面的那一层。它还在继续反应。'],
+  ['切到纯水冲一遍，再甩干','对。先把药液换成水，反应停下来，再甩干。'],
+  ['等流量恢复，继续做完','断了多久、这段时间片上发生了什么都不知道，补时间也补不准。']],1,'H09',
+  '看三道挡液环：先升到排废位，纯水阀才开。顺序反过来，水会冲进药液回收槽。','资料：专利 JP2010109347A 写了药液留在片上会反应过头、损伤基板，所以异常时先冲洗。'],
+ ['还是第 4 秒，这次流量正常，排气突然不够了。也冲水再甩干吗？',[
+  ['不冲，关液停下','对。这台教学机没有备用排气，所以宁可牺牲这一片。'],
+  ['也冲水，片最重要','冲水和 1900 rpm 甩干都会起雾。没有排气，带药的雾会散在腔里。'],
+  ['先不管，做完这片','药液还在喷，雾却抽不走，时间越长越糟。']],0,'H04',
+  '注入后有 1 秒计时，抽力一直低于 60 Pa 才停。停完片上仍然标着「带 A」。','本课假设：没有备用排气。真机要看它的排气设计。'],
+ ['还是第 4 秒，流量计坏了，读数无效。冲水救这片吗？',[
+  ['冲，开了水阀就有水','水阀开了，水有没有出来还得靠这只流量计看。它坏了，就没法确认冲过。'],
+  ['不冲，停下等人判定','对。确认不了的冲洗不能算冲洗。'],
+  ['按时间做完就行','阀开够 9 秒，不等于片上冲够 9 秒。这正是流量计存在的原因。']],1,'H15',
+  '和第一题比：都是「没看到流量」，第一题能救，这题不能。差别在还有没有办法确认水来了。','推断：由本机只有一只总流量计推出来。'],
+ ['屏幕上同时跳出 H01 急停 和 H06 驱动未就绪。先查哪个？',[
+  ['查急停','这一次碰巧对。但驱动器先坏、有人再按急停，屏幕上也是这两条。'],
+  ['查驱动器','这一次会白跑一趟：驱动是被急停切断的，它自己没坏。'],
+  ['先看记录里谁先来','对。看完先后，再决定去哪边。']],2,'H01',
+  '打开「事件记录」看扫描号，再点下面的「对照实验 · 驱动先发」比一比。','推断：急停会切断驱动，是本机的接法。']
 ]
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;')
 const meta=a=>a.id==='T07'?'2 → D8':a.id==='H09'?'3 / 2':a.stop?String(a.stop):'提示'
@@ -13,14 +31,14 @@ const b=(op,label)=>'<button data-op="'+op+'">'+label+'</button>'
 export const alarmPage=()=>'<div class="ops alarmTabs">'+Object.entries(tabs).map(([k,v])=>b(k,v)).join('')+b('expand','展开大表')+'</div><div id="explanation"></div><div id="alarmFocus"></div><div id="alarmBody"></div>'
 const table=(head,rows,cls='')=>'<div id="alarmScroll" tabindex="0"><table id="faultGrid" class="'+cls+'"><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>'
 function list(){
- return table(['报警 / 停法','模拟','信号与反馈','条件与延时','检查时机','解除条件','伴随关系'],alarms.map(a=>
+ return table(['报警 / 停法','模拟','什么时候报','可能的原因','人先看哪里','怎么算解除','检查时机','信号现在值','会带出谁'],alarms.map(a=>
   '<tr id="a'+a.id+'"><th><button class="choose" data-alarm="'+a.id+'"><span class="'+(a.heavy?'bad':'warn')+'">'+a.id+'</span> '+a.name+'<span class="device">'+(a.stop?'停法 '+meta(a):'提示')+' · '+(a.heavy?'需复位':'预警')+'</span></button></th>'+
   '<td class="trial"><button class="labbtn" data-fault="'+a.id+'"></button><small id="st'+a.id+'"></small></td>'+
-  '<td class="reading" id="input'+a.id+'"></td><td class="threshold">'+escape(a.condition)+' · '+(typeof a.delay==='number'?a.delay?a.delay+' s':'即时':a.delay)+'</td>'+
-  '<td class="threshold">'+a.when+'</td><td class="threshold">'+escape(a.clear)+'</td><td class="threshold">'+a.chain+'</td></tr>'))
+  '<td class="threshold">'+escape(a.condition)+'<br><b>'+waitText(a)+'</b></td><td class="explain">'+a.cause+'</td><td class="explain">'+a.action+'</td>'+
+  '<td class="threshold">'+escape(a.clear)+'</td><td class="threshold">'+a.when+'</td><td class="reading" id="input'+a.id+'"></td><td class="threshold">'+a.chain+'</td></tr>'))
 }
 function matrix(){
- return table(['停法 / 定位','介质阀','主轴','摆臂与环','夹爪','排气','晶圆与下片'],stops.map((row,i)=>
+ return table(['停法 / 定位','介质阀','主轴','摆臂与环','夹爪','排气','晶圆与下片','依据'],stops.map((row,i)=>
   '<tr id="kind'+i+'"><th><button class="choose" data-kind="'+i+'">'+(i?i+' · ':'')+actionNames[i]+'<span class="device">'+['W01、W03','H01、H02','其他重报警、H09 不满足时','H09 支路故障或水洗续冲','W02'][i]+'</span></button></th>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>'),'effects')
 }
 const path=(prefix,names,details)=>names.slice(1).map((name,i)=>'<div class="path" id="'+prefix+(i+1)+'"><b>'+prefix+(i+1)+'　'+name+'</b><span>'+details[i]+'</span></div>').join('')
@@ -33,16 +51,16 @@ function route(){
 export function alarmTab(c,mode,selected,answer){
  for(const el of document.querySelectorAll('.alarmTabs [data-op]'))el.classList.toggle('sel',el.dataset.op===mode)
  $('explanation').textContent={
-  quiz:'先选择答案，模型会进入对应场景。每题独立，先完成上一次故障处理。',
-  causes:'点报警名查看处置和停法。注入改变模拟信号，达到条件才报。时间、阈值均为教学假设。',
+  quiz:'先选一个答案，左边的机器就会真的出这个故障。选错也会演示。做完一题，按红条上的按钮处理完再做下一题。',
+  causes:'点报警名看机器会自动做什么。「持续」是滤波时间，信号闪一下不算；急停和开门不等。原因是推断，阈值和时间是本课假设。',
   effects:'点行定位受影响的机构。停法可随反馈升级，标号不等同于驱动停止类别。',
   history:'按仿真时间倒序。并发按扫描号分组，首发记录与根因判断分开。',
-  route:'绿色为当前步骤。安全保护优先，救援失败不重试。'
+  route:'绿色为当前步骤。停机报警优先，救援失败不重试。'
  }[mode]
  const body=$('alarmBody')
  body.innerHTML=mode==='causes'?list():mode==='effects'?matrix():mode==='route'?route():mode==='history'?'<div id="history"></div>':
- quizzes.map(([q,options,right,key,why],i)=>'<div class="box"><h3>0'+(i+1)+'　'+q+'</h3><div class="ops choices">'+options.map((x,j)=>'<button data-answer="'+i+'-'+j+'">'+x+'</button>').join('')+'</div>'+
- (answer?.[0]===i?'<p><b class="'+(answer[1]===right?'good':'warn')+'">'+(answer[1]===right?'判断正确':'再想一想，建议选「'+options[right]+'」')+'</b>　'+why+'</p>':'')+'</div>').join('')+
+ quizzes.map(([q,options,right,,watch,basis],i)=>'<div class="box"><h3>0'+(i+1)+'　'+q+'</h3><div class="ops choices">'+options.map(([x],j)=>'<button data-answer="'+i+'-'+j+'">'+x+'</button>').join('')+'</div>'+
+ (answer?.[0]===i?'<p class="said"><b class="'+(answer[1]===right?'good':'warn')+'">你选了「'+options[answer[1]][0]+'」</b>　'+options[answer[1]][1]+'</p>'+(answer[1]===right?'':'<p><b class="good">应该选「'+options[right][0]+'」</b>　'+options[right][1].replace('对。','')+'</p>')+'<p><b>看什么</b>　'+watch+'</p><p class="muted">'+basis+'</p>':'')+'</div>').join('')+
  '<div class="ops choices">'+b('compare','对照实验 · 驱动先发')+b('common','共用路径断供')+b('unknown','模拟重启 · 片况未知')+b('drain','排废受阻并有积液')+'</div>'
  body.scrollTop=0
  updateAlarms(c,mode,selected)
@@ -63,11 +81,11 @@ export function updateAlarms(c,mode,selected){
    text(button,src?'撤除':'注入')
    button.setAttribute('aria-pressed',String(src))
    tr.classList.toggle('chosen',k===selected);tr.classList.toggle('firing',on||c.latched.has(k));tr.classList.toggle('severe',row.heavy)
-   text($('st'+k),on?'报警中':c.latched.has(k)?'已锁存':src?'待检测':'')
+   text($('st'+k),on?'报警中':c.latched.has(k)?'已锁存':src?(row.filter&&!c.has(k)?'计时 '+(c.age[k]||0).toFixed(1)+' s':'待检测'):'')
    text($('input'+k),row.key.split(' ').map(id=>id+' '+(Number.isNaN(q[id])?'无效':Number(q[id]))).join(' · '))
   }
   const snap=c.snapshots[selected]
-  const msg='<b>'+a.id+' · '+a.cause+'</b>　'+a.action+'。'+(a.heavy?'停稳、消因并确认后复位。':'')+(snap?'最近检出 '+snap.reading+' '+snap.relation:'')+
+  const msg='<b>'+a.id+' '+a.name+' · 机器自动做</b>　'+autoDo[a.stop]+'。'+(a.heavy?'之后要排除原因、确认、停稳，才能复位。':a.stop===4?'修好后做维护验证，才能投下一片。':'不影响复位，也不影响投下一片。')+(snap?'最近检出 '+snap.reading+' '+snap.relation:'')+
    '<div class="ops">'+b('effects','看停法 '+meta(a))+b('route','救援与回收')+b('locks','核对互锁')+'</div>'
   if(focus.dataset.msg!==msg){focus.innerHTML=msg;focus.dataset.msg=msg}
  }else if(mode==='effects'){

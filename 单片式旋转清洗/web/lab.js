@@ -1,5 +1,5 @@
 import {objects,points,types,alarm,alarms,Controller} from './control.js'
-import {states,phases,events,transition,E,actionNames} from './sequence.js'
+import {states,phases,events,transition,E,actionNames,eventGroups} from './sequence.js'
 import {alarmPage,alarmTab,updateAlarms,answerKey} from './alarm-tables.js'
 const $=id=>document.getElementById(id)
 const item=id=>points.find(p=>p.id===id)
@@ -11,21 +11,25 @@ const btn=(op,label)=>'<button class="labbtn" data-op="'+op+'">'+label+'</button
 const options=(dict,key)=>Object.entries(dict).map(([id,a])=>'<option value="'+id+'" '+(key===id?'selected':'')+'>'+a[1]+'</option>').join('')
 const sig=(v,p)=>typeof v==='boolean'?Number(v):v+' '+p.unit
 const cards=(key,obj)=>'<button data-object="'+key+'" class="card"><div class="bar"><span class="objname">'+obj[0]+'</span><span id="sum'+key+'" class="good"></span></div><p>'+obj[2]+'</p><div class="muted">'+points.filter(p=>p.object===key).map(p=>p.id).join(' · ')+' ↗</div></button>'
-const matrix=()=>'<div class="matrix"><table><thead><tr><th>状态 ＼ 事件</th>'+events.map(e=>'<th>'+e+'</th>').join('')+'</tr></thead><tbody>'+states.map((name,i)=>'<tr data-state="'+i+'"><td>'+code(i)+' '+name+'</td>'+events.map((e,k)=>'<td><button data-cell="'+i+'-'+k+'" aria-label="'+name+' 遇到 '+e+'">'+transition(i,k).result+'</button></td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+const short=r=>/D\d|R\d/.test(r)?'→ '+r:{保持:'·',拒绝:'拒',记录:'·',已读:'·'}[r]||r
+const matrix=()=>'<div class="matrix"><table class="device"><thead><tr class="groups"><th></th>'+eventGroups.map(([name,ids])=>'<th colspan="'+ids.length+'">'+name+'</th>').join('')+'</tr><tr><th>状态 ＼ 事件</th>'+eventGroups.flatMap(g=>g[1]).map(k=>'<th>'+events[k]+'</th>').join('')+'</tr></thead><tbody>'+states.map((name,i)=>'<tr data-state="'+i+'"><td>'+code(i)+' '+name+'</td>'+eventGroups.flatMap(g=>g[1]).map(k=>{
+ const {result}=transition(i,k),text=short(result)
+ return '<td><button class="'+(text[0]==='→'?'go':'idle')+'" data-cell="'+i+'-'+k+'" aria-label="'+name+' 遇到 '+events[k]+'，'+result+'">'+text+'</button></td>'
+}).join('')+'</tr>').join('')+'</tbody></table></div>'
 export function lab(c,scene,refresh,view){
  const pane=$('pane'),nav=$('nav')
  let mode='causes',selected='W01'
  let alarmEvents=false,tracked=''
- const tabs='<div class="ops eventTabs">'+btn('summary','设备层')+btn('detail','工序层')+btn('track','跟随当前')+btn('routeView','救援与回收')+'</div>'
+ const tabs='<div class="ops eventTabs">'+btn('summary','设备层')+btn('detail','工序层')+btn('track','跟随当前')+btn('routeView','救援与回收')+'<a class="labbtn" href="practice.html">自己填一张 ↗</a></div>'
  let answer=null
  function eventGrid(){
   const process='<div class="matrix"><table><thead><tr><th>步骤</th><th>进入命令</th><th>同时成立的完成条件</th><th>超时或监视</th><th>表面</th></tr></thead><tbody>'+
    phases.slice(1).map((row,i)=>'<tr data-phase="'+(i+1)+'"><td><button data-phase="'+(i+1)+'">P'+(i+1)+' '+row[0]+'</button></td>'+row.slice(1).map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
-  return '<h3>'+(alarmEvents?'工序层 · P1 至 P14':'设备层 · 9 个状态 × '+events.length+' 类事件')+'</h3>'+tabs+
+  return '<h3>'+(alarmEvents?'工序层 · P1 至 P14':'设备层 · 9 个状态，什么事会让它换状态')+'</h3>'+tabs+
   '<div id="rule" class="matrixNote"></div>'+(alarmEvents?process:matrix())+
-  '<p class="guide">'+(alarmEvents?'D2、D3 才推进工序。P12 先升速后计时，P14 先松开再等待移交。点步骤看判据。':'点格子查看转移。绿色行为当前状态，深色格可追溯中断前的事件。保护优先于工序完成和复位。')+'</p>'+
+  '<p class="guide">'+(alarmEvents?'D2、D3 才推进工序。P12 先升速后计时，P14 先松开再等待移交。点步骤看判据。':'有箭头的格子才换状态，点它看理由。「·」是不用管，「拒」是按了也不接受。提示报警和「确认报警」在哪个状态都不换状态，所以没占列。绿色行是当前状态。')+'</p>'+
   '<div class="ops">'+btn('trials','查看报警')+btn('end','本片后停')+btn('abort','中止本片')+'</div>'+
-  '<details><summary>同一扫描出现多个事件怎么办？</summary><p>保留全部报警。先执行安全保护，再处理禁止救援的故障，最后判断救援。完成与 W02 同拍则本片结束并禁启。停止超时单独锁定。矩阵只描述课堂模型。</p></details>'
+  '<details><summary>同一扫描出现多个事件怎么办？</summary><p>保留全部报警。先处理停法 1，再处理停法 2，最后判断能不能救援。完成与 W02 同拍则本片结束并禁启。停止超时单独锁定。矩阵只描述课堂模型。</p></details>'
  }
  let tab=0,filter='all',group='all',focus='',pair=null,lastState=-1
  const value=id=>Number.isNaN(c.q[id])?'无效':sig(c.q[id],item(id))
@@ -87,7 +91,7 @@ export function lab(c,scene,refresh,view){
    cell=pane.querySelector('button[data-phase="'+n+'"]')
   }else{
    const hit=c.stop&&c.stop.kind
-   const k=hit?(c.stop.first==='T07'?E.停止超时:[0,E.安全保护,E.停止请求,E.申请救援][c.stop.initialKind||hit]):
+   const k=hit?(c.stop.first==='T07'?E.停止超时:[0,E.停机报警,E.停机报警,E.申请救援][c.stop.initialKind||hit]):
     c.d===7?E.启动回收:c.ready?E.启动:c.d===3?E.本片后停:E.本片完成
    const [d,e]=pair||[c.stop?.at??c.d,k]
    const r=transition(d,e)
@@ -131,14 +135,14 @@ export function lab(c,scene,refresh,view){
   const msg=ids.map(id=>id+(c.ack.has(id)?' 已确认':' 未确认')+(c.snapshots[id]?.relation?' '+c.snapshots[id].relation:'')).join('、')
   const statusText={4:'有效计时 '+c.effective.toFixed(1)+' s',5:'停车中，等待可信零速',6:c.resetReason||'可复位，不自动动作',7:c.r===2?(c.auto?'待授权自动卸片':'待授权受控处置'):c.phase,8:'停稳未证实，禁止移载'}
   show('reason',(c.stop?'首发 '+(c.stop.concurrent||[c.stop.first]).join(' / ')+' · '+actionNames[c.stop.kind]+'　':'')+msg+
-   (pending.length?'　注入 '+pending.join('、'):'')+(c.hold?'　W02 下片禁启':'')+'　'+(statusText[c.d]||'')+(heavy?'<br>'+c.mechanical+' · '+c.surface+' · '+c.quality:''))
+   (pending.length?'　已注入，还没报 '+pending.join('、'):'')+(c.hold?'　W02 下片禁启':'')+'　'+(statusText[c.d]||'')+(heavy?'<br>'+c.mechanical+' · '+c.surface+' · '+c.quality:''))
   function op(name,visible,enabled=true){
    const button=$('lab').querySelector('[data-op="'+name+'"]');if(button){button.hidden=!visible;button.disabled=!enabled}
   }
   op('confirm',!!ids.length,ids.some(id=>!c.ack.has(id)));op('clear',!!c.sources.size)
   op('reset',c.d===6||c.d===8,!c.resetReason)
-  op('diagnose',c.d===8,!c.sources.size&&q.DI05&&q.AI01===0)
-  op('verify',c.hold,c.ready&&!c.sources.size)
+  op('diagnose',c.d===8,!c.faulty&&q.DI05&&q.AI01===0)
+  op('verify',c.hold,c.canVerify)
   op('recover',c.d===7&&c.r===2);op('manualDone',c.d===7&&c.r===4)
   op('end',c.d===2);op('abort',c.normal||c.d===4||c.d===7)
   const current=c.normal||c.d===4
