@@ -1,7 +1,8 @@
-// Teaching controller only. The nominal plant is cycle.js. One scan resolves
-// feedback, alarms, permissions, commands and finally the pose seen by the viewer.
-import {sample,duration} from './cycle.js'
-
+import {Plant,dt,duration} from './cycle.js'
+import {E,states,transition,liquid,exposure,routes,lessonStep,phases,rescueSteps,recoverySteps} from './sequence.js'
+import {alarms,alarm} from './alarms.js'
+export {states,transition,events} from './sequence.js'
+export {alarms,alarm} from './alarms.js'
 export const objects={
  chuck:['晶圆与夹爪','卡盘','夹爪闭合命令发出后，还要等闭合反馈。主轴有转速时不能松爪。',0],
  motor:['主轴驱动','主轴','运行使能和转速给定送给驱动器。比较实测转速和零速反馈，观察减速时的差别。',3],
@@ -29,239 +30,424 @@ for(const [type,object,list] of groups)for(const str of list.split('|')){
  const id=type+String(1+points.filter(p=>p.type===type).length).padStart(2,'0')
  points.push({id,type,object,name,unit})
 }
-export const alarms=[
- ['W01','药液 A 库存低','protect','DI17 = 1','库存预警，仍可供液。观察 A 阀是否继续开启。'],
- ['W02','过滤器压差偏高','protect','AI04 ≥ 60 kPa','维护提示，观察总流量。'],
- ['W03','抽力偏低','exhaust','60 ≤ AI03 < 80 Pa','排气请求保持，抽力再降会触发 H04。'],
- ['H01','急停回路断开','protect','DI15 = 0','撤销工艺许可，锁定新动作。'],
- ['H02','防护门打开','protect','DI14 = 0','禁止主轴和供液，禁止新周期。'],
- ['H03','检出漏液','protect','DI16 = 1','关液，保持排气请求。'],
- ['H04','排气不足','exhaust','AI03 < 60 Pa','关液，排气请求仍在，抽力反馈不足。'],
- ['H05','夹紧反馈丢失','chuck','需要旋转且 DI02 = 0','保持原夹持请求，撤销主轴使能。'],
- ['H06','驱动未就绪','motor','DI04 = 0','撤销使能及转速给定。'],
- ['H07','喷嘴中心反馈丢失','arm','请求供液且 DI06 = 0','闭锁上下喷嘴，停止本周期。'],
- ['H08','挡液环高位反馈丢失','ring','请求供液且预期高位未确认','A 看 DI12，纯水看 DI08，B 看 DI10。反馈丢失后阻断三种介质。'],
- ['H09','供液无流量','feed','阀开稳态且 AI02 < 0.3 L/min 持续 0.8 s','观察阀已开、流量为零，再看超时联锁。'],
- ['H10','排废受阻','exhaust','DI18 = 0','禁止开始或继续本周期。']
-].map(([id,name,obj,condition,action])=>({id,name,obj,condition,action,heavy:id[0]==='H'}))
-export const alarm=id=>alarms.find(a=>a.id===id)
-export const monitored={W01:'DI17',W02:'AI04',W03:'AI03',H01:'DI15',H02:'DI14',H03:'DI16',H04:'AI03',H05:'DI02',H06:'DI04',H07:'DI06',H09:'AI02',H10:'DI18'}
-export const ringSignal=['DI08','DI10','DI12']
-// State start, name, transition event, required feedback at the boundary.
-export const seq=[
- [0,'装片','交接完成','DI01 在位、DI03 松开'],
- [4,'夹持','夹爪闭合','DI02 闭合'],
- [5,'进位与起转','准备就绪','DI06 中心、A 路到位、洗速到达'],
- [9,'药液 A','A 段结束','上下阀关闭'],
- [18,'切排废 1','排废到位','三环全高'],
- [18.9,'水洗 1','漂洗结束','上下阀关闭'],
- [25,'切 B 回收','B 路到位','内低、中高、外高'],
- [25.9,'药液 B','B 段结束','上下阀关闭'],
- [34,'切排废 2','排废到位','三环全高'],
- [34.9,'水洗 2','漂洗结束','上下阀关闭'],
- [41,'收臂降环','退避完成','DI07 退避、三环全低'],
- [43,'高速甩干','干燥计时到','关闭驱动命令'],
- [46,'减速等待','零速确认','DI05 零速、DI07 退避'],
- [48,'卸片','移出完成','DI01 无片、DI03 松开'],
- [duration,'完成','等待下次启动','—']
-]
-export const states=[...seq.map(s=>s[1]),'联锁停机中','重故障锁定','待机']
-export const STOP=15,LOCK=16,READY=17
-export const events=['启动','本段完成','轻报警','重报警','零速','确认','原因消除','复位']
-export function transition(i,e){
- const stopped=i===STOP||i===LOCK
- const rule=(result,desc,to=i)=>({result,desc,to})
- switch(e){
-  case 0:return stopped?rule('拒绝','重故障锁存中，启动无效。'):rule('装片','开始新的教学周期。运行中点从头演示会重演装片。',0)
-  case 1:return i<14?rule(states[i+1],seq[i][2]+' · '+seq[i][3]+'。本段计时和条件都满足才进入下一段。',i+1):rule('忽略','此状态没有工艺段完成事件。')
-  case 2:return rule('记录','点亮指示并记录，保留现有状态和联锁。')
-  case 3:return stopped?rule('追加','记录新故障，重新要求确认。'):rule('停机¹','同一扫描重故障优先。撤销供液和主轴使能；若已零速，直接锁定。',STOP)
-  case 4:return i===STOP?rule('锁定','零速后仍保持锁存，不能自动重启。',LOCK):i===12?rule('卸片²','到达段末且喷嘴退避，三环全低后才允许松开。',13):rule('保持','单独的零速信号不改变本状态。')
-  case 5:return rule('已读','只标记当前报警已读。无报警时忽略，不解除联锁。')
-  case 6:return rule(stopped?'仍锁存':'消警','轻报警原因消失后清除。重报警保留锁存，等待确认和复位。')
-  case 7:return i===LOCK?rule('待机²','全部重故障原因消除且已确认、零速后，结束故障场景并初始化教学模型。否则拒绝。',READY):rule('拒绝',i===STOP?'主轴未停稳，拒绝复位。':'没有需要复位的重故障。')
- }
-}
-const at=t=>seq.findLastIndex(row=>row[0]<=t)
-const valveFor={A:'DO07',W:'DO08',B:'DO09'}
-const routeFor={A:['DI09','DI11','DI12'],W:['DI08','DI10','DI12'],B:['DI09','DI10','DI12']}
-const command=(t)=>({
- DO01:t>=4&&t<48.1,DO02:t>=7&&t<46,DO03:t>=5.1&&t<41.1,
- DO04:t>=18&&t<25||t>=34&&t<41.6,DO05:t>=18&&t<41.6,DO06:t>=5&&t<41.6
-})
-// One set of request windows for both the event table and the simulated scan.
-const liquidAt=t=>t>=9&&t<17.94?'A':t>=18.9&&t<24.9?'W':t>=25.9&&t<33.9?'B':t>=34.9&&t<40.8?'W':null
-export function alarmRule(i,id){
- const a=alarm(id),stopped=i===STOP||i===LOCK
- const begin=seq[i]?.[0]??duration
- const end=(seq[i+1]?.[0]??begin+.01)-.001
- const spin=id==='H05',liquid=['H07','H08','H09'].includes(id)
- const enabled=t=>spin?command(t).DO02:liquid?!!liquidAt(t):true
- const unchanged=(result,desc)=>({result,desc,to:i})
- if(!a.heavy)return transition(i,2)
- if(stopped){
-  if(id==='H09')return unchanged('—','联锁已关阀，不启动新的流量计时。原有报警仍可锁存。')
-  if(spin||liquid)return unchanged('按原步','保留中断时的请求上下文。只有中断点原本需要该反馈时才追加报警，保持当前联锁。')
-  return transition(i,3)
- }
- if(!enabled(begin)&&!enabled(end))return unchanged('—',spin?'本段未请求主轴运行，不检查夹紧丢失。':'本段没有供液请求，不产生此报警。')
- const guard=spin?'只在请求旋转时检查。':liquid?'只在供液请求有效时检查。':''
- const rotating=t=>Math.round(sample(t).speed*500)>0
- const start=rotating(begin),finish=rotating(end)
- const cond=start!==finish
- const desc=cond?'有转速时进入 S15 联锁停机中，已零速则直接进入 S16 重故障锁定。':
-  start?'关液并撤销驱动，进入 S15 联锁停机中。零速后转 S16 重故障锁定。':'主轴已零速，直接进入 S16 重故障锁定。'
- return {result:cond?'按转速':start?'停机':'锁定',desc:guard+desc,to:cond?null:start?STOP:LOCK}
-}
+
+const high=['DI08','DI10','DI12'],low=['DI09','DI11','DI13']
+const fits=(q,r)=>routes[r].every((x,i)=>q[x?high[i]:low[i]]&&!q[x?low[i]:high[i]])
+const inBand=(rpm,target)=>Math.abs(rpm-target)<=target*.05
+const round=n=>Math.round(n*1000)/1000
+const clock=(v,step)=>round((v||0)+step)
+const limits=id=>alarm(id).delay
+const pairFault=q=>q.DI02&&q.DI03||q.DI06&&q.DI07||high.some((k,i)=>q[k]&&q[low[i]])
+const home=q=>q.DI07&&!q.DI06&&fits(q,'park')
+const stopped=q=>q.DI05&&q.AI01===0
+const zeroCmd={freeze:true,clamp:false,center:false,speed:0,route:routes.park}
+
 export class Controller{
- constructor(){
-  this.t=13;this.run=false;this.moving=true;this.ready=false
-  this.sources=new Set();this.latched=new Set();this.ack=new Set()
-  this.active=[];this.history=[];this.elapsed=0;this.low=0;this.stop=null;this.scan()
-  this.log('进入药液 A 单步观察')
+ constructor(initial={}){
+  this.plant=new Plant()
+  this.d=0;this.p=0;this.s=0;this.r=0;this.t=0;this.now=0;this.scan=0
+  this.sources=new Set();this.latched=new Set();this.active=[];this.ack=new Set()
+  this.history=[];this.snapshots={};this.timers={};this.invalid=new Set()
+  this.stop=null;this.hold=false;this.completed=false;this.preview=false;this.moving=false
+  this.cmd={...zeroCmd};this.q={};this.entry=0;this.stage=0;this.good=0;this.elapsed=0;this.effective=0;this.carry=0;this.overflow=false;this.pressure=null
+  this.surface='未处理';this.quality='未投片';this.rescued=false;this.uncertain=false
+  this.safety={water:true,isolation:true,branches:true,compatible:true,doorLock:true}
+  this.boot(initial)
  }
- log(text){
-  this.history.unshift({time:this.elapsed.toFixed(1),state:states[this.state],text})
-  this.history.length=Math.min(this.history.length,60)
- }
- get state(){return this.stop?(this.stop.rpm>0?STOP:LOCK):this.ready?READY:at(this.t)}
- get locked(){return !!this.stop}
+ get state(){return this.d}
+ get normal(){return this.d===2||this.d===3}
+ get ready(){return this.d===1}
+ get locked(){return this.d>=4}
+ get phase(){return this.d===4?'S'+this.s+' '+rescueSteps[this.s]:this.d===7?'R'+this.r+' '+recoverySteps[this.r]:this.normal?'P'+this.p+' '+phases[this.p][0]:states[this.d]}
+ get mechanical(){return this.uncertain?'位置未知':this.q.DI01?this.q.DI02?'在位夹紧':'在位':this.plant.lift<1?'交接中':'无片'}
+ get occupied(){return this.uncertain||this.plant.lift<1||this.q.DI01||!home(this.q)||!this.q.DI03}
+ get canSeek(){return (this.preview||this.ready||this.d===2&&!this.moving)&&!this.hold&&!this.sources.size&&!this.active.length&&!this.locked}
+ get startOK(){return this.ready&&!this.hold&&!this.occupied&&stopped(this.q)&&this.basic&&!this.latched.size}
  get resetReason(){
-  if(!this.locked)return '无重故障锁存'
-  if(this.state===STOP)return '等待主轴零速'
-  if([...this.sources].some(id=>alarm(id).heavy))return '先消除重故障原因'
-  if([...this.latched].some(id=>!this.ack.has(id)))return '请先确认报警'
+  if(this.d===8)return '停稳未证实，需诊断复核'
+  if(this.d!==6)return '等待报警锁定'
+  if(!stopped(this.q))return '未确认停稳'
+  if(this.sources.size||this.active.some(k=>alarm(k).heavy)||!this.basic)return '先排除故障源'
+  if([...this.latched].some(k=>!this.ack.has(k)))return '请确认全部重报警'
   return ''
  }
- select(t,run=false,moving=true){
-  if(this.locked){this.log('拒绝跳转 · 重故障锁存');return}
-  this.t=t;this.ready=false;this.low=0;this.run=run;this.moving=moving
-  this.filmHold=null
-  this.scan();this.log(run?'定位教学时间轴':'单步观察')
+ log(text){
+  this.history.unshift({time:this.now.toFixed(2),scan:this.scan,state:'D'+this.d+' '+this.phase,text})
+ }
+ goto(event,context={}){
+  const next=transition(this.d,E[event],context).to
+  if(next===this.d)return false
+  this.d=next
+  if(next!==3){this.elapsed=0;this.stage=0;this.good=0;this.effective=0}
+  if(next===1||next===6||next===8)this.moving=next===8&&this.plant.rpm>0||this.sources.has('pool')&&!this.overflow
+  this.log(event+' → D'+next+' '+states[next])
+  return true
+ }
+ boot({wafer=false,unknown=false}={}){
+  this.uncertain=unknown
+  if(wafer||unknown){this.plant.lift=0;this.surface='未知';this.quality='待判定'}
+  this.read()
+  if(this.occupied){this.stop={first:'初始化',at:0,p:0,kind:2};this.log('初始片况未证实，不自动动作')}
+  this.goto('初始化判定',{clean:!this.occupied&&this.basic&&stopped(this.q)})
+  this.output()
  }
  start(){
-  if(this.locked)return
-  this.select(seq[transition(this.state,0).to][0],true,true)
+  this.step(0)
+  if(!this.startOK)return false
+  this.completed=false;this.quality='处理中';this.surface='未处理';this.rescued=false;this.uncertain=false
+  this.plant=new Plant();this.t=0;this.moving=true;this.p=1;this.s=this.r=0
+  this.goto('启动',{permit:true});this.output();return true
+ }
+ // Teaching snapshots are built by replaying the same feedback loop in an isolated copy.
+ select(time,paused=false){
+  if(!this.canSeek)return false
+  const sim=new Controller()
+  sim.start()
+  for(let n=0;n<Math.round(time/dt)&&sim.normal;n++)sim.step(dt)
+  const {history,now,scan,snapshots}=this
+  Object.assign(this,sim,{history,now,scan,snapshots,preview:true,moving:!paused})
+  return true
+ }
+ play(){
+  if(this.preview&&this.canSeek){
+   const {history,now,scan,snapshots}=this
+   Object.assign(this,new Controller(),{history,now,scan,snapshots})
+  }
+  return this.start()
+ }
+ finishRinse(){
+  if(!this.normal||![6,10].includes(this.p)||!this.qualified||!Object.values(this.safety).every(Boolean)||this.effective<=0)return false
+  const valid=this.effective
+  this.trip('工艺中断',3)
+  this.s=5;this.effective=valid;this.log('水路连续，已完成 '+valid+' s，仅补足有效冲洗')
+  this.output();return true
+ }
+ requestEnd(){
+  if(this.d!==2)return false
+  this.preview=false;this.moving=true;this.goto('本片后停');this.log('人工请求本片后停');return true
+ }
+ abort(){
+  if(!this.normal&&this.d!==4&&this.d!==7)return false
+  this.trip('人工中止',2);this.output();return true
+ }
+ confirm(){
+  for(const k of [...this.active,...this.latched])this.ack.add(k)
+  this.log('确认当前报警，不改变动作许可');this.output()
+ }
+ clear(){
+  this.sources.clear();this.overflow=false;this.safety={water:true,isolation:true,branches:true,compatible:true,doorLock:true}
+  this.log('模拟排除故障源，锁存保留');this.step(0)
+  if(this.active.includes('W01'))this.moving=true
+ }
+ reset(){
+  this.step(0)
+  if(this.resetReason)return false
+  this.latched.clear();this.ack.clear();this.stop=null;this.r=1;this.s=0
+  this.goto('复位',{permit:true,occupied:this.occupied})
+  this.moving=false
+  if(this.d===7){this.auto=this.rescued&&this.surface==='干燥已演示'&&!this.uncertain&&this.q.DI01&&this.q.DI02&&home(this.q)
+   this.log(this.auto?'冲洗与干燥完成，待授权卸片':'需受控处置，禁止自行启动');this.r=2}
+  else this.p=0
+  this.output();return true
+ }
+ diagnose(){
+  this.step(0)
+  if(this.d!==8||!stopped(this.q)||this.sources.size)return false
+  this.goto('诊断通过',{permit:true});this.output();return true
+ }
+ verify(){
+  if(!this.hold||!this.ready||this.sources.size||!this.basic)return false
+  this.hold=false;this.timers.W02=0;this.active=this.active.filter(k=>k!=='W02')
+  this.log('独立模拟维护验证合格，解除下片禁启');this.output();return true
+ }
+ recover(){
+  if(this.d!==7||this.r!==2||!this.basic||!stopped(this.q))return false
+  this.r=this.auto?3:4;this.elapsed=0;this.moving=this.auto
+  this.log('回收授权 · '+this.phase);this.output();return true
+ }
+ manualDone(){
+  if(this.d!==7||this.r!==4||!this.basic||!stopped(this.q))return false
+  // External handoff is an explicit simulated confirmation, never a motion on reset.
+  if(!this.sources.has('T11')){this.plant=new Plant();this.uncertain=false}
+  this.r=5;this.elapsed=0;this.moving=true;this.log('收到本次受控处置完成信号，复核空腔');this.step(0);return true
  }
  toggle(id){
   if(this.sources.has(id))this.sources.delete(id)
-  else{
-   if(id==='W03'||id==='H04')this.sources.delete(id==='W03'?'H04':'W03')
-   this.sources.add(id)
-  }
-  this.log((this.sources.has(id)?'注入 ':'撤除 ')+id+' '+alarm(id).name)
-  this.scan()
+  else this.sources.add(id)
+  this.preview=false;this.moving=true
+  this.log((this.sources.has(id)?'注入 ':'撤除 ')+id)
+  this.step(0)
  }
- clear(){this.sources.clear();this.log('撤除全部模拟故障原因');this.scan()}
- confirm(){
-  this.ack=new Set([...this.active,...this.latched]);this.log('确认当前报警，联锁保持');this.scan()
+ tick(seconds){
+  if(!this.moving||this.preview)return
+  this.carry=(this.carry||0)+seconds
+  while(this.carry>=dt-1e-9&&this.moving){this.carry-=dt;this.step(dt)}
  }
- reset(){
-  if(this.resetReason){this.log('拒绝复位 · '+this.resetReason);return false}
-  this.ready=transition(this.state,7).to===READY;this.stop=null;this.t=0;this.run=false;this.moving=false
-  this.latched.clear();this.low=0;this.scan();this.log('复位至待机 · 已结束故障场景，等待手动启动')
-  return true
+ read(){
+  const x=this.plant,f=this.sources,has=k=>f.has(k)
+  const rpm=Math.round(x.rpm)
+  const zeroFault=has('T07')&&(this.p===13||[5,8].includes(this.d))
+  const q=this.q={
+   DI01:x.lift===0&&!has('H11'),DI02:x.open===0&&!has('H05'),DI03:x.open===1,
+   DI04:!has('H01')&&!has('H02')&&!has('H06'),DI05:!zeroFault&&(!rpm||has('falseZero')),
+   DI06:x.swing===0&&!has('H07'),DI07:x.swing===1,DI14:!has('H02'),DI15:!has('H01'),
+   DI16:has('H03')||!!this.overflow,DI17:has('W01'),DI18:!has('H10'),
+   AI01:has('H12')&&rpm?Math.round(rpm*.6):rpm,
+   AI03:this.pressure??(has('H04')?35:has('W03')?70:105),AI04:has('W02')?72:24
+  }
+  x.rings.forEach((r,i)=>{q[high[i]]=r===1;q[low[i]]=r===0})
+  if(has('H08'))q.DI12=false
+  if(has('H14'))q.DI08=q.DI09=true
+  this.basic=q.DI14&&q.DI15&&!q.DI16&&q.DI18&&q.AI03>=60&&q.DI04&&!pairFault(q)&&this.safety.doorLock&&!has('H15')&&!has('H13')
+  this.held=q.DI01&&q.DI02&&!q.DI03
+  this.wash=inBand(q.AI01,500)
+  this.demand=this.normal?liquid[this.p]:this.d===4&&[4,5].includes(this.s)?'W':null
+  this.flowOK=!!(this.demand&&this.basic&&this.held&&this.wash&&q.DI06&&fits(q,this.demand))
+  const blocked=has('common')||has('H09')&&(this.d!==4||this.demand!=='W')||has('water')&&this.demand==='W'
+  this.target=this.demand==='W'?1.8:1.2
+  this.flow=this.flowOK&&!blocked&&!has('H15')?(has('H16') ? .5 : this.target):0
+  q.AI02=has('H13') ? .6 : has('H15')?NaN:this.flow
+  this.qualified=this.flowOK&&this.safety.branches&&Math.abs(q.AI02-this.target)<=this.target*.1
  }
- tick(dt){
-  this.elapsed+=dt
-  const old=this.state
-  if(this.stop){
-   this.stop.rpm=Math.max(0,this.stop.rpm-dt*950)
-   this.scan()
-   if(old===STOP&&this.state===LOCK)this.log('零速确认 · 重故障锁存')
-   return
-  }
-  if(!this.moving)return
-  if(this.run){
-   const next=transition(old,1).to
-   this.t=Math.min(duration,this.t+dt,seq[next][0])
-   if(this.t>=duration)this.moving=false
-  }
-  this.scan(dt)
-  if(old!==this.state&&!this.locked)this.log(seq[old][2]+' → '+states[this.state])
+ get canRescue(){
+  return this.normal&&[4,8].includes(this.p)&&this.surface==='带 '+liquid[this.p]&&this.sources.has('H09')&&
+   !this.sources.has('common')&&this.basic&&this.held&&this.wash&&!this.sources.has('water')&&this.q.DI06&&Object.values(this.safety).every(Boolean)
  }
- scan(dt=0){
-  const has=id=>this.sources.has(id)
-  const t=this.t,p=sample(t),cmd=command(t)
-  const demand=liquidAt(t)
-  this.demand=demand
-  const rpm=this.stop?this.stop.rpm:Math.round(p.speed*500)
-  const q={
-   DI01:p.lift<.001,DI02:p.open===0&&!has('H05'),DI03:p.open===1,
-   DI04:!has('H06'),DI05:rpm===0,DI06:p.swing===0&&!has('H07'),DI07:p.swing===1,
-   DI14:!has('H02'),DI15:!has('H01'),DI16:has('H03'),DI17:has('W01'),DI18:!has('H10'),
-   AI01:Math.round(rpm),AI03:has('H04')?35:has('W03')?70:105,AI04:has('W02')?72:24
+
+ // Source alarms, timers and actuator trips are evaluated before any sequence completion.
+ detect(sec){
+  const {q,p,s,d,normal,active,elapsed:t,stage,good}=this
+  const f=this.sources,has=k=>f.has(k)
+  const on=(k,condition)=>{
+   this.timers[k]=condition?clock(this.timers[k],sec):0
+   return condition&&this.timers[k]>=limits(k)
   }
-  p.rings.forEach((r,i)=>{
-   q['DI'+String(8+i*2).padStart(2,'0')]=r===1&&!(has('H08')&&i===p.route)
-   q['DI'+String(9+i*2).padStart(2,'0')]=r===0
-  })
-  const valid=ids=>ids.every(id=>q[id])
-  const route=x=>valid(routeFor[x])
-  const missing=tests=>tests.filter(([ok])=>!ok).map(([,why])=>why)
-  const base=missing([[q.DI14,'门开'],[q.DI15,'急停回路断开'],[!q.DI16,'检出漏液'],[q.DI18,'排废受阻'],[q.AI03>=60,'抽力低于 60 Pa'],[q.DI04,'驱动未就绪']])
-  const protect=!base.length
-  const held=q.DI01&&q.DI02
-  const washSpeed=Math.abs(q.AI01-500)<=25
-  const parked=valid(['DI07','DI09','DI11','DI13'])
-  const allowed=protect&&held&&q.DI06&&washSpeed&&demand&&route(demand)&&!this.stop
-  const target=demand==='W'?1.8:1.2
-  const rate=allowed&&!has('H09')?target*p.supply:0
-  this.low=allowed&&p.supply>.98&&rate<.3?this.low+dt:0
-  const conditions={
-   W01:q.DI17,W02:q.AI04>=60,W03:q.AI03>=60&&q.AI03<80,
-   H01:!q.DI15,H02:!q.DI14,H03:q.DI16,H04:q.AI03<60,H05:cmd.DO02&&!q.DI02,H06:!q.DI04,
-   H07:demand&&!q.DI06,H08:demand&&!route(demand),H09:this.low>=.8-1e-8||this.latched.has('H09')&&has('H09'),H10:!q.DI18
+  const was=id=>active.includes(id)
+  const needsGrip=normal&&p>=3&&p<=13||d===4||d===5&&!stopped(q)
+  const monitorSpeed=normal&&p>=4&&p<=11||d===4&&s<=6
+  const spin=(normal&&p===12||d===4&&s===7)&&stage===1
+  const flowWindow=this.demand&&this.flowOK
+  const validFlow=flowWindow&&this.qualified&&t>=.2
+  const w1=on('W01',q.DI17)||was('W01')
+  this.timers.clear=q.DI17?0:clock(this.timers.clear,sec)
+  const weak=q.AI03>=60&&q.AI03<80
+  const cause={
+   W01:w1&&this.timers.clear<2,
+   W02:was('W02')?!(validFlow&&q.AI04<55):on('W02',validFlow&&q.AI04>=60),
+   W03:on('W03',weak)||was('W03')&&q.AI03>=60&&q.AI03<85,
+   H01:!q.DI15,H02:!q.DI14||!this.safety.doorLock,H03:q.DI16,
+   H04:q.AI03<(was('H04')?65:60),H05:needsGrip&&!q.DI02,H06:!q.DI04,
+   H07:(this.demand||d===4&&s<=5)&&!q.DI06,
+   H08:this.demand&&!fits(q,this.demand)||d===4&&s<=3&&has('H08'),
+   H09:on('H09',flowWindow&&q.AI02<.3),
+   H10:!q.DI18,H11:(needsGrip||normal&&(p===2||p===14&&!stage)||d===7&&this.r===3&&!stage)&&!q.DI01,
+   H12:monitorSpeed&&!this.wash||spin&&!inBand(q.AI01,1900)||q.AI01>1995||
+    (normal&&p===12||d===4&&s===7)&&!home(q),
+   H13:!this.flowOK&&q.AI02>0,H14:pairFault(q),H15:!Number.isFinite(q.AI02),
+   H16:on('H16',flowWindow&&q.AI02>=.3&&!this.qualified)
   }
-  const triggered=alarms.filter(a=>conditions[a.id]).map(a=>a.id)
-  this.invalid=new Set(triggered.map(id=>id==='H08'?ringSignal[p.route]:monitored[id]))
-  if(this.low>0)this.invalid.add('AI02')
-  for(const id of triggered)if(!this.active.includes(id)){
-   this.ack.delete(id)
-   this.log(id+' '+alarm(id).name+' · '+(alarm(id).heavy?'重故障':'轻故障'))
-   if(alarm(id).heavy){
-    this.latched.add(id)
-    if(!this.stop){
-     this.stop={rpm,first:id,at:this.state,before:{...this.q}}
-     this.moving=false;this.run=false
-     this.log('切断供液及驱动 · 首发 '+id)
-    }
+  if(normal){
+   if(p===1)cause.T08=t>=5&&!(q.DI01&&q.DI03)||t===0&&q.DI01
+   if(p===2)cause.T01=t>=2&&!this.held
+   if(p===3){
+    cause.T03=t>=3&&!q.DI06
+    cause.T05=t>=3&&!fits(q,'A')
+    cause.T06=t>=5&&good<.2
+   }
+   if([5,7,9].includes(p))cause.T05=t>=1.5&&!fits(q,p===7?'B':'W')
+   if(p===11){cause.T04=t>=3&&!q.DI07;cause.T05=t>=3&&!fits(q,'park')}
+   if(p===12)cause.T06=!stage&&t>=5&&!inBand(q.AI01,1900)
+   if(p===14){
+    cause.T02=!stage&&t>=2&&!q.DI03
+    cause.T09=stage&&t>=5&&(this.plant.lift!==1||!home(q)||!stopped(q)||!q.DI03)
    }
   }
-  for(const id of this.active)if(!triggered.includes(id))this.log(id+' 原因消除'+(this.latched.has(id)?'，仍锁存':''))
-  this.active=triggered
-  const ok=!this.stop&&protect
-  const enable=ok&&held&&cmd.DO02&&(t<43||parked)
-  const selected=allowed&&ok?demand:null
-  Object.assign(q,cmd,{
-   DO02:enable,DO07:selected==='A',DO08:selected==='W',DO09:selected==='B',
-   DO10:!!selected,DO11:!!selected,DO12:true,DO13:!!(triggered.length||this.stop),
-   AI02:selected?Number(rate.toFixed(2)):0,AO01:enable?(t<43?500:1900):0,AO02:selected?target:0
-  })
-  this.q=q
-  const general=[...base,...(this.stop?['锁存 '+this.stop.first]:[])]
-  const spin=[...general,...missing([[q.DI01,'晶圆未在位'],[q.DI02,'夹紧未确认']])]
-  const retracted=missing([[q.DI07,'摆臂未退避'],[valid(['DI09','DI11','DI13']),'三环未全低'],[!selected,'供液未关']])
-  this.reasons=[general,spin,...Object.keys(valveFor).map(x=>[
-   ...spin,...missing([[q.DI06,'中心位未确认'],[washSpeed,'未到清洗转速'],[demand===x,'本段未请求此介质']]),
-   ...routeFor[x].filter(id=>!q[id]).map(id=>id+' 未到位')
-  ]),[...spin,...retracted,...(t<43||t>=46?['未到甩干段']:[])],
-   [...general,...retracted,...missing([[q.DI05,'主轴未停稳'],[t>=48,'未到卸片段']])],[]]
-  this.locks=[
-   ['启动周期',ok,'门闭、急停回路正常、无漏液、排废通、抽力 ≥ 60 Pa、驱动就绪、无锁存','DI14 DI15 DI16 DI18 AI03 DI04',!this.locked&&protect],
-   ['主轴运行',ok&&held,'启动许可，晶圆在位且夹紧','DI01 DI02 DO02',q.DO02],
-   ...Object.entries(valveFor).map(([x,id])=>[x==='W'?'纯水供液':'药液 '+x,!!(ok&&held&&q.DI06&&washSpeed&&route(x)&&demand===x),'主轴许可、中心位、500 ± 25 rpm、本段选中且三环匹配。三阀互斥。','DI06 AI01 '+routeFor[x].join(' ')+' '+id,q[id]]),
-   ['高速甩干',ok&&held&&parked&&!selected&&t>=43&&t<46,'在甩干段、已夹持、臂退避、三环低、上下阀关闭','DI07 DI09 DI11 DI13 DO10 DO11 AO01',q.AO01===1900],
-   ['松开夹爪',ok&&q.DI05&&parked&&!selected&&t>=48,'卸片段、零速、摆臂退避、三环低且已关液','DI05 DI07 DI09 DI11 DI13 DO01',t>=48&&!q.DO01&&!this.stop],
-   ['重故障复位',!this.resetReason,this.resetReason||'原因已消除、已确认、主轴零速。复位后需另行启动。','DI05 DO13',false]
-  ]
-  // Never paint fresh liquid during a zero-flow injection.
-  if(has('H09')&&demand&&!this.filmHold){
-   const prior=this.pose&&Math.abs(this.pose.t-t)<.2?this.pose:p
-   this.filmHold={wet:prior.wet,film:prior.film,previous:prior.previous,replaced:prior.replaced}
+  if(normal&&p===13||d===5)cause.T07=t>=8&&!stopped(q)||q.DI05&&q.AI01!==0
+  if(d===4){
+   const valid=Object.values(this.safety).every(Boolean)
+   const timeout=s===3&&t>=1.5&&!fits(q,'W')||s===4&&t>=.8&&!this.qualified||
+    s===5&&!this.qualified||s===6&&t>=3&&!home(q)||s===7&&!stage&&t>=5&&!inBand(q.AI01,1900)
+   cause.T10=!valid||timeout
   }
-  if(!has('H09')||!demand)this.filmHold=null
-  this.pose={...p,...this.filmHold,speed:rpm/500,supply:q.AI02/target,blocked:!!this.stop||q.AI02===0&&!!demand,
-   exhaust:q.AI03/105,switching:!this.stop&&p.switching,fluid:this.stop?'off':p.fluid}
+  if(d===7&&[3,5].includes(this.r))cause.T11=t>=5&&this.occupied
+  return alarms.filter(a=>cause[a.id]).map(a=>a.id)
+ }
+ register(ids){
+  const fresh=ids.filter(id=>!this.active.includes(id))
+  for(const k of this.active)if(!ids.includes(k))this.log(k+' 检测条件退出'+(this.latched.has(k)?' · 锁存保留':''))
+  this.active=ids
+  for(const k of fresh){
+   this.ack.delete(k)
+   const a=alarm(k)
+   if(a.heavy)this.latched.add(k)
+   let relation=''
+   if(k==='H06'&&!this.sources.has('H06'))relation=ids.includes('H01')?'随 H01':ids.includes('H02')?'随 H02':''
+   if(k==='H03'&&this.overflow&&!this.sources.has('H03'))relation='随 H10 · 模拟积液'
+   const reading=a.key.split(' ').map(key=>key+'='+Number(this.q[key])).join(' ')
+   this.snapshots[k]={reading,relation,scan:this.scan,at:this.phase}
+   this.log(k+' '+a.name+' · '+reading+(relation?' · '+relation:'')+(fresh.length>1?' · 同拍 '+fresh.join('/'):''))
+   if(k==='W02'){this.hold=true;if(this.d===2&&!ids.some(id=>alarm(id).heavy))this.goto('本片后停')}
+  }
+  return fresh.filter(k=>alarm(k).heavy)
+ }
+ trip(first,kind,concurrent=[first]){
+  const already=this.stop
+  if(!already){
+   this.stop={first,kind,initialKind:kind,at:this.d,p:this.p,concurrent,scan:this.scan}
+   this.log('首次中断 '+concurrent.join(' / ')+' · 停法 '+kind)
+   if(this.occupied)this.quality='中断待判'
+  }else if(kind<already.kind){already.kind=kind;this.log('保护升级 · 停法 '+kind)}
+  if(concurrent.includes('H11')||concurrent.includes('H05'))this.uncertain=true
+  this.preview=false
+  if(this.d===8||this.d===6)return
+  if(this.d===4){this.log('救援中止于 '+this.phase);this.rescued=false}
+  if(this.d===7){this.r=6;this.log('回收失败，重新判定');this.rescued=false}
+  const event=kind===1?'安全保护':this.d===4?'救援失败':this.d===7?'回收失败':kind===3?'申请救援':'停止请求'
+  if(kind===3)this.s=1
+  this.goto(event,{canRescue:kind===3})
+  this.moving=this.d===4||this.d===5
+  if(this.d===5&&stopped(this.q))this.goto('停稳确认')
+ }
+ enter(p){
+  this.p=p;this.elapsed=this.stage=this.good=this.effective=0
+  this.log('进入 '+this.phase)
+ }
+ process(sec){
+  const {p,q,elapsed:t,stage}=this
+  let done=false
+  if(p===1)done=q.DI01&&q.DI03&&!q.DI02
+  if(p===2)done=this.held
+  if(p===3)done=this.good>=.2
+  if(liquid[p]){
+   if(this.qualified&&sec){
+    if(this.demand!=='W')this.surface='带 '+this.demand
+    else this.surface=p===6?'置换 A':'置换 B'
+    if(t>.2)this.effective=clock(this.effective,sec)
+   }
+   done=this.effective>=exposure[p]&&this.qualified
+   if(done&&this.demand==='W')this.surface='已冲洗'
+  }
+  if([5,7,9].includes(p))done=fits(q,p===7?'B':'W')
+  if(p===11)done=home(q)
+  if(p===12)done=this.dry(sec)
+  if(p===13)done=stopped(q)
+  if(p===14){
+   if(!stage&&q.DI03&&!q.DI02){this.stage=1;this.elapsed=0;this.log('夹爪已松开，等待取片')}
+   if(stage&&this.plant.lift===1&&!q.DI01&&q.DI03&&home(q)&&stopped(q)){
+    this.quality='正常完成';this.completed=true;this.t=duration
+    this.goto('本片完成');this.p=0
+   }
+   return
+  }
+  if(done)this.enter(p+1)
+ }
+ dry(sec){
+  if(!this.stage&&inBand(this.q.AI01,1900)){
+   this.stage=1;this.log('高速到达，开始累计有效甩干');return false
+  }
+  if(this.stage)this.effective=clock(this.effective,sec)
+  if(this.effective<3)return false
+  this.surface='干燥已演示';return true
+ }
+ rescue(sec){
+  const {s,q,elapsed:t}=this
+  let next=false
+  if(s===1)next=t>=.25
+  if(s===2)next=t>=.25&&this.safety.isolation&&q.AI02===0
+  if(s===3)next=fits(q,'W')
+  if(s===4)next=this.qualified&&t>=.2
+  if(s===5&&this.qualified){
+   this.effective=clock(this.effective,sec)
+   this.surface=this.p<=6?'置换 A':'置换 B'
+   next=this.effective>=6
+   if(next)this.surface='已冲洗'
+  }
+  if(s===6)next=home(q)&&q.AI02===0
+  if(s===7)next=this.dry(sec)
+  if(s===8){
+   this.rescued=true;this.log('冲洗、甩干完成，质量待判定')
+   this.goto('救援完成');return
+  }
+  if(next){this.s++;this.stage=this.elapsed=this.effective=0;this.log(this.phase)}
+ }
+ recovery(){
+  if(this.r===3&&this.q.DI03&&!this.stage){this.stage=1;this.log('已松开，等待移出')}
+  if(this.r===3&&!this.occupied)this.r=5
+  if(this.r===5&&!this.occupied&&stopped(this.q)&&this.basic){
+   this.log('空腔确认 · 片质量待判定');this.p=this.r=0;this.goto('回收完成',{permit:true})
+  }
+ }
+ step(sec){
+  this.scan++;this.now=clock(this.now,sec)
+  if(this.normal)this.t=Math.min(duration,clock(this.t,sec))
+  this.elapsed=clock(this.elapsed,sec)
+  if(sec)this.plant.advance(this.cmd,this.sources)
+  if(this.sources.has('pool')&&this.sources.has('H10')){
+   this.timers.pool=clock(this.timers.pool,sec)
+   if(this.timers.pool>=5){this.overflow=true;if(this.d===6)this.moving=false}
+  }else this.timers.pool=0
+  this.read()
+  if(this.normal&&this.p===3)this.good=this.q.DI06&&this.held&&fits(this.q,'A')&&this.wash?clock(this.good,sec):0
+  const heavy=this.register(this.detect(sec))
+  if(heavy.includes('T07')){
+   if(!this.stop)this.stop={first:'T07',kind:2,p:this.p,at:this.d,concurrent:heavy}
+   this.log('零速确认失败，保留全部保护');this.quality='中断待判';this.rescued=false;this.goto('停止超时')
+  }else if(heavy.length){
+   const safe=heavy.some(id=>alarm(id).stop===1)
+   const save=heavy.length===1&&heavy[0]==='H09'&&this.canRescue
+   this.trip(heavy[0],safe?1:save?3:2,heavy)
+  }else if(this.normal)this.process(sec)
+  else if(this.d===4)this.rescue(sec)
+  else if(this.d===5&&stopped(this.q))this.goto('停稳确认')
+  else if(this.d===7)this.recovery()
+  else if(this.d===8&&!this.plant.rpm)this.moving=false
+  if(sec)this.plant.fluid(this.demand,this.flow,this.stage&&(this.d===4&&this.s===7||this.normal&&this.p===12)||this.surface==='干燥已演示')
+  this.output()
+ }
+
+ output(){
+  this.read()
+  const {p,s,d,q,plant:x,stage}=this
+  const dry=d===4?s===7:this.normal&&p===12
+  const normal=this.normal
+  let cmd={...this.cmd,load:false,unload:false,freeze:true,speed:0,preparing:false,coast:!q.DI04}
+  if(normal){
+   const route=p<3||p>=11?'park':p<=4?'A':p===7||p===8?'B':'W'
+   cmd={freeze:false,load:p===1,unload:p===14&&!!stage,clamp:p>=2&&p<=13,
+    center:p>=3&&p<=10,route:routes[route],preparing:p===3,speed:p<3||p>=13?0:dry?1900:500}
+  }else if(d===4){
+   cmd={freeze:false,clamp:true,center:s<=5,speed:s<=6?500:dry?1900:0,
+    route:s<3?this.cmd.route:s<=5?routes.W:routes.park}
+  }else if(d===7&&this.r===3)cmd={...zeroCmd,freeze:false,unload:!!stage}
+  else if(d===1)cmd={...zeroCmd}
+  if(!this.basic||!this.held||dry&&!home(q))cmd.speed=0
+  cmd.rescue=d===4
+  cmd.recovery=d===7
+  cmd.ramping=normal&&(p===3||p===12&&!stage)||d===4&&s===7&&!stage
+  this.cmd=cmd
+  const selected=this.flowOK?this.demand:null
+  Object.assign(q,{
+   DO01:cmd.clamp,DO02:cmd.speed>0,DO03:cmd.center,
+   DO04:!!cmd.route[0],DO05:!!cmd.route[1],DO06:!!cmd.route[2],
+   DO07:selected==='A',DO08:selected==='W',DO09:selected==='B',DO10:!!selected,DO11:!!selected,
+   DO12:true,DO13:!!(this.latched.size||this.active.length),AO01:cmd.speed,AO02:selected?this.target:0
+  })
+  this.invalid=new Set(this.active.flatMap(id=>alarm(id).key.split(' ')))
+  const route=x.rings[0]>.5?0:x.rings[1]>.5?1:2
+  this.pose={t:this.t,step:d===1&&this.completed?7:lessonStep[p]||0,lift:x.lift*73,open:x.open,
+   swing:x.swing,rings:x.rings,speed:x.rpm/500,supply:this.flow/this.target,fluid:selected||'off',film:this.flow?selected:x.film,
+   previous:x.previous,wet:x.wet,replaced:x.replaced,blocked:!this.flow&&!dry,route,dry,
+   switching:normal&&[5,7,9].includes(p)||d===4&&s===3,exhaust:q.AI03/105}
+  const fixed=this.basic&&this.held
+  this.locks=[
+   ['启动周期',this.startOK,'D1、空腔、已停稳、防护正常、无锁存或维护禁启','DI01 DI05 DI14 DI15 DI16 DI18 AI03',false],
+   ['旋转',fixed&&!!cmd.speed,'执行阶段允许且夹持在位、驱动就绪、排气及防护正常','DI01 DI02 DI04 DI14 DI15 AI03',q.DO02],
+   ...['A','W','B'].map(k=>[k==='W'?'纯水供液':'药液 '+k,this.flowOK&&this.demand===k,'供液请求、洗速、夹持、中心位与完整环位组合 '+routes[k].map(n=>n?'高':'低').join(''),'DI06 AI01 DI08 DI09 DI10 DI11 DI12 DI13',selected===k]),
+   ['高速甩干',fixed&&home(q)&&!selected&&dry,'有效冲洗、停液、退臂、三环低、处于甩干段','DI07 DI09 DI11 DI13 DO10 DO11',cmd.speed===1900],
+   ['松爪',this.basic&&stopped(q)&&home(q)&&(normal&&p===14||d===7&&this.r===3),'停稳、退避、低位且已获卸片授权','DI05 AI01 DI07 DI09 DI11 DI13',!cmd.clamp&&!cmd.freeze],
+   ['救援申请',this.canRescue,'仅已沾药、H09 支路断供。另需虚拟水路、隔离、双支路、相容性和门锁许可','DI01 DI02 DI06 DI18 AI03',d===4],
+   ['报警复位',!this.resetReason,'故障源消除、停稳、确认。复位不触发回收动作','DI05 AI01 DO13',false]
+  ]
+  this.reasons=this.locks.map(([,ok,desc],i)=>ok?[]:[i===8?this.resetReason:i===0&&this.hold?'W02 维护禁启':!this.basic?'防护、排气或测点异常':i>=2&&i<=4&&!this.demand?'当前无供液请求':'阶段或反馈未满足'])
  }
 }

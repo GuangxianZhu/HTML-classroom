@@ -3,7 +3,8 @@ import {existsSync,readFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import assert from 'node:assert/strict'
-import {sample,duration} from './cycle.js'
+import {duration} from './cycle.js'
+import {Controller} from './control.js'
 const glb=readFileSync(new URL('../blender/out/chamber.glb',import.meta.url))
 const doc=JSON.parse(glb.toString('utf8',20,20+glb.readUInt32LE(12)))
 function bound(n,which){
@@ -15,8 +16,10 @@ const bottom=bound('Outlet','min')
 console.log('Vertical clearance over highest lip (mm)',bottom-high)
 assert(bottom-high>=5)
 assert(new Set(doc.materials.map(m=>m.pbrMetallicRoughness.baseColorFactor.join())).size>=9)
+const sim=new Controller();sim.start()
 for(let k=0;k<=duration*100;k++){
- const s=sample(k/100)
+ if(k)sim.tick(.01)
+ const s=sim.pose
  if(s.supply>.001){
   assert.equal(s.route,{A:2,B:1,W:0}[s.fluid])
   assert.equal(s.swing,0);assert.equal(s.lift,0);assert.equal(s.open,0)
@@ -25,6 +28,7 @@ for(let k=0;k<=duration*100;k++){
  if(s.speed>.001)assert.equal(s.open,0)
  assert(s.rings[0]<=s.rings[1]&&s.rings[1]<=s.rings[2])
 }
+assert(sim.completed);assert.equal(sim.now,52)
 const browser=await chromium.launch({executablePath:[process.env.CHROME,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','/usr/bin/chromium'].find(x=>x&&existsSync(x)),args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
 const errors=[]
 try{

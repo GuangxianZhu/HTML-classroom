@@ -1,113 +1,102 @@
-import {alarms,alarm,monitored,ringSignal,points} from './control.js'
-
-// Device names refer to the part the operator would inspect. They can be more
-// specific than the I/O groups (e.g. door and stock switch are both utilities).
-const cause={
- W01:['药液 A 供液罐','库存低位开关动作。可能是余量不足，或液位开关误报。'],
- W02:['供液过滤器','过滤器两端压差升高。可能有滤芯堵塞或压差测量偏差。'],
- W03:['腔体排气管','抽力进入预警区。可能是管路阻力增加，或排气源减弱。'],
- H01:['急停回路','急停正常信号消失。可能有急停按钮按下，或回路断开。'],
- H02:['腔体防护门','未收到关门确认。可能是门未关严，或门开关没有到位。'],
- H03:['底部接液盘','漏液检测器动作。可能是接液盘积液，或探头被液滴沾湿。'],
- H04:['腔体排气管','抽力降到停机区。可能是排气源中断、管路受阻或测量异常。'],
- H05:['晶圆卡盘夹爪','主轴请求旋转时没有夹紧确认。夹爪未到位和反馈信号丢失都可能触发。'],
- H06:['主轴驱动器','驱动就绪信号消失。可能是驱动器自身故障或使能条件丢失。'],
- H07:['上喷嘴摆臂','供液时没有中心位确认。可能是摆臂未就位或限位开关异常。'],
- H08:['内、中、外挡液环','供液请求与环位反馈不符。可能是升降机构卡滞或到位信号丢失。'],
- H09:['正背面供液总管','两阀开稳后总流量仍过低。可能是供液中断、阀未开或流量计异常。'],
- H10:['排废管路','排废通畅信号消失。可能是管路受阻，或排废状态检测异常。']
-}
-export const effects=[
- ['介质阀','A / 水 / B','关闭',q=>q.DO07?'A 开':q.DO08?'水开':q.DO09?'B 开':'全关'],
- ['上喷嘴','供液阀','关闭',q=>q.DO10?'开':'关'],
- ['下喷嘴','供液阀','关闭',q=>q.DO11?'开':'关'],
- ['主轴','驱动','减速停',q=>q.AI01+' rpm'],
- ['摆臂','运动','冻结',q=>q.DI06?'中心':q.DI07?'退避':'未确认'],
- ['挡液环','升降','冻结',q=>[['DI08','DI09'],['DI10','DI11'],['DI12','DI13']].map(([hi,lo])=>q[hi]?'高':q[lo]?'低':'—').join('')],
- ['夹爪','请求','保持',q=>q.DO01?'夹紧':'松开'],
- ['排气','请求','保持',q=>q.DO12?'开':'关'],
- ['本片','流程','中断',(_,c)=>c.locked?'中断':c.ready?'待机':c.t===52?'完成':'未中断'],
- ['再启动','许可','禁止',(_,c)=>c.locked?'闭锁':'允许']
+import {alarms,alarm} from './alarms.js'
+import {actionNames,stops,rescueSteps,recoverySteps} from './sequence.js'
+const $=k=>document.getElementById(k)
+const tabs={quiz:'先猜再试',causes:'报警一览',effects:'四种停法',route:'救援与回收',history:'事件记录',events:'状态事件'}
+const quizzes=[
+ ['A 已供了 4 秒，药液支路断供。独立水路可靠，排气、隔离与排废许可均可验证。',['直接甩干','申请救援','照常做完'],1,'H09','H09 只说明供液不足。本例另给了独立水路等保证，才允许进入 D4。看模型怎样先切排废再开水。'],
+ ['仍在药液 A 阶段，共用流量测点失效，无法证实供水。',['试开水排查','继续本片','停止并待判'],2,'H15','同一故障测点不能证明冲洗成功。H04 排气不足或 H08 路径异常时，本机也不救援。'],
+ ['同时看到 H01 和 H06，哪一个是根因？',['一定是急停','一定是驱动','还要查时序和信号'],2,'H01','本次急停同时撤销就绪。再试独立驱动故障先发，观察事件记录。保护优先级不改写首发。']
 ]
-const id=x=>document.getElementById(x)
-const device=(a,c)=>a.id==='H08'&&c.demand?['内挡液环','中挡液环','外挡液环'][c.pose.route]:cause[a.id][0]
-const faultName=a=>'<th scope="row"><button class="choose" data-alarm="'+a.id+'"><span class="'+(a.heavy?'bad':'warn')+'">'+a.id+' '+(a.heavy?'重':'轻')+'</span> '+a.name+'<span class="device" id="device'+a.id+'">'+cause[a.id][0]+'</span></button></th>'
-const controls=a=>'<td class="trial"><button class="labbtn" data-fault="'+a.id+'">注入</button><small id="st'+a.id+'"></small></td>'
-function row(a,stop){
- const contents=stop?effects.map(([, ,reaction])=>'<td class="'+(!a.heavy?'unchanged':reaction==='保持'?'kept':reaction==='冻结'?'frozen':'cutoff')+'">'+(a.heavy?reaction:'不干预')+'</td>').join(''):
-  '<td class="explain">'+cause[a.id][1]+'</td><td class="threshold" id="condition'+a.id+'"></td><td class="reading" id="input'+a.id+'"></td>'
- return '<tr id="a'+a.id+'" data-row="'+a.id+'">'+faultName(a)+controls(a)+contents+'</tr>'
+const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;')
+const meta=a=>a.id==='T07'?'2 → D8':a.id==='H09'?'3 / 2':a.stop?String(a.stop):'提示'
+const b=(op,label)=>'<button data-op="'+op+'">'+label+'</button>'
+export const alarmPage=()=>'<div class="ops alarmTabs">'+Object.entries(tabs).map(([k,v])=>b(k,v)).join('')+b('expand','展开大表')+'</div><div id="explanation"></div><div id="alarmFocus"></div><div id="alarmBody"></div>'
+const table=(head,rows,cls='')=>'<div id="alarmScroll" tabindex="0"><table id="faultGrid" class="'+cls+'"><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>'
+function list(){
+ return table(['报警 / 停法','模拟','信号与反馈','条件与延时','检查时机','解除条件','伴随关系'],alarms.map(a=>
+  '<tr id="a'+a.id+'"><th><button class="choose" data-alarm="'+a.id+'"><span class="'+(a.heavy?'bad':'warn')+'">'+a.id+'</span> '+a.name+'<span class="device">'+(a.stop?'停法 '+meta(a):'提示')+' · '+(a.heavy?'需复位':'预警')+'</span></button></th>'+
+  '<td class="trial"><button class="labbtn" data-fault="'+a.id+'"></button><small id="st'+a.id+'"></small></td>'+
+  '<td class="reading" id="input'+a.id+'"></td><td class="threshold">'+escape(a.condition)+' · '+(typeof a.delay==='number'?a.delay?a.delay+' s':'即时':a.delay)+'</td>'+
+  '<td class="threshold">'+a.when+'</td><td class="threshold">'+escape(a.clear)+'</td><td class="threshold">'+a.chain+'</td></tr>'))
 }
-function matrix(stop){
- const headers=stop?effects.map(([name,sub],k)=>'<th scope="col">'+name+'<br>'+sub+'<small id="actual'+k+'"></small></th>').join(''):
-  '<th scope="col">触发原因与可能故障</th><th scope="col">触发条件</th><th scope="col">信号与实时值</th>'
- return '<div id="alarmScroll" tabindex="0"><table id="faultGrid" class="'+(stop?'effects':'causes')+'" aria-label="'+(stop?'Alarm 停什么':'Alarm 一览表')+'"><thead><tr><th scope="col">报警 / 对应设备</th><th scope="col">模拟</th>'+headers+'</tr></thead><tbody>'+alarms.map(a=>row(a,stop)).join('')+'</tbody></table></div>'
+function matrix(){
+ return table(['停法 / 定位','介质阀','主轴','摆臂与环','夹爪','排气','晶圆与下片'],stops.map((row,i)=>
+  '<tr id="kind'+i+'"><th><button class="choose" data-kind="'+i+'">'+(i?i+' · ':'')+actionNames[i]+'<span class="device">'+['W01、W03','H01、H02','其他重报警、H09 不满足时','H09 支路故障或水洗续冲','W02'][i]+'</span></button></th>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>'),'effects')
 }
-export function alarmPage(){
- return '<div class="ops alarmTabs"><button data-op="causes">Alarm 一览表</button><button data-op="effects">Alarm 停什么</button><button data-op="events">状态事件</button><button data-op="history">事件记录</button><button data-op="locks">检查互锁</button><button data-op="expand">展开大表</button></div>'+
- '<div id="explanation"></div><div id="alarmFocus"></div><div id="alarmBody"></div><div id="history" hidden></div>'
+const path=(prefix,names,details)=>names.slice(1).map((name,i)=>'<div class="path" id="'+prefix+(i+1)+'"><b>'+prefix+(i+1)+'　'+name+'</b><span>'+details[i]+'</span></div>').join('')
+function route(){
+ return '<div class="routeIntro">模拟保障可用时才申请救援。已开水后可注入断水，观察失败出口。</div><div class="ops rescueTools">'+b('water','救援水断供')+b('T10','救援机构卡滞')+b('H08','丢环位')+b('H01','急停')+b('T11','回收卡滞')+'</div>'+
+ '<div id="rinseExercise"><div class="ops">'+b('finishRinse','模拟独立工艺中断 · 续冲')+'</div><p class="guide">在正常水洗且水路连续时，可注入独立工艺中断，仅补足有效时间。水路本身失效时不允许续冲。</p></div><h3>救援 D4</h3>'+path('S',rescueSteps,['已沾药，夹持、门锁、洗速与排气均有效','验证药液已隔离，保持关水','三环全高，限时 1.5 s','纯水流量达到给定范围，限时 0.8 s','有效冲洗 6 s，失流即中止','关水后退臂、三环降下，限时 3 s','升速限时 5 s，达速后甩干 3 s','在 D5 统一确认停稳，超时进 D8'])+
+ '<h3>回收 D7</h3>'+path('R',recoverySteps,['确认机械、表面及质量状态','复位不产生动作，等待独立授权','仅冲洗及甩干完成且可交接时允许','模拟外部受控处置，不演示实机取片','验证空腔后返回待机','回收超时或故障，退回停止与锁定'])+
+ '<p class="guide">本模型额外假设纯水能力、化学相容性、上下支路、门锁和药液隔离可独立验证。总流量计无法证明两面均有水。已冲洗不代表晶圆合格。</p>'
 }
-export function alarmTab(c,mode,selected){
- const stop=mode==='effects',history=mode==='history'
- for(const b of document.querySelectorAll('.alarmTabs [data-op]')){
-  b.classList.toggle('sel',b.dataset.op===mode)
-  b.setAttribute('aria-pressed',String(b.dataset.op===mode))
- }
- id('history').hidden=!history
- id('alarmBody').hidden=history;id('alarmFocus').hidden=history
- id('explanation').textContent=history?'按发生顺序倒排，时间为演示累计秒数。':stop?
- '每行只看该报警的作用。表头显示当前值。不干预表示按原工序执行，冻结表示机构停在原位，保持表示保留原请求。':
- '点报警名定位设备，点注入观察联动。原因是排查假设，阈值为教学设定。'
- id('alarmBody').innerHTML=history?'':matrix(stop)
- if(!history){
-  updateAlarms(c,mode,selected)
-  reveal(selected)
- }
+export function alarmTab(c,mode,selected,answer){
+ for(const el of document.querySelectorAll('.alarmTabs [data-op]'))el.classList.toggle('sel',el.dataset.op===mode)
+ $('explanation').textContent={
+  quiz:'先选择答案，模型会进入对应场景。每题独立，先完成上一次故障处理。',
+  causes:'点报警名查看处置和停法。注入改变模拟信号，达到条件才报。时间、阈值均为教学假设。',
+  effects:'点行定位受影响的机构。停法可随反馈升级，标号不等同于驱动停止类别。',
+  history:'按仿真时间倒序。并发按扫描号分组，首发记录与根因判断分开。',
+  route:'绿色为当前步骤。安全保护优先，救援失败不重试。'
+ }[mode]
+ const body=$('alarmBody')
+ body.innerHTML=mode==='causes'?list():mode==='effects'?matrix():mode==='route'?route():mode==='history'?'<div id="history"></div>':
+ quizzes.map(([q,options,right,key,why],i)=>'<div class="box"><h3>0'+(i+1)+'　'+q+'</h3><div class="ops choices">'+options.map((x,j)=>'<button data-answer="'+i+'-'+j+'">'+x+'</button>').join('')+'</div>'+
+ (answer?.[0]===i?'<p><b class="'+(answer[1]===right?'good':'warn')+'">'+(answer[1]===right?'判断正确':'再想一想，建议选「'+options[right]+'」')+'</b>　'+why+'</p>':'')+'</div>').join('')+
+ '<div class="ops choices">'+b('compare','对照实验 · 驱动先发')+b('common','共用路径断供')+b('unknown','模拟重启 · 片况未知')+b('drain','排废受阻并有积液')+'</div>'
+ body.scrollTop=0
+ updateAlarms(c,mode,selected)
+ if(mode==='causes')reveal(selected)
 }
-function reveal(key){
- const box=id('alarmScroll'),tr=id('a'+key)
- if(!box||!tr)return
- const y=tr.getBoundingClientRect().top-box.getBoundingClientRect().top
- const head=box.querySelector('thead').offsetHeight
- if(y<head||y+tr.offsetHeight>box.clientHeight)box.scrollTop+=y-head-Math.max(0,(box.clientHeight-head-tr.offsetHeight)/2)
+export function answerKey(i){return quizzes[i][3]}
+function reveal(id){
+ const tr=$('a'+id),box=$('alarmScroll')
+ if(tr&&box)box.scrollTop=Math.max(0,tr.offsetTop-box.clientHeight/2)
 }
-function set(node,text){if(node.textContent!==text)node.textContent=text}
-function signal(c,a){
- const key=a.id==='H08'?ringSignal[c.pose.route]:monitored[a.id]
- const p=points.find(x=>x.id===key)
- const reading=Number(c.q[key])+(p.unit?' '+p.unit:'')
- const off=a.id==='H08'&&!c.demand
- const condition=off?'供液时检查目标环位':a.id==='H08'?({A:'药液 A',B:'药液 B',W:'纯水'}[c.demand]+' · '+key+' 高位 = 0'):a.condition
- return {condition,reading:off?'当前无供液请求':p.name+' '+reading,ref:off?'A 外 · 水 内 · B 中':key}
-}
-function snapshot(c){
- const old=c.stop.before
- const changed=effects.slice(0,4).map(([name,, ,read])=>read(old)!==read(c.q)?name+' '+read(old)+' → '+read(c.q):'').filter(Boolean)
- return changed.length?'本次变化　'+changed.join('，'):'本次已撤销供液和驱动许可，未运行的动作保持停止。'
-}
+const text=(n,s)=>{if(n.textContent!==s)n.textContent=s}
 export function updateAlarms(c,mode,selected){
- if(mode==='history')return
- const stop=mode==='effects'
- const current=alarm(selected)
- if(stop)effects.forEach(([,, ,read],i)=>set(id('actual'+i),read(c.q,c)))
- for(const a of alarms){
-  const key=a.id,tr=id('a'+key),b=tr.querySelector('[data-fault]')
-  const source=c.sources.has(key),active=c.active.includes(key),latched=c.latched.has(key)
-  set(id('device'+key),device(a,c))
-  tr.classList.toggle('chosen',selected===key)
-  tr.classList.toggle('firing',active||latched)
-  tr.classList.toggle('severe',a.heavy)
-  set(b,source?'撤除':'注入')
-  b.setAttribute('aria-pressed',String(source))
-  set(id('st'+key),active?'报警中':latched?'已锁存':source?'待触发':'')
-  if(!stop){
-   const {condition,reading,ref}=signal(c,a)
-   set(id('condition'+key),condition)
-   set(id('input'+key),reading+' · '+ref)
+ const a=alarm(selected),focus=$('alarmFocus'),q=c.q
+ if(mode==='causes'){
+  for(const row of alarms){
+   const k=row.id,tr=$('a'+k),src=c.sources.has(k),on=c.active.includes(k)
+   const button=tr.querySelector('[data-fault]')
+   text(button,src?'撤除':'注入')
+   button.setAttribute('aria-pressed',String(src))
+   tr.classList.toggle('chosen',k===selected);tr.classList.toggle('firing',on||c.latched.has(k));tr.classList.toggle('severe',row.heavy)
+   text($('st'+k),on?'报警中':c.latched.has(k)?'已锁存':src?'待检测':'')
+   text($('input'+k),row.key.split(' ').map(id=>id+' '+(Number.isNaN(q[id])?'无效':Number(q[id]))).join(' · '))
   }
+  const snap=c.snapshots[selected]
+  const msg='<b>'+a.id+' · '+a.cause+'</b>　'+a.action+'。'+(a.heavy?'停稳、消因并确认后复位。':'')+(snap?'最近检出 '+snap.reading+' '+snap.relation:'')+
+   '<div class="ops">'+b('effects','看停法 '+meta(a))+b('route','救援与回收')+b('locks','核对互锁')+'</div>'
+  if(focus.dataset.msg!==msg){focus.innerHTML=msg;focus.dataset.msg=msg}
+ }else if(mode==='effects'){
+  const kind=c.stop?.first===selected?c.stop.kind:a.id==='H09'&&(![4,8].includes(c.p)||c.sources.has('common'))?2:a.stop
+  for(let i=0;i<5;i++)$('kind'+i).classList.toggle('chosen',kind===i)
+  text(focus,selected+' · '+actionNames[kind]+'　实际命令：'+(q.DO10?'上下阀开':'关液')+'，主轴 '+q.AI01+' rpm，排气请求 '+Number(q.DO12)+'，抽力 '+q.AI03+' Pa。')
+ }else if(mode==='route'){
+  text(focus,c.mechanical+' · '+c.surface+' · '+c.quality+'　'+(c.rescued?'冲洗与甩干已完成':c.phase))
+  $('rinseExercise').hidden=c.locked
+  for(const el of document.querySelectorAll('.path')){
+   const here=el.id===(c.d===4?'S'+c.s:c.d===7?'R'+c.r:'')
+   if(here&&!el.classList.contains('here')&&innerWidth>800){
+    const box=$('alarmBody')
+    const y=el.getBoundingClientRect().top-box.getBoundingClientRect().top
+    if(y+el.offsetHeight>box.clientHeight||y<42)box.scrollTop+=y-box.clientHeight*.55
+   }
+   el.classList.toggle('here',here)
+  }
+  for(const el of $('alarmBody').querySelectorAll('[data-op]'))el.disabled=el.dataset.op==='finishRinse'?!(c.normal&&[6,10].includes(c.p)&&c.qualified&&c.effective>0):el.dataset.op==='T11'?c.d!==7:el.dataset.op==='water'?c.d!==4||c.s>5:el.dataset.op==='T10'?c.d!==4||c.s>6:el.dataset.op!=='H01'&&c.d!==4
+ }else if(mode==='history'){
+  text(focus,'保留原始输入和报警时序。历史不会随复位清空。')
+  const h=$('history')
+  if(+h.dataset.n!==c.history.length){
+   h.innerHTML=c.history.map(e=>'<div class="evt"><code>'+e.time+' s · #'+e.scan+'</code>　'+e.state+'　'+escape(e.text)+'</div>').join('')
+   h.dataset.n=c.history.length
+  }
+ }else{
+  text(focus,c.canSeek?'选择后从药液 A 场景开始实验。':'先观察本次处理，待机后可开始下一题。')
+  for(const el of $('alarmBody').querySelectorAll('button'))el.disabled=!c.canSeek
  }
- const info=signal(c,current)
- const note=stop?(c.stop?.first===selected?snapshot(c):current.heavy?'关液并撤销驱动使能，主轴降到零速后仍锁存。确认并消因后才能复位。':'仅提示，不单独停机。已有的重故障联锁仍然有效。'):
-  info.reading+'。'+current.action
- set(id('alarmFocus'),selected+' · '+device(current,c)+'　'+note)
+ if(mode!=='causes')delete focus.dataset.msg
 }

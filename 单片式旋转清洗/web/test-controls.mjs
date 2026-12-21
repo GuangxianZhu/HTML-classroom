@@ -1,178 +1,136 @@
 import assert from 'node:assert/strict'
-import {chromium} from 'playwright-core'
-import {existsSync} from 'node:fs'
-import {tmpdir} from 'node:os'
-import {join} from 'node:path'
-import {effects} from './alarm-tables.js'
-import {Controller,points,alarms,alarmRule,seq,transition,states,events,LOCK,STOP,READY} from './control.js'
-const plant=new Controller()
-const ids=points.map(p=>p.id)
-assert.deepEqual(Object.keys(plant.q).sort(),ids.sort())
-assert.equal(new Set(ids).size,37)
-for(const [i] of states.entries())for(const [k] of events.entries()){
- const r=transition(i,k)
- assert(r.result&&r.desc&&states[r.to])
+import {Controller,alarms,events,states,transition} from './control.js'
+import {dt} from './cycle.js'
+const eq=assert.equal
+const at=(t=11.6)=>{
+ const c=new Controller();c.select(t);c.preview=false;c.moving=true;return c
 }
-for(const [i] of states.entries())for(const a of alarms){
- const r=alarmRule(i,a.id)
- assert(r.desc&&r.result&&(r.to===null||states[r.to]))
- if(i>=seq.length)continue
- const sim=new Controller()
- const t=i===2?8:i===12?47:seq[i][0]+(seq[i+1]?Math.min(1.4,(seq[i+1][0]-seq[i][0])*.6):0)
- sim.select(t);sim.toggle(a.id)
- if(a.id==='H09')sim.tick(.81)
- assert.equal(sim.active.includes(a.id),r.result!=='—',i+' '+a.id)
- if(r.to!==null)assert.equal(sim.state,r.to,i+' '+a.id)
+function until(c,predicate,limit=25){
+ for(let i=0;i<limit/dt&&!predicate(c);i++)c.tick(dt)
+ assert(predicate(c),[c.d,c.phase,c.elapsed,c.now,...c.latched].join(' '))
 }
-console.log('PASS: 234 Alarm cells, 195 process-state injection comparisons')
-function outputs(c){
- const {q,pose}=c
- for(let i=0;i<7;i++)assert.equal(c.locks[i][1],!c.reasons[i].length,'Gate / reason mismatch '+i+' at '+c.t)
- assert.equal([q.DO07,q.DO08,q.DO09].filter(Boolean).length,+q.DO10)
- assert.equal(q.DO10,q.DO11)
+const has=(c,k)=>assert(c.latched.has(k),k+' missing in '+c.phase)
+function cleared(c){c.clear();c.confirm();assert(c.reset());eq(c.d,7)}
+function save(n=5){
+ const c=at();c.toggle('H09');until(c,x=>x.d===4&&x.s===n)
+ return c
+}
+function safe(c){
+ const q=c.q
+ assert([q.DO07,q.DO08,q.DO09].filter(Boolean).length<=1)
+ eq(q.DO10,q.DO11)
  if(q.DO10){
-  assert(q.DI06&&q.DI02&&q.DI01&&q.DO02)
-  assert.equal(q.AI01,500)
-  assert(q.DI12)
-  if(q.DO07)assert(q.DI09&&q.DI11)
-  if(q.DO09)assert(q.DI09&&q.DI10)
-  if(q.DO08)assert(q.DI08&&q.DI10)
+  assert(q.DI01&&q.DI02&&q.DI06&&q.DI14&&q.DI15&&!q.DI16&&q.DI18&&q.AI03>=60)
+  assert(c.normal||c.d===4&&q.DO08)
+  assert(q.DO07?q.DI09&&q.DI11&&q.DI12:q.DO08?q.DI08&&q.DI10&&q.DI12:q.DI09&&q.DI10&&q.DI12)
  }
- assert.equal(pose.supply>0,q.AI02>0)
- assert.equal(pose.speed*500>=.5,q.AI01>0)
- if(q.AO01===1900)assert(q.DI07&&q.DI09&&q.DI11&&q.DI13&&!q.DO10)
- if(q.AI01>0)assert(q.DO01)
- if(c.locked)assert(!q.DO10&&!q.DO11&&!q.DO02&&!q.AO01&&!q.AO02&&q.DO12&&q.DO13)
+ if(q.AO01===1900)assert(!q.DO10&&q.DI07&&q.DI09&&q.DI11&&q.DI13&&q.DI02)
+ if([5,6,8].includes(c.d))assert(!q.DO10&&!q.DO02&&!c.startOK)
 }
-for(let k=0;k<=5200;k++){
- plant.select(k/100);outputs(plant);assert(!plant.locked,'Nominal trip '+k)
+for(const [d] of states.entries())for(const [e] of events.entries()){
+ const r=transition(d,e);assert(r.result&&r.desc&&states[r.to])
 }
-for(const a of alarms){
- const c=new Controller()
- const prev=effects.map(e=>e[3](c.q,c))
+const tests=[]
+function test(n,fn){tests.push(n);try{fn()}catch(err){console.error('FAIL case',n);throw err}}
+test(1,()=>{const c=at(3.2);c.toggle('T01');c.tick(3);has(c,'T01');eq(c.d,6);eq(c.q.DO01,true)})
+test(2,()=>{const c=save(8);c.plant.rpm=0;c.tick(.2);eq(c.d,6);assert(c.rescued)})
+test(3,()=>{
+ for(const id of ['T07','falseZero']){
+  const c=at();c.toggle(id);c.toggle('H04');c.tick(10)
+  eq(c.d,8);has(c,'T07');assert(!c.reset());assert(!c.diagnose())
+  c.clear();assert(c.diagnose());eq(c.d,6)
+ }
+})
+test(4,()=>{const c=at();c.toggle('H04');c.toggle('H06');assert(c.cmd.coast);c.toggle('H01');eq(c.stop.first,'H04');eq(c.stop.kind,1);has(c,'H01')})
+test(5,()=>{const c=new Controller();c.sources.add('H03');assert(!c.start());eq(c.d,6);c.clear();c.confirm();c.sources.add('H01');assert(!c.reset());assert(!c.ack.has('H01'))})
+test(6,()=>{
+ // W02 enters D3 at the final qualifying sample. Shutdown must retain the maintenance block.
+ const c=at();c.toggle('W02');c.tick(2);eq(c.d,3);c.tick(50);eq(c.d,1);assert(c.hold)
+ const b=at(51.95);b.sources.add('H02');b.tick(.05);eq(b.d,6);assert(!b.completed)
+})
+test(7,()=>{for(const k of ['wafer','unknown']){const c=new Controller({[k]:true});eq(c.d,6);assert(!c.start());eq(c.surface,'未知')}})
+test(8,()=>{const c=save();c.tick(20);eq(c.d,6);cleared(c);c.tick(3);eq(c.r,2);assert(c.q.DO01&&!c.q.DO02&&!c.q.DO10&&c.q.DI01)})
+test(9,()=>{
+ const c=new Controller({unknown:true});assert(c.reset());assert(!c.manualDone());c.recover();c.toggle('T11');c.manualDone();c.tick(6);has(c,'T11');eq(c.d,6);assert(!c.manualDone())
+ const b=save();b.tick(20);cleared(b);b.recover();b.toggle('H03');eq(b.d,6);assert(!b.rescued)
+})
+test(10,()=>{const c=at();c.toggle('H04');assert(!c.q.DO08&&c.q.DO12);eq(c.q.AI03,35);c.tick(5);eq(c.d,6);assert(!c.rescued)})
+test(11,()=>{for(const t of [11.6,29]){const c=at(t);c.toggle('H09');until(c,x=>x.s===3);eq(c.d,4);assert(!c.q.DO08);until(c,x=>x.s===4);assert(c.q.DO08);safe(c)}})
+test(12,()=>{
+ for(const id of ['common','H15','water']){const c=at();if(id==='water')c.sources.add('H09');c.toggle(id);c.tick(2);eq(c.d,6);assert(!c.rescued)}
+ for(const k of ['water','compatible','isolation']){const c=at();c.safety[k]=false;c.toggle('H09');c.tick(2);eq(c.d,6)}
+})
+test(13,()=>{
+ const c=save(3);c.tick(.3);assert(!c.q.DI08&&!c.q.DI09&&!c.q.DO08);c.tick(.6);eq(c.s,4)
+ const b=save(3);b.toggle('T05');b.tick(2);has(b,'T10');assert(!b.q.DO08)
+})
+test(14,()=>{const c=save(4);c.toggle('water');c.tick(1);has(c,'H09');has(c,'T10');assert(!c.rescued);eq(c.stop.first,'H09')})
+test(15,()=>{for(const k of ['H07','H08','H03','H10','H01','H04','water']){
+ const c=save();c.toggle(k);assert(!c.q.DO08);eq(c.d,5);eq(c.stop.kind,k==='H01'?1:2);c.tick(5);eq(c.d,6);assert(!c.rescued)
+}})
+test(16,()=>{const c=save();until(c,x=>x.d===6);eq(c.latched.size,1);eq(c.surface,'干燥已演示');assert(c.rescued);cleared(c);c.recover();c.tick(5);eq(c.d,1);eq(c.quality,'中断待判')})
+test(17,()=>{for(const [n,k] of [[6,'T04'],[7,'T06']]){const c=save(n);c.toggle(k);c.tick(10);has(c,'T10');eq(c.surface,'已冲洗');assert(!c.rescued);eq(c.d,6)}})
+test(18,()=>{
+ for(const t of [21.7,37.9]){
+  const c=at(t);eq(c.effective,4);c.toggle('H09');c.tick(3);eq(c.d,6);assert(!c.rescued&&c.surface.startsWith('置换'))
+  const b=at(t);assert(b.finishRinse());eq(b.effective,4);b.tick(2);eq(b.s,6);eq(b.surface,'已冲洗')
+ }
+})
+test(19,()=>{
+ const c=at(0);c.plant.lift=0;c.step(0);has(c,'T08')
+ for(const [t,k] of [[0,'T08'],[49.65,'T09'],[48.5,'T02']]){const b=at(t);b.toggle(k);b.tick(6);has(b,k);eq(b.latched.size,1)}
+})
+test(20,()=>{const c=at(7.3);c.plant.rings[0]=1;c.step(0);assert(!c.q.DO07);c.toggle('H14');has(c,'H14');assert(!c.q.DO07)})
+test(21,()=>{const c=at(7.15);assert(c.q.DI06);c.toggle('H07');c.tick(1);has(c,'T03');eq(c.q.DO07,false)})
+test(22,()=>{for(const t of [16.2,32.4]){const c=at(t);c.toggle('H09');c.tick(.4);assert([4,8].includes(c.p));eq(c.effective,t===16.2?8.6:7.6);c.tick(.45);has(c,'H09')}})
+test(23,()=>{const c=at(39.85);c.sources.add('H13');c.tick(.05);has(c,'H13');eq(c.plant.swing,0);eq(c.q.AO01,0)})
+test(24,()=>{const c=at(41.9);c.toggle('T06');c.tick(3);eq(c.p,12);eq(c.effective,0);c.tick(2);has(c,'T06');const b=at(44);b.toggle('H12');has(b,'H12');assert(!b.completed)})
+test(25,()=>{const c=at(47);assert(c.q.AI01>0&&!c.q.DO02);c.toggle('H05');has(c,'H05');eq(c.q.DO01,true)})
+test(26,()=>{const c=at();c.toggle('W02');c.tick(1.95);assert(!c.hold);c.tick(.05);eq(c.d,3);c.tick(50);assert(!c.start());eq(c.d,1)})
+test(27,()=>{const c=at();c.toggle('W02');c.tick(50);c.clear();assert(!c.start());assert(c.verify());assert(c.start())})
+test(28,()=>{
+ const c=at();c.pressure=70;c.tick(5);assert(c.active.includes('W03'))
+ c.pressure=35;c.tick(.05);has(c,'H04');assert(!c.active.includes('W03'))
+ for(const [v,active] of [[62,true],[65,false],[85,false]]){c.pressure=v;c.step(0);eq(c.active.includes('H04'),active)}
+ const b=at();b.toggle('H04');b.tick(5);assert(!b.snapshots.W03)
+})
+test(29,()=>{
+ for(const extra of [-dt,0,dt]){
+  const c=at(3.2);c.toggle('T01');c.tick(1.5);c.plant.open=.5+extra;c.toggle('T01');c.tick(.55)
+  eq(c.latched.has('T01'),extra>0)
+ }
+ for(const rate of [.5,1,2]){
+  const c=at();c.toggle('H09');c.moving=false;c.tick(50);eq(c.now,0);assert(!c.select(0));c.moving=true
+  for(let i=0;i<80/rate;i++)c.tick(.01*rate)
+  eq(c.d,4);eq(c.now,.8)
+ }
+})
+test(30,()=>{
+ const c=at();c.toggle('H06');c.toggle('H01');eq(c.stop.first,'H06');eq(c.snapshots.H06.relation,'')
+ const b=at();b.sources.add('H06');b.toggle('H01');eq(b.stop.concurrent.length,2);eq(b.snapshots.H06.relation,'')
+ const a=at();a.toggle('H01');eq(a.snapshots.H06.relation,'随 H01')
+})
+test(31,()=>{
+ const c=at();c.sources.add('pool');c.toggle('H10');c.tick(5);has(c,'H03');assert(c.snapshots.H03.relation.includes('H10'))
+ const b=at();b.toggle('H10');b.tick(6);assert(!b.snapshots.H03);b.toggle('H03');eq(b.snapshots.H03.relation,'')
+})
+test(32,()=>{
+ const c=at();c.toggle('W02');c.tick(2);c.toggle('H09');c.tick(.8);eq(c.d,4);c.toggle('H01');c.tick(5)
+ eq(c.stop.first,'H09');eq(c.stop.kind,1);assert(c.hold);cleared(c);assert(c.history.some(h=>h.text.includes('保护升级')))
+})
+eq(tests.length,32)
+console.log('PASS 32 directed scenarios')
+let count=0
+for(const a of alarms)for(const t of [0,3.2,4.2,11.6,16.6,19,23.7,26,32.8,35,39.9,41.9,46.4,48.4]){
+ const c=at(t)
  c.toggle(a.id)
- if(a.id==='H09'){
-  assert(c.q.DO10&&c.q.AI02===0)
-  for(let j=0;j<7;j++)c.tick(.1)
-  assert(!c.locked);c.tick(.11)
+ for(let k=0;k<1500&&c.moving;k++){c.tick(dt);safe(c)}
+ assert([1,6,8].includes(c.d),a.id+' '+t+' '+c.phase)
+ if(c.d!==1){
+  c.clear();if(c.d===8)assert(c.diagnose());c.confirm();assert(c.reset(),a.id+' '+t)
+  if(c.d===7){assert(c.recover());if(c.r===4)c.manualDone();c.tick(6)}
+  eq(c.d,1)
  }
- assert(c.active.includes(a.id),a.id)
- outputs(c)
- if(a.heavy){
-  assert.equal(c.state,STOP)
-  if(a.id==='H07')assert.equal(effects[4][3](c.q,c),'未确认')
-  if(a.id==='H08')assert.equal(effects[5][3](c.q,c),'低低—')
-  c.start();c.select(44);assert.equal(c.t,13)
-  c.confirm();assert(!c.reset());c.clear();assert(!c.reset())
-  c.tick(1);assert.equal(c.state,LOCK);outputs(c)
-  assert.deepEqual(effects.map(e=>e[3](c.q,c)),['全关','关','关','0 rpm',prev[4],prev[5],prev[6],'开','中断','闭锁'])
-  assert(c.reset());assert.equal(c.state,READY)
-  c.tick(1);assert.equal(c.t,0);assert(!c.moving)
-  c.start();assert(c.moving&&c.run)
- }else{
-  assert.deepEqual(effects.map(e=>e[3](c.q,c)),prev)
-  assert(!c.locked&&c.q.DO07&&c.q.AI02>0)
-  c.clear();assert(!c.q.DO13)
- }
+ count++
 }
-for(const t of [0,4.2,5.7,7,8.99,9,13,18.2,20,25,31,34.2,38,41,44,47,48,51,52]){
- const c=new Controller();c.select(t);c.toggle('H01');outputs(c)
- c.tick(3);assert.equal(c.state,LOCK);c.clear();assert(!c.reset());c.confirm();assert(c.reset())
-}
-const multi=new Controller()
-multi.toggle('W03');multi.toggle('H04');assert(!multi.active.includes('W03'))
-multi.confirm();multi.toggle('H01');multi.tick(1);multi.clear()
-assert.equal(multi.stop.first,'H04');assert(!multi.reset());multi.confirm();assert(multi.reset())
-for(const t of [8.98,18.87,25.88,34.87]){
- const c=new Controller();c.select(t,true);c.toggle('H08');assert(!c.locked);c.tick(.08)
- assert(c.locked&&!c.q.DO10);outputs(c)
-}
-console.log('PASS: 37 points, 144 cells, 5201 nominal samples, 13 alarm scenarios, 19 interrupts and 4 blocked transitions.')
-const browser=await chromium.launch({executablePath:[process.env.CHROME,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','/usr/bin/chromium'].find(x=>x&&existsSync(x)),args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
-const errors=[]
-try{
- const p=await browser.newPage({viewport:{width:1360,height:820},offline:true})
- p.setDefaultTimeout(9000)
- p.on('pageerror',e=>{console.error(e);errors.push(e.message)})
- p.on('console',e=>{if(e.type()==='error')errors.push(e.text())})
- p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())})
- await p.goto(new URL('../index.html',import.meta.url).href)
- await p.waitForSelector('#steps button')
- const tab=i=>p.locator('#nav button').nth(i).click()
- const op=x=>p.click('[data-op="'+x+'"]')
- const fault=id=>p.click('[data-fault="'+id+'"]')
- async function shot(n){
-  await p.waitForTimeout(180)
-  await p.screenshot({path:join(tmpdir(),'spin-'+n+'.png'),fullPage:true})
-  const widths=await p.evaluate(()=>[document.documentElement.scrollWidth,innerWidth])
-  assert(widths[0]<=widths[1],n+widths)
- }
- await tab(1);await shot('objects')
- await p.click('[data-object="ring"]')
- assert.equal(await p.locator('.points tr[id]').count(),9)
- assert.equal(await p.innerText('#vDI12'),'1')
- await tab(2);await shot('io')
- assert.equal(await p.locator('.points tr[id]').count(),37)
- await p.click('[data-type="AO"]')
- assert.equal(await p.innerText('#vAO01'),'500 rpm')
- await tab(3);await shot('matrix')
- assert.equal(await p.locator('[data-cell]').count(),144)
- await p.click('[data-cell="5-1"]');assert((await p.innerText('#rule')).includes('切 B'))
- await p.click('[data-cell="9-1"]');assert((await p.innerText('#rule')).includes('收臂'))
- await op('detail')
- assert.equal(await p.locator('[data-cell]').count(),234)
- await p.click('[data-cell="11-11"]');assert((await p.innerText('#rule')).includes('没有供液请求'))
- await op('track');await shot('alarm-events')
- await tab(4)
- const rows=async()=>await p.locator('#faultGrid tbody tr').evaluateAll(rs=>rs.map(r=>[r.dataset.row,r.querySelector('.device').innerText]))
- const list=await rows()
- assert.equal(list.length,13);assert(list.every(([key,part])=>key&&part))
- assert.equal(await p.innerText('#deviceH08'),'外挡液环')
- await p.locator('#steps button').nth(3).click()
- assert.equal(await p.innerText('#deviceH08'),'内挡液环')
- await p.locator('#steps button').nth(4).click()
- assert.equal(await p.innerText('#deviceH08'),'中挡液环')
- await p.locator('#steps button').nth(2).click()
- await fault('W01');assert(await p.isEnabled('#play'))
- await fault('H04');await p.waitForFunction(()=>document.querySelector('#live').innerText.includes('重故障锁定'))
- await shot('alarm')
- await op('effects')
- assert.deepEqual(await rows(),list)
- assert.equal(await p.locator('#faultGrid tr.chosen').getAttribute('id'),'aH04')
- assert.equal(await p.locator('#faultGrid .unchanged').count(),30)
- assert.equal(await p.locator('#faultGrid .cutoff').count(),60)
- assert((await p.innerText('#alarmFocus')).includes('500 rpm → 0 rpm'))
- await shot('effects')
- await op('expand');await shot('wide')
- await op('expand')
- await op('causes')
- assert((await p.innerText('#inputH04')).includes('35 Pa'))
- await op('events')
- assert.equal(await p.locator('.matrix .chosen').getAttribute('data-cell'),'3-6')
- assert.equal(await p.locator('.matrix .current').getAttribute('data-state'),'16')
- assert((await p.innerText('#rule')).includes('H04'))
- await shot('trip-events')
- for(const selector of ['#scrub','#play','#pause','#steps button','[data-op="reset"]'])assert(await p.locator(selector).first().isDisabled())
- await tab(2);assert.equal(await p.innerText('#vAI01'),'0 rpm');assert.equal(await p.innerText('#vDO10'),'0');assert.equal(await p.innerText('#vDO01'),'1')
- await tab(5);await shot('locks')
- assert((await p.innerText('#why0')).includes('抽力低于'))
- assert(await p.locator('[data-point="AI03"].abnormal').isVisible())
- await op('clear');assert(await p.isDisabled('[data-op="reset"]'))
- await op('confirm');await op('reset')
- assert((await p.innerText('#live')).includes('待机'))
- await p.click('#play');await p.locator('#steps button').nth(2).click()
- await tab(4);await op('effects');await fault('H09')
- await p.waitForFunction(()=>document.querySelector('#live').innerText.includes('重故障锁定'))
- await op('history');assert((await p.innerText('#history')).includes('H09'))
- await op('clear');await op('confirm');await op('reset')
- await tab(0);await p.locator('#steps button').nth(2).click();await p.locator('.tag').first().click()
- assert.equal(await p.inputValue('#group'),'arm')
- for(const width of [820,390,320]){
-  await p.setViewportSize({width,height:800})
-  for(const i of [1,2,3,4,5]){await tab(i);await shot('lab'+width+'-'+i)}
-  await tab(4);await op('effects');await shot('stop'+width)
-  await op('events');await shot('events'+width)
- }
- assert.deepEqual(errors,[])
- console.log('PASS: offline browser control panels, linked objects, recovery, state table and narrow layouts')
-}finally{await browser.close()}
+console.log('PASS',count,'alarm / phase injections, safety invariants and recovery')
