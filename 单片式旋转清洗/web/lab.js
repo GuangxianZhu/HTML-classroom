@@ -1,9 +1,10 @@
-import {objects,points,types,alarm,alarms,alarmRule,states,seq,events,transition,READY,STOP} from './control.js'
-import {alarmPage,alarmTab,updateAlarms} from './alarm-tables.js'
+import {objects,points,types,alarm,alarms,Controller} from './control.js'
+import {states,phases,events,transition,E,actionNames} from './sequence.js'
+import {alarmPage,alarmTab,updateAlarms,answerKey} from './alarm-tables.js'
 const $=id=>document.getElementById(id)
 const item=id=>points.find(p=>p.id===id)
 const show=(id,html)=>{const node=$(id);if(node&&node.innerHTML!==html)node.innerHTML=html}
-const code=i=>'S'+String(i).padStart(2,'0')
+const code=i=>'D'+i
 const head=(title,body)=>'<h3>'+title+'</h3><p class="guide">'+body+'</p>'
 const refs=ids=>'<div class="refs">'+ids.map(id=>'<button data-point="'+id+'" title="'+item(id).name+'"></button>').join('')+'</div>'
 const btn=(op,label)=>'<button class="labbtn" data-op="'+op+'">'+label+'</button>'
@@ -14,35 +15,36 @@ const matrix=()=>'<div class="matrix"><table><thead><tr><th>状态 ＼ 事件</t
 export function lab(c,scene,refresh,view){
  const pane=$('pane'),nav=$('nav')
  let mode='causes',selected='W01'
- let alarmEvents=false,tracked='',preferred=null
+ let alarmEvents=false,tracked=''
+ const tabs='<div class="ops eventTabs">'+btn('summary','设备层')+btn('detail','工序层')+btn('track','跟随当前')+btn('routeView','救援与回收')+'</div>'
+ let answer=null
  function eventGrid(){
-  const title=alarmEvents?'18 个状态 × 13 条报警':'18 个状态 × 8 类事件'
-  const columns=alarms.map(a=>'<th data-event="'+a.id+'" class="'+(a.heavy?'bad':'warn')+'">'+a.id+'<br>'+a.name+'</th>').join('')
-  const rows=alarmEvents?states.map((name,i)=>'<tr data-state="'+i+'"><td>'+code(i)+' '+name+'</td>'+
-   alarms.map((a,k)=>'<td><button data-cell="'+i+'-'+k+'" aria-label="'+name+' 遇到 '+a.id+' '+a.name+'">'+alarmRule(i,a.id).result+'</button></td>').join('')+'</tr>').join(''):''
-  const grid=alarmEvents?'<div class="matrix alarmEvents"><table><thead><tr><th>状态 ＼ Alarm</th>'+columns+'</tr></thead><tbody>'+rows+'</tbody></table></div>':matrix()
-  return '<div class="bar"><h3>'+title+'</h3>'+btn('track','跟随当前')+'</div><div class="ops eventTabs"><button data-op="summary" class="'+(alarmEvents?'':'sel')+'">事件总表</button><button data-op="detail" class="'+(alarmEvents?'sel':'')+'">展开 Alarm 事件</button>'+btn('trials','报警表')+'</div>'+
-   '<p class="guide">'+(alarmEvents?'绿行为当前状态。首发重报警选中中断前的工序。横向滚动可看全部报警。':'轻报警和重报警各占一列。点「展开 Alarm 事件」逐条查看 W01～H10。')+'</p><div id="rule" class="matrixNote"></div>'+grid+
-   (alarmEvents?'<p>— 表示本段不检查此事件。记录保留原状态，停机后零速锁定。点单元格查看条件和去向。</p>':'<p>¹ 重报警优先于本段完成。² 条件不满足时保持或拒绝。启动列指教学重演，暂停、拖动和跳步属于观察操作。</p><details><summary>为什么水洗要分成两个状态？</summary><p>同样收到漂洗结束，水洗 1 要切 B 回收，水洗 2 则要收臂甩干。去向不同，所以分开。表内把各段计时和反馈合成“本段完成”。未覆盖掉电重启、通信故障、手动检修或搬送握手。</p></details>')
+  const process='<div class="matrix"><table><thead><tr><th>步骤</th><th>进入命令</th><th>同时成立的完成条件</th><th>超时或监视</th><th>表面</th></tr></thead><tbody>'+
+   phases.slice(1).map((row,i)=>'<tr data-phase="'+(i+1)+'"><td><button data-phase="'+(i+1)+'">P'+(i+1)+' '+row[0]+'</button></td>'+row.slice(1).map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+  return '<h3>'+(alarmEvents?'工序层 · P1 至 P14':'设备层 · 9 个状态 × '+events.length+' 类事件')+'</h3>'+tabs+
+  '<div id="rule" class="matrixNote"></div>'+(alarmEvents?process:matrix())+
+  '<p class="guide">'+(alarmEvents?'D2、D3 才推进工序。P12 先升速后计时，P14 先松开再等待移交。点步骤看判据。':'点格子查看转移。绿色行为当前状态，深色格可追溯中断前的事件。保护优先于工序完成和复位。')+'</p>'+
+  '<div class="ops">'+btn('trials','查看报警')+btn('end','本片后停')+btn('abort','中止本片')+'</div>'+
+  '<details><summary>同一扫描出现多个事件怎么办？</summary><p>保留全部报警。先执行安全保护，再处理禁止救援的故障，最后判断救援。完成与 W02 同拍则本片结束并禁启。停止超时单独锁定。矩阵只描述课堂模型。</p></details>'
  }
  let tab=0,filter='all',group='all',focus='',pair=null,lastState=-1
- const value=id=>sig(c.q[id],item(id))
+ const value=id=>Number.isNaN(c.q[id])?'无效':sig(c.q[id],item(id))
  function inspect(key,id=''){
   group=key;focus=id;filter='all';open(2)
   if(key!=='all')view(objects[key][3])
  }
  function open(n,detail=false,pick=null){
   tab=n;lastState=-1
-  alarmEvents=detail;preferred=pick;tracked=''
-  document.querySelector('main').classList.toggle('eventView',n===3&&detail)
+  alarmEvents=detail;tracked=''
+  document.querySelector('main').classList.toggle('eventView',n===3)
   document.querySelector('main').classList.toggle('alarmView',n===4)
   document.querySelector('main').classList.remove('expanded')
   document.querySelector('main').classList.toggle('training',n!==0)
   $('lab').hidden=!n
-  Array.from(nav.children).forEach((b,i)=>{b.classList.toggle('sel',n===i);b.setAttribute('aria-pressed',String(n===i))})
+  Array.from(nav.children).forEach((b,i)=>{b.classList.toggle('sel',(n===5?1:n)===i);b.setAttribute('aria-pressed',String((n===5?1:n)===i))})
   scene.highlight(n===2?group:'all')
   let html=''
-  if(n===1)html=head('8 组控制对象','点卡片或模型标注，定位对应部件与实时 I/O。防护和供液外围仅模拟信号。')+Object.entries(objects).map(([key,obj])=>cards(key,obj)).join('')
+  if(n===1)html=head('8 组控制对象','点卡片或模型标注，定位对应部件与实时 I/O。防护和供液外围仅模拟信号。')+'<div class="ops">'+btn('locks','查看动作许可与互锁')+'</div>'+Object.entries(objects).map(([key,obj])=>cards(key,obj)).join('')
   if(n===2){
    const rows=points.filter(p=>(filter==='all'||p.type===filter)&&(group==='all'||group===p.object))
    html='<div class="bar"><h3>实时 I/O · '+rows.length+' / '+points.length+'</h3><select aria-label="筛选控制对象" id="group"><option value="all">全部对象</option>'+options(objects,group)+'</select></div>'+
@@ -58,62 +60,90 @@ export function lab(c,scene,refresh,view){
    html=eventGrid()
   }
   if(n===4){
-   selected=c.stop?.first||c.active[0]||selected
-   mode='causes'
+   selected=alarm(c.stop?.first)?c.stop.first:c.active[0]||selected
+   mode=pick||(c.locked?'route':'quiz')
    html=alarmPage()
   }
   if(n===5){
    html=head('动作许可与互锁','逐条对照工序、输入和命令。许可表示条件满足，输出还取决于当前步骤。点信号可查看对应部件。')+
-   '<div class="ops">'+btn('trials','去注入故障')+'</div>'+
+   '<div class="ops">'+btn('objects','控制对象')+btn('trials','去注入故障')+'</div>'+
    c.locks.map(([name,,desc,ids],i)=>'<div class="card"><div class="bar"><b>'+name+'</b><span id="gate'+i+'"></span></div><p id="desc'+i+'">'+desc+'</p><div class="warn" id="why'+i+'"></div>'+refs(ids.split(' '))+'</div>').join('')+
-   '<p class="guide">重故障共用关液、撤销驱动和禁止跳步的处理。急停与门回路是输入示意。此逻辑不能用于实机。</p>'
+   '<p class="guide">停法取决于阶段、片况和可用保障。急停与门回路是输入示意。此逻辑不能用于实机。</p>'
   }
   pane.innerHTML=html;pane.scrollTop=0
-  if(n===4)alarmTab(c,mode,selected)
+  if(n===4)alarmTab(c,mode,selected,answer)
+  if(n===3)pane.querySelector('[data-op="'+(detail?'detail':'summary')+'"]').classList.add('sel')
   if($('group'))$('group').onchange=e=>inspect(e.target.value)
   update();refresh()
  }
  function rule(){
-  const chosen=preferred||c.stop?.first||c.active[0]||'H04'
-  const origin=c.stop?.first===chosen?c.stop.at:c.state
-  const [i,k]=pair||(alarmEvents?[origin,alarms.findIndex(a=>a.id===chosen)]:[c.state,c.state===STOP?4:c.locked?7:c.active.length?2:c.ready||c.state===14?0:1])
-  const a=alarmEvents?alarms[k]:null
-  const r=a?alarmRule(i,a.id):transition(i,k)
-  const label=a?a.id+' '+a.name:k===1&&i<14?seq[i][2]:events[k]
-  show('rule','<b>'+code(i)+' '+states[i]+' × '+label+' → '+r.result+'</b><p>'+(a?a.condition+'。':'')+r.desc+'</p>')
-  pane.querySelector('.matrix .chosen')?.classList.remove('chosen')
-  const cell=pane.querySelector('[data-cell="'+i+'-'+k+'"]')
+  const box=pane.querySelector('.matrix')
+  for(const el of box.querySelectorAll('.chosen,.current'))el.classList.remove('chosen','current')
+  let cell
+  if(alarmEvents){
+   const n=pair?.[0]||c.p||1,row=phases[n]
+   show('rule','<b>P'+n+' '+row[0]+'</b>　'+row[2]+'。'+row[3]+(n===c.p&&!c.normal?' · 正常工序已退出':''))
+   pane.querySelector('tr[data-phase="'+c.p+'"]')?.classList.add('current')
+   cell=pane.querySelector('button[data-phase="'+n+'"]')
+  }else{
+   const hit=c.stop&&c.stop.kind
+   const k=hit?(c.stop.first==='T07'?E.停止超时:[0,E.安全保护,E.停止请求,E.申请救援][c.stop.initialKind||hit]):
+    c.d===7?E.启动回收:c.ready?E.启动:c.d===3?E.本片后停:E.本片完成
+   const [d,e]=pair||[c.stop?.at??c.d,k]
+   const r=transition(d,e)
+   show('rule','<b>D'+d+' '+states[d]+' × '+events[e]+' → '+r.result+'</b><p>'+r.desc+'</p>')
+   cell=pane.querySelector('[data-cell="'+d+'-'+e+'"]')
+   pane.querySelector('[data-state="'+c.d+'"]').classList.add('current')
+  }
   cell.classList.add('chosen')
-  for(const th of pane.querySelectorAll('[data-event]'))th.classList.toggle('firing',c.active.includes(th.dataset.event)||c.latched.has(th.dataset.event))
-  const row=pane.querySelector('[data-state="'+c.state+'"]')
-  pane.querySelector('.current')?.classList.remove('current');row.classList.add('current')
   if(!pair){
-   const box=pane.querySelector('.matrix')
    box.scrollTop+=cell.getBoundingClientRect().top-box.getBoundingClientRect().top-box.clientHeight/2
-   if(alarmEvents)box.scrollLeft+=cell.getBoundingClientRect().left-box.getBoundingClientRect().left-box.clientWidth/2
+   box.scrollLeft+=cell.getBoundingClientRect().left-box.getBoundingClientRect().left-box.clientWidth*.6
+  }
+ }
+ function teach(id){
+  if(!c.canSeek)return
+  if(id==='unknown'){
+   const history=c.history,now=c.now,scan=c.scan
+   Object.assign(c,new Controller({unknown:true}),{history,now,scan})
+   c.log('D0 检出片况未知，锁定待判定')
+  }else{
+   c.select(11.6)
+   if(id==='compare'){c.toggle('H06');c.tick(.1);c.toggle('H01')}
+   else if(id==='drain'){c.sources.add('pool');c.toggle('H10')}
+   else c.toggle(id)
   }
  }
  function update(){
   const q=c.q,heavy=c.locked,ids=[...new Set([...c.latched,...c.active])]
-  const flag=$('alertFlag'),a=nav.children[4],any=!!ids.length
+  const flag=$('alertFlag'),a=nav.children[4],any=!!ids.length||heavy||c.hold||!!c.sources.size
   a.classList.toggle('alarm',any);a.classList.toggle('trip',heavy)
   flag.hidden=!any;flag.classList.toggle('heavy',heavy)
   $('hint').hidden=any
-  if(any)flag.textContent=(heavy?'重故障 · ':'轻故障 · ')+ids[0]+' '+alarm(ids[0]).name+'  ›'
+  if(any)flag.textContent=(c.d===7?'回收处理':c.d===8?'停稳未证实':heavy?c.phase+' · '+c.stop?.first:c.hold?'W02 · 下片禁启':ids.length?ids[0]+' '+alarm(ids[0]).name:'模拟信号已注入')+'  ›'
   if(!tab)return
-  const status=heavy?'重故障锁存':c.state===READY?'等待启动':c.state===14?'周期完成':!c.moving?'观察暂停':c.run?'连续演示':'单步观察'
+  const status=c.preview?'教学快照':c.d===4?'救援执行':c.d===7?c.auto?'可申请自动卸片':'需受控处置':heavy?'已锁存':c.hold?'维护禁启':c.completed?'本片完成':c.moving?'连续演示':'观察暂停'
   const meter=(label,s)=>'<div><small>'+label+'</small><strong>'+s+'</strong></div>'
-  show('live','<div class="bar"><b>'+code(c.state)+'　'+states[c.state]+'</b><span class="'+(heavy?'bad':'good')+'">'+status+' · 教学模拟</span></div><div class="meters">'+meter('实测 / 给定 · rpm',q.AI01+' / '+q.AO01)+meter('实测 / 给定 · L/min',q.AI02+' / '+q.AO02)+meter('选通命令',q.DO07?'A 回收':q.DO08?'纯水排废':q.DO09?'B 回收':'已关阀')+'</div>')
-  $('response').hidden=!any&&!c.sources.size
+  show('live','<div class="bar"><b>D'+c.d+' '+states[c.d]+'　'+(c.normal||c.d===4||c.d===7?c.phase:'')+'</b><span class="'+(heavy?'bad':'good')+'">'+status+'</span></div><div class="meters">'+meter('实测 / 给定 · rpm',q.AI01+' / '+q.AO01)+meter('实测 / 给定 · L/min',(Number.isFinite(q.AI02)?q.AI02:'无效')+' / '+q.AO02)+meter('选通命令',q.DO07?'A 回收':q.DO08?'纯水排废':q.DO09?'B 回收':'已关阀')+'</div>')
+  $('response').hidden=!any
   $('response').classList.toggle('heavy',heavy)
-  const pending=[...c.sources].filter(id=>!ids.includes(id))
-  const msg=ids.map(id=>id+(c.ack.has(id)?' 已确认':' 未确认')).join('、')
-  show('reason',(heavy?'首发 '+c.stop.first+' · '+states[c.stop.at]+' 中断。':'')+msg+(pending.length?' 待触发 '+pending.join('、')+(pending.includes('H09')?' · '+c.low.toFixed(1)+' / 0.8 s':''):'')+(heavy?'　'+(c.resetReason||'允许复位至待机'):''))
-  pane.parentNode.querySelector('[data-op="reset"]').disabled=!!c.resetReason
-  pane.parentNode.querySelector('[data-op="confirm"]').disabled=!ids.some(id=>!c.ack.has(id))
-  pane.parentNode.querySelector('[data-op="clear"]').disabled=!c.sources.size
-  const h=c.history[0]
-  show('latest','最近事件　'+h.text)
+  const pending=[...c.sources].filter(id=>!ids.includes(id)).map(id=>({water:'救援水断供',pool:'模拟积液',common:'共用路径断供'}[id]||id))
+  const msg=ids.map(id=>id+(c.ack.has(id)?' 已确认':' 未确认')+(c.snapshots[id]?.relation?' '+c.snapshots[id].relation:'')).join('、')
+  const statusText={4:'有效计时 '+c.effective.toFixed(1)+' s',5:'停车中，等待可信零速',6:c.resetReason||'可复位，不自动动作',7:c.r===2?(c.auto?'待授权自动卸片':'待授权受控处置'):c.phase,8:'停稳未证实，禁止移载'}
+  show('reason',(c.stop?'首发 '+(c.stop.concurrent||[c.stop.first]).join(' / ')+' · '+actionNames[c.stop.kind]+'　':'')+msg+
+   (pending.length?'　注入 '+pending.join('、'):'')+(c.hold?'　W02 下片禁启':'')+'　'+(statusText[c.d]||'')+(heavy?'<br>'+c.mechanical+' · '+c.surface+' · '+c.quality:''))
+  function op(name,visible,enabled=true){
+   const button=$('lab').querySelector('[data-op="'+name+'"]');if(button){button.hidden=!visible;button.disabled=!enabled}
+  }
+  op('confirm',!!ids.length,ids.some(id=>!c.ack.has(id)));op('clear',!!c.sources.size)
+  op('reset',c.d===6||c.d===8,!c.resetReason)
+  op('diagnose',c.d===8,!c.sources.size&&q.DI05&&q.AI01===0)
+  op('verify',c.hold,c.ready&&!c.sources.size)
+  op('recover',c.d===7&&c.r===2);op('manualDone',c.d===7&&c.r===4)
+  op('end',c.d===2);op('abort',c.normal||c.d===4||c.d===7)
+  const current=c.normal||c.d===4
+  const progress=current?c.phase+'　步骤 '+c.elapsed.toFixed(1)+' s'+(c.demand||c.stage&&[7,12].includes(c.d===4?c.s:c.p)?' · 有效 '+c.effective.toFixed(1)+' s':'')+'　':''
+  show('latest',progress+'最近事件　'+c.history[0].text)
   if(tab===1){
    const summaries={chuck:q.DI02?'已夹紧':q.DI03?'已松开':'未确认',motor:value('AI01'),arm:q.DI06?'中心位':q.DI07?'退避位':'未确认',
     ring:[['DI08','DI09'],['DI10','DI11'],['DI12','DI13']].map(([hi,lo])=>q[hi]?'高':q[lo]?'低':'—').join(' / '),
@@ -128,11 +158,10 @@ export function lab(c,scene,refresh,view){
    v.className=c.invalid.has(p.id)?'bad':q[p.id]?'good':'muted'
    row.classList.toggle('abnormal',c.invalid.has(p.id))
   }
-  const key=[...ids].join()
+  const key=c.phase+ids.join()
   if(tab===3&&(lastState!==c.state||tracked!==key)){rule();tracked=key}
   if(tab===4){
    updateAlarms(c,mode,selected)
-   if(!$('history').hidden)show('history',c.history.map(h=>'<div class="evt"><code>'+h.time+' s</code>　'+h.state+' · '+h.text+'</div>').join(''))
   }
   if(tab===5){
    c.locks.forEach(([,ok,desc,,out],i)=>{
@@ -158,24 +187,43 @@ export function lab(c,scene,refresh,view){
   if(object)return inspect(object)
   if(point)return inspect(item(point).object,point)
   if(type){filter=type;focus='';return open(2)}
+  if(b.dataset.phase){pair=[Number(b.dataset.phase)];return rule()}
   if(cell){pair=cell.split('-').map(Number);return rule()}
+  if(b.dataset.answer){
+   answer=b.dataset.answer.split('-').map(Number)
+   selected=answerKey(answer[0]);teach(selected);alarmTab(c,mode,selected,answer)
+  }
+  if(['compare','unknown','drain'].includes(op)){teach(op);mode=op==='unknown'?'route':'history';alarmTab(c,mode,selected)}
+  if(b.dataset.kind){
+   const k=Number(b.dataset.kind)
+   selected=['W01','H01','H03','H09','W02'][k]
+   scene.highlight(['feed','motor','arm','ring','feed'][k])
+  }
   if(fault||b.dataset.alarm){
    selected=fault||b.dataset.alarm
    const groupKey=alarm(selected).obj
-   scene.highlight(groupKey)
-   view(objects[groupKey][3])
-   if(fault)c.toggle(fault)
+   scene.highlight(groupKey);view(objects[groupKey][3])
+   if(fault){
+    const seek={T01:3.2,T02:48.5,T03:4.3,T04:40,T05:16.7,T06:42,T07:46.6,T08:0,T09:49.65}
+    if(c.canSeek&&fault in seek)c.select(seek[fault])
+    if(c.canSeek&&fault==='T10'){teach('H09');c.tick(1)}
+    if(c.canSeek&&fault==='T11'){teach('unknown');c.reset();c.recover();c.toggle(fault);c.manualDone();refresh();return}
+    c.toggle(fault)
+   }
   }
-  if(op==='confirm')c.confirm()
-  if(op==='clear')c.clear()
-  if(op==='reset')c.reset()
-  if(op==='track'){pair=null;preferred=null;pane.querySelector('.matrix').scrollLeft=0;rule()}
-  if(op==='detail'||op==='summary'||op==='events')return open(3,op!=='summary',op==='events'?selected:null)
-  if(op==='trials')return open(4)
+  if(['confirm','clear','reset','recover','manualDone','verify','diagnose','abort','finishRinse'].includes(op))c[op]()
+  if(op==='end')c.requestEnd()
+  if(op==='common'&&c.canSeek){c.select(11.6);c.toggle('common');mode='history';alarmTab(c,mode,selected)}
+  if(['H01','H08','water','T10','T11'].includes(op))c.toggle(op)
+  if(op==='track'){pair=null;rule()}
+  if(op==='detail'||op==='summary'||op==='events')return open(3,op==='detail')
+  if(op==='trials')return open(4,false,'causes')
+  if(op==='routeView')return open(4,false,'route')
   if(op==='locks')return open(5)
+  if(op==='objects')return open(1)
   if(op==='all')return inspect('all')
-  if(['causes','effects','history'].includes(op)){
-   mode=op;alarmTab(c,mode,selected)
+  if(['quiz','causes','effects','history','route'].includes(op)){
+   mode=op;alarmTab(c,mode,selected,answer)
   }
   if(op==='expand'){
    const wide=document.querySelector('main').classList.toggle('expanded')

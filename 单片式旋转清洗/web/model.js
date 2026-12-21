@@ -16,12 +16,12 @@ export async function model(stage){
  const room=new RoomEnvironment()
  scene.environment=pm.fromScene(room,.04).texture
  scene.environmentIntensity=.42; room.dispose();pm.dispose()
- scene.add(new T.HemisphereLight(0xe3f1ff,0xabc4e7,.58))
+ scene.add(new T.HemisphereLight(0xf9fbff,0xd5d8dc,.58))
  function light(x,y,z,intensity,color){
   const l=new T.DirectionalLight(color,intensity)
   l.position.set(x,y,z);scene.add(l)
  }
- light(320,460,380,1.04,0xfff8ef);light(-240,135,-430,.92,0xbfe4ff)
+ light(320,460,380,1.04,0xfff8ef);light(-240,135,-430,.92,0xe9f3ff)
  const gltf=await new GLTFLoader().parseAsync(data.buffer,'')
  const root=gltf.scene;scene.add(root)
  const part=n=>root.getObjectByName(n)
@@ -96,7 +96,7 @@ export async function model(stage){
  const tags=names.map(([name,side,h])=>{
   const el=document.createElement('button');el.className='tag';el.textContent=name;labels.append(el)
   const g=document.createElementNS('http://www.w3.org/2000/svg','g')
-  g.innerHTML='<path stroke="#9ebed2" stroke-width="1" fill="none"/><circle r="3" fill="#73ece1" stroke="#123347"/>'
+  g.innerHTML='<path stroke="#71818b" stroke-width="1" fill="none"/><circle r="3" fill="#ffffff" stroke="#123347"/>'
   lines.append(g)
   return {el,side,h,g}
  })
@@ -141,12 +141,13 @@ export async function model(stage){
  function draw(s,clock,angle){
   part('Spin').rotation.y=angle
   part('Wafer').position.y=s.lift
+  part('Wafer').visible=s.lift<73
   part('Arm').rotation.y=s.swing*.98
   grips.forEach(g=>g.position.x=s.open*5)
   rings.forEach((o,i)=>o.position.y=-64*(1-s.rings[i]))
   const u=filmMat.uniforms
   u.fresh.value.set(fluids[s.film]);u.old.value.set(fluids[s.previous])
-  u.age.value=s.replaced*1.16-.08;u.reach.value=s.t<12?s.wet:1
+  u.age.value=s.replaced*1.16-.08;u.reach.value=s.wet
   u.clock.value=clock;u.wet.value=s.wet
   top.visible=lower.visible=s.wet>.01
   jetMat.color.set(fluids[s.film])
@@ -158,7 +159,7 @@ export async function model(stage){
   for(const j of jets){j.visible=s.supply>.02;j.scale.x=j.scale.z=s.supply}
   let count=0
   // Droplets leave with both radial and tangential velocity.
-  if(s.wet>.04&&s.t>10.25&&s.t<41.65){
+  if(s.wet>.04&&s.supply>0){
    const wall=[181,212,243][s.route],port=[175,214,244][s.route]
    const limit=(-150+Math.sqrt(22500+1.81*(wall*wall-22500)))/1.81
    for(let i=0;i<102;i++){
@@ -177,7 +178,7 @@ export async function model(stage){
     }
    }
    for(let j=0;j<12;j++)point(spray,count++,port,-227-((j+clock*17)%12)*4.4,-9,1.6)
-  }else if(s.t>=41.65&&s.wet>.04){
+  }else if(s.dry&&s.wet>.04){
    for(let i=0;i<180;i++){
     const f=(i*.618+clock*1.35)%1,a=i*2.4+clock*.42,r=150+Math.min(30,44*f)
     point(spray,count++,r*Math.cos(a),-215*f*f,r*Math.sin(a),s.wet*1.6)

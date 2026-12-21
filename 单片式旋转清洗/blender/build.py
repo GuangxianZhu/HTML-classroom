@@ -1,7 +1,7 @@
 """Blender 5.2  •  Single-wafer wet station.  Design units: mm."""
 import bpy, math, os
 from math import sin, cos, pi
-from mathutils import Vector
+from mathutils import Color, Vector
 out=os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 os.makedirs(out, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -11,7 +11,8 @@ scene.unit_settings.scale_length=.001
 scene.unit_settings.length_unit='MILLIMETERS'
 def mat(name,code,metal=.1,rough=.35):
     m=bpy.data.materials.new(name)
-    m.diffuse_color=tuple((int(code[i:i+2],16)/255)**2.2 for i in (0,2,4))+(1,)
+    srgb=Color(tuple(int(code[i:i+2],16)/255 for i in (0,2,4)))
+    m.diffuse_color=tuple(srgb.from_srgb_to_scene_linear())+(1,)
     m.metallic=metal
     m.roughness=rough
     if not m.node_tree:m.use_nodes=True
@@ -21,16 +22,16 @@ def mat(name,code,metal=.1,rough=.35):
     shader.inputs['Roughness'].default_value=rough
     m.use_backface_culling=True
     return m
-white=mat('Ceramic','dce8ee',.06)
-steel=mat('Alloy','93a8b9',.55)
-dark=mat('Carbon','253b51',.42)
-seal=mat('Seal','101c2d')
-pale=mat('Polymer','a5bbca',.1)
-blue=mat('DIW','21cce5')
-amber=mat('A','ffaa41')
-violet=mat('B','b08bff')
-wafer=mat('Silicon','49688b',.55,.2)
-mint=mat('Exhaust','6be0b0')
+white=mat('Ceramic','f2f3f4',.06)
+steel=mat('Alloy','aeb5ba',.55)
+dark=mat('Carbon','434b52',.42)
+seal=mat('Seal','22282c')
+pale=mat('Polymer','bfc5cb',.1)
+blue=mat('DIW','009acb')
+amber=mat('A','f99a24')
+violet=mat('B','9961de')
+wafer=mat('Silicon','506172',.55,.2)
+mint=mat('Exhaust','55af94')
 def attach(o,n,parent,loc=(0,0,0),m=None):
     o.name=n
     o.parent=parent
