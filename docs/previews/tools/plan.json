@@ -1189,5 +1189,6 @@
     4200
    ]
   ]
- }
+ },
+  "o35": {"page": "圆甲变形机器人/index.html", "loadWait": 8000, "steps": [["mark"], ["wait", 9000], ["jsclick", "#rv"], ["wait", 9000]]}
 }

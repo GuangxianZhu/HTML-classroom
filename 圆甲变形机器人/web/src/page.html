@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>圆甲 O-35 变形演示</title>
+<meta name="claude:search" content="圆甲 O-35 的可拖动 3D 变形演示：一台圆形扫地机器人逐步变成机甲，也能一步步变回去。拖动进度条看每个铰链和滑轨怎么动，点零件看它从扫地机哪里来、变成机甲哪里。深青色背景，白色外壳机器人，离线单页。">
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+:root{color-scheme:dark;--bg:#1c3a40;--deep:#12282d;--ink:#f3efe6;--dim:#b4c6c7;--cu:#f0a06a;--line:#3a5e65}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;min-height:44px;cursor:pointer;touch-action:manipulation}button:focus-visible,input:focus-visible{outline:2px solid var(--cu);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#app{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100vh;height:100dvh}#st{position:relative;overflow:hidden}#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1{position:absolute;left:18px;top:12px;margin:0;font-size:clamp(24px,5vw,40px);line-height:1.05;font-weight:700;pointer-events:none}h1 small{display:block;font-size:14px;font-weight:400;color:var(--dim);margin-top:6px}
+#views{position:absolute;right:10px;top:8px;display:grid;justify-items:end}#views button{padding:0 10px;font-size:14px;color:var(--dim)}#views button[aria-pressed=true]{color:var(--cu);font-weight:700}
+#now{position:absolute;left:18px;right:18px;bottom:10px;pointer-events:none;text-shadow:0 1px 6px #12282d}#sn{font-size:22px;font-weight:700;color:var(--cu)}#sd{margin:0;font-size:15px;max-width:34em}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim)}
+#pan{background:var(--deep);padding:8px 14px 12px}#bar{display:flex;gap:10px;align-items:center}#bar>button{padding:0 12px;font-size:15px}#pp{background:var(--cu);color:#1a1410;border-radius:6px;font-weight:700;width:68px}#rv{border:1px solid var(--cu)!important;border-radius:6px;color:var(--cu);width:76px;padding:0!important;flex:none}#pp,#sp,#ti{flex:none}#ti[aria-pressed=true]{color:var(--cu);font-weight:700}
+#rail{position:relative;flex:1;height:44px}#sl{position:absolute;inset:0;width:100%;height:44px;margin:0;appearance:none;-webkit-appearance:none;background:linear-gradient(var(--cu),var(--cu)) 0 50%/var(--p,0%) 4px no-repeat,linear-gradient(var(--line),var(--line)) 0 50%/100% 4px no-repeat;cursor:pointer}
+#sl::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--ink);border:4px solid var(--cu)}#sl::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--ink);border:4px solid var(--cu)}
+#ticks button{position:absolute;top:0;width:12px;min-height:14px;height:14px;padding:0;transform:translateX(-50%)}#ticks button::after{content:"";position:absolute;left:5px;top:4px;width:2px;height:8px;background:var(--dim)}#ticks button[aria-current=true]::after{background:var(--cu);height:10px}
+#parts{display:flex;gap:4px 6px;overflow-x:auto;padding:4px 0}#parts button{flex:none;font-size:14px;padding:4px 10px;border:1px solid var(--line);border-radius:6px;text-align:left;line-height:1.35}#parts i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}#parts b{display:block;color:var(--dim);font-weight:400;font-size:13px}#parts button[aria-pressed=true]{background:var(--ink);color:#12282d}#parts button[aria-pressed=true] b{color:#3b5156}
+#how{margin:4px 0 0;font-size:14px;color:var(--dim);min-height:3em}
+@media(min-width:900px){#parts{flex-wrap:wrap}#how{min-height:1.6em}#pan{padding:10px 28px 16px}h1{left:28px;top:22px}#now{left:28px}}
+@media(max-width:480px){#bar{gap:6px}#bar>button{padding:0 7px}#pp{width:52px}#rv{width:62px}}
+</style>
+<div id="app"><div id="st"><canvas id="cv" aria-label="圆甲 O-35 三维模型，可拖动旋转"></canvas><h1>圆甲 O-35<small>拖动画面转视角，拖进度条看变形</small></h1><div id="views" role="group" aria-label="视角"></div><div id="now"><div id="sn"></div><p id="sd"></p></div><div id="load">正在装配 397 个零件网格……</div></div>
+<div id="pan"><div id="bar"><button id="pp">播放</button><button id="rv">变回去</button><div id="rail"><input id="sl" type="range" min="0" step="0.005" value="0" aria-label="变形进度"><div id="ticks"></div></div><button id="sp" aria-label="播放速度">1×</button><button id="ti" aria-pressed="false">分色</button></div><div id="parts" role="group" aria-label="零件去向"></div><p id="how"></p></div></div>
+<script type="text/plain" id="glb">@@GLB@@</script><script type="text/plain" id="tracks">@@TR@@</script><script type="application/json" id="meta">@@META@@</script>
+<script type="module">@@JS@@</script></body></html>

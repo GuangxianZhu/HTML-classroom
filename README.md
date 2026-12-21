@@ -7,6 +7,12 @@
 下面这些页面都是单个 html 文件，放在 GitHub Pages 上，手机和电脑点开就能用，不用装任何东西。动图是用无头浏览器实际打开页面、点几下录下来的（比实际播放快一些）。
 页面里嵌着三维模型，单页 0.1 ~ 11 MB，第一次打开要等几秒。
 
+### [圆甲 O-35：扫地机器人变机甲](https://guangxianzhu.github.io/HTML-classroom/%E5%9C%86%E7%94%B2%E5%8F%98%E5%BD%A2%E6%9C%BA%E5%99%A8%E4%BA%BA/index.html)
+
+拖进度条看圆盘扫地机怎么一步步变成机甲，再变回去。点零件查它从哪里来、到哪里去 · [源码和说明](%E5%9C%86%E7%94%B2%E5%8F%98%E5%BD%A2%E6%9C%BA%E5%99%A8%E4%BA%BA/)
+
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E5%9C%86%E7%94%B2%E5%8F%98%E5%BD%A2%E6%9C%BA%E5%99%A8%E4%BA%BA/index.html"><img src="docs/previews/o35.webp" width="360" alt="圆甲 O-35 在扫地机器人和机甲之间来回变形"></a>
+
 ### [单片式旋转清洗 · 单腔原理与控制](https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E5%BC%8F%E6%97%8B%E8%BD%AC%E6%B8%85%E6%B4%97/)
 
 剖开 300 mm 清洗腔，跟着晶圆看正背面供液、药液分流和甩干。点设备查实时 I/O，对照 30 项报警和两层状态机，演练停止、条件救援与晶圆回收。支持离线使用 · [源码和说明](%E5%8D%95%E7%89%87%E5%BC%8F%E6%97%8B%E8%BD%AC%E6%B8%85%E6%B4%97/) · [状态事件表练习](https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E5%BC%8F%E6%97%8B%E8%BD%AC%E6%B8%85%E6%B4%97/practice.html)

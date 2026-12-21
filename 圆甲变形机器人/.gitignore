@@ -1,0 +1,9 @@
+blender_path.txt
+*.blend
+*.blend1
+__pycache__/
+web/node_modules/
+blender/frames/
+blender/test/
+blender/bd/
+blender/film.wav
