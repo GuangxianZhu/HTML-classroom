@@ -7,6 +7,12 @@
 下面这些页面都是单个 html 文件，放在 GitHub Pages 上，手机和电脑点开就能用，不用装任何东西。动图是用无头浏览器实际打开页面、点几下录下来的（比实际播放快一些）。
 页面里嵌着三维模型，单页 0.1 ~ 11 MB，第一次打开要等几秒。
 
+### [单片式旋转清洗 · 单腔原理与控制](https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E5%BC%8F%E6%97%8B%E8%BD%AC%E6%B8%85%E6%B4%97/)
+
+剖开 300 mm 清洗腔，跟着晶圆看正背面供液、药液分流和甩干。点设备查实时 I/O，注入 13 种故障，查看报警原因、停机动作和状态转换。支持离线使用 · [源码和说明](%E5%8D%95%E7%89%87%E5%BC%8F%E6%97%8B%E8%BD%AC%E6%B8%85%E6%B4%97/)
+
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E5%BC%8F%E6%97%8B%E8%BD%AC%E6%B8%85%E6%B4%97/"><img src="%E5%8D%95%E7%89%87%E5%BC%8F%E6%97%8B%E8%BD%AC%E6%B8%85%E6%B4%97/preview.png" width="480" alt="单片式旋转清洗腔剖视与药液回收路径"></a>
+
 ### [从图纸到控制设计 · 双槽温水实验台](https://guangxianzhu.github.io/HTML-classroom/%E5%8F%8C%E6%A7%BD%E6%8E%A7%E5%88%B6%E8%AE%BE%E8%AE%A1%E5%85%A5%E9%97%A8/)
 
 跟着虚构的双槽实验台读 P&ID 和 I/O 表，做 12 课互动练习，写出自己的控制设计草稿。支持离线使用 · [源码和说明](%E5%8F%8C%E6%A7%BD%E6%8E%A7%E5%88%B6%E8%AE%BE%E8%AE%A1%E5%85%A5%E9%97%A8/)

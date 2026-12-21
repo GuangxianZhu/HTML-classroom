@@ -1,0 +1,8 @@
+{
+  "name":"spin-chamber-class",
+  "private":true,
+  "type":"module",
+  "scripts":{"build":"node build.mjs","test":"node test.mjs && node test-controls.mjs"},
+  "dependencies":{"three":"0.170.0"},
+  "devDependencies":{"esbuild":"^0.25.0","playwright-core":"^1.56.0"}
+}
