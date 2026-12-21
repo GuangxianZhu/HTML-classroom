@@ -47,7 +47,7 @@ export class Controller{
   this.plant=new Plant()
   this.d=0;this.p=0;this.s=0;this.r=0;this.t=0;this.now=0;this.scan=0
   this.sources=new Set();this.latched=new Set();this.active=[];this.ack=new Set()
-  this.history=[];this.snapshots={};this.timers={};this.invalid=new Set()
+  this.history=[];this.snapshots={};this.timers={};this.age={};this.invalid=new Set()
   this.stop=null;this.hold=false;this.completed=false;this.preview=false;this.moving=false
   this.cmd={...zeroCmd};this.q={};this.entry=0;this.stage=0;this.good=0;this.elapsed=0;this.effective=0;this.carry=0;this.overflow=false;this.pressure=null
   this.surface='未处理';this.quality='未投片';this.rescued=false;this.uncertain=false
@@ -62,12 +62,14 @@ export class Controller{
  get mechanical(){return this.uncertain?'位置未知':this.q.DI01?this.q.DI02?'在位夹紧':'在位':this.plant.lift<1?'交接中':'无片'}
  get occupied(){return this.uncertain||this.plant.lift<1||this.q.DI01||!home(this.q)||!this.q.DI03}
  get canSeek(){return (this.preview||this.ready||this.d===2&&!this.moving)&&!this.hold&&!this.sources.size&&!this.active.length&&!this.locked}
- get startOK(){return this.ready&&!this.hold&&!this.occupied&&stopped(this.q)&&this.basic&&!this.latched.size}
+ get startOK(){return this.ready&&!this.hold&&!this.occupied&&stopped(this.q)&&this.basic&&this.rawOK&&!this.latched.size}
+ // Warnings (W01 to W03) never hold back reset. Everything else injected does.
+ get faulty(){return [...this.sources].some(k=>!alarm(k)||alarm(k).heavy)}
  get resetReason(){
   if(this.d===8)return '停稳未证实，需诊断复核'
   if(this.d!==6)return '等待报警锁定'
   if(!stopped(this.q))return '未确认停稳'
-  if(this.sources.size||this.active.some(k=>alarm(k).heavy)||!this.basic)return '先排除故障源'
+  if(this.faulty||this.active.some(k=>alarm(k).heavy)||!this.basic)return '先排除故障源'
   if([...this.latched].some(k=>!this.ack.has(k)))return '请确认全部重报警'
   return ''
  }
@@ -152,11 +154,12 @@ export class Controller{
  }
  diagnose(){
   this.step(0)
-  if(this.d!==8||!stopped(this.q)||this.sources.size)return false
+  if(this.d!==8||!stopped(this.q)||this.faulty)return false
   this.goto('诊断通过',{permit:true});this.output();return true
  }
+ get canVerify(){return this.hold&&this.ready&&!this.faulty&&!this.sources.has('W02')&&this.basic}
  verify(){
-  if(!this.hold||!this.ready||this.sources.size||!this.basic)return false
+  if(!this.canVerify)return false
   this.hold=false;this.timers.W02=0;this.active=this.active.filter(k=>k!=='W02')
   this.log('独立模拟维护验证合格，解除下片禁启');this.output();return true
  }
@@ -183,8 +186,10 @@ export class Controller{
   this.carry=(this.carry||0)+seconds
   while(this.carry>=dt-1e-9&&this.moving){this.carry-=dt;this.step(dt)}
  }
+ has(k){return this.sources.has(k)&&(this.age[k]||0)>=(alarm(k)?.filter||0)-1e-9}
  read(){
-  const x=this.plant,f=this.sources,has=k=>f.has(k)
+  // Input filter: a fault source acts on the logic only after it has lasted alarm(id).filter seconds.
+  const x=this.plant,has=k=>this.has(k)
   const rpm=Math.round(x.rpm)
   const zeroFault=has('T07')&&(this.p===13||[5,8].includes(this.d))
   const q=this.q={
@@ -193,12 +198,18 @@ export class Controller{
    DI06:x.swing===0&&!has('H07'),DI07:x.swing===1,DI14:!has('H02'),DI15:!has('H01'),
    DI16:has('H03')||!!this.overflow,DI17:has('W01'),DI18:!has('H10'),
    AI01:has('H12')&&rpm?Math.round(rpm*.6):rpm,
-   AI03:this.pressure??(has('H04')?35:has('W03')?70:105),AI04:has('W02')?72:24
+   AI03:this.pressure??(this.sources.has('H04')?35:this.sources.has('W03')?70:105),AI04:has('W02')?72:24
   }
+  // The table shows the raw inputs. Permits and alarms share the filtered ones.
+  const raw=this.sources
+  this.air=raw.has('H04')&&!has('H04')&&this.pressure==null?(raw.has('W03')?70:105):q.AI03
+  this.leak=q.DI16;this.drain=q.DI18
+  q.DI16=raw.has('H03')||!!this.overflow;q.DI18=!raw.has('H10')
+  this.rawOK=!q.DI16&&q.DI18&&q.AI03>=60
   x.rings.forEach((r,i)=>{q[high[i]]=r===1;q[low[i]]=r===0})
   if(has('H08'))q.DI12=false
   if(has('H14'))q.DI08=q.DI09=true
-  this.basic=q.DI14&&q.DI15&&!q.DI16&&q.DI18&&q.AI03>=60&&q.DI04&&!pairFault(q)&&this.safety.doorLock&&!has('H15')&&!has('H13')
+  this.basic=q.DI14&&q.DI15&&!this.leak&&this.drain&&this.air>=60&&q.DI04&&!pairFault(q)&&this.safety.doorLock&&!has('H15')&&!has('H13')
   this.held=q.DI01&&q.DI02&&!q.DI03
   this.wash=inBand(q.AI01,500)
   this.demand=this.normal?liquid[this.p]:this.d===4&&[4,5].includes(this.s)?'W':null
@@ -217,7 +228,7 @@ export class Controller{
  // Source alarms, timers and actuator trips are evaluated before any sequence completion.
  detect(sec){
   const {q,p,s,d,normal,active,elapsed:t,stage,good}=this
-  const f=this.sources,has=k=>f.has(k)
+  const has=k=>this.has(k)
   const on=(k,condition)=>{
    this.timers[k]=condition?clock(this.timers[k],sec):0
    return condition&&this.timers[k]>=limits(k)
@@ -230,17 +241,17 @@ export class Controller{
   const validFlow=flowWindow&&this.qualified&&t>=.2
   const w1=on('W01',q.DI17)||was('W01')
   this.timers.clear=q.DI17?0:clock(this.timers.clear,sec)
-  const weak=q.AI03>=60&&q.AI03<80
+  const air=this.air,weak=air>=60&&air<80
   const cause={
    W01:w1&&this.timers.clear<2,
    W02:was('W02')?!(validFlow&&q.AI04<55):on('W02',validFlow&&q.AI04>=60),
-   W03:on('W03',weak)||was('W03')&&q.AI03>=60&&q.AI03<85,
-   H01:!q.DI15,H02:!q.DI14||!this.safety.doorLock,H03:q.DI16,
-   H04:q.AI03<(was('H04')?65:60),H05:needsGrip&&!q.DI02,H06:!q.DI04,
+   W03:on('W03',weak)||was('W03')&&air>=60&&air<85,
+   H01:!q.DI15,H02:!q.DI14||!this.safety.doorLock,H03:this.leak,
+   H04:air<(was('H04')?65:60),H05:needsGrip&&!q.DI02,H06:!q.DI04,
    H07:(this.demand||d===4&&s<=5)&&!q.DI06,
    H08:this.demand&&!fits(q,this.demand)||d===4&&s<=3&&has('H08'),
    H09:on('H09',flowWindow&&q.AI02<.3),
-   H10:!q.DI18,H11:(needsGrip||normal&&(p===2||p===14&&!stage)||d===7&&this.r===3&&!stage)&&!q.DI01,
+   H10:!this.drain,H11:(needsGrip||normal&&(p===2||p===14&&!stage)||d===7&&this.r===3&&!stage)&&!q.DI01,
    H12:monitorSpeed&&!this.wash||spin&&!inBand(q.AI01,1900)||q.AI01>1995||
     (normal&&p===12||d===4&&s===7)&&!home(q),
    H13:!this.flowOK&&q.AI02>0,H14:pairFault(q),H15:!Number.isFinite(q.AI02),
@@ -302,7 +313,7 @@ export class Controller{
   if(this.d===8||this.d===6)return
   if(this.d===4){this.log('救援中止于 '+this.phase);this.rescued=false}
   if(this.d===7){this.r=6;this.log('回收失败，重新判定');this.rescued=false}
-  const event=kind===1?'安全保护':this.d===4?'救援失败':this.d===7?'回收失败':kind===3?'申请救援':'停止请求'
+  const event=kind===1?'停机报警':this.d===4?'救援失败':this.d===7?'回收失败':kind===3?'申请救援':'停机报警'
   if(kind===3)this.s=1
   this.goto(event,{canRescue:kind===3})
   this.moving=this.d===4||this.d===5
@@ -381,6 +392,7 @@ export class Controller{
   this.scan++;this.now=clock(this.now,sec)
   if(this.normal)this.t=Math.min(duration,clock(this.t,sec))
   this.elapsed=clock(this.elapsed,sec)
+  this.age=Object.fromEntries([...this.sources].map(k=>[k,k in this.age?clock(this.age[k],sec):0]))
   if(sec)this.plant.advance(this.cmd,this.sources)
   if(this.sources.has('pool')&&this.sources.has('H10')){
    this.timers.pool=clock(this.timers.pool,sec)

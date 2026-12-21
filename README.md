@@ -9,7 +9,7 @@
 
 ### [单片式旋转清洗 · 单腔原理与控制](https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E5%BC%8F%E6%97%8B%E8%BD%AC%E6%B8%85%E6%B4%97/)
 
-剖开 300 mm 清洗腔，跟着晶圆看正背面供液、药液分流和甩干。点设备查实时 I/O，对照 30 项报警和两层状态机，演练停止、条件救援与晶圆回收。支持离线使用 · [源码和说明](%E5%8D%95%E7%89%87%E5%BC%8F%E6%97%8B%E8%BD%AC%E6%B8%85%E6%B4%97/)
+剖开 300 mm 清洗腔，跟着晶圆看正背面供液、药液分流和甩干。点设备查实时 I/O，对照 30 项报警和两层状态机，演练停止、条件救援与晶圆回收。支持离线使用 · [源码和说明](%E5%8D%95%E7%89%87%E5%BC%8F%E6%97%8B%E8%BD%AC%E6%B8%85%E6%B4%97/) · [状态事件表练习](https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E5%BC%8F%E6%97%8B%E8%BD%AC%E6%B8%85%E6%B4%97/practice.html)
 
 <a href="https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E5%BC%8F%E6%97%8B%E8%BD%AC%E6%B8%85%E6%B4%97/"><img src="%E5%8D%95%E7%89%87%E5%BC%8F%E6%97%8B%E8%BD%AC%E6%B8%85%E6%B4%97/preview.png" width="480" alt="单片式旋转清洗腔剖视与药液回收路径"></a>
 

@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>状态事件表练习 · 单片清洗机设备层</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#f4f3ee;--card:#fff;--ink:#1f2328;--mute:#6b7280;--line:#d9d6cc;--g:#0f6e56;--gl:#dff1ea;--r:#b42318;--rl:#fde4e1;--y:#8a6100;--yl:#fff2c7;--b:#1d5fb8;--bl:#e3eefc}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:10px 14px 0}
+h1{font-size:17px;margin:0 0 8px}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{flex:1 0 auto;border:0;background:none;padding:8px 10px;font:inherit;font-size:14px;color:var(--mute);border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav button.on{color:var(--g);border-color:var(--g);font-weight:700}
+nav button .ok{color:var(--g)}
+main{max-width:980px;margin:0 auto;padding:14px 14px 80px}
+section{display:none}section.on{display:block}
+h2{font-size:20px;margin:6px 0 10px}
+h3{font-size:16px;margin:18px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+.tip{background:var(--gl);border-left:5px solid var(--g);border-radius:8px;padding:10px 12px;margin:12px 0}
+.warn{background:var(--yl);border-left:5px solid var(--y);border-radius:8px;padding:10px 12px;margin:12px 0}
+ol.rules{padding-left:22px;margin:6px 0}ol.rules li{margin:6px 0}
+.btn{display:inline-block;border:0;border-radius:10px;background:var(--g);color:#fff;font:inherit;font-weight:700;padding:11px 18px;cursor:pointer}
+.btn.sec{background:#fff;color:var(--g);border:1.5px solid var(--g)}
+.btn.sm{padding:6px 12px;font-size:14px;border-radius:8px}
+.btn:disabled{opacity:.4;cursor:default}
+textarea{width:100%;min-height:90px;font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px}
+.cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.cand{background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:10px}
+.cand b{font-size:17px}
+.cand .yn{display:flex;gap:8px;margin-top:8px}
+.cand .yn button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:7px;font:inherit;cursor:pointer}
+.cand.right{border-color:var(--g);background:var(--gl)}.cand.wrong{border-color:var(--r);background:var(--rl)}
+.cand .fb{font-size:14px;margin-top:6px}
+.tag{display:inline-block;font-size:12px;border-radius:6px;padding:0 6px;background:var(--yl);color:var(--y);margin-left:6px;vertical-align:2px}
+.q{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0}
+.q .t{font-weight:700;margin-bottom:8px}
+.q .opts{display:grid;gap:8px}
+.q .opts button{text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:9px 12px;font:inherit;cursor:pointer}
+.q .opts button.right{border-color:var(--g);background:var(--gl)}
+.q .opts button.wrong{border-color:var(--r);background:var(--rl)}
+.q .fb{font-size:14px;margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:inherit;font-size:14px;cursor:pointer}
+.chip.on{border-color:var(--b);background:var(--bl);font-weight:700}
+.chip.pass{border-color:var(--g);color:var(--g)}
+.chip.part{border-color:var(--y)}
+.grp{font-size:12px;color:var(--mute);margin:8px 0 -2px}
+.rowl{display:grid;grid-template-columns:92px 1fr;gap:8px;align-items:start;padding:8px 0;border-top:1px solid #eee}
+.rowl:first-child{border-top:0}
+.rowl .nm{font-weight:700;padding-top:6px}
+.rowl select{width:100%;font:inherit;padding:8px;border:1.5px solid var(--line);border-radius:8px;background:#fff}
+.rowl.right select{border-color:var(--g);background:var(--gl)}
+.rowl.wrong select{border-color:var(--r);background:var(--rl)}
+.rowl .fb{font-size:14px;margin-top:4px}
+.fb.ok{color:var(--g)}.fb.no{color:var(--r)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.bar select{font:inherit;padding:6px;border:1.5px solid var(--line);border-radius:8px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.m{border-collapse:collapse;font-size:12.5px;white-space:nowrap;background:#fff}
+table.m th,table.m td{border:1px solid var(--line);padding:4px 6px;text-align:center}
+table.m th{background:#eef0f4;font-weight:600}
+table.m td.if{background:var(--yl)}
+table.m th.v{min-width:62px;max-width:74px;white-space:normal;vertical-align:bottom;font-weight:600;cursor:pointer}
+table.m td.e{background:#fafafa;color:#bbb}
+table.m td.go{background:var(--bl)}table.m td.goE{background:var(--rl)}table.m td.rej{background:#eee}
+table.m th.cur,table.m td.cur{outline:2px solid var(--b);outline-offset:-2px}
+table.m th.r{text-align:left}
+.info td,.info th{white-space:normal;text-align:left}
+.trace{font-size:14px;line-height:1.9}
+.trace .s{display:inline-block;border-radius:6px;padding:0 7px;background:var(--bl);font-weight:700}
+.trace .s.E{background:var(--rl)}
+.trace .ev{color:var(--mute)}
+.trace .bad{background:var(--rl);border-radius:6px;padding:2px 6px;display:inline-block}
+.sc{border-top:1px solid #eee;padding:10px 0}.sc:first-child{border-top:0}
+.evb{display:flex;flex-wrap:wrap;gap:6px}
+.evb button{border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font:inherit;font-size:14px;cursor:pointer}
+.now{font-size:20px;font-weight:800}
+svg{max-width:100%;height:auto}
+.small{font-size:13px;color:var(--mute)}
+details summary{cursor:pointer;font-weight:700}
+.hide{display:none}
+@media(max-width:560px){.rowl{grid-template-columns:78px 1fr}h2{font-size:18px}}
+.nowrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center}
+.nowrow p{margin:4px 0}
+.ctx{display:flex;flex-wrap:wrap;gap:14px;margin:8px 0}.ctx label{cursor:pointer}
+@keyframes flow{to{stroke-dashoffset:-24}}.flow{stroke-dasharray:7 5;animation:flow .5s linear infinite}.flow.fast{animation-duration:.18s}
+a{color:var(--g)}
+@media(max-width:560px){.nowrow{grid-template-columns:1fr}.rowl{grid-template-columns:86px 1fr}}
+  select{max-width:100%;min-width:0}
+</style>
+</head>
+<body>
+<header>
+  <h1>状态事件表练习 · 单片清洗机的设备层</h1>
+  <nav id="nav"></nav>
+</header>
+<main>
+
+<section id="p0">
+  <h2>先看懂这个腔，再读 9 条约定</h2>
+  <div class="card nowrow"><div id="sketch"></div>
+    <div><p>一次洗一片。夹爪夹住晶圆，主轴带着转，喷嘴从上下两面喷液。</p>
+    <p>液从片边飞出去，两侧的<b>挡液环</b>接住它：药液走回收，水走<b>排废</b>。</p>
+    <p>出事的时候有两件事要管：<b>主轴还在转</b>，<b>片上还有药液</b>。这张表就是为它们写的。</p>
+    <p><a href="index.html">没看过正常流程的话，先去三维演示走一遍 →</a></p></div></div>
+  <div class="card">
+    <b>约定（答案全在这 9 条里，都是本课假设）</b>
+    <ol class="rules" id="rules"></ol>
+  </div>
+  <div class="tip"><b>和热磷酸槽那张比，多了三样新东西</b><br>
+    1. <b>两层</b>：工序走到哪一步，不写在这张表里。<br>
+    2. <b>带条件的格子</b>：同一个状态来了同一件事，去处要看情况。<br>
+    3. <b>出事以后的路</b>：停不停得稳、片怎么拿出来，都要有状态。</div>
+  <button class="btn" data-go="1">开始定行 →</button>
+</section>
+
+<section id="p1">
+  <h2>① 定行：设备层有哪几个状态？</h2>
+  <div class="card" id="own">
+    <b>先自己写</b>（不判分，写完再看候选）
+    <textarea id="mine" placeholder="一行一个，比如：待机"></textarea>
+    <div class="bar"><button class="btn sm" id="showCands">写好了，看候选</button></div>
+  </div>
+  <div id="candWrap" class="hide">
+    <div class="tip"><b>拿不准就问三句</b><br>
+      <b>互斥</b>：它成立的时候，别的状态能不能同时成立？能，就不是状态。<br>
+      <b>在等</b>：说得出「它在等哪件事才离开」吗？说不出，就不是状态。<br>
+      <b>哪一层</b>：它是整台设备的事，还是工序里的一步？</div>
+    <p>下面 15 个候选，一个一个判。<span id="candCount" class="small"></span></p>
+    <div class="cands" id="cands"></div>
+    <div id="candDone" class="hide">
+      <div class="card"><b>留下来的 8 个状态</b><div id="stList"></div></div>
+      <button class="btn" data-go="2">去定列 →</button>
+    </div>
+  </div>
+</section>
+
+<section id="p2">
+  <h2>② 定列：会发生哪些事件？</h2>
+  <p>先问每个状态<b>等什么才走</b>，再问<b>等不到怎么办、哪些可以合并</b>。<span id="qCount" class="small"></span></p>
+  <div id="qs"></div>
+  <div id="qDone" class="hide">
+    <div class="card"><b>问出来的 11 列</b><div id="evList"></div></div>
+    <div class="card scroll"><b>你定的行，连起来是这样</b><div id="diag1"></div></div>
+    <button class="btn" data-go="3">去填格 →</button>
+  </div>
+</section>
+
+<section id="p3">
+  <h2>③ 填格：8 行 × 11 列</h2>
+  <p><b>按列填</b>：选一列，对 8 个状态问同一句话「这时候来了这件事，去哪」。填完一列点「判这一列」。有几格要<b>看条件</b>，选项在下拉的最后。</p>
+  <div class="card">
+    <div id="colChips"></div>
+  </div>
+  <div class="card" id="colEd"></div>
+  <details class="card"><summary>约定（忘了就点开看）</summary><ol class="rules" id="rules2"></ol></details>
+  <details class="card"><summary>各状态进来时做什么（输出，已经给你了）</summary>
+    <div class="scroll"><table class="m info" id="enterT"></table></div></details>
+  <div class="card"><b>全表</b> <span class="small" id="prog"></span>
+    <div class="scroll" style="margin-top:8px"><table class="m" id="mat"></table></div>
+    <div class="bar"><button class="btn sm sec" id="resetAll">全部清空重来</button></div>
+  </div>
+  <div id="fillDone" class="hide">
+    <div class="tip" id="stats"></div>
+    <button class="btn" data-go="4">拿你的表跑一遍 →</button>
+  </div>
+</section>
+
+<section id="p4">
+  <h2>④ 跑一遍：用你填的表</h2>
+  <p>编一段经过，拿表一步一步走，看它停在哪。走不通的地方就是表有问题。</p>
+  <div class="card"><b>8 段经过</b><div id="scs"></div></div>
+  <div class="card"><b>自己点着走</b>
+    <p class="small">机器按你的表动。空着的格子会提示你。</p>
+    <div class="nowrow"><div id="rigNow"></div><div><div class="now">现在：<span id="nowS"></span></div><p id="nowDo"></p>
+      <div class="ctx"><label><input type="checkbox" id="cChem"> 正在供药液（不勾 = 纯水）</label><label><input type="checkbox" id="cWafer"> 腔里有片</label></div></div></div>
+    <div class="evb" id="evb" style="margin-top:8px"></div>
+    <div class="trace" id="freeLog" style="margin-top:8px"></div>
+    <div class="bar"><button class="btn sm sec" id="freeReset">回到待机</button></div>
+    <div class="scroll" id="diag2"></div>
+  </div>
+  <div class="card" id="next"></div>
+</section>
+
+</main>
+<script>
+/*DATA-BEGIN*/
+const DATA = {
+  states: [
+    {id:'I', n:'待机',       wait:'「启动」按钮',              enter:'腔里没片。阀全关，主轴停，夹爪松开'},
+    {id:'R', n:'运行',       wait:'工序层报「本片完成」',      enter:'工序层开始一步一步走'},
+    {id:'F', n:'本片后停',   wait:'工序层报「本片完成」',      enter:'这一片照常走完；「启动」先锁住'},
+    {id:'L', n:'救援中',     wait:'救援完成（冲完、甩干）',    enter:'关药液 → 环切到排废 → 冲纯水 → 甩干'},
+    {id:'D', n:'停止中',     wait:'确认主轴零速',              enter:'阀全关，机构停在原位，主轴停车（急停、门开是自由停，别的是减速停），排气保持'},
+    {id:'Z', n:'停稳未证实', wait:'人确认停稳后按按钮',        enter:'什么都不许动，不许松爪，不许开门，喊人来看'},
+    {id:'A', n:'报警锁定',   wait:'排除原因后按「复位」',      enter:'主轴已停稳。夹爪还夹着，亮报警'},
+    {id:'C', n:'回收中',     wait:'回收完成（片已取走）',      enter:'判定片况，人授权以后松爪、取片。主轴不转'}
+  ],
+  // Cells whose destination depends on a condition: yes / no branch.
+  conds: {
+    q: {t:'看条件：正在供药液 → 救援中；正在供纯水 → 停止中', s:'药液→救援\n纯水→停止', yes:'L', no:'D'},
+    p: {t:'看条件：腔里有片 → 回收中；没片 → 待机',           s:'有片→回收\n没片→待机', yes:'C', no:'I'},
+    w: {t:'看条件：救援过 → 待机；没救援过 → 回收中',         s:'救过→待机\n没救→回收', yes:'I', no:'C'}
+  },
+  groups: {btn:'人按的', lo:'下面一层报上来的', alm:'报警', chk:'自己查出来的'},
+  events: [
+    {id:'start', g:'btn', n:'「启动」按钮',       key:'Rxxxxxxx', rule:'2、9'},
+    {id:'reset', g:'btn', n:'「复位」按钮',       key:'xxxxxxpx', rule:'8、9'},
+    {id:'sure',  g:'btn', n:'「确认停稳」按钮',   key:'xxxxxAxx', rule:'7、9'},
+    {id:'done',  g:'lo',  n:'本片完成',           key:'-IA-----', rule:'3、4'},
+    {id:'resc',  g:'lo',  n:'救援完成',           key:'---D----', rule:'7'},
+    {id:'emp',   g:'lo',  n:'回收完成（片已取走）', key:'-------I', rule:'8'},
+    {id:'trip',  g:'alm', n:'停机报警',           key:'ADDD---A', rule:'6'},
+    {id:'dry',   g:'alm', n:'药液断供',           key:'-qq-----', rule:'5'},
+    {id:'dp',    g:'alm', n:'过滤压差高',         key:'-F------', rule:'4'},
+    {id:'zero',  g:'chk', n:'零速确认',           key:'----A---', rule:'7'},
+    {id:'tout',  g:'chk', n:'本状态的超时到',     key:'---DZ--A', rule:'1、7、8'}
+  ],
+  rules: [
+    '这张表只管<b>设备层</b>。工序走到第几步、哪个动作超时，归下面的<b>工序层</b>管。它做完了报「本片完成」，出事了报报警。',
+    '<b>待机</b>时按「启动」，去运行。',
+    '<b>运行</b>时来「本片完成」：片已经取走，回待机。',
+    '<b>过滤压差高</b>：运行时来，去本片后停，这一片照常做完。做完以后去报警锁定，修好才能投下一片。在别的状态来，不改变去处。',
+    '<b>药液断供</b>：正在供药液时来，去救援中。正在供纯水时来，说明连水都没了，去停止中。这条报警只在运行和本片后停里检查。',
+    '<b>停机报警</b>（急停、门开、漏液、排气不足、动作超时……）：运行、本片后停、救援中，去停止中，救援作废。待机和回收中主轴不转，直接去报警锁定。已经在停止中、停稳未证实、报警锁定的，补记一条，不换状态。',
+    '救援完成去停止中，救援超时也去停止中。<b>停止中</b>一进来就先查零速：查到了，去报警锁定；8 秒还没查到，去停稳未证实。人到现场看过、按「确认停稳」，才去报警锁定。',
+    '<b>报警锁定</b>时排除原因、按「复位」：腔里有片，去回收中；没片，回待机。回收完成，回待机；回收超时，去报警锁定。',
+    '上面没写到的按钮，一律拒绝。'
+  ],
+  why: {
+    start: {I:'约定 2：待机时按「启动」，去运行。', F:'这一片还没做完，而且过滤器有问题，不能再投下一片。', A:'要先复位。不能从报警里直接启动。', _:'约定 9：只有待机接受「启动」。'},
+    reset: {A:'约定 8：同一个按钮，两个去处。腔里还有片就回待机，下一片会撞上它。', D:'主轴还没停稳，不能复位。', Z:'还没人确认停稳。这时候能复位的话，后面就能松爪了。', _:'约定 9：没有锁定的报警，复位没有意义。'},
+    sure:  {Z:'约定 7：人看过了，才算停稳。', _:'约定 9：只有停稳未证实在等人看。'},
+    done:  {R:'约定 3：片取走了，回待机。', F:'约定 4：片做完了，过滤器还没修。去报警锁定，等人修好复位。', _:'这时候工序层没有在走，它不会报「本片完成」。'},
+    resc:  {L:'约定 7：甩干时主轴在高速转，要先去停止中停下来。', _:'只有救援中在等它。'},
+    emp:   {C:'约定 8：腔里空了，回待机。', _:'只有回收中在等它。'},
+    trip:  {I:'约定 6：主轴本来就不转，直接锁定。', C:'约定 6：回收时主轴不转，直接锁定。', L:'约定 6：救援途中又出事，救援作废，先停下来。', D:'已经在停了。补记这条报警就行。', Z:'已经不许动了。补记这条报警就行。', A:'已经锁定了。补记这条报警就行。', _:'约定 6：主轴可能在转，先停下来。'},
+    dry:   {R:'约定 5：同一条报警，两个去处。供药液时断了，水还在，能救；供纯水时断了，拿什么冲？', F:'和运行一样。本片后停也在做工序。', L:'约定 5：救援时药液阀已经关了，不检查这条。纯水没来，由救援超时来管。', _:'约定 5：没在供液，不检查这条。'},
+    dp:    {R:'约定 4：不急着停，做完这一片再说。', F:'已经在本片后停了。', _:'约定 4：在别的状态来，不改变去处。'},
+    zero:  {D:'约定 7：停稳了，锁定。', _:'只有停止中在等它。工序里的减速等零速，归工序层管。'},
+    tout:  {L:'约定 7：救援没按时做完，停下来。', D:'约定 7：超时说明没查到零速，主轴有可能还在转。所以去停稳未证实。', C:'约定 8：片没按时取走，锁定等人。', R:'约定 1：每一步的超时归工序层管，报上来就是停机报警。', F:'约定 1：和运行一样，归工序层管。', _:'它在等人。等人没有期限。'}
+  },
+  cands: [
+    {n:'待机', ok:1}, {n:'供药液中', ok:0, fb:'它是工序层的一步，发生在运行里面。设备层只说「运行」。'},
+    {n:'运行', ok:1}, {n:'主轴旋转中', ok:0, fb:'运行、救援中、停止中，主轴都可能在转。它是输出。'},
+    {n:'本片后停', ok:1}, {n:'有报警', ok:0, fb:'救援中、停止中、报警锁定都有报警。它和好几个状态同时成立，是一个标记。'},
+    {n:'救援中', ok:1}, {n:'急停', ok:0, fb:'按下去是一瞬间的事，是事件。按下以后设备去的地方叫停止中。'},
+    {n:'停止中', ok:1}, {n:'腔里有片', ok:0, fb:'从运行到回收中，腔里都可能有片。它是一个事实，等一下会用来当<b>条件</b>。'},
+    {n:'停稳未证实', ok:1}, {n:'报警已确认', ok:0, fb:'按「确认」只是说「我看到了」，设备还在原来的状态里。它是一个标记。'},
+    {n:'报警锁定', ok:1}, {n:'水洗中', ok:0, fb:'它是工序层的一步。写进来的话，设备层会多出十几行，每一行都差不多。'},
+    {n:'回收中', ok:1}
+  ],
+  quiz: [
+    {t:'「运行」在等什么才走？（正常情况）', o:['工序层报「本片完成」','药液 A 冲够 9 秒','主轴零速','「停止」按钮'], a:0, no:'想想哪件事发生以后，整台设备才算不在做这一片了。', fb:'冲够 9 秒，工序层自己会往下走一步，设备层还是「运行」。'},
+    {t:'「救援中」在等什么才走？', o:['纯水阀打开','药液恢复','「复位」按钮','冲完并且甩干'], a:3, no:'分清两样：它自己做的动作，和它在等的结果。', fb:'开水阀是它自己做的动作。它等的是整个救援做完。'},
+    {t:'「停止中」在等什么才走？', o:['主轴使能断开','夹爪松开','确认主轴零速','门打开'], a:2, no:'这个状态的名字就是它要等的事。', fb:'断使能是它自己做的动作。断了以后主轴还会靠惯性转一会儿。'},
+    {t:'进「停止中」的时候，主轴可能本来就停着（比如刚装完片）。零速信号一直是 1，不会再从 0 变 1。这个事件怎么写？', o:['零速信号从 0 变 1','等 8 秒超时','进来就先查一次，已经是零速马上就算','停着就不用管'], a:2, no:'照这个写法走一遍：信号一直是 1，设备要等多久才离开停止中？', fb:'只写「从 0 变 1」，设备会永远卡在停止中。凡是等反馈，都要想一想：进来的时候它已经成立了怎么办？'},
+    {t:'停止中等了 8 秒，零速还是没来。怎么办？', o:['8 秒够久了，当它停了','一直等','当成一个事件：超时'], a:2, no:'没查到零速，有可能是真没停，也有可能是传感器坏了。谁来处理？', fb:'每个等反馈的状态都要配一个超时，不然卡住了没人知道。'},
+    {t:'停止超时以后，去「报警锁定」行不行？', o:['不行，要单独一个状态','行，反正都是停机'], a:0, no:'想想报警锁定里能按哪个按钮，按完以后夹爪会怎样。', fb:'报警锁定里可以复位，复位后就能松爪取片。主轴万一还在转，片会飞出去。所以要单独一行「停稳未证实」，那里什么都不许做。'},
+    {t:'演示里有 30 条报警。表里要写 30 列吗？', o:['不要，去处一样的合成一列','要，一条一列','只写急停一列'], a:0, no:'列是用来分去处的。数一数这 30 条报警一共有几种去处。', fb:'列是按「来了去哪」分的。30 条报警只有三种去处，所以合成三列。哪条报警属于哪一列，写在报警一览里。'},
+    {t:'急停是断电自由停，漏液是受控减速停。停法不一样，要分成两列吗？', o:['要，停法不同','不要，去处相同'], a:1, no:'格子里写的是去哪个状态。它们去的状态一样吗？', fb:'去处都是「停止中」。停法不同是<b>输出</b>不同，写在「进来时做什么」里。'},
+    {t:'「药液库存低」只亮个提示，机器照常走。要占一列吗？', o:['不用，哪个状态来了都不换','要，它也是报警'], a:0, no:'先在脑子里把这一列填一遍，8 格会写什么？', fb:'整列都是「不换状态」，占一列没有信息。它写在报警一览里。'},
+    {t:'夹爪 2 秒没夹紧，工序层出了「夹紧超时」。设备层怎么接？', o:['加一列「夹紧超时」','算「本状态的超时到」','算「停机报警」'], a:2, no:'夹紧是工序里的一步。设备层看得到这一步吗？', fb:'工序层的超时报上来就是停机报警。「本状态的超时」是设备层自己那几个状态的：救援、停止、回收。'},
+    {t:'「药液断供」在供药液时来能救，在供纯水时来不能救。表里怎么写？', o:['把运行拆成两行','一格里写条件','选安全的那个，都去停止中'], a:1, no:'拆行要多抄 10 格一样的。都去停止中的话，药液就留在片上了。', fb:'拆行的话，所有别的列都要重复写一遍。只有这一列不同，就在这一格里写条件。条件多到每列都要写，那时候才该拆行。'}
+  ],
+  // "+" / "-" after an event = the condition of that cell is true / false.
+  scenarios: [
+    {n:'正常做一片', seq:['start','done']},
+    {n:'供药液时断供，救援成功，把片取出来', seq:['start','dry+','resc','zero','reset+','emp']},
+    {n:'水洗时断供', seq:['start','dry-','zero']},
+    {n:'按了急停，零速一直没来', seq:['start','trip','tout','reset+','sure','reset+']},
+    {n:'过滤压差高，做完这片再修', seq:['start','dp','start','done','reset-']},
+    {n:'救援到一半又漏液', seq:['start','dry+','trip','resc','zero','reset+','emp']},
+    {n:'待机时有人开了门', seq:['trip','start','reset-','start']},
+    {n:'回收时片没人来取', seq:['start','trip','zero','reset+','tout','reset+','emp']}
+  ]
+};
+/*DATA-END*/
+
+const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+const ST = DATA.states, EV = DATA.events, SID = ST.map(s => s.id);
+const sname = id => ST.find(s => s.id === id).n;
+const isCond = a => a in DATA.conds;
+const ansText = a => a === '-' ? '— 不换状态' : a === 'x' ? '拒绝' : isCond(a) ? DATA.conds[a].t : '→ ' + sname(a);
+const ansShort = a => a === '-' ? '—' : a === 'x' ? '拒' : isCond(a) ? DATA.conds[a].s.replace('\n', '<br>') : '→' + sname(a);
+const count = {st: ST.length, ev: EV.length, cells: ST.length * EV.length, cand: DATA.cands.length};
+const ev = tok => { const id = tok.replace(/[+-]$/, ''), i = EV.findIndex(e => e.id === id); return {i, id, yes: !tok.endsWith('-')}; };
+const evText = tok => { const {i} = ev(tok), n = EV[i].n, c = {dry: ['正在供药液', '正在供纯水'], reset: ['腔里有片', '腔里没片']}[EV[i].id];
+  return /[+-]$/.test(tok) ? `${n}（${c[tok.endsWith('+') ? 0 : 1]}）` : n; };
+const go1 = (a, yes, s) => a === '-' || a === 'x' ? s : isCond(a) ? DATA.conds[a][yes ? 'yes' : 'no'] : a;
+
+let S = {mine:'', cand:{}, quiz:{}, cells:{}, tries:{}, passed:{}, firstOk:{}, col:0, tab:0};
+try { const j = JSON.parse(localStorage.getItem('spin_practice_v1') || 'null'); if (j) S = Object.assign(S, j); } catch (e) {}
+const save = () => { try { localStorage.setItem('spin_practice_v1', JSON.stringify(S)); } catch (e) {} };
+const cell = (ei, si) => S.cells[ei + '_' + si] || '';
+
+/* ---------- 导航 ---------- */
+const TABS = ['约定', '① 定行', '② 定列', '③ 填格', '④ 跑一遍'];
+function done(i) {
+  if (i === 1) return DATA.cands.every((c, k) => S.cand[k] === c.ok);
+  if (i === 2) return DATA.quiz.every((q, k) => S.quiz[k] === q.a);
+  if (i === 3) return EV.every((e, k) => S.passed[k]);
+  return false;
+}
+function nav() {
+  $('#nav').innerHTML = TABS.map((t, i) => `<button class="${i === S.tab ? 'on' : ''}" data-go="${i}">${t}${done(i) ? ' <span class="ok">✓</span>' : ''}</button>`).join('');
+  $$('section').forEach((s, i) => s.classList.toggle('on', i === S.tab));
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-go]');
+  if (b) { S.tab = +b.dataset.go; save(); nav(); render(); window.scrollTo(0, 0); }
+});
+
+/* ---------- 图 ---------- */
+// Side view of the chamber in the state given. Only shows what the state does on entry.
+function rig(s, yes) {
+  const col = {A: '#e8891a', W: '#0d93bd'}, fluid = s === 'R' || s === 'F' ? (yes === false ? 'W' : 'A') : s === 'L' ? 'W' : '';
+  const spin = 'RFLD'.includes(s) && s, wafer = s !== 'I', up = fluid === 'W' ? 1 : 0, c = col[fluid];
+  const t = (x, y, w, a) => `<text x="${x}" y="${y}" font-size="13" text-anchor="${a || 'middle'}" fill="#1f2328">${w}</text>`;
+  const ring = (x, h, k) => `<path d="M${200 - x} ${h} L${200 - x - 22} ${h + 22} V205 M${200 + x} ${h} L${200 + x + 22} ${h + 22} V205" stroke="#8a95a1" stroke-width="5" fill="none" stroke-linejoin="round"/>`;
+  return `<svg viewBox="0 0 400 262" width="400" role="img" aria-label="清洗腔剖面，${sname(s)}">
+  <rect x="24" y="20" width="352" height="200" rx="8" fill="#eef2f5" stroke="#55606e" stroke-width="2"/>
+  ${ring(128, 76)}${ring(100, up ? 88 : 140)}
+  <rect x="192" y="128" width="16" height="92" fill="#98a4ad"/><rect x="130" y="122" width="140" height="8" rx="3" fill="#6d7985"/>
+  ${wafer ? '<rect x="118" y="110" width="164" height="6" rx="2" fill="#3f6fa8"/>' : ''}
+  <path d="M${wafer && s !== 'C' ? '116 104 V120 M284 104 V120' : '106 104 V120 M294 104 V120'}" stroke="#333" stroke-width="5"/>
+  <path d="M60 40 H${'IC'.includes(s) ? 84 : 200} V54" stroke="#55606e" stroke-width="8" fill="none"/>
+  ${fluid ? `<path class="flow" d="M200 56 V108" stroke="${c}" stroke-width="5"/><path class="flow" d="M200 220 V118" stroke="${c}" stroke-width="4"/>
+    <path class="flow" d="M200 107 H288 L${up ? 300 : 326} ${up ? 122 : 118}" stroke="${c}" stroke-width="3" fill="none"/><path class="flow" d="M200 107 H112 L${up ? 100 : 74} ${up ? 122 : 118}" stroke="${c}" stroke-width="3" fill="none"/>` : ''}
+  ${spin ? `<path class="flow ${s === 'D' ? '' : 'fast'}" d="M168 150 a32 9 0 0 0 64 0" stroke="#1d5fb8" stroke-width="3" fill="none"/>` : ''}
+  ${s === 'Z' ? t(200, 172, '？', '') : ''}
+  ${t(200, 245, {I:'空腔，等启动', R: fluid === 'W' ? '工序在走：这一步是纯水' : '工序在走：这一步是药液', F:'这一片照常做完', L:'冲纯水，走排废', D:'阀关了，主轴在停', Z:'主轴停没停？没查到', A:'停稳了，片还夹着', C:'松爪，等取片'}[s])}
+  </svg>`;
+}
+function diagram(cur, mk = 'ah' + cur) {
+  const P = {I:[75,60], R:[245,60], F:[425,60], L:[245,150], D:[425,150], Z:[595,150], A:[425,250], C:[75,250]};
+  const box = id => { const [x, y] = P[id], on = id === cur, bad = 'DZA'.includes(id);
+    return `<rect x="${x - 54}" y="${y - 20}" width="108" height="40" rx="9" fill="${on ? '#1d5fb8' : bad ? '#fde4e1' : '#e3eefc'}" stroke="${bad ? '#b42318' : '#1d5fb8'}" stroke-width="1.5"/>
+    <text x="${x}" y="${y + 5}" text-anchor="middle" font-size="15" font-weight="700" fill="${on ? '#fff' : '#1f2328'}">${sname(id)}</text>`; };
+  const ar = (d, x, y, t, a) => `<path d="${d}" stroke="#55606e" stroke-width="1.6" fill="none" marker-end="url(#${mk})"/><text x="${x}" y="${y}" font-size="12" text-anchor="${a || 'middle'}" fill="#55606e">${t}</text>`;
+  return `<svg viewBox="0 0 670 315" width="670" role="img" aria-label="8 个状态之间怎么走"><defs><marker id="${mk}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#55606e"/></marker></defs>
+  ${ar('M129 52 H189', 160, 45, '启动')}${ar('M191 70 H131', 160, 86, '完成')}${ar('M299 60 H369', 335, 52, '压差高')}
+  ${ar('M245 80 V128', 239, 109, '断供 · 药液', 'end')}${ar('M285 80 L372 131', 340, 100, '停机报警', 'start')}
+  ${ar('M299 150 H369', 334, 143, '做完')}${ar('M479 150 H539', 506, 143, '超时', 'start')}${ar('M425 170 V228', 418, 203, '零速', 'end')}
+  ${ar('M479 60 H500 V240 H481', 507, 100, '本片完成', 'start')}${ar('M595 170 V262 H481', 602, 215, '确认停稳', 'start')}
+  ${ar('M371 262 H131', 250, 280, '复位 · 有片')}${ar('M371 240 H350 V205 H110 V82', 240, 198, '复位 · 没片')}${ar('M60 230 V82', 53, 160, '取走', 'end')}
+  ${ORDER.map(box).join('')}
+  <text x="335" y="306" font-size="12" text-anchor="middle" fill="#b42318">没画的：待机、回收中出停机报警 → 报警锁定；本片后停出事，走法和运行一样</text></svg>`;
+}
+const ORDER = SID;
+
+/* ---------- p0 ---------- */
+function p0() { $('#sketch').innerHTML = rig('R'); $('#rules').innerHTML = $('#rules2').innerHTML = DATA.rules.map(r => `<li>${r}</li>`).join(''); }
+
+/* ---------- p1 定行 ---------- */
+function p1() {
+  $('#mine').value = S.mine || '';
+  const open = S.candOpen;
+  $('#candWrap').classList.toggle('hide', !open);
+  $('#showCands').textContent = open ? '已经看候选了' : '写好了，看候选';
+  if (!open) return;
+  const n = DATA.cands.filter((c, k) => S.cand[k] === c.ok).length;
+  $('#candCount').textContent = `判对 ${n} / ${count.cand}`;
+  $('#cands').innerHTML = DATA.cands.map((c, k) => {
+    const a = S.cand[k], dn = a !== undefined, right = a === c.ok;
+    const fb = !dn ? '' : right
+      ? (c.ok ? `对。它在等：${ST.find(s => s.n === c.n).wait}。` : `对，不是状态。${c.fb}`)
+      : (c.ok ? `再想想。它和别的状态不会同时成立，也说得出在等什么：${ST.find(s => s.n === c.n).wait}。` : `再想想。${c.fb}`);
+    return `<div class="cand ${dn ? (right ? 'right' : 'wrong') : ''}"><b>${c.n}</b>
+      <div class="yn"><button data-c="${k}" data-v="1">是状态</button><button data-c="${k}" data-v="0">不是</button></div>
+      <div class="fb">${fb}</div></div>`; }).join('');
+  const all = n === count.cand;
+  $('#candDone').classList.toggle('hide', !all);
+  if (all) $('#stList').innerHTML = '<ol class="rules">' + ST.map(s => `<li><b>${s.n}</b>：在等 ${s.wait}</li>`).join('') + '</ol>';
+}
+$('#mine').addEventListener('input', e => { S.mine = e.target.value; save(); });
+$('#showCands').addEventListener('click', () => { S.candOpen = 1; save(); p1(); });
+$('#cands').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; S.cand[b.dataset.c] = +b.dataset.v; save(); p1(); nav(); });
+
+/* ---------- p2 定列 ---------- */
+function p2() {
+  const n = DATA.quiz.filter((q, k) => S.quiz[k] === q.a).length;
+  $('#qCount').textContent = `答对 ${n} / ${DATA.quiz.length}`;
+  $('#qs').innerHTML = DATA.quiz.map((q, k) => {
+    const a = S.quiz[k], dn = a !== undefined, right = a === q.a;
+    return `<div class="q"><div class="t">${k + 1}. ${q.t}</div><div class="opts">${q.o.map((o, i) =>
+      `<button data-q="${k}" data-v="${i}" class="${dn && i === a ? (right ? 'right' : 'wrong') : ''}">${o}</button>`).join('')}</div>
+      <div class="fb ${right ? 'ok' : 'no'}">${!dn ? '' : right ? '对。' + q.fb : '不对，换一个。' + q.no}</div></div>`; }).join('');
+  const all = n === DATA.quiz.length;
+  $('#qDone').classList.toggle('hide', !all);
+  if (all) {
+    $('#evList').innerHTML = Object.keys(DATA.groups).map(g => `<div class="grp">${DATA.groups[g]}</div><div>${EV.filter(e => e.g === g).map(e => e.n).join('　·　')}</div>`).join('');
+    $('#diag1').innerHTML = diagram();
+  }
+}
+$('#qs').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; S.quiz[b.dataset.q] = +b.dataset.v; save(); p2(); nav(); });
+
+/* ---------- p3 填格 ---------- */
+const OPTS = ['', '-', 'x'].concat(SID, Object.keys(DATA.conds));
+function why(ei, si) { const w = DATA.why[EV[ei].id]; return w[SID[si]] || w._; }
+function softHint(ei, si, a) {
+  const e = EV[ei], k = e.key[si];
+  if (e.g === 'btn' && a === '-') return '按钮是人按的。不接受也要让人知道：按钮类不写「不换状态」，写「拒绝」。';
+  if (e.g !== 'btn' && a === 'x') return '报警和反馈来了就是来了，没有「拒绝」这回事。要么不换状态，要么去某个状态。';
+  if (isCond(k) && !isCond(a)) return `这一格的去处不止一个。看约定第 ${e.rule} 条：什么情况去哪？`;
+  if (!isCond(k) && isCond(a)) return `这一格不用看条件，去处只有一个。看约定第 ${e.rule} 条。`;
+  if (k !== '-' && k !== 'x' && a !== '-' && a !== 'x') return `方向对了，去的状态不对。看约定第 ${e.rule} 条。`;
+  return `再看约定第 ${e.rule} 条，和这一行「进来时做什么」。`;
+}
+function p3() {
+  const ei = S.col;
+  let html = '';
+  Object.keys(DATA.groups).forEach(g => {
+    html += `<div class="grp">${DATA.groups[g]}</div><div class="chips">` + EV.map((e, k) => e.g !== g ? '' :
+      `<button class="chip ${k === ei ? 'on' : ''} ${S.passed[k] ? 'pass' : SID.some((s, i) => cell(k, i)) ? 'part' : ''}" data-col="${k}">${S.passed[k] ? '✓ ' : ''}${e.n}</button>`).join('') + '</div>';
+  });
+  $('#colChips').innerHTML = html;
+  const e = EV[ei], chk = S.chk && S.chk[ei];
+  $('#colEd').innerHTML = `<b>这一列：${e.n}</b> <span class="small">（${DATA.groups[e.g]}）</span>
+    <div style="margin-top:6px">${ST.map((s, si) => {
+      const a = cell(ei, si), judged = chk && chk[si] !== undefined, right = judged && chk[si] === 1;
+      const t = (S.tries[ei + '_' + si] || 0);
+      const fb = !judged ? '' : right ? `<div class="fb ok">✓ ${why(ei, si)}</div>`
+        : t >= 2 ? `<div class="fb no">应该是「${ansText(e.key[si])}」。${why(ei, si)}</div>`
+        : `<div class="fb no">${softHint(ei, si, a)}</div>`;
+      return `<div class="rowl ${judged ? (right ? 'right' : 'wrong') : ''}"><div class="nm">${s.n}</div><div>
+        <select data-si="${si}">${OPTS.map(o => `<option value="${o}" ${o === a ? 'selected' : ''}>${o === '' ? '（还没填）' : ansText(o)}</option>`).join('')}</select>${fb}</div></div>`; }).join('')}</div>
+    <div class="bar"><span class="small">空着的全部填成</span>
+      <select id="fillV">${OPTS.slice(1).map(o => `<option value="${o}">${ansText(o)}</option>`).join('')}</select>
+      <button class="btn sm sec" id="fillB">填</button>
+      <button class="btn sm" id="judge">判这一列</button>
+      <button class="btn sm sec" id="nextCol">下一列 →</button></div>`;
+  $('#enterT').innerHTML = '<tr><th>状态</th><th>进来时做什么</th><th>在等什么</th></tr>' + ST.map(s => `<tr><th class="r">${s.n}</th><td>${s.enter}</td><td>${s.wait}</td></tr>`).join('');
+  let filled = 0;
+  $('#mat').innerHTML = '<tr><th></th>' + EV.map((e, k) => `<th class="v ${k === ei ? 'cur' : ''}" data-col="${k}">${S.passed[k] ? '✓ ' : ''}${e.n}</th>`).join('') + '</tr>' +
+    ST.map((s, si) => `<tr><th class="r">${s.n}</th>` + EV.map((e, k) => { const a = cell(k, si); if (a) filled++;
+      const cls = !a ? 'e' : a === 'x' ? 'rej' : a === '-' ? '' : isCond(a) ? 'if' : 'DZA'.includes(a) ? 'goE' : 'go';
+      return `<td class="${cls} ${k === ei ? 'cur' : ''}" data-col="${k}">${a ? ansShort(a) : '·'}</td>`; }).join('') + '</tr>').join('');
+  const np = EV.filter((e, k) => S.passed[k]).length;
+  $('#prog').textContent = `已填 ${filled} / ${count.cells} 格，判对 ${np} / ${count.ev} 列`;
+  const all = np === count.ev;
+  $('#fillDone').classList.toggle('hide', !all);
+  if (all) {
+    let go = 0, cond = 0, rej = 0, ig = 0;
+    EV.forEach(e => [...e.key].forEach(c => { if (c === '-') ig++; else if (c === 'x') rej++; else if (isCond(c)) cond++; else go++; }));
+    const first = EV.filter((e, k) => S.firstOk[k]).length;
+    $('#stats').innerHTML = `<b>${count.cells} 格都对了。</b>其中一次判对的有 ${first} 列。<br>
+      会换状态的有 <b>${go + cond} 格</b>，里面 ${cond} 格要看条件。拒绝 ${rej} 格，不换状态 ${ig} 格。<br>
+      「正常做一片」只用到 2 格。剩下会换状态的 ${go + cond - 2} 格，全是出事以后怎么办。`;
+  }
+}
+$('#p3').addEventListener('click', e => {
+  const c = e.target.closest('[data-col]');
+  if (c) { S.col = +c.dataset.col; save(); p3(); if (c.tagName !== 'BUTTON') $('#colEd').scrollIntoView({block:'nearest'}); return; }
+  if (e.target.id === 'fillB') { const v = $('#fillV').value; SID.forEach((s, si) => { if (!cell(S.col, si)) S.cells[S.col + '_' + si] = v; }); unjudge(S.col); save(); p3(); }
+  if (e.target.id === 'nextCol') { S.col = (S.col + 1) % EV.length; save(); p3(); $('#colEd').scrollIntoView({block:'nearest'}); }
+  if (e.target.id === 'judge') judge();
+  if (e.target.id === 'resetAll') { if (confirmReset()) { S.cells = {}; S.tries = {}; S.passed = {}; S.firstOk = {}; S.chk = {}; S.judged = {}; save(); p3(); nav(); } }
+});
+let resetArmed = 0;
+function confirmReset() { if (resetArmed) { resetArmed = 0; $('#resetAll').textContent = '全部清空重来'; return true; } resetArmed = 1; $('#resetAll').textContent = '再点一次确认清空'; setTimeout(() => { resetArmed = 0; const b = $('#resetAll'); if (b) b.textContent = '全部清空重来'; }, 3000); return false; }
+function unjudge(ei) { if (S.chk) delete S.chk[ei]; }
+$('#p3').addEventListener('change', e => {
+  const s = e.target.closest('select[data-si]'); if (!s) return;
+  const si = +s.dataset.si; S.cells[S.col + '_' + si] = s.value;
+  if (S.chk && S.chk[S.col]) delete S.chk[S.col][si];
+  if (S.passed[S.col] && s.value !== EV[S.col].key[si]) delete S.passed[S.col];
+  save(); p3(); nav();
+});
+function judge() {
+  const ei = S.col, e = EV[ei];
+  if (SID.some((s, si) => !cell(ei, si))) { S.chk = S.chk || {}; S.chk[ei] = {}; save(); p3(); const b = $('#judge'); b.textContent = '还有没填的格子'; setTimeout(() => { const x = $('#judge'); if (x) x.textContent = '判这一列'; }, 1800); return; }
+  S.chk = S.chk || {}; S.judged = S.judged || {};
+  const r = {}; let ok = true;
+  SID.forEach((s, si) => { const right = cell(ei, si) === e.key[si]; r[si] = right ? 1 : 0; if (!right) { ok = false; S.tries[ei + '_' + si] = (S.tries[ei + '_' + si] || 0) + 1; } });
+  S.chk[ei] = r;
+  if (ok) { S.passed[ei] = 1; if (!S.judged[ei]) S.firstOk[ei] = 1; }
+  S.judged[ei] = 1;
+  save(); p3(); nav();
+}
+
+/* ---------- p4 跑一遍 ---------- */
+function run(seq, table) {
+  let s = SID[0]; const tr = [{s}];
+  for (const tok of seq) {
+    const {i, yes} = ev(tok), a = table(i, SID.indexOf(s));
+    if (!a) { tr.push({ev: tok, blank: 1, at: s}); break; }
+    const to = go1(a, yes, s);
+    tr.push({ev: tok, a, s: to}); s = to;
+  }
+  return tr;
+}
+const keyTable = (ei, si) => EV[ei].key[si];
+const badge = s => `<span class="s ${'DZA'.includes(s) ? 'E' : ''}">${sname(s)}</span>`;
+const note = a => a === 'x' ? '（拒绝）' : a === '-' ? '（不换）' : '';
+function traceHtml(tr, exp) {
+  let h = badge(tr[0].s);
+  for (let i = 1; i < tr.length; i++) {
+    const t = tr[i], x = exp[i], en = evText(t.ev), cell = `${sname(tr[i - 1].s)} × ${EV[ev(t.ev).i].n}`;
+    h += ` <span class="ev">—[${en}]→</span> `;
+    if (t.blank) { h += `<span class="bad">「${cell}」这一格还没填</span>`; break; }
+    if (x.a !== t.a) { h += `<span class="bad">${badge(t.s)}${note(t.a)}　按约定应该是「${ansText(x.a)}」。回去看这一格：${cell}</span>`; break; }
+    h += badge(t.s) + `<span class="small">${note(t.a)}</span>`;
+  }
+  return h;
+}
+let free = {s: SID[0], log: [], chem: true, wafer: false};
+function p4() {
+  $('#scs').innerHTML = DATA.scenarios.map((sc, k) => {
+    const exp = run(sc.seq, keyTable);
+    const r = S.scRun && S.scRun[k] ? run(sc.seq, cell) : null;
+    let res = '';
+    if (r) { const ok = r.length === exp.length && r.every((t, i) => !t.blank && t.a === exp[i].a);
+      res = `<div class="trace">${traceHtml(r, exp)}</div><div class="fb ${ok ? 'ok' : 'no'}">${ok ? '✓ 走通了，每一步都和约定一样。' : '✗ 走到红的地方不对。改完表再跑。'}</div>`; }
+    return `<div class="sc"><b>${k + 1}. ${sc.n}</b> <button class="btn sm sec" data-sc="${k}">用我的表跑</button>
+      <div class="small">依次发生：${sc.seq.map(evText).join(' → ')}</div>${res}</div>`; }).join('');
+  $('#diag2').innerHTML = diagram(free.s);
+  $('#rigNow').innerHTML = rig(free.s, free.chem);
+  $('#nowS').textContent = sname(free.s);
+  $('#nowDo').textContent = ST[SID.indexOf(free.s)].enter + '。在等：' + ST[SID.indexOf(free.s)].wait + '。';
+  $('#cChem').checked = free.chem; $('#cWafer').checked = free.wafer;
+  $('#evb').innerHTML = EV.map((e, k) => `<button data-fe="${k}">${e.n}</button>`).join('');
+  $('#freeLog').innerHTML = free.log.join('<br>');
+  $('#next').innerHTML = `<b>这张小表故意简化的地方</b>
+    <ol class="rules"><li>断电再来电。那时候连腔里有没有片都不知道，三维演示里多一个「初始化检查」状态来管。</li>
+    <li>本片后停做完以后，三维演示是回待机、另记一个「禁止投片」标记。这里直接去报警锁定，少记一样东西。</li>
+    <li>回收中出事，三维演示先经过停止中再锁定。这里主轴不转，直接锁定。</li></ol>
+    <div class="tip"><b>这三招可以拿回去改你自己的大表</b><br>
+      1. 腔里（槽里）还有片的时候复位，不能直接回起点。加一行「回收中」。<br>
+      2. 报警按去处合并成几列，别全部去「异常停止」。<br>
+      3. 每个等反馈的状态问两句：进来时已经成立了怎么办？一直不来怎么办？</div>
+    <a href="index.html">去三维演示里看完整的表 →</a>`;
+}
+$('#p4').addEventListener('click', e => {
+  const b = e.target.closest('[data-sc]'); if (b) { S.scRun = S.scRun || {}; S.scRun[b.dataset.sc] = 1; save(); p4(); return; }
+  const f = e.target.closest('[data-fe]');
+  if (f) { const ei = +f.dataset.fe, si = SID.indexOf(free.s), a = cell(ei, si), en = EV[ei].n;
+    if (!a) free.log.push(`<span class="bad">「${sname(free.s)} × ${en}」这一格还没填</span>`);
+    else { const yes = EV[ei].id === 'dry' ? free.chem : free.wafer, to = go1(a, yes, free.s);
+      free.log.push(`${badge(free.s)} <span class="ev">—[${en}]→</span> ${badge(to)}${note(a)}`); free.s = to;
+      if (to === 'R') free.wafer = true; if (to === 'I') free.wafer = false; }
+    if (free.log.length > 12) free.log.shift(); p4(); return; }
+  if (e.target.id === 'cChem' || e.target.id === 'cWafer') { free.chem = $('#cChem').checked; free.wafer = $('#cWafer').checked; p4(); }
+  if (e.target.id === 'freeReset') { free = {s: SID[0], log: [], chem: true, wafer: false}; p4(); }
+});
+
+function render() { [p0, p1, p2, p3, p4][S.tab](); }
+p0(); nav(); render();
+</script>
+</body>
+</html>
