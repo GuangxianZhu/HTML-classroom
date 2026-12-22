@@ -1,4 +1,53 @@
 {
+ "hbm": {
+  "page": "HBM芯片制造/index.html",
+  "loadWait": 7000,
+  "steps": [
+   [
+    "jsclick",
+    "#nav button:nth-of-type(2)"
+   ],
+   [
+    "wait",
+    2500
+   ],
+   [
+    "mark"
+   ],
+   [
+    "wait",
+    2500
+   ],
+   [
+    "jsclick",
+    "#nav button:nth-of-type(5)"
+   ],
+   [
+    "wait",
+    3500
+   ],
+   [
+    "jsclick",
+    "#nav button:nth-of-type(8)"
+   ],
+   [
+    "wait",
+    3000
+   ],
+   [
+    "jsclick",
+    "#nav button:nth-of-type(10)"
+   ],
+   [
+    "jsclick",
+    "#next"
+   ],
+   [
+    "wait",
+    7000
+   ]
+  ]
+ },
  "fit-gr3": {
   "page": "飞度动力总成拆解/index.html",
   "loadWait": 9000,
@@ -1190,5 +1239,25 @@
    ]
   ]
  },
-  "o35": {"page": "圆甲变形机器人/index.html", "loadWait": 8000, "steps": [["mark"], ["wait", 9000], ["jsclick", "#rv"], ["wait", 9000]]}
+ "o35": {
+  "page": "圆甲变形机器人/index.html",
+  "loadWait": 8000,
+  "steps": [
+   [
+    "mark"
+   ],
+   [
+    "wait",
+    9000
+   ],
+   [
+    "jsclick",
+    "#rv"
+   ],
+   [
+    "wait",
+    9000
+   ]
+  ]
+ }
 }

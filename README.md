@@ -7,6 +7,12 @@
 下面这些页面都是单个 html 文件，放在 GitHub Pages 上，手机和电脑点开就能用，不用装任何东西。动图是用无头浏览器实际打开页面、点几下录下来的（比实际播放快一些）。
 页面里嵌着三维模型，单页 0.1 ~ 11 MB，第一次打开要等几秒。
 
+### [HBM 芯片是怎么造出来的](https://guangxianzhu.github.io/HTML-classroom/HBM%E8%8A%AF%E7%89%87%E5%88%B6%E9%80%A0/index.html)
+
+先和普通内存条比一比，再跟着一根铜柱走完挖孔、填铜、磨薄、叠 16 层。十二站，先猜再动手 · [源码和说明](HBM%E8%8A%AF%E7%89%87%E5%88%B6%E9%80%A0/)
+
+<a href="https://guangxianzhu.github.io/HTML-classroom/HBM%E8%8A%AF%E7%89%87%E5%88%B6%E9%80%A0/index.html"><img src="docs/previews/hbm.webp" width="360" alt="HBM 芯片制造：线束对比、刻蚀机、铜柱剖面、叠层"></a>
+
 ### [陀飞轮机械表：拆开、慢放、看网格](https://guangxianzhu.github.io/HTML-classroom/%E9%99%80%E9%A3%9E%E8%BD%AE%E6%9C%BA%E6%A2%B0%E8%A1%A8/index.html)
 
 一枚按真实齿比走时的机械表，指针显示现在的时间。拖滑杆拆成爆炸图，慢放擒纵，一键切成网格 · [源码和说明](%E9%99%80%E9%A3%9E%E8%BD%AE%E6%9C%BA%E6%A2%B0%E8%A1%A8/)

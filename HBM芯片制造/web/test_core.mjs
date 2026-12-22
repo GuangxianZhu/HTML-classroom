@@ -1,0 +1,48 @@
+// 自检：公式和页面文案里写的数字对得上，模型里有网页要找的节点。
+import * as C from './src/core.js';
+import fs from 'fs';
+let n = 0, bad = 0;
+const ok = (name, c) => { n++; if (!c) { bad++; console.log('✗', name); } };
+const near = (name, a, b, tol) => ok(`${name}: ${a} ≈ ${b}`, Math.abs(a - b) <= tol);
+near('DDR5-6400 带宽', C.bandwidth(64, 6.4), 51.2, 1e-9);
+near('HBM4 带宽', C.bandwidth(2048, 8), 2048, 1e-9);
+near('带宽差 40 倍', 2048 / 51.2, 40, 1e-9);
+near('64 根线要跑多快', C.speedNeeded(2048, 64), 256, 1e-9);
+near('读 8 GB DDR5', C.scanMs(8, C.MEAS.ddr), 34, 0.5);
+near('读 8 GB HBM', C.scanMs(8, C.MEAS.hbm), 12, 0.5);
+near('跳 100 万次 DDR5', C.chaseMs(1e6, C.MEAS.ddr), 113, 0.5);
+near('跳 100 万次 HBM', C.chaseMs(1e6, C.MEAS.hbm), 135, 0.5);
+near('带宽 2.9 倍', C.MEAS.hbm.bw / C.MEAS.ddr.bw, 2.9, 0.05);
+near('延迟长约 20%', C.MEAS.hbm.lat / C.MEAS.ddr.lat, 1.2, 0.02);
+near('打平点约 7.7 KB', C.crossover() / 1024, 7.7, 0.1);
+const x = C.crossover();
+near('打平点两边一样快', C.jumpNs(x, C.MEAS.ddr), C.jumpNs(x, C.MEAS.hbm), 1e-6);
+ok('4 KB 时 DDR5 赢', C.jumpNs(4096, C.MEAS.ddr) < C.jumpNs(4096, C.MEAS.hbm));
+ok('8 KB 时 HBM 赢', C.jumpNs(8192, C.MEAS.ddr) > C.jumpNs(8192, C.MEAS.hbm));
+near('大模型 DDR5 字/秒', C.tokensPerSec(C.LLM.gb, C.LLM.ddrBw), 15, 0.5);
+near('大模型 HBM4 字/秒', C.tokensPerSec(C.LLM.gb, C.LLM.hbmBw), 290, 5);
+near('主板上铺 2048 根', C.routeWidth(2048, C.PCB_PITCH), 410, 1);
+near('HBM 边上每根', C.hbmPitch(), 5.4, 0.05);
+// 制造部分
+near('16 层不测的良率', C.stackYield(0.95, 16), 0.44, 0.005);
+ok('先测再叠以后超过 95%', C.stackYield(C.afterTest(0.95, C.CATCH), 16) > 0.95);
+near('打穿整片的深宽比', C.aspect(C.WAFER_T, 5), 155, 0);
+ok('磨掉九成以上', 1 - 50 / C.WAFER_T > 0.9);
+ok('30 + 10 放得下 16 层', C.stackHeight({ n: 16, chip: 30, gap: 10 }) <= 775);
+ok('50 + 20 放不下 16 层', C.stackHeight({ n: 16, chip: 50, gap: 20 }) > 775);
+ok('20 层：凸点超高，混合键合放得下', C.stackHeight({ n: 20, chip: 30, gap: 10 }) > 775 && C.stackHeight({ n: 20, chip: 30, gap: 0 }) <= 775);
+near('一次回流约快 3 倍', C.bondTime(16).tc / C.bondTime(16).mr, 3, 0.2);
+ok('不加添加剂会有空洞', C.fill(0).voided && C.fill(0.1).voided);
+ok('添加剂够了就没有空洞', !C.fill(0.8).voided && !C.fill(1).voided);
+ok('每次刻得越久，波纹越大、总时间越短', C.bosch(8).scallop > C.bosch(2).scallop && C.bosch(8).seconds < C.bosch(2).seconds);
+ok('有一段时间两头都合格', [4, 5, 6, 7].some((t) => C.bosch(t).scallop <= 0.3 && C.bosch(t).seconds <= 420));
+ok('一直挖到 50 um 不会和旁边的孔相撞（孔距 24）', C.holeR(0, 50, { protect: false }) < 12 && 2 * C.holeR(0, 50, { protect: false }) > 20);
+const okStop = (sp) => { for (let T = 46; T <= 64; T += 0.5) { const r = C.reveal(sp, T); if (!r.ground.some(Boolean) && r.out.every(Boolean)) return true; } return false; };
+ok('误差 1.5 um 时找得到能停的位置', okStop(1.5)); ok('误差 3 um 时找不到', !okStop(3)); ok('一开始的位置是错的，要自己调', !C.reveal(1.5, 58).out.every(Boolean));
+ok('没有载片磨不到 50 um', C.BREAK_T > 50);
+const nodes = (f) => { const b = fs.readFileSync(f); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()).nodes.map((o) => o.name); };
+const names = new Set([...nodes('../blender/out/models.glb'), ...nodes('../blender/out/machines.glb')]);
+for (const g of ['G_dimm', 'G_package', 'G_chipcut', 'G_hbmcut', 'G_dieddr', 'G_diehbm', 'G_cells', 'cell_cap_sel', 'hbm_tsv', 'diehbm_tsv',
+  'M_etch', 'M_plate', 'M_grind', 'M_probe', 'M_bond', 'M_mold', 'M_saw', 'etch_plasma', 'etch_glow', 'plate_head', 'grind_wheel', 'grind_chuck', 'grind_wafer', 'probe_stage', 'bond_head', 'bond_die', 'mold_upper', 'saw_blade', 'saw_stage']) ok('模型节点 ' + g, names.has(g));
+console.log(`${n - bad}/${n} 通过`);
+process.exit(bad ? 1 : 0);
