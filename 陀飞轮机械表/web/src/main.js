@@ -90,7 +90,7 @@ function place() {
   for (const k in P) if (spins[k]) spins[k].rotation.z = (P[k] % 360) * D2R;
   stage.setSpring(P.balance);
   for (const p of SPEC.parts) groups[p.name].node.position.z = p.loc[2] + lift(p, st.x) + (OPEN[p.name] || 0) * 26 * ss(st.open);
-  stage.U.ao.value = 1 - .8 * ss(Math.max(st.x * 2.5, st.open));
+  stage.U.ao.value = 1 - .8 * ss(Math.max(st.x * 2.5, st.open)); S.explode = st.x;
   const k = Math.round(oscT / BEAT); if (k !== lastK) { lastK = k; if (soundOn && ac && Math.abs(oscT - k * BEAT) < BEAT) clack(st.rate === 'bullet'); }
 }
 // ---------- 标签 ----------

@@ -10,9 +10,10 @@ const MAT = {
   Perlage: [C(.25, .26, .295), .30, 'perl', '#5f93b8', .5], PerlageFloor: [C(.13, .13, .15), .32, 'perl', '#4a7696', .35], Geneva: [C(.70, .70, .73), .24, 'geneva', steel, .95],
   PolishedBevel: [C(.84, .84, .87), .07, '', steel, .8], PolishedSteel: [C(.72, .73, .77), .10, '', steel, .8], BrushedSteel: [C(.64, .65, .69), .24, 'circ', '#8cc4e6', .7],
   GiltWheel: [C(.95, .62, .26), .24, 'circ', gold, 1], GiltPolish: [C(.98, .68, .31), .12, '', gold, .9], RoseGold: [C(.95, .54, .36), .12, '', '#ff9a72', 1], RoseGoldGrain: [C(.93, .53, .35), .23, 'circ', '#ff9a72', 1],
-  Sunray: [C(.74, .75, .79), .24, 'sun', steel, .9], BluedSteel: [C(.032, .12, .72), .15, '', '#5b8dff', 1.25], BluedSpring: [C(.07, .24, 1), .3, '', '#5b8dff', 1.25],
+  Sunray: [C(.74, .75, .79), .24, 'sun', steel, .9], BluedSteel: [C(.026, .078, .40), .14, '', '#5b8dff', 1.25], BluedSpring: [C(.07, .24, 1), .3, '', '#5b8dff', 1.25],
   DarkSteel: [C(.10, .10, .115), .3, '', '#54809c', .4], Ruthenium: [C(.19, .195, .22), .27, 'circ', '#7fb4d0', .7], Ruby: [C(.75, .01, .06), .06, 'ruby', '#ff4d72', 1.5],
 };
+const BG = [.030, .033, .039]; // 背景（线性），和台面远处同色
 const GRAIN = {circ: 1, sun: 2, perl: 3, geneva: 4, ruby: 5};
 export const U = {ao: {value: 1}, res: {value: new THREE.Vector2(1, 1)}, wire: {value: 1}, focus: {value: 60}};
 
@@ -29,7 +30,7 @@ function solidMat(key) {
       varying float vAO; varying vec3 vOP; varying vec3 vON; uniform float uAO; uniform mat3 normalMatrix;
       float h1(float n){ return fract(sin(n * 127.1) * 43758.5453); }
       float n1(float x){ float i = floor(x), f = fract(x); return mix(h1(i), h1(i + 1.), f * f * (3. - 2. * f)); }
-      vec3 gT = vec3(0.); float gLine = 0., gTilt = 0.;
+      vec3 gT = vec3(0.), gG = vec3(0.); float gLine = 0., gTilt = 0.;
       // 每种打磨只需要一个量：磨痕方向 g。高光总是垂直于磨痕散开
       void grain(vec3 N){
         vec3 g = vec3(0.); float line = 0., freq = 28.;
@@ -46,7 +47,7 @@ function solidMat(key) {
           float f = fract(p.x / 1.05), k = 2.2 * (f - .18); vec2 l = normalize(vec2(1., k));
           g = vec3(ca * l.x - sa * l.y, sa * l.x + ca * l.y, 0.); line = p.y - f * f; gTilt = (f - .5) * .10;
         #endif
-        vec3 gv = normalize(normalMatrix * g); gT = normalize(cross(gv, N));
+        vec3 gv = normalize(normalMatrix * g); gT = normalize(cross(gv, N)); gG = gv;
         float w = fwidth(line) * freq; gLine = (n1(line * freq) + .5 * n1(line * freq * 2.7) - .75) * (1. - smoothstep(.35, 1.2, w));
       }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -58,9 +59,14 @@ function solidMat(key) {
           vec3 acc = vec3(0.); float ws = 0.;
           for (int i = -2; i <= 2; i++) { float t = float(i), wgt = exp(-t * t * .28); acc += wgt * getIBLRadiance(geometryViewDir, normalize(normal + gT * t * .21), material.roughness * .8); ws += wgt; }
           radiance = acc / ws;
+          // 磨痕反光：灯随镜头走，所以在视图空间里是固定的两盏。磨痕和半角向量垂直的地方亮，平行的地方暗
+          vec3 H1 = normalize(normalize(vec3(-.62, .62, .50)) + geometryViewDir), H2 = normalize(normalize(vec3(.86, .10, .42)) + geometryViewDir);
+          float a1 = dot(gG, H1), a2 = dot(gG, H2), sh = pow(1. - a1 * a1, 9.) + .55 * pow(1. - a2 * a2, 14.);
+          radiance *= mix(.50, 1.34, clamp(sh, 0., 1.25));
         #endif`)
-      .replace('#include <aomap_fragment>', `float occ = mix(1., vAO, uAO);
-        reflectedLight.indirectDiffuse *= occ; reflectedLight.indirectSpecular *= mix(occ, 1., .06); reflectedLight.directSpecular *= occ;`);
+      .replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
+      .replace('#include <aomap_fragment>', `float occ = mix(1., vAO, uAO), lit = mix(.46, 1., getShadowMask());
+        reflectedLight.indirectDiffuse *= occ * lit; reflectedLight.indirectSpecular *= mix(occ, 1., .22) * lit; reflectedLight.directSpecular *= occ;`);
   };
   return m;
 }
@@ -103,19 +109,31 @@ function wireIndex(geo) {
   return new Uint32Array(out);
 }
 
-function studio(renderer) { // 影棚：四块柔光箱，位置和 Blender 里一致
-  const s = new THREE.Scene(), box = (p, w, h, col, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({color: new THREE.Color(...col).multiplyScalar(k), side: 2})); m.position.set(...p); m.lookAt(0, 0, 0); s.add(m); };
-  s.add(new THREE.Mesh(new THREE.SphereGeometry(200, 32, 16), new THREE.ShaderMaterial({side: 1, vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: 'varying vec3 p; void main(){ float h = normalize(p).z; gl_FragColor = vec4(mix(vec3(.05,.054,.062), vec3(.18,.205,.245), smoothstep(-.1, 1., h)), 1.); }'})));
-  box([-34, 30, 58], 50, 34, [1, .97, .93], 5.2); box([62, 8, 26], 10, 64, [.80, .89, 1], 8); box([-60, -22, 18], 9, 52, [1, .84, .66], 7); box([6, 75, 22], 74, 11, [.88, .94, 1], 7); box([10, -60, 40], 26, 5, [1, 1, 1], 2.2);
+// 影棚：直接写成“每个方向有多亮”。局部坐标里镜头永远在 +X 那边，所以主灯总在视线对面，平的零件不会发乌
+function studio(renderer) {
+  const s = new THREE.Scene();
+  s.add(new THREE.Mesh(new THREE.SphereGeometry(200, 64, 32), new THREE.ShaderMaterial({side: 1, vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec3 p;
+    float box(vec3 d, float az, float el, float w, float h, float soft){ // 角度制的柔光箱
+      float a = degrees(atan(d.y, d.x)) - az; a = mod(a + 540., 360.) - 180.; float e = degrees(asin(clamp(d.z, -1., 1.)));
+      return (1. - smoothstep(w - soft, w + soft, abs(a) * cos(radians(min(e, 80.))))) * (1. - smoothstep(h - soft, h + soft, abs(e - el))); }
+    void main(){ vec3 d = normalize(p);
+      vec3 c = mix(vec3(.085, .083, .082), vec3(.44, .48, .54), smoothstep(-.35, .95, d.z));
+      float e = degrees(asin(clamp(d.z, -1., 1.)));
+      c += vec3(1., .975, .94) * box(d, 196., 50., 40., 25., 7.) * mix(1.15, 2.7, smoothstep(25., 74., e));  // 主灯：对面高处，下暗上亮
+      c += vec3(.86, .93, 1.) * box(d, 82., 26., 7., 30., 3.) * 5.5;    // 右侧条灯，冷
+      c += vec3(1., .88, .74) * box(d, 278., 24., 7., 32., 3.) * 4.8;   // 左侧条灯，暖
+      c += vec3(1.) * box(d, 0., 48., 26., 7., 4.) * 1.3;               // 镜头后上方补光
+      c *= 1. - .72 * box(d, 140., 40., 7., 34., 4.) - .6 * box(d, 236., 40., 6., 34., 4.); // 两条黑旗，给金属留明暗
+      gl_FragColor = vec4(c, 1.); }`})));
   const g = new THREE.PMREMGenerator(renderer), t = g.fromScene(s, 0, .1, 400, {size: 512}).texture; g.dispose(); return t;
 }
 
 export async function createStage(canvas, glb) {
   const renderer = new THREE.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'});
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .95; renderer.autoClear = false; renderer.info.autoReset = false;
+  renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.08; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.autoClear = false; renderer.info.autoReset = false;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, 1, 900); cam.up.set(0, 0, 1);
   scene.environment = studio(renderer);
+  const sun = new THREE.DirectionalLight(0xfff4e6, 1.5), SD = new V3(-.52, .50, .92).normalize(); sun.layers.enableAll(); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 3.5; sun.shadow.bias = -.0004; sun.shadow.normalBias = .035; scene.add(sun, sun.target);
   const ctl = new OrbitControls(cam, canvas); ctl.enableDamping = true; ctl.dampingFactor = .09; ctl.minDistance = 7; ctl.maxDistance = 420; ctl.maxPolarAngle = 1.56; ctl.rotateSpeed = .75; ctl.enablePan = true;
   // 图层：1 实体 2 全息填充 3 线 4 实体地面 5 网格地面
   const L = {solid: 1, fill: 2, line: 3, floor: 4, grid: 5};
@@ -130,7 +148,7 @@ export async function createStage(canvas, glb) {
   const list = []; gltf.scene.traverse(o => o.isMesh && list.push(o)); gltf.scene.updateMatrixWorld(true);
   const add = (parent, owner, key, geo) => {
     const M = mats[key], e = {owner, key, geo, solid: new THREE.Mesh(geo, M.solid), fill: new THREE.Mesh(geo, M.fill), line: null, xray: null};
-    e.solid.layers.set(L.solid); e.fill.layers.set(L.fill); parent.add(e.solid, e.fill); for (const m of [e.solid, e.fill]) { m.userData.owner = owner; m.matrixAutoUpdate = false; }
+    e.solid.castShadow = e.solid.receiveShadow = true; e.solid.layers.set(L.solid); e.fill.layers.set(L.fill); parent.add(e.solid, e.fill); for (const m of [e.solid, e.fill]) { m.userData.owner = owner; m.matrixAutoUpdate = false; }
     groups[owner].meshes.push(e); todo.push([e, parent]); tris += geo.index.count / 3; verts += geo.attributes.position.count; return e;
   };
   for (const o of list) {
@@ -155,8 +173,12 @@ export async function createStage(canvas, glb) {
   }
   setSpring(30); mats.BluedSpring.solid.side = mats.BluedSpring.fill.side = THREE.DoubleSide; add(groups['游丝'].node, '游丝', 'BluedSpring', hg);
   // 地面：实体模式是带反光的暗台面，网格模式是同心圆量角盘
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(260, 96), new THREE.ShaderMaterial({transparent: true, uniforms: {k: U.ao}, vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: 'varying vec3 p; uniform float k; void main(){ float r = length(p.xy); vec3 bg = vec3(.00152,.00182,.00243), c = mix(vec3(.022,.023,.026), bg, smoothstep(8., 150., r)); c += vec3(.016,.0165,.018) * exp(-dot(p.xy - vec2(24., 18.), p.xy - vec2(24., 18.)) / 900.); float s = smoothstep(16.5, 27., r + p.x * .12 - p.y * .10); c *= mix(.10 + .5 * (1. - k), 1., s); gl_FragColor = vec4(c, 1.);\n#include <colorspace_fragment>\n}'}));
+  const fm = new THREE.MeshLambertMaterial({color: 0xffffff, toneMapped: false}); fm.envMap = null;
+  fm.onBeforeCompile = q => { q.uniforms.k = U.ao; q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 fp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfp = position;');
+    q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 fp; uniform float k;').replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
+      .replace('#include <opaque_fragment>', `float r = length(fp.xy); vec3 far = vec3(${BG.map(v => v.toFixed(4))}), top = vec3(.158, .165, .178); vec3 c = mix(top, far, smoothstep(6., 135., r)); vec2 pq = fp.xy - vec2(-16., 14.); c += vec3(.085, .080, .072) * exp(-dot(pq, pq) / 1300.);
+        float near = smoothstep(17.2, 25., r); c *= mix(.30 + .5 * (1. - k), 1., near) * mix(mix(.75, .36, clamp(k * 1.6 - .6, 0., 1.)), 1., getShadowMask()); outgoingLight = c;\n#include <opaque_fragment>`); };
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(260, 96), fm); floor.receiveShadow = true;
   floor.position.z = -2.52; floor.layers.set(L.floor); scene.add(floor);
   const gp = [], ringL = (r, n) => { for (let i = 0; i < n; i++) for (const j of [i, i + 1]) gp.push(r * Math.cos(j / n * 6.28319), r * Math.sin(j / n * 6.28319), 0); };
   for (let r = 20; r <= 80; r += 5) ringL(r, 160); for (let i = 0; i < 360; i += 2) { const a = i / 57.2958, r0 = 20, r1 = i % 30 === 0 ? 80 : i % 10 === 0 ? 22.6 : 21.2; gp.push(r0 * Math.cos(a), r0 * Math.sin(a), 0, r1 * Math.cos(a), r1 * Math.sin(a), 0); }
@@ -164,7 +186,7 @@ export async function createStage(canvas, glb) {
   const grid = new THREE.LineSegments(gg, new THREE.ShaderMaterial({transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying float r; void main(){ r = length(position.xy); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying float r; void main(){ gl_FragColor = vec4(.25, .5, .7, .30 * (1. - smoothstep(20., 80., r)) + .10 * step(r, 23.)); }'}));
   grid.position.z = -2.6; grid.layers.set(L.grid); scene.add(grid);
 
-  let segs = 0, wired = false;
+  let segs = 0, wired = false, nf = 0; const bgc = new THREE.Color(...BG);
   async function buildWire() { // 分批算，不卡画面
     let t = performance.now();
     for (const [e, parent] of todo.splice(0)) {
@@ -187,8 +209,11 @@ export async function createStage(canvas, glb) {
     pick(x, y) { const r = new THREE.Raycaster(); r.layers.set(L.solid); r.setFromCamera(new THREE.Vector2(x * 2 - 1, 1 - y * 2), cam); const ob = []; for (const k in groups) for (const e of groups[k].meshes) ob.push(e.solid); const h = r.intersectObjects(ob, false); return h[0] ? h[0].object.userData.owner : null; },
     resize(w, h, dpr) { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); cam.aspect = w / h; U.res.value.set(w, h); },
     render() {
+      const az = Math.atan2(cam.position.y - ctl.target.y, cam.position.x - ctl.target.x); scene.environmentRotation.set(0, 0, az); // 灯跟着视角走
+      const x = S.explode || 0, half = 23 + 34 * x, sc = sun.shadow.camera; sun.target.position.set(0, 0, 34 * x); sun.position.copy(sun.target.position).addScaledVector(SD, 120);
+      if (sc.right !== half) { sc.left = sc.bottom = -half; sc.right = sc.top = half; sc.near = 20; sc.far = 230; sc.updateProjectionMatrix(); } if (nf++ % 2 === 0) renderer.shadowMap.needsUpdate = true;
       const w = U.res.value.x, h = U.res.value.y, cut = Math.round(w * S.split), d = cam.position.distanceTo(ctl.target); U.focus.value = d;
-      const base = THREE.MathUtils.clamp(20 / d, .13, .85) * Math.min(1.25, 700 / Math.min(w, h) * .55 + .45); renderer.info.reset(); renderer.setScissorTest(false); renderer.setClearColor(0x050608); renderer.clear(); renderer.setScissorTest(true);
+      const base = THREE.MathUtils.clamp(20 / d, .13, .85) * Math.min(1.25, 700 / Math.min(w, h) * .55 + .45) * 1.2; renderer.info.reset(); renderer.setScissorTest(false); renderer.setClearColor(bgc); renderer.clear(); renderer.setScissorTest(true);
       if (cut > 0) { renderer.setScissor(0, 0, cut, h); cam.layers.disableAll(); cam.layers.enable(0); cam.layers.enable(L.solid); cam.layers.enable(L.floor); if (wired && (S.overlay || S.sel)) cam.layers.enable(L.line); U.wire.value = S.sel ? .30 : base * .75; if (wired) lines(true); renderer.render(scene, cam); if (wired) lines(false); }
       if (cut < w && wired) { renderer.setScissor(cut, 0, w - cut, h); renderer.setClearColor(0x03070c); renderer.clear(); cam.layers.disableAll(); cam.layers.enable(L.fill); cam.layers.enable(L.line); cam.layers.enable(L.grid); U.wire.value = base; renderer.render(scene, cam); }
       cam.layers.enableAll();
