@@ -7,6 +7,12 @@
 下面这些页面都是单个 html 文件，放在 GitHub Pages 上，手机和电脑点开就能用，不用装任何东西。动图是用无头浏览器实际打开页面、点几下录下来的（比实际播放快一些）。
 页面里嵌着三维模型，单页 0.1 ~ 11 MB，第一次打开要等几秒。
 
+### [陀飞轮机械表：拆开、慢放、看网格](https://guangxianzhu.github.io/HTML-classroom/%E9%99%80%E9%A3%9E%E8%BD%AE%E6%9C%BA%E6%A2%B0%E8%A1%A8/index.html)
+
+一枚按真实齿比走时的机械表，指针显示现在的时间。拖滑杆拆成爆炸图，慢放擒纵，一键切成网格 · [源码和说明](%E9%99%80%E9%A3%9E%E8%BD%AE%E6%9C%BA%E6%A2%B0%E8%A1%A8/)
+
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E9%99%80%E9%A3%9E%E8%BD%AE%E6%9C%BA%E6%A2%B0%E8%A1%A8/index.html"><img src="docs/previews/tourbillon.webp" width="360" alt="陀飞轮机械表在实体、网格和爆炸图之间切换"></a>
+
 ### [圆甲 O-35：扫地机器人变机甲](https://guangxianzhu.github.io/HTML-classroom/%E5%9C%86%E7%94%B2%E5%8F%98%E5%BD%A2%E6%9C%BA%E5%99%A8%E4%BA%BA/index.html)
 
 拖进度条看圆盘扫地机怎么一步步变成机甲，再变回去。点零件查它从哪里来、到哪里去 · [源码和说明](%E5%9C%86%E7%94%B2%E5%8F%98%E5%BD%A2%E6%9C%BA%E5%99%A8%E4%BA%BA/)

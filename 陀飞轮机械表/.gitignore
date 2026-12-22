@@ -1,0 +1,7 @@
+blender_path.txt
+*.blend
+*.blend1
+__pycache__/
+_pylibs/
+web/node_modules/
+blender/out/watch.glb

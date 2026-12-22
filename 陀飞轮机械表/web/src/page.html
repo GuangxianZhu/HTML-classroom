@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>陀飞轮机械表：拆开、慢放、看网格</title>
+<style>@@CSS@@</style>
+</head>
+<body>
+<canvas id="gl" aria-label="陀飞轮机械表三维模型，可拖动旋转"></canvas>
+<svg id="leads" aria-hidden="true"></svg>
+<div id="labels"></div>
+<div id="divider" hidden><i></i></div>
+<header>
+  <h1>陀飞轮机械表</h1>
+  <div id="clock"><b>--:--:--</b><span></span></div>
+</header>
+<div id="stats" hidden></div>
+<aside id="card" hidden>
+  <button id="cardX" aria-label="关闭">×</button>
+  <h2></h2><p class="spec"></p><p class="txt"></p>
+  <div class="nav"><button id="prev">← 上一站</button><span></span><button id="next">下一站 →</button></div>
+</aside>
+<section id="panel">
+  <div class="row views" id="views"></div>
+  <label class="row slider"><span>拆开</span><input id="explode" type="range" min="0" max="1000" value="0" aria-label="爆炸图"><output>0%</output></label>
+  <div class="row two">
+    <div class="seg" id="mode" role="group" aria-label="显示方式"></div>
+    <div class="seg" id="speed" role="group" aria-label="走时速度"></div>
+  </div>
+</section>
+<div id="boot"><p>正在装配…</p></div>
+<script type="application/octet-stream" id="glb">@@GLB@@</script>
+<script type="module">@@JS@@</script>
+</body>
+</html>
