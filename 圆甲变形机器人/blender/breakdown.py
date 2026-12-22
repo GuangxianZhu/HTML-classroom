@@ -7,7 +7,7 @@ from bpy_extras.object_utils import world_to_camera_view as w2c
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.preferences.addon_enable(module='cycles')
 import robot, mats, anim
 sc = bpy.context.scene; M = mats.make(); objs, order = robot.build(M, sc.collection); rig = anim.Rig(robot.JOINT, robot.PISTONS)
-G = [('core',(1,.19,.025),r'^(lidar|lidspin|lidcap)$','lidcap'),('chest',(.80,.53,.07),r'^(chest|collar)_','chest_L'),('paul',(.05,.47,.38),r'^pauldron_','pauldron_L'),('arm',(.10,.26,.86),r'^(shield|forepl)_','shield_L'),
+G = [('core',(1,.19,.025),r'^(lidar|lidspin|lidcap)$','lidcap'),('chest',(.80,.53,.07),r'^(chest|collar)_','chest_L'),('paul',(.05,.47,.38),r'^pauldron_','pauldron_L'),('arm',(.10,.26,.86),r'^(shield|forepl|armpl)_','shield_L'),
      ('leg',(.69,.11,.19),r'^(thighpl|kneecap|skirt)_','thighpl_L'),('shin',(.33,.20,.74),r'^(shinpl|footpl)_','shinpl_L'),('wheel',(.21,.52,.075),r'^(pod|wheel)_','pod_L'),('brush',(.88,.88,.85),r'^(brmount|brush)_','brush_L'),('gun',(.60,.18,.04),r'^(cannon|roller|muzzle)_','cannon_L'),('pack',(.25,.36,.40),r'^pack$','pack')]
 cache = {}
 for o in bpy.data.objects:

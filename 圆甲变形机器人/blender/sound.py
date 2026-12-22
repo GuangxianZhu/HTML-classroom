@@ -52,7 +52,7 @@ for n, ks in EXTRA.items():
     for k in ks: joint(n[:-2], k[0], k[1], .8, .35 if n[-1] == 'L' else -.35)
 # legs: big servos and foot falls
 for a, b, f in ((1.95,3.05,150),(3.4,5.0,120),(5.0,7.2,96),(15.2,16.35,130),(18.6,19.7,120)): put(servo(b-a, f, 1.4), TS+a, .13, 0, .3); put(whoosh(b-a, 120, 900), TS+a, .10)
-for t0, g in ((3.05,.5),(3.2,.5),(7.35,.45),(10.35,.35),(11.41,1.0),(16.35,.4)): put(thud(46), TS+t0, .62*g, 0, .6); put(clank(1.2, .8), TS+t0, .16*g, 0, .5)
+for t0, g in ((3.05,.5),(3.2,.5),(7.35,.45),(10.35,.35),(11.41,1.0),(15.45,.4),(16.35,.4)): put(thud(46), TS+t0, .62*g, 0, .6); put(clank(1.2, .8), TS+t0, .16*g, 0, .5)
 for t0, g in ((8.8,.24),(8.98,.18)): put(clank(1.5, 1.4), TS+t0, g, .2, .7); put(hp(rng.normal(size=int(.4*SR)), 3500)*np.exp(-tt(.4)*14), TS+t0, .05, .2, .5)
 # eyes
 for k, dt in enumerate((0,.12,.19,.31)): d = .07; put(np.sign(np.sin(2*np.pi*118*tt(d)))*env(d, .003, .02), TS+10.07+dt, .05, 0, .3)
