@@ -5,7 +5,10 @@ import {PARTS, PATH, DRIVER, name} from './parts.js';
 const $ = s => document.querySelector(s), D2R = Math.PI / 180, V3 = THREE.Vector3;
 const Q = new URLSearchParams(location.search), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const b64 = $('#glb').textContent.trim(), glb = Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer; $('#glb').remove();
-const stage = await createStage($('#gl'), glb), {scene, cam, ctl, nodes, groups, S} = stage;
+const fail = e => { $('#boot p').textContent = /webgl/i.test(e) ? '这个浏览器没有开启 WebGL 2，画不出三维。换 Safari、Chrome 或 Edge 的新版本打开。' : '加载失败：' + e; $('#boot').classList.remove('off'); };
+addEventListener('webglcontextlost', () => fail('显存不够，刷新一下'), true);
+if (!document.createElement('canvas').getContext('webgl2')) { fail('webgl'); throw new Error('webgl2 unavailable'); }
+const stage = await createStage($('#gl'), glb).catch(e => { fail(String(e)); throw e; }), {scene, cam, ctl, nodes, groups, S} = stage;
 const T = SPEC.axes.T, spins = Object.fromEntries(Object.keys(SPEC.spins).map(k => [k, nodes['转轴_' + k]]));
 const st = {x: 0, xTo: 0, open: 0, openTo: 0, mode: 'solid', view: 'all', rate: 1, sync: true, sel: null, freeze: false};
 
