@@ -7,10 +7,10 @@ const V3 = THREE.Vector3, C = (r, g, b) => new THREE.Color(r, g, b);
 // 按 Blender 材质名：颜色（线性）、粗糙度、磨痕方式、网格线颜色、线条亮度
 const steel = '#9fdcff', gold = '#ffc062';
 const MAT = {
-  Perlage: [C(.25, .26, .295), .30, 'perl', '#5f93b8', .5], PerlageFloor: [C(.13, .13, .15), .32, 'perl', '#4a7696', .35], Geneva: [C(.70, .70, .73), .24, 'geneva', steel, .95],
+  Perlage: [C(.25, .26, .295), .30, 'perl', '#5f93b8', .5], PerlageFloor: [C(.13, .13, .15), .32, 'perl', '#4a7696', .35], Geneva: [C(.50, .505, .53), .24, 'geneva', steel, .95],
   PolishedBevel: [C(.84, .84, .87), .07, '', steel, .8], PolishedSteel: [C(.72, .73, .77), .10, '', steel, .8], BrushedSteel: [C(.64, .65, .69), .24, 'circ', '#8cc4e6', .7],
   GiltWheel: [C(.95, .62, .26), .24, 'circ', gold, 1], GiltPolish: [C(.98, .68, .31), .12, '', gold, .9], RoseGold: [C(.95, .54, .36), .12, '', '#ff9a72', 1], RoseGoldGrain: [C(.93, .53, .35), .23, 'circ', '#ff9a72', 1],
-  Sunray: [C(.74, .75, .79), .24, 'sun', steel, .9], BluedSteel: [C(.026, .078, .40), .14, '', '#5b8dff', 1.25], BluedSpring: [C(.07, .24, 1), .3, '', '#5b8dff', 1.25],
+  Sunray: [C(.54, .55, .585), .24, 'sun', steel, .9], BluedSteel: [C(.026, .078, .40), .14, '', '#5b8dff', 1.25], BluedSpring: [C(.07, .24, 1), .3, '', '#5b8dff', 1.25],
   DarkSteel: [C(.10, .10, .115), .3, '', '#54809c', .4], Ruthenium: [C(.19, .195, .22), .27, 'circ', '#7fb4d0', .7], Ruby: [C(.75, .01, .06), .06, 'ruby', '#ff4d72', 1.5],
 };
 const BG = [.030, .033, .039]; // 背景（线性），和台面远处同色
@@ -44,7 +44,7 @@ function solidMat(key) {
           float r = length(l); g = vec3(-l.y, l.x, 0.) / max(r, 1e-4); line = r * .8; gTilt = r * .10;
         #elif ${g} == 4
           float ca = cos(.6), sa = sin(.6); vec2 p = vec2(ca * vOP.x + sa * vOP.y, -sa * vOP.x + ca * vOP.y);
-          float f = fract(p.x / 1.05), k = 2.2 * (f - .18); vec2 l = normalize(vec2(1., k));
+          float f = fract(p.x / 1.05), k = 3.0 * (f - .30); vec2 l = normalize(vec2(1., k));
           g = vec3(ca * l.x - sa * l.y, sa * l.x + ca * l.y, 0.); line = p.y - f * f; gTilt = (f - .5) * .10;
         #endif
         vec3 gv = normalize(normalMatrix * g); gT = normalize(cross(gv, N)); gG = gv;
