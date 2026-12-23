@@ -16,7 +16,7 @@ export function stageView(make, huds = []) {
   const hold = () => { for (const s of Object.values(slots)) s.style.minHeight = view.offsetHeight + 'px'; }; addEventListener('resize', hold); setTimeout(hold, 60);
   for (const k in slots) new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) V.mount(k); }, {rootMargin: '-15% 0px -15% 0px'}).observe(slots[k]);
   if (W) { const f = W.S.onframe; W.S.onframe = dt => { for (const [s, fn] of ticks) if (s === V.cur || s === '*') fn(dt); f?.(dt); }; }
-  else { let last = 0; const g = t => { const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; for (const [s, fn] of ticks) if (s === V.cur || s === '*') fn(dt); requestAnimationFrame(g); }; requestAnimationFrame(g); }
+  else { let last = 0; const g = t => { const dt = Math.max(0, Math.min(.05, (t - last) / 1000 || 0)); last = t; for (const [s, fn] of ticks) if (s === V.cur || s === '*') fn(dt); requestAnimationFrame(g); }; requestAnimationFrame(g); }
   return V;
 }
 // 播放器：t 从 0 到 dur；draw(t) 画这一刻；speed(t) 可以按时刻变速

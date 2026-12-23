@@ -43,7 +43,7 @@ export const font = (px, w = 400) => `${w} ${px}px "B612","PingFang SC","Microso
 // 看得见才跑的动画循环；tick(秒)
 export function loop(node, tick) {
   let on = false, vis = false, last = 0, id = 0;
-  const step = t => { id = 0; if (!on || !vis) return; const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; tick(dt); kick(); };
+  const step = t => { id = 0; if (!on || !vis) return; const dt = Math.max(0, Math.min(.05, (t - last) / 1000 || 0)); last = t; tick(dt); kick(); };
   const kick = () => { if (on && vis && !id) id = requestAnimationFrame(step); };
   new IntersectionObserver(e => { vis = e[0].isIntersecting; last = performance.now(); kick(); }).observe(node);
   return {go() { on = true; last = performance.now(); kick(); }, stop() { on = false; }, get on() { return on; }};

@@ -15,7 +15,7 @@ export function makeStage(host, {fov = 38, exposure = 1, shadow = true, orbit = 
   const size = () => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; r.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); S.portrait = w / h < 1; S.dirty = true; if (still) S.draw(0); };
   let vis = false, last = 0;
   S.draw = dt => { S.onframe?.(dt); r.render(scene, camera); };
-  const step = t => { if (!vis) return; const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; S.draw(dt); requestAnimationFrame(step); };
+  const step = t => { if (!vis) return; const dt = Math.max(0, Math.min(.05, (t - last) / 1000 || 0)); last = t; S.draw(dt); requestAnimationFrame(step); };
   if (!still) new IntersectionObserver(e => { const v = e[0].isIntersecting; if (v && !vis) { vis = true; last = performance.now(); requestAnimationFrame(step); } else vis = v; }, {rootMargin: '80px'}).observe(host);
   new ResizeObserver(size).observe(host);
   // 拖动

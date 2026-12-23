@@ -1,0 +1,58 @@
+<header class="open">
+<p class="pt">第二部 动 · 一台机器</p>
+<h1>现在在哪一步？</h1>
+<p class="lead">2013 年 9 月，新一代飞度混动上市。不到半年，同一个变速箱的程序修了三回：有的车踩油门不走，有的车愣一会儿，突然窜出去。</p>
+</header>
+
+<section id="s1">
+<!--SEC s1 程序以为挂好了，齿轮还没咬上-->
+<p>挂一挡，就是把一个<b>齿套</b>推过去，让它的齿咬进齿轮。有些车的齿套滑得不顺，推到一半顶住了。发动不起来，坡上往下溜，或者过一会儿突然咬上，车猛地一冲。</p>
+<div class="bench"><div class="hd">一挡的齿套 <small>前面剖掉一块，看里面的齿</small></div>
+<div class="slot" data-slot="hero"></div>
+<div class="bd"><div class="row" id="h-r"></div><div class="row" id="h-s" style="margin-top:8px"></div><div class="row" style="margin-top:8px"><button class="btn main" id="h-play" type="button">挂一挡</button></div>
+<input type="range" id="h-t" min="0" max="1000" value="0" aria-label="时间">
+<div class="tell" id="h-tell" aria-live="polite"></div></div></div>
+<p>机器在哪一步，有两个答案：<b>程序以为的，和真实的。</b>两个一错开，后面每一步都是错的。</p>
+</section>
+
+<section id="s2">
+<!--SEC s2 一辆车，三种开法-->
+<p>现在的飞度混动换了结构，没有那个变速箱。它有三种开法，车自己换。拖一拖车速和油门，看它换到哪种。</p>
+<div class="bench"><div class="hd">透明的混动车 <small>亮点是能量在走</small></div>
+<div class="slot" data-slot="modes"></div><div class="bd"><div id="m-s"></div><label class="row" style="font-size:15.5px;margin:4px 0 10px"><input type="checkbox" id="m-low" style="width:22px;height:22px"> 电池快没电了</label>
+<canvas class="plot" id="m-cv" aria-label="车速和油门的地图"></canvas><div class="tell" id="m-tell" aria-live="polite"></div></div></div>
+<p>任何时刻，它只在其中一种里，不会同时在两种。这样的每一种，叫一个<b>状态</b>。从一种换到另一种，必须有理由，理由就写在箭头上。</p>
+</section>
+
+<section id="s3">
+<!--SEC s3-->
+<p class="motto">先说清现在是哪一步，再说下一步。</p>
+<p>画状态图的规矩很少：圆圈是“正在怎样”，箭头是“凭什么走”。写不出理由的箭头，不许画。</p>
+</section>
+
+<section id="s4">
+<!--SEC s4 四根箭头，你来写理由-->
+<ol class="how"><li><b>画圆圈。</b>机器有哪几种样子？</li><li><b>画箭头。</b>从哪能到哪？</li><li><b>写理由。</b>要看事实，别只看时间。</li><li><b>去和回分开写。</b>两个数之间留一段空。</li></ol>
+<div class="bench"><div class="hd">混动车的状态图 <small>给每根箭头选一个条件，再开五段路</small></div><div class="bd">
+<div id="a-svg"></div><div class="parts" id="a-o"></div>
+<div class="row" style="margin-top:12px"><button class="btn main" id="a-go" type="button">开五段路</button></div>
+<div class="tell" id="a-tell" aria-live="polite">现在的条件是随手写的，先开一遍看看。</div>
+<canvas class="plot" id="a-cv" aria-label="一段路上的车速和状态"></canvas><ul class="runs" id="a-runs"></ul></div></div>
+</section>
+
+<section id="s5">
+<!--SEC s5 空压机：两个数，中间留一段空-->
+<p>空压机只有两个状态：转，停。气压低了就转，高了就停。两个数靠得太近，它就一直在启动，电机很快烧掉。</p>
+<div class="bench"><div class="hd">车间的空压机 <small>用气量大、中、小，都要能扛住</small></div><div class="bd"><div id="c-s"></div><canvas class="plot" id="c-cv" aria-label="三种用气量下的气压"></canvas><div class="tell" id="c-tell" aria-live="polite"></div></div></div>
+<p>空调、冰箱、电热水壶都是这样。中间那段空，就是它们不抽风的原因。</p>
+</section>
+
+<section id="s6"><!--SEC s6--><div id="quiz"></div></section>
+<section id="s7"><!--SEC s7--><div id="card"></div>
+<details class="src"><summary>这一章的依据</summary><ul>
+<li><em>资料</em>2013 年 10 月、12 月和 2014 年 2 月三次措施，最后一次 81353 台：<a href="https://global.honda/jp/news/2014/c140210.html">本田新闻稿</a>。齿套滑动不顺、发动不良、坡道下溜、突然咬合后急起步：<a href="https://www.honda.co.jp/recall/auto/info/140210_3312.html">本田召回 3312 号</a>。</li>
+<li><em>报道</em>没有因此发生事故，三次原因各不相同：<a href="https://monoist.itmedia.co.jp/mn/articles/1402/10/news089.html">MONOist</a>。</li>
+<li><em>通识</em>状态图、去和回用两个不同的数（回差）是控制里的基本做法。</li>
+<li><em>本课取值</em>三种开法的车速和油门界限、电量增减、空压机的数字。</li>
+<li><em>本课简化</em>齿套的动作和“重试一次”的做法是示意，不是召回时改的那版程序；车和混动总成是仓库里的教学模型。</li>
+</ul></details></section>

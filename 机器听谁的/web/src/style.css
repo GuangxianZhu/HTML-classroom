@@ -240,3 +240,7 @@ ol.how li::before{content:counter(k);position:absolute;left:0;top:2px;width:29px
 .ck .ctl{margin:0}.ck label.row{min-height:36px;cursor:pointer}.ck input[type=checkbox]{width:22px;height:22px;accent-color:var(--blue);margin:0;flex:none}
 @media(min-width:820px){#c-ck{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ck{margin:0}}
 .four+.tell{margin:14px 0 18px}
+.parts{display:grid;gap:8px}@media(min-width:820px){.parts{grid-template-columns:1fr 1fr}}
+.pt1{border:1px solid var(--line);border-radius:5px;background:var(--panel2);padding:9px 12px;font-size:15.5px}
+.pt1 b{display:block;margin:0 0 6px}.pt1 .btn{padding:7px 12px;min-height:40px}.pt1 .btn:not([aria-pressed="true"],.ok,.no){background:var(--panel)}.pt1 small{display:block;font-size:14px;color:var(--ink2);margin-top:5px;min-height:1.6em;line-height:1.6}
+.btn.ok{border:2px solid var(--go);background:var(--go-soft)}.btn.no{border:2px solid var(--stop);background:var(--stop-soft)}

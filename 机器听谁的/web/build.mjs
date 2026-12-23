@@ -8,7 +8,7 @@ const b64 = p => readFileSync(at(p)).toString('base64');
 const face = (fam, w, f) => `@font-face{font-family:"${fam}";font-weight:${w};font-display:swap;src:url(data:font/woff2;base64,${b64('src/fonts/' + f)}) format("woff2")}`;
 const FONTS = face('B612', 700, 'b612-latin-700-normal.woff2') + face('B612', 400, 'b612-latin-400-normal.woff2') + face('B612 Mono', 400, 'b612-mono-latin-400-normal.woff2');
 const css = FONTS + txt('src/style.css');
-const js = async e => (await build({entryPoints: [at(e)], bundle: true, minify: true, format: 'iife', target: 'es2020', write: false, legalComments: 'none', absWorkingDir: at('.'), loader: {'.webp': 'dataurl'}})).outputFiles[0].text.replaceAll('</script', '<\\/script');
+const js = async e => (await build({entryPoints: [at(e)], bundle: true, minify: true, format: 'iife', target: 'es2020', write: false, legalComments: 'none', absWorkingDir: at('.'), loader: {'.webp': 'dataurl', '.glb': 'binary'}})).outputFiles[0].text.replaceAll('</script', '<\\/script');
 const doc = (title, body, code) => `<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark">
 <title>${title}</title>

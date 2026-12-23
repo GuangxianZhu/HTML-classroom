@@ -1,0 +1,55 @@
+<header class="open">
+<p class="pt">第二部 动 · 一台机器</p>
+<h1>怎么稳在一个值？</h1>
+<p class="lead">瓦特给蒸汽机装上两个转圈的铁球：转快了，球甩高，自动把蒸汽关小。到 1868 年，光英格兰就有约 75000 个。奇怪的是，有些做得更灵敏的，机器反而越晃越厉害。</p>
+</header>
+
+<section id="s1">
+<!--SEC s1 两个铁球管住一台机器-->
+<p>一台蒸汽机带着几十台织机。忽然一半织机停了，担子轻了，机器会越转越快，线全断。得有人马上把蒸汽关小。</p>
+<div class="bench"><div class="hd">纺织厂的蒸汽机 <small>第 8 秒，一半织机停下</small></div>
+<div class="slot" data-slot="hero"></div>
+<div class="bd"><div class="row" id="h-k"></div><div class="row" style="margin-top:8px"><button class="btn main" id="h-play" type="button">开动</button></div>
+<input type="range" id="h-t" min="0" max="1000" value="0" aria-label="时间">
+<canvas class="plot" id="h-cv" aria-label="转速曲线"></canvas>
+<div class="tell" id="h-tell" aria-live="polite"></div></div></div>
+<p>越来越快，越来越慢，再越来越快。当年的工程师把这叫<b>“追猎”</b>：机器一直在追那个数，一直追过头。1868 年，写出电磁学方程的麦克斯韦专门发了一篇论文，算它什么时候会这样。</p>
+</section>
+
+<section id="s2">
+<!--SEC s2 你也追过：洗澡调水温-->
+<p>拧一下龙头，水要走一段管子才到头上。你觉得还是凉，又拧一点，再拧一点。然后一下子烫得跳起来。<b>毛病出在“晚”：你看见的，是好几秒以前的结果。</b></p>
+<div class="bench"><div class="hd">把水温稳在 38 度 <small>自己拧，或者交给两个机器人</small></div><div class="bd"><div class="row" id="s-d"></div><canvas class="plot" id="s-cv" aria-label="淋浴和水温曲线"></canvas><div id="s-x"></div>
+<div class="row" id="s-a"></div><div class="tell" id="s-tell" aria-live="polite"></div></div></div>
+<p>水来得慢，手就得慢。同一个急性子机器人，管子短的时候好好的，管子一长就疯了。</p>
+</section>
+
+<section id="s3">
+<!--SEC s3-->
+<p class="motto">看得越晚，手要越轻。</p>
+<p>让一个数稳住，要三样东西：<b>量它，和想要的比一比，按差多少去调。</b>转一圈回来再量，这个圈就叫<b>反馈</b>。圈里每晚一点，手就得轻一点。</p>
+</section>
+
+<section id="s4">
+<!--SEC s4 三个旋钮，把机器调稳-->
+<ol class="how"><li><b>看现在。</b>差得多就多拧，差得少就少拧。</li><li><b>记旧账。</b>一直差一点点，就慢慢再添一点，直到不差。</li><li><b>看势头。</b>正在飞快地往回走，就提前收手。</li><li><b>一次只动一个旋钮。</b>先“看现在”，再“记旧账”，晃了再加“看势头”。</li></ol>
+<div class="bench"><div class="hd">同一台蒸汽机，换成三个旋钮 <small>第 4 秒卸掉一半担子</small></div><div class="bd"><div id="p-s"></div><canvas class="plot" id="p-cv" aria-label="调速曲线"></canvas><div class="tiles" id="p-r"></div><div class="tell" id="p-tell" aria-live="polite"></div></div></div>
+<p>书上管这三样叫 P、I、D。空调、烤箱、无人机里，都是这三个旋钮。</p>
+</section>
+
+<section id="s5">
+<!--SEC s5 爬坡的车：账记得太多，收不住-->
+<p>定速 90 公里，遇上一段陡坡。油门踩到底，还是爬不到 90。“记旧账”的那个旋钮不知道已经到底了，一笔一笔往上加。</p>
+<div class="bench"><div class="hd">定速巡航 <small>看它过了坡顶会怎样</small></div><div class="bd"><div class="row" id="c-m"></div><div class="row" style="margin-top:8px"><button class="btn main" id="c-go" type="button">上坡</button></div><canvas class="plot" id="c-cv" aria-label="车爬坡和车速曲线"></canvas><div class="tell" id="c-tell" aria-live="polite"></div></div></div>
+<p>工厂里也常见：炉门开着，加热器全力加热还是不热，账越记越多。门一关，温度冲过头。<b>已经使出全力的时候，就先别记账。</b></p>
+</section>
+
+<section id="s6"><!--SEC s6--><div id="quiz"></div></section>
+<section id="s7"><!--SEC s7--><div id="card"></div>
+<details class="src"><summary>这一章的依据</summary><ul>
+<li><em>论文</em>麦克斯韦 1868 年的 <a href="https://en.wikisource.org/wiki/On_Governors">On Governors</a>：瓦特的调速器张开手臂，关小蒸汽阀。</li>
+<li><em>论文</em>1868 年英格兰约有 75000 个瓦特调速器，工程师把不稳定的样子叫 hunting：<a href="https://arxiv.org/pdf/nlin/0702044">Dynamical Systems, Stability, and Chaos</a>。</li>
+<li><em>资料</em>离心调速器用到蒸汽机上的经过：<a href="https://www.control.lth.se/fileadmin/control/Education/DoctorateProgram/HistoryOfControl/2016/Bissell_history_of_automatic_control.pdf">Bissell，自动控制史</a>。</li>
+<li><em>通识</em>三个旋钮的作用、使出全力时停止积分（防积分饱和），是控制里的基本做法。</li>
+<li><em>本课取值</em>蒸汽机的转速、担子、快慢，淋浴的水温和管子长度，汽车爬坡的数字。都是为了看清楚现象取的。</li>
+</ul></details></section>

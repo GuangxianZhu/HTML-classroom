@@ -1,0 +1,9 @@
+// 从 ../../汽车模拟器/blender/out/ 取车和混动总成，挑零件、减面、压缩 → src/glb/car.glb、ehev.glb（改了那边的模型才要重跑）
+// 先装：npm i --no-save @gltf-transform/core@4 @gltf-transform/extensions@4 @gltf-transform/functions@4 meshoptimizer@0.22
+import {NodeIO} from '@gltf-transform/core'; import {ALL_EXTENSIONS} from '@gltf-transform/extensions';
+import {quantize, reorder, meshopt, simplify, weld, prune, dedup} from '@gltf-transform/functions'; import {MeshoptEncoder, MeshoptSimplifier} from 'meshoptimizer';
+import {fileURLToPath} from 'node:url'; import fs from 'node:fs';
+await MeshoptEncoder.ready; await MeshoptSimplifier.ready; const at = p => fileURLToPath(new URL(p, import.meta.url)), io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder': MeshoptEncoder});
+const jobs = [['car', 'car', n => /^(Panel_(?!Under)|Bumpers|Glass$|Grille|Lamp|Mirrors|Plates|Wheel_|Wheelhouse|Dash|Seat(FL|FR|Rear)|SteeringWheel|SteeringColumn|Console|Floor|Trim|Cowl|Pedal|Shifter|Seals)/.test(n), .42, .0012], ['pt_ehev', 'ehev', n => !/Valve|Plugs|Bearings|Mounts|Rod|Burn|HV_Cable|Quill|Chain|Cam|EComp|Bay|Lid$/.test(n) || /HV_Cable/.test(n), .5, .0008]];
+for (const [src, out, keep, ratio, error] of jobs) { const doc = await io.read(at(`../../../汽车模拟器/blender/out/${src}.glb`)); for (const n of doc.getRoot().listNodes()) if (n.getMesh() && !keep(n.getName())) n.dispose(); for (const n of doc.getRoot().listNodes()) n.setExtras({});
+  await doc.transform(prune(), dedup(), weld(), simplify({simplifier: MeshoptSimplifier, ratio, error}), reorder({encoder: MeshoptEncoder}), quantize({quantizePosition: 13, quantizeNormal: 8, quantizeTexcoord: 11}), meshopt({encoder: MeshoptEncoder, level: 'medium'})); const f = at(`../src/glb/${out}.glb`); await io.write(f, doc); console.log(out, (fs.statSync(f).size / 1e6).toFixed(2), 'MB'); }

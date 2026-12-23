@@ -1,0 +1,58 @@
+<header class="open">
+<p class="pt">第一部 看 · 一个信号</p>
+<h1>谁在看，谁在动？</h1>
+<p class="lead">撞车的一瞬间，气囊要看见、想清楚、鼓起来，全部加起来不到二十分之一秒。有一批车，零件一个没坏，气囊却没有出来。</p>
+</header>
+
+<section id="s1">
+<!--SEC s1 钥匙松了一格-->
+<p>2014 年，通用汽车召回了几百万辆车。毛病在钥匙开关：太松。钥匙串重一点，膝盖碰一下，钥匙就从“运行”滑到旁边那一格。</p>
+<p>发动机熄火，气囊的电也断了。<b>传感器、控制盒、气囊都是好的，就是没电。</b>通用后来为 124 个死亡案例付了赔偿。</p>
+<div class="bench"><div class="hd">50 公里/时撞墙，慢放 <small>左边车身剖掉了，里面坐的是测试假人</small></div>
+<div class="slot" data-slot="hero"></div>
+<div class="bd"><div class="row" id="h-k"></div><div class="row" style="margin-top:8px"><button class="btn main" id="h-play" type="button">播放</button></div>
+<input type="range" id="h-t" min="0" max="1000" value="0" aria-label="时间">
+<canvas class="plot" id="h-cv" aria-label="看、想、动的时间线"></canvas>
+<div class="tell" id="h-tell" aria-live="polite"></div></div></div>
+</section>
+
+<section id="s2">
+<!--SEC s2 和人的头赛跑-->
+<p>不管什么自动机器，都是同一条链子：<b>看，想，动。</b>三段时间加起来，要赶在出事之前。撞得越快，留给它的时间越短。</p>
+<div class="bench"><div class="hd">三段时间，你来分 <small>三种车速都要赶上</small></div>
+<div class="slot" data-slot="race"></div><div class="bd"><div id="r-s"></div>
+<canvas class="plot" id="r-cv" aria-label="三段时间和头碰到方向盘的时刻"></canvas>
+<div class="tell" id="r-tell" aria-live="polite"></div></div></div>
+<p>哪一段都不能一味求快。看得太急，会看错。动得太猛，会伤人。每一段都有自己的下限。</p>
+</section>
+
+<section id="s3">
+<!--SEC s3-->
+<p class="motto">看、想、动，断一环就全断。</p>
+<p>还有一样常常被忘掉：给它们<b>送电送信</b>的东西。它平时不露面，一停就是全停。</p>
+</section>
+
+<section id="s4">
+<!--SEC s4 把一扇自动门拆成四类-->
+<ol class="how"><li><b>列零件。</b>不管大小，全写下来。</li><li><b>每样问一句：</b>它在看、在想、在动，还是在送电送信？</li><li><b>坏了就顺着链子查：</b>看见了吗？想好了吗？动了吗？</li></ol>
+<div class="bench"><div class="hd">商场的自动门 <small>给每个零件选一类</small></div><div class="bd"><div id="p-svg"></div><div class="parts" id="p-l"></div><div class="tell" id="p-tell" aria-live="polite">九样，一样一样来。</div></div></div>
+<h3>门坏了，坏在哪一环？</h3>
+<div id="y-l"></div>
+</section>
+
+<section id="s5">
+<!--SEC s5 流水线上踢废品-->
+<p>相机看见坏瓶子，瓶子接着往前走，走到推杆那里要刚好被踢出去。相机到推杆 1.2 米。看、想、动一共要 0.18 秒，剩下的时间得等。</p>
+<div class="bench"><div class="hd">踢废品 <small>红盖的是坏瓶子</small></div><div class="bd"><div class="row" id="k-m"></div><div id="k-s"></div>
+<canvas class="plot" id="k-cv" aria-label="传送带动画"></canvas><div class="tell" id="k-tell" aria-live="polite"></div></div></div>
+<p>按时间等，皮带一变速就踢歪。按皮带走过的距离等，多快都准。<b>先弄清楚真正要跟的是什么：是时间，还是位置。</b></p>
+</section>
+
+<section id="s6"><!--SEC s6--><div id="quiz"></div></section>
+<section id="s7"><!--SEC s7--><div id="card"></div>
+<details class="src"><summary>这一章的依据</summary><ul>
+<li><em>资料</em>钥匙开关力矩不够，会从“运行”滑到“附件”，气囊断电；召回和 124 个赔偿案例：<a href="https://en.wikipedia.org/wiki/General_Motors_ignition_switch_recalls">通用汽车点火开关召回</a>，<a href="https://docs.house.gov/meetings/IF/IF02/20140401/102033/HHRG-113-IF02-20140401-SD049.pdf">美国众议院听证材料</a>。</li>
+<li><em>资料</em>正面气囊在约 50 毫秒内鼓好：<a href="https://wiki.ubc.ca/Documentation:FIB_book/Engineering_Design_Considerations_of_Frontal_Airbags_with_a_focus_on_deployment_and_inflation_mechanics">UBC 气囊资料</a>；头 10～15 毫秒判断：<a href="https://scienceinsights.org/when-do-driver-and-passenger-airbags-deploy/">ScienceInsights</a>。</li>
+<li><em>本课取值</em>车头 75 毫秒压扁 0.6 米、头到气囊 0.3 米、三段时间的上下限、踢废品的距离和延时。</li>
+<li><em>本课简化</em>车是仓库里的教学车，不是通用的车型。真车的气囊系统带备用电容，断电以后还能撑一小会儿；滑走的钥匙断电更久，就没用了。</li>
+</ul></details></section>

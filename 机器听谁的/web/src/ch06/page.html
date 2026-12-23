@@ -1,0 +1,54 @@
+<header class="open">
+<p class="pt">第二部 动 · 一台机器</p>
+<h1>时间靠得住吗？</h1>
+<p class="lead">2019 年 12 月 20 日，波音的星际客机第一次上天。火箭一切正常。飞船和火箭分开以后，该点火的时候没点火。它的钟，快了大约 11 个小时。</p>
+</header>
+
+<section id="s1">
+<!--SEC s1 飞船以为自己早就入轨了-->
+<p>飞船自己不知道起飞了多久，要去火箭那里<b>抄一次时间</b>。程序该在最后倒计时里抄，可是没写这个条件，抄早了。那时候离起飞还有 11 个小时左右。</p>
+<div class="bench"><div class="hd">起飞后 14 分钟，飞船和火箭分开 <small>换一换抄时间的时刻</small></div>
+<div class="slot" data-slot="hero"></div>
+<div class="bd"><div class="row" id="h-m"></div><div class="row" style="margin-top:8px"><button class="btn main" id="h-play" type="button">播放</button></div>
+<input type="range" id="h-t" min="0" max="1000" value="0" aria-label="时间">
+<canvas class="plot" id="h-cv" aria-label="真实时间和飞船的钟"></canvas>
+<div class="tell" id="h-tell" aria-live="polite"></div></div></div>
+<p>地面的人想发命令救场，通信又断断续续。等连上，燃料已经不够去空间站了。飞船没去成空间站，两天后就回了家。那次船上没有人。</p>
+</section>
+
+<section id="s2">
+<!--SEC s2 一个计时器，三个坑-->
+<p>计时器看着简单，其实藏着三个问题：<b>从哪一刻开始数？上一次的清掉了吗？中间停了还数不数？</b>答错一个，薯条就完了。</p>
+<div class="bench"><div class="hd">炸薯条，要在油里待 180 秒 <small>三个开关都要对</small></div><div class="bd"><div id="f-o"></div><div class="row" id="f-s"></div>
+<canvas class="plot" id="f-cv" aria-label="薯条在油里的时间"></canvas><div class="tell" id="f-tell" aria-live="polite"></div><ul class="runs" id="f-runs"></ul></div></div>
+</section>
+
+<section id="s3">
+<!--SEC s3-->
+<p class="motto">时间是猜的，信号是看见的。</p>
+<p>“等 5 秒”的意思是：我<b>猜</b> 5 秒够它做完。所以：等一个<b>动作</b>，就看信号。等一种<b>反应</b>，比如泡、烤、晾，才数时间。两种都要写清楚：最多等多久，等不到怎么办。</p>
+</section>
+
+<section id="s4">
+<!--SEC s4 自动洗车机，每一步等什么-->
+<ol class="how"><li><b>列步骤。</b></li><li><b>分两类：</b>是在等它走到，还是在等它起作用？</li><li><b>走到的，等信号，再加一个最长时间。</b></li><li><b>起作用的，数时间，写清从哪一刻开始数。</b></li></ol>
+<div class="bench"><div class="hd">洗一辆车 <small>五步，每步选一种等法，再试三种日子</small></div><div class="bd"><div class="parts" id="w-o"></div>
+<canvas class="plot" id="w-cv" aria-label="洗车机"></canvas><div class="row"><button class="btn main" id="w-go" type="button">洗三次</button></div>
+<div class="tell" id="w-tell" aria-live="polite">现在五步全是“等时间”。洗三次看看。</div><ul class="runs" id="w-runs"></ul></div></div>
+</section>
+
+<section id="s5">
+<!--SEC s5 烤漆炉，从哪一刻开始数-->
+<p>漆要在 170 度以上烤 20 分钟。炉子 9 分钟就热了，厚铁块自己热透要久得多。从哪一刻开始数，结果完全不同。</p>
+<div class="bench"><div class="hd">一炉零件</div><div class="bd"><div class="row" id="b-f"></div><div class="row" id="b-k" style="margin-top:8px"></div><canvas class="plot" id="b-cv" aria-label="炉温和零件温度"></canvas><div class="tell" id="b-tell" aria-live="polite"></div></div></div>
+<p>同样写着“烤 20 分钟”，三个人能做出三种机器。需求里少的那半句是：<b>从零件到 170 度开始算。</b></p>
+</section>
+
+<section id="s6"><!--SEC s6--><div id="quiz"></div></section>
+<section id="s7"><!--SEC s7--><div id="card"></div>
+<details class="src"><summary>这一章的依据</summary><ul>
+<li><em>资料</em>最后倒计时开始之前就和火箭对了表：<a href="https://blogs.nasa.gov/commercialcrew/?p=3854">NASA 独立审查组通报</a>。程序里少了“最后倒计时”这个条件，差了 11 小时：<a href="https://spacenews.com/?p=98181">SpaceNews</a>。</li>
+<li><em>资料</em>分开后以为在另一个阶段，不停点姿态发动机：<a href="https://thespacereview.com/article/3856/1">The Space Review</a>。错过 40 秒的入轨点火，对好表时燃料已不够：<a href="https://aviationweek.com/defense-space/boeing-starliner-lands-after-abbreviated-flight-test">Aviation Week</a>。起飞、落地时刻和 31 分钟：<a href="https://en.wikipedia.org/wiki/Boeing_Orbital_Flight_Test">Boeing OFT</a>。</li>
+<li><em>本课取值</em>燃料百分比、分离的分钟数、洗车和烤漆的时间、零件热得多快。</li>
+<li><em>本课简化</em>飞船和火箭的外形；地球是程序画的，陆地形状不是真的。</li>
+</ul></details></section>

@@ -6,13 +6,13 @@ export const PARTS = [
   {id: 'lian', k: '连', s: '一群机器'}, {id: 'xie', k: '写', s: '一群人'},
 ];
 export const CHAPTERS = [
-  {n: 1, part: 'kan', q: '谁在看，谁在动？', who: '汽车安全气囊', hook: '不到 1/20 秒，看、想、动全做完'},
+  {n: 1, part: 'kan', q: '谁在看，谁在动？', who: '汽车安全气囊', hook: '不到 1/20 秒，看、想、动全做完', ready: true},
   {n: 2, part: 'kan', q: '命令发了，它真动了吗？', who: '三里岛核电站', hook: '灯说阀关了，阀其实开着', ready: true},
   {n: 3, part: 'kan', q: '信号说的是真话吗？', who: '波音 737 MAX', hook: '一个传感器说谎，飞机信了', ready: true},
-  {n: 4, part: 'dong', q: '现在在哪一步？', who: '混动汽车', hook: '三种模式，车自己切'},
+  {n: 4, part: 'dong', q: '现在在哪一步？', who: '混动汽车', hook: '三种开法，车自己换', ready: true},
   {n: 5, part: 'dong', q: '每件事来了，怎么办？', who: '火星极地着陆器', hook: '一句丢掉的需求，一艘飞船', ready: true},
-  {n: 6, part: 'dong', q: '时间靠得住吗？', who: '星际客机飞船', hook: '钟差了 11 小时'},
-  {n: 7, part: 'dong', q: '怎么稳在一个值？', who: '瓦特蒸汽机', hook: '两个铁球管住一台蒸汽机'},
+  {n: 6, part: 'dong', q: '时间靠得住吗？', who: '星际客机飞船', hook: '钟快了 11 小时', ready: true},
+  {n: 7, part: 'dong', q: '怎么稳在一个值？', who: '瓦特蒸汽机', hook: '两个铁球管住一台蒸汽机', ready: true},
   {n: 8, part: 'fang', q: '什么时候不许动？', who: '放疗机 Therac-25', hook: '两道锁，挂在同一把钥匙上', ready: true},
   {n: 9, part: 'fang', q: '断电断线，往哪边倒？', who: '火车空气刹车', hook: '管子断了，火车反而停住', ready: true},
   {n: 10, part: 'fang', q: '停下来以后呢？', who: '福岛核电站', hook: '反应堆停了，热没停'},
