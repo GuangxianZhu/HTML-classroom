@@ -1,0 +1,50 @@
+<header class="open">
+<p class="pt">第三部 防 · 一次意外</p>
+<h1>停下来以后呢？</h1>
+<p class="lead">2011 年 3 月 11 日，大地震。福岛第一核电站的反应堆几秒内全部自动停下，一点没错。出事的，是停下来以后的那几个小时。</p>
+</header>
+
+<section id="s1">
+<!--SEC s1 反应堆停了，热没停-->
+<p>控制棒插进去，核反应马上停止。可是烧过的燃料自己还在发热，刚停的时候大约是满功率的 6%。1 号机的 6%，是<b>四万多个电热水壶</b>。这股热得有人一直带走。</p>
+<div class="bench"><div class="hd">1 号机 <small>厂房正面剖开了，左边是海</small></div>
+<div class="slot" data-slot="hero"></div>
+<div class="bd"><div class="row" id="h-m"></div><div class="row" style="margin-top:8px"><button class="btn main" id="h-play" type="button">播放</button></div>
+<input type="range" id="h-t" min="0" max="1000" value="0" aria-label="时间">
+<div class="tell" id="h-tell" aria-live="polite"></div></div></div>
+<p>1 号机高处有一罐水，蒸汽自己上去，冷了自己流回来，不用泵。可是阀门有一条规矩：<b>控制电一没，自动关上。</b>本来是怕管子破了漏出去。那天，这条规矩把最后一条冷却也关了。操作员在黑暗里，不知道它是开是关。</p>
+</section>
+
+<section id="s2">
+<!--SEC s2 余热有多大，拖多久-->
+<p>它降得很快，但是到不了零。拖一拖时间。</p>
+<div class="bench"><div class="hd">停堆以后 <small>横轴每一格差 10 倍以上</small></div><div class="bd"><div id="d-s"></div><canvas class="plot" id="d-cv" aria-label="余热随时间下降的曲线"></canvas><div class="insts" id="d-r" style="margin-top:10px"></div><div class="tell" id="d-tell" aria-live="polite"></div></div></div>
+</section>
+
+<section id="s3">
+<!--SEC s3-->
+<p class="motto">停下来以后，还有活要干。</p>
+<p>“停止”按钮按下去，只是换了一个状态，叫<b>正在停</b>。在这个状态里，谁还得继续转，靠什么电，转到什么时候，都要写出来。</p>
+</section>
+
+<section id="s4">
+<!--SEC s4 五台机器，拉了闸还剩什么-->
+<ol class="how"><li><b>假装拉了总闸。</b></li><li><b>按六样找一遍：</b>烫的、转的、憋着压力的、悬着的、存着电的、还在反应的。</li><li><b>每样写一句：</b>怎么放掉，要等多久，怎么知道放完了。</li></ol>
+<div id="l-l"></div><div class="tell" id="l-tell" aria-live="polite">每台机器可以选好几样。选完按“就这些”。</div>
+</section>
+
+<section id="s5">
+<!--SEC s5 一台汽轮机，停机要停一个小时-->
+<p>关掉蒸汽，几十吨的转子还要自己转 14 分钟。轴承要油，转停以后，轴里的热还会往外跑。油泵和冷却各要再开多久？别忘了，停机的原因可能正是停电。</p>
+<div class="bench"><div class="hd">停机的后半段 <small>正常停机和突然停电，都要安全</small></div><div class="bd"><div id="c-s"></div><label class="row" style="font-size:15.5px;margin:6px 0"><input type="checkbox" id="c-b" style="width:22px;height:22px"> 油泵和冷却接上备用电</label><div class="row" id="c-m"></div><canvas class="plot" id="c-cv" aria-label="转速和轴承温度"></canvas><div class="tell" id="c-tell" aria-live="polite"></div></div></div>
+</section>
+
+<section id="s6"><!--SEC s6--><div id="quiz"></div></section>
+<section id="s7"><!--SEC s7--><div id="card"></div>
+<details class="src"><summary>这一章的依据</summary><ul>
+<li><em>报告</em>外部电源中断、应急柴油机启动、海啸后交流和直流电都没了；隔离冷却器因为断电保护逻辑失去作用：<a href="https://www.nationalacademies.org/read/18294/chapter/14">美国国家科学院报告</a>，<a href="https://www.scj.go.jp/ja/member/iinkai/kiroku/3-20170214.pdf">日本学术会议</a>。</li>
+<li><em>报告</em>直流电消失触发联锁关阀，安全壳里的两只阀没有完全关死、开度不明：<a href="https://www.tepco.co.jp/en/nu/fukushima-np/images/handouts_111122_03-e.pdf">东京电力的评估</a>。操作员分不清阀是开是关：<a href="https://en.wikipedia.org/wiki/Fukushima_Daiichi_nuclear_disaster_(Unit_1_Reactor)">1 号机</a>。</li>
+<li><em>通识</em>余热用常见的估算公式算，按热功率 138 万千瓦、连续运行一年取。电热水壶按 2 千瓦算。</li>
+<li><em>本课简化</em>厂房内部的布置、水位下降和熔化的快慢是示意。“断电时阀不关”是假设，真要那样还得有人不断补水。</li>
+<li><em>本课取值</em>汽轮机停机的分钟数和温度。</li>
+</ul></details></section>

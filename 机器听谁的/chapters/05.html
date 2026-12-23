@@ -226,7 +226,7 @@ ol.how li::before{content:counter(k);position:absolute;left:0;top:2px;width:29px
 @media(min-width:820px){
   .part{grid-template-columns:150px 1fr;gap:26px;border-top:1px solid var(--line);margin-top:34px}
   .mark{flex-direction:column;align-items:flex-start;gap:0;align-self:start;padding:12px 18px;width:150px}.mark b{font-size:62px;line-height:1.1}
-  .list{grid-template-columns:1fr 1fr}.big{grid-column:1/-1;grid-template-columns:1.5fr 1fr}.big .tx{justify-content:center;padding:22px 26px}.big img{height:100%}
+  .list{grid-template-columns:1fr 1fr;gap:16px}.big strong{font-size:25px}.list>.big:last-child:nth-child(odd){grid-column:1/-1;grid-template-columns:1fr 1fr}.list>.big:last-child:nth-child(odd) .tx{justify-content:center;padding:18px 26px}
 }
 /* 第 2 章和之后各章共用 */
 .insts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}@media(min-width:760px){.insts{grid-template-columns:repeat(4,1fr)}}
@@ -247,6 +247,8 @@ ol.how li::before{content:counter(k);position:absolute;left:0;top:2px;width:29px
 .pt1{border:1px solid var(--line);border-radius:5px;background:var(--panel2);padding:9px 12px;font-size:15.5px}
 .pt1 b{display:block;margin:0 0 6px}.pt1 .btn{padding:7px 12px;min-height:40px}.pt1 .btn:not([aria-pressed="true"],.ok,.no){background:var(--panel)}.pt1 small{display:block;font-size:14px;color:var(--ink2);margin-top:5px;min-height:1.6em;line-height:1.6}
 .btn.ok{border:2px solid var(--go);background:var(--go-soft)}.btn.no{border:2px solid var(--stop);background:var(--stop-soft)}
+.rank{display:grid;gap:6px;margin:0 0 12px}.rank div{display:grid;grid-template-columns:32px 1fr 46px 46px;gap:8px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:5px 8px}
+.rank i{font:700 17px var(--num);font-style:normal;text-align:center}.rank .btn{padding:4px 0;text-align:center;background:var(--panel);font-size:18px}
 </style></head>
 <body><nav class="bar" aria-label="本章进度"><a class="home" href="../index.html">目录</a><span class="who">第 5 章 · 火星极地着陆器</span><span class="lamps"><a href="#s1" data-s="s1" aria-label="出事了" title="出事了"><i></i></a><a href="#s2" data-s="s2" aria-label="看懂它" title="看懂它"><i></i></a><a href="#s3" data-s="s3" aria-label="口诀" title="口诀"><i></i></a><a href="#s4" data-s="s4" aria-label="跟着做" title="跟着做"><i></i></a><a href="#s5" data-s="s5" aria-label="换到工厂里" title="换到工厂里"><i></i></a><a href="#s6" data-s="s6" aria-label="三道题" title="三道题"><i></i></a><a href="#s7" data-s="s7" aria-label="带走一张卡" title="带走一张卡"><i></i></a></span></nav>
 <main class="book" data-ch="05">
@@ -334,7 +336,7 @@ ol.how li::before{content:counter(k);position:absolute;left:0;top:2px;width:29px
 <details class="src"><summary>这一章的依据</summary><ul>
 <li><em>报告</em>过早关发动机的经过、三条系统要求、没传到软件需求的那一句、每 10 毫秒采样和连续两次、放腿约 1500 米、约 40 米关机：<a href="https://ntrs.nasa.gov/api/citations/20000061966/downloads/20000061966.pdf">JPL 特别审查组报告</a>第 7.7.2 节。报告同时说明没有飞行数据能证实，其他原因不能完全排除。</li>
 <li><em>报告</em>测试时传感器接线有错，改好后没有重测：<a href="https://www.cs.washington.edu/homes/leveson/accidents/mpiat_summary.pdf">火星计划独立评估组总结</a>。</li>
-<li><em>课件</em>抖动 5～33 毫秒、40 米处约 13 米每秒、撞击约 22 米每秒、正常触地 2.4 米每秒：<a href="https://web.mit.edu/16.070/www/year2001/failure.pdf">MIT 16.070 故障分析课</a>。</li>
+<li><em>资料</em>抖动 5～33 毫秒、40 米处约 13 米每秒、撞击约 22 米每秒、正常触地 2.4 米每秒：<a href="https://web.mit.edu/16.070/www/year2001/failure.pdf">MIT 16.070 故障分析课</a>。</li>
 <li><em>资料</em>着陆器的尺寸、三组共 12 台发动机、太阳能板落地后展开：<a href="https://solarviews.com/eng/msur98.htm">Mars Surveyor 98 介绍</a>。</li>
 <li><em>本课取值</em>吊伞速度 80 米每秒、燃料余量、推算高度的误差、雷达认错隔热罩等三次试飞、地形和外形细节。</li>
 </ul></details></section>

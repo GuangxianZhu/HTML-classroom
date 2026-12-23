@@ -1,0 +1,52 @@
+<header class="open">
+<p class="pt">第五部 写 · 一群人</p>
+<h1>怎么写，别人才不会做错？</h1>
+<p class="lead">1999 年 9 月 23 日，火星气候探测器飞了九个多月，到了火星，然后再也没有声音。两队人合作，一队用英制，一队用公制，文件里都只写了一个数字。</p>
+</header>
+
+<section id="s1">
+<!--SEC s1 差了 4.45 倍，差了 169 公里-->
+<p>路上要一次次轻轻喷气，修正方向。每喷一次，一队把“推了多少”算出来，交给另一队去算飞到了哪。说好了用<b>牛顿·秒</b>，交过来的却是<b>磅·秒</b>。一磅等于 4.45 牛顿。</p>
+<p>数字看着都正常。每次只错一点点，九个月，加起来就是这样：</p>
+<div class="bench"><div class="hd">最后几分钟 <small>高度按比例，探测器画大了</small></div>
+<div class="slot" data-slot="hero"></div>
+<div class="bd"><div class="row" id="h-m"></div><div class="row" style="margin-top:8px"><button class="btn main" id="h-play" type="button">掠过火星</button></div>
+<input type="range" id="h-t" min="0" max="1000" value="0" aria-label="时间">
+<div class="tell" id="h-tell" aria-live="polite"></div></div></div>
+</section>
+
+<section id="s2">
+<!--SEC s2 其实有人看出来了-->
+<p>到达前一周，算出来的最低点从 226 掉到 150～170 公里。前一天，又掉到 110。拖一拖，看它怎么一点点偏下去。</p>
+<div class="bench"><div class="hd">九个月的偏差</div><div class="bd"><div id="e-s"></div><canvas class="plot" id="e-cv" aria-label="计划和实际的最低点"></canvas><div class="tell" id="e-tell" aria-live="polite"></div></div></div>
+<p>至少有两位导航员早就觉得不对。可是他们<b>没有按规定填那张表</b>，担心就没有被当回事。写下来的规矩，挡住了该听的话。</p>
+</section>
+
+<section id="s3">
+<!--SEC s3-->
+<p class="motto">数字后面没有单位，就是半句话。</p>
+<p>半句话，对方会自己补上另外半句。他补的，是他的习惯，和你想的不一样。写需求，就是<b>把那半句抢先写出来。</b></p>
+</section>
+
+<section id="s4">
+<!--SEC s4 一句话，三个人做出三台机器-->
+<p>需求只有一句：“温度高了就报警。”交给三个人去做。三个人都很认真。</p>
+<ol class="how"><li><b>多高算高？</b>写数字，写单位。</li><li><b>要高多久？</b>一闪而过算不算。</li><li><b>怎么算好了？</b>降到多少，和报警那个数要不一样。</li><li><b>好了以后呢？</b>自己灭，还是等人来看过。</li></ol>
+<div class="bench"><div class="hd">同一条温度曲线 <small>补上几句，看三台机器什么时候变成一样</small></div><div class="bd"><div class="checks" id="a-c"></div><canvas class="plot" id="a-cv" aria-label="温度和三台机器的报警"></canvas><div class="tell" id="a-tell" aria-live="polite"></div></div></div>
+</section>
+
+<section id="s5">
+<!--SEC s5 两台机器之间的那张表-->
+<p>机械手告诉传送带：“零件放在 120。”两家公司各做一半，中间就靠一张表。四格都写清楚，才接得上。</p>
+<div class="bench"><div class="hd">接口表 <small>填好以后，让它们一起干四件活</small></div><div class="bd"><div class="parts" id="i-f"></div><canvas class="plot" id="i-cv" aria-label="机械手和传送带"></canvas><div class="row"><button class="btn main" id="i-go" type="button">干四件活</button></div><div class="tell" id="i-tell" aria-live="polite">现在表里四格都是空的。干一次看看。</div><ul class="runs" id="i-runs"></ul></div></div>
+<p>最后一格最容易漏：<b>听不到对方的时候怎么办。</b>线总有一天会松。</p>
+</section>
+
+<section id="s6"><!--SEC s6--><div id="quiz"></div></section>
+<section id="s7"><!--SEC s7--><div id="card"></div>
+<details class="src"><summary>这一章的依据</summary><ul>
+<li><em>资料</em>单位混用、4.45 倍、接口规格要求公制、226 / 150～170 / 110 / 57 / 80 公里、九个多月、两位导航员没填表：<a href="https://en.wikipedia.org/wiki/Mars_Climate_Orbiter">Mars Climate Orbiter</a>。</li>
+<li><em>通识</em>报警的阈值、持续时间、回差、确认，接口的单位、方向、周期、断线处理，是写需求时的常见条目。</li>
+<li><em>本课简化</em>偏差曲线是示意，只有标出来的几个数是公开的；探测器解体的画面是推想，没有人看见过。</li>
+<li><em>本课取值</em>温度曲线、三个人的习惯、机械手和传送带。</li>
+</ul></details></section>

@@ -8,5 +8,5 @@ for (const p of PARTS) $('#parts').append(el('section', {class: 'part'}, el('div
   ? el('a', {class: 'big', href: 'chapters/' + file(c.n)}, el('img', {src: PIC[c.n], alt: ALT[c.n], width: 960, height: 600}), el('div', {class: 'tx'}, el('span', {class: 'no'}, `第 ${c.n} 章 · ${c.who}`), el('strong', {}, c.q), el('span', {class: 'hk'}, c.hook), lamps(c.n)))
   : el('div', {class: 'todo'}, el('span', {class: 'ic', html: ICON[c.n]}), el('div', {}, el('span', {class: 'no'}, `第 ${c.n} 章 · ${c.who}`), el('strong', {}, c.q), el('span', {class: 'hk'}, c.hook)))))));
 const rd = CHAPTERS.filter(c => c.ready), sum = rd.reduce((s, c) => s + Object.keys(got[String(c.n).padStart(2, '0')] || {}).length, 0);
-$('#prog').textContent = sum ? `已经点亮 ${sum} / ${rd.length * 7} 盏灯` : `现在能读 ${rd.length} 章，其余 ${CHAPTERS.length - rd.length} 章还在写`;
+$('#prog').textContent = sum ? `已经点亮 ${sum} / ${rd.length * 7} 盏灯` : rd.length === CHAPTERS.length ? '14 章都能读，每章十五分钟左右' : `现在能读 ${rd.length} 章，其余 ${CHAPTERS.length - rd.length} 章还在写`;
 const nx = rd.find(c => { const k = Object.keys(got[String(c.n).padStart(2, '0')] || {}).length; return k < 7 && sum; }); if (nx) { $('#go').href = 'chapters/' + file(nx.n); $('#go').textContent = `接着读第 ${nx.n} 章`; }

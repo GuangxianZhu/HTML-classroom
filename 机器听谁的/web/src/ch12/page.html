@@ -1,0 +1,53 @@
+<header class="open">
+<p class="pt">第四部 连 · 一群机器</p>
+<h1>一个倒了，怎么不拖倒一片？</h1>
+<p class="lead">2003 年 8 月 14 日下午，美国俄亥俄州，一根电线垂下来碰到了树。两个小时以后，美国东北部和加拿大约五千万人没有电。</p>
+</header>
+
+<section id="s1">
+<!--SEC s1 报警器先哑了-->
+<p>天热，空调全开，电线又烫又重，往下垂。碰到树，断开。它扛的电马上转到别的线上，别的线更烫，垂得更低。</p>
+<p>这种事本来有人盯着。可是下午 2 点 14 分，控制室的报警软件卡住了，<b>没有声音，没有画面，也没有告诉任何人它坏了。</b></p>
+<div class="bench"><div class="hd">那天下午 <small>两个小时压成四十秒</small></div>
+<div class="slot" data-slot="hero"></div>
+<div class="bd"><div class="row" id="h-m"></div><div class="row" style="margin-top:8px"><button class="btn main" id="h-play" type="button">播放</button></div>
+<input type="range" id="h-t" min="0" max="1000" value="0" aria-label="时间">
+<div class="tell" id="h-tell" aria-live="polite"></div></div></div>
+<p>最后那条线断开以前，只要主动关掉那一带一部分用电，就能停在俄亥俄。值班的人不知道该关。从 4 点 10 分到 4 点 13 分，三分钟，265 座发电厂停机。</p>
+</section>
+
+<section id="s2">
+<!--SEC s2 五条线一起扛-->
+<p>断掉一条，电不会消失，会<b>挤到剩下的线上</b>。拖一拖用电量，再让其中一条碰一下树。</p>
+<div class="bench"><div class="hd">五条线，一座城 <small>线越红越烫</small></div>
+<div class="slot" data-slot="lab"></div><div class="bd"><div id="g-s"></div><div class="row" id="g-b"></div><canvas class="plot" id="g-cv" aria-label="五条线各扛了多少"></canvas><div class="tell" id="g-tell" aria-live="polite">先把用电量拉高，让一条碰树，看会不会连着倒。</div></div></div>
+<p>所以电网有一条老规矩：<b>任何时候断掉任何一条，剩下的都得扛得住。</b>平时看着浪费，出事的时候救命。</p>
+</section>
+
+<section id="s3">
+<!--SEC s3-->
+<p class="motto">倒了一个，先减负，再扶它。</p>
+<p>人的本能是赶紧把倒下的扶起来。可是这时候，旁边的正在替它扛。先给旁边的松一口气，不然下一个就是它。</p>
+</section>
+
+<section id="s4">
+<!--SEC s4 三道防线，三种日子-->
+<ol class="how"><li><b>画出谁靠谁。</b>共用的电、共用的网、共用的气。</li><li><b>一个一个推倒。</b>看别人会多扛多少。</li><li><b>装三道防线：</b>自己坏了有人知道，太重了自动减，撑不住就切开。</li></ol>
+<div class="bench"><div class="hd">你来加防线 <small>三种日子都要扛住</small></div><div class="bd"><div class="checks" id="d-d"></div><div class="row"><button class="btn main" id="d-go" type="button">过三种日子</button></div><div class="tell" id="d-tell" aria-live="polite">那天下午，三道都没有起作用。</div><canvas class="plot" id="d-cv" aria-label="停电的范围"></canvas><ul class="runs" id="d-runs"></ul></div></div>
+<p>“心跳”是最便宜的一道：让看门的每隔一会儿说一声“我还在”。哪天不说了，就是它自己倒了。</p>
+</section>
+
+<section id="s5">
+<!--SEC s5 一台电机短路，凭什么全厂停电-->
+<p>工厂的电一层套一层：全厂总闸，下面是车间，再下面是电机。一台电机短路，三个开关都会看见大电流。谁先跳？</p>
+<div class="bench"><div class="hd">给三个开关定“等多久再跳” <small>只跳最近的，又不能等到着火</small></div><div class="bd"><div id="s-s"></div><div class="row" id="s-f"></div><div id="s-svg"></div><div class="tell" id="s-tell" aria-live="polite"></div></div></div>
+</section>
+
+<section id="s6"><!--SEC s6--><div id="quiz"></div></section>
+<section id="s7"><!--SEC s7--><div id="card"></div>
+<details class="src"><summary>这一章的依据</summary><ul>
+<li><em>资料</em>各条线断开的时刻、报警系统 2 点 14 分失灵、82% 到 120%、三分钟的连锁、265 座发电厂：<a href="https://en.wikipedia.org/wiki/Northeast_blackout_of_2003">2003 年美加大停电</a>。人数各处写 5000 万到 5500 万，本课写“约五千万”。</li>
+<li><em>通识</em>断任何一条都要扛得住（N−1）、低频和低压减负荷、分区运行、开关的级差配合，是电力系统的基本做法。</li>
+<li><em>本课简化</em>画面用了傍晚的光，好看清灯灭，真实是下午四点多。五条线、城市和“报警器正常”的结果是假设。</li>
+<li><em>本课取值</em>五条线各分多少、能扛多少，三道防线的停电人数，开关的等待时间。</li>
+</ul></details></section>

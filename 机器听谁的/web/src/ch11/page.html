@@ -1,0 +1,54 @@
+<header class="open">
+<p class="pt">第四部 连 · 一群机器</p>
+<h1>两个命令打架，听谁的？</h1>
+<p class="lead">2002 年 7 月 1 日夜里，德国于伯林根上空，两架飞机朝同一个点飞去。机器说爬升，管制员说下降。没有人规定过，这两句话冲突的时候听谁的。</p>
+</header>
+
+<section id="s1">
+<!--SEC s1 最后五十秒-->
+<p>每架客机上都有一台防撞机器。两台机器会互相商量好：你往上，我往下。只要两边都照做，一定错得开。</p>
+<p>可是在它开口前几秒，管制员先看见了危险，叫图-154 下降。<b>他不知道机器正要叫它爬升。</b></p>
+<div class="bench"><div class="hd">21 点 34 分 42 秒起 <small>每架飞机听谁的，你来定</small></div>
+<div class="slot" data-slot="hero"></div>
+<div class="bd"><div class="row" id="h-a"></div><div class="row" id="h-b" style="margin-top:8px"></div><div class="row" style="margin-top:8px"><button class="btn main" id="h-play" type="button">播放</button></div>
+<input type="range" id="h-t" min="0" max="1000" value="0" aria-label="时间">
+<canvas class="plot" id="h-cv" aria-label="两架飞机的高度"></canvas>
+<div class="tell" id="h-tell" aria-live="polite"></div></div></div>
+<p>图-154 听了管制员，757 听了机器，两架一起往下。71 人遇难，其中 52 个是孩子。<b>两个命令单独看，都对。</b></p>
+</section>
+
+<section id="s2">
+<!--SEC s2 四种听法，只有一种会撞-->
+<div class="bench"><div class="hd">把四种都试一遍</div><div class="bd"><table class="set combo" id="q-tab"></table><div class="tell" id="q-tell" aria-live="polite">点一格，上面的飞机会照着飞。</div></div></div>
+<p>都听机器，错得最开。都听管制员，也能错开。<b>一架听一个，才会撞。</b>要命的地方在“没说好”。</p>
+<p>前一年，日本上空已经差点发生过一模一样的事，日本也请国际民航组织把规矩定清楚。2003 年 11 月，规矩改了：<b>机器和管制员说的不一样，听机器。</b>现在全世界的飞行员都这么做。</p>
+</section>
+
+<section id="s3">
+<!--SEC s3-->
+<p class="motto">先排好谁大，再谈谁对。</p>
+<p>出事的那几秒，没有时间讨论谁对。所以要在平时，把所有能下命令的列出来，从大到小排成一队。写在纸上，写进程序，每个人都知道。</p>
+</section>
+
+<section id="s4">
+<!--SEC s4 一台天车，五个老板-->
+<ol class="how"><li><b>列出谁能叫它动。</b>人、按钮、程序，一个都别漏。</li><li><b>从大到小排。</b>离危险最近的、看得最清楚的，排前面。</li><li><b>两个两个地试：</b>他们同时说话，机器听谁的？</li></ol>
+<div class="bench"><div class="hd">厂房里的天车 <small>用箭头换位置，上面的说了算</small></div><div class="bd"><div class="rank" id="b-l"></div><canvas class="plot" id="b-cv" aria-label="天车"></canvas><div class="row"><button class="btn main" id="b-go" type="button">试六种情况</button></div><div class="tell" id="b-tell" aria-live="polite">现在这个顺序是按“谁最常用”排的。试试看。</div><ul class="runs" id="b-runs"></ul></div></div>
+<p>“到头开关”有点特别：它只拦一个方向。撞墙的那边不许走，往回走要放行。</p>
+</section>
+
+<section id="s5">
+<!--SEC s5 有人在机器里面，谁都不许启动-->
+<p>检修的时候，最大的老板应该是<b>钻在机器里的那个人</b>。可他腾不出手按按钮。用什么替他说话？</p>
+<div class="bench"><div class="hd">四种办法，四种意外</div><div class="bd"><div class="row" id="r-w"></div><div class="row" id="r-k" style="margin-top:8px"></div><div id="r-svg"></div><div class="tell" id="r-tell" aria-live="polite"></div><table class="set combo" id="r-tab"></table></div></div>
+<p>牌子靠自觉，锁靠铁。每人一把自己的锁，钥匙揣在自己兜里，<b>最后一个人出来，机器才能动。</b></p>
+</section>
+
+<section id="s6"><!--SEC s6--><div id="quiz"></div></section>
+<section id="s7"><!--SEC s7--><div id="card"></div>
+<details class="src"><summary>这一章的依据</summary><ul>
+<li><em>报告</em>各个时刻的指令、两机相撞的高度、都听机器就不会撞：德国 <a href="https://www.dcs.gla.ac.uk/~johnson/Eurocontrol/Ueberlingen/BFU_Uberlingen_report.pdf">BFU 调查报告</a>；逐秒整理见 <a href="https://www.baaa-acro.com/node/481047">BAAA</a> 和 <a href="https://www.pprune.org/rumours-news/276578-ueberlingen-collision-trial-started.html">时间表</a>。</li>
+<li><em>资料</em>71 人遇难，2003 年 11 月改规矩，日本 2001 年的险情和请求：<a href="https://migflug.com/afterburner/uberlingen-2002-midair-collision-tcas-versus-controller/">MiGFlug</a>。</li>
+<li><em>通识</em>急停最大、现场优先、一人一锁（上锁挂牌），是机械安全里的常见做法，具体以现场制度为准。</li>
+<li><em>本课简化</em>画面里水平距离压缩了，高度差放大了；飞机外形是示意；几种假设听法的高度按同样的升降快慢推算。</li>
+</ul></details></section>

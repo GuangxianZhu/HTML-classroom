@@ -15,10 +15,10 @@ export const CHAPTERS = [
   {n: 7, part: 'dong', q: '怎么稳在一个值？', who: '瓦特蒸汽机', hook: '两个铁球管住一台蒸汽机', ready: true},
   {n: 8, part: 'fang', q: '什么时候不许动？', who: '放疗机 Therac-25', hook: '两道锁，挂在同一把钥匙上', ready: true},
   {n: 9, part: 'fang', q: '断电断线，往哪边倒？', who: '火车空气刹车', hook: '管子断了，火车反而停住', ready: true},
-  {n: 10, part: 'fang', q: '停下来以后呢？', who: '福岛核电站', hook: '反应堆停了，热没停'},
-  {n: 11, part: 'lian', q: '两个命令打架，听谁的？', who: '空中两机相撞', hook: '机器说爬升，人说下降'},
-  {n: 12, part: 'lian', q: '一个倒了，怎么不拖倒一片？', who: '北美大停电', hook: '报警先哑了，五千万人没电'},
-  {n: 13, part: 'xie', q: '怎么写，别人才不会做错？', who: '火星气候探测器', hook: '一队英制，一队公制'},
+  {n: 10, part: 'fang', q: '停下来以后呢？', who: '福岛核电站', hook: '反应堆停了，热没停', ready: true},
+  {n: 11, part: 'lian', q: '两个命令打架，听谁的？', who: '空中两机相撞', hook: '机器说爬升，人说下降', ready: true},
+  {n: 12, part: 'lian', q: '一个倒了，怎么不拖倒一片？', who: '北美大停电', hook: '报警先哑了，五千万人没电', ready: true},
+  {n: 13, part: 'xie', q: '怎么写，别人才不会做错？', who: '火星气候探测器', hook: '一队英制，一队公制', ready: true},
   {n: 14, part: 'xie', q: '出了故障，从哪头查？', who: '阿波罗 12', hook: '起飞 36 秒，飞船的数全乱了', ready: true},
 ];
 export const file = n => String(n).padStart(2, '0') + '.html';
