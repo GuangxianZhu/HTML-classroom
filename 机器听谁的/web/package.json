@@ -1,0 +1,7 @@
+{
+  "name": "whose-command-book",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs", "test": "node test.mjs" },
+  "dependencies": { "esbuild": "^0.25.0", "three": "^0.170.0" }
+}

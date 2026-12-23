@@ -1,0 +1,66 @@
+<header class="open">
+<p class="pt">第五部 写 · 一群人</p>
+<h1>出了故障，从哪头查？</h1>
+<p class="lead">1969 年 11 月 14 日，载着三个人的火箭冲进雨云。第 36 秒，飞船传到控制室的数变成了一堆乱码。二十多岁的约翰·阿伦只说了一句话，任务就保住了。</p>
+</header>
+
+<section id="s1">
+<!--SEC s1 起飞 36 秒，飞船的数全乱了-->
+<p>土星五号带着长长的火焰，自己变成了一根避雷针。第 36 秒挨了一下，第 52 秒又一下。舱里的警灯亮成一片，地面收到的电流、电压、压力全是胡话。</p>
+<div class="bench"><div class="hd">阿波罗 12 的头两分半 <small>画面和下面的屏幕是同一时刻</small></div>
+<div class="view" id="v"></div>
+<div class="bd"><div class="eecom" id="ee" aria-label="地面控制室的屏幕"></div>
+<div class="row"><button class="btn main" id="h-play" type="button">起飞</button><button class="btn" data-j="35.4" type="button">第一次雷击</button><button class="btn" data-j="50.9" type="button">第二次</button><button class="btn" data-j="108.4" type="button">那句话</button></div>
+<input type="range" id="h-t" min="0" max="1000" value="0" aria-label="时间轴"><div class="tell warn" id="h-tell"></div></div></div>
+<p>飞行指挥以为只能放弃任务了。管电的阿伦盯着那堆乱码，觉得眼熟。他说：<b>“把 SCE 拨到辅助档。”</b>指挥没听懂，通话员也没听懂。飞船里的宇航员找到开关，一拨，屏幕上的数全回来了。</p>
+</section>
+
+<section id="s2">
+<!--SEC s2 猜谁坏了，要能解释全部的数-->
+<p>一群数同时乱，先别挨个查。拿一个猜想出来，问它：<b>要是真的是它坏了，别的东西应该是什么样？</b>然后和看到的一样一样对。下面十样，点一个猜想试试。</p>
+<div class="bench"><div class="hd">假如是它坏了</div><div class="bd"><div class="row" id="g-o"></div>
+<table class="see" id="g-tab"></table><div class="tell" id="g-tell" aria-live="polite">左边一列是当时真的看到的。点上面任何一个猜想。</div></div></div>
+<h3>那个盒子为什么会罢工</h3>
+<p>雷击让三个燃料电池同时断开，只剩小电池撑着，母线电压一下掉到 18、19 伏。SCE 的正常档要电压够才干活。它还有一个辅助档，电压低也能干。拖一拖电压。</p>
+<div class="bench"><div class="hd">SCE：把几十路信号整理成地面能看的数</div><div class="bd">
+<canvas class="plot" id="sce" aria-label="信号从传感器经过 SCE 到地面屏幕"></canvas>
+<label class="ctl"><span>母线电压</span><input type="range" id="v-v" min="16" max="29" step="0.5" value="28"><output id="v-o"></output></label>
+<div class="row"><button class="btn" id="v-pri" type="button" aria-pressed="true">正常档</button><button class="btn" id="v-aux" type="button" aria-pressed="false">辅助档 AUX</button><button class="btn main" id="v-hit" type="button">挨一下雷</button></div>
+<div class="tell" id="v-tell" aria-live="polite"></div></div></div>
+</section>
+
+<section id="s3">
+<!--SEC s3-->
+<p class="motto">好的和坏的交界处，就是故障。</p>
+<p>传感器是好的，SCE 出来就坏了，那毛病就在 SCE。不用懂整艘飞船，只要找到“这边还好，那边就坏”的那条缝。</p>
+</section>
+
+<section id="s4">
+<!--SEC s4 传送带不转，你来查-->
+<ol class="how"><li><b>写准现象。</b>哪个输出没动？哪些还正常？</li><li><b>从没动的输出往回走。</b>别从手边的传感器开始量。</li><li><b>每一步砍掉一大半。</b>先看能把可能分成两堆的那个点。</li><li><b>找到交界处就停。</b>一边好一边坏，中间就是它。</li></ol>
+<div class="bench"><div class="hd">传送带不转 <small>点一个框，去看一眼。每看一次都要花时间</small></div><div class="bd">
+<div class="score" id="f-score"></div>
+<div id="f-map"></div>
+<div class="tell" id="f-tell" aria-live="polite"></div>
+<div class="row" style="margin-top:12px"><button class="btn main" id="f-new" type="button">换一个故障</button><button class="btn" id="f-hint" type="button">老手下一步看哪</button></div>
+</div></div>
+<p>15 种故障，全量一遍要 38 分钟，老手平均 7 分钟。差别全在第一眼看哪：看一眼程序里的条件，就把“条件没满足”和“条件满足了却没动”两堆分开了。</p>
+</section>
+
+<section id="s5">
+<!--SEC s5 查到的东西，要留给下一次-->
+<p>阿伦为什么认得那堆乱码？一年前，他看过一次地面测试，屏幕上冒出一组怪数。没人要求他管，他自己追到底，追到了 SCE。<b>那次没白查，因为他记住了“什么样的乱，对应什么坏”。</b></p>
+<p>别只写“更换后正常”。照这张卡写，下次遇到同样的乱法，一眼就能认出来。</p>
+<div class="bench"><div class="hd">故障卡</div><div class="bd">
+<div class="row"><button class="btn" id="k-ex" type="button" aria-pressed="true">阿波罗 12 的例子</button><button class="btn" id="k-bl" type="button" aria-pressed="false">空白卡</button><button class="btn" id="k-zh" type="button" aria-pressed="true">中文</button><button class="btn" id="k-ja" type="button" aria-pressed="false">日本語</button></div>
+<div class="fcard" id="k-card"></div><div class="row"><button class="btn main" id="k-cp" type="button">复制这张卡</button></div></div></div>
+</section>
+
+<section id="s6"><!--SEC s6--><div id="quiz"></div></section>
+<section id="s7"><!--SEC s7--><div id="card"></div>
+<details class="src"><summary>这一章的依据</summary><ul>
+<li><em>资料</em>两次雷击的时刻、三个燃料电池断开、约 75 安的负载转给电池、母线电压掉到 18～19 伏、SCE 拨到辅助档约在 1 分 50 秒、燃料电池在 2 分 19 秒接回、指针表不经过 SCE、火箭自己的制导没受影响：NASA <a href="https://www.nasa.gov/history/afj/ap12fj/a12-lightningstrike.html">Apollo 12 Lightning Strike Incident</a>。</li>
+<li><em>资料</em>阿伦一年前追过同样的怪数：<a href="https://en.wikipedia.org/wiki/John_Aaron">John Aaron</a>。</li>
+<li><em>本课取值</em>屏幕上的正常读数、SCE 两档的电压门槛、飞行高度（大概值）、五个猜想各自会造成的样子。</li>
+<li><em>本课设定</em>传送带的四个条件、15 种故障、每看一次花的分钟数。“老手”的查法是按这些数算出来的平均最省时的顺序。</li>
+</ul></details></section>

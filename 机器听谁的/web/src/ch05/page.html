@@ -1,0 +1,88 @@
+<header class="open">
+<p class="pt">第二部 动 · 一台机器</p>
+<h1>每件事来了，怎么办？</h1>
+<p class="lead">1999 年 12 月 3 日，一艘飞船到了火星。传感器没坏，程序照着需求写，测试也没发现问题。飞船还是没了。</p>
+</header>
+
+<section id="s1">
+<!--SEC s1 最后 40 米，发动机自己关了-->
+<p>火星极地着陆器要这样落地：1500 米高，弹开三条腿；甩掉降落伞，点着发动机慢慢减速；脚一碰地，马上关发动机。关晚了会把自己掀翻。</p>
+<p>点“播放”，或者拖时间轴，看调查组认为最可能的经过。</p>
+<div class="bench"><div class="hd">最后一分钟 <small>按住画面左右拖，换个角度看</small></div>
+<div class="slot" data-slot="hero"></div>
+<div class="bd"><div class="row"><button class="btn main" id="h-play" type="button">播放</button><button class="btn" id="h-slow" type="button" aria-pressed="false">慢放</button><button class="btn" id="h-40" type="button">跳到 40 米</button></div>
+<input type="range" id="h-t" min="0" max="1000" value="0" aria-label="时间轴"><div class="tell warn" id="h-tell"></div></div></div>
+<p>腿弹开的时候，机身猛地一抖。脚上的传感器以为碰到地了，喊了一声。这一声只有百分之几秒，可是程序<b>记住了</b>。</p>
+<p>一直降到 40 米，程序才开始查“碰地了没有”。它翻出那条旧记录：碰过了。于是关发动机。剩下的 40 米，飞船只能掉下去。</p>
+</section>
+
+<section id="s2">
+<!--SEC s2 百分之二秒的一抖，怎么混过去的-->
+<p>工程师想到过传感器会乱跳，所以加了一道过滤：每 10 毫秒看一次，<b>连续两次</b>都说“碰到了”才算数。可是实测下来，腿弹开的这一抖会持续 5 到 33 毫秒。</p>
+<div class="bench"><div class="hd">信号放大镜 <small>一格 10 毫秒，竖线是程序看它的时刻</small></div><div class="bd">
+<canvas class="plot" id="scope" aria-label="触地信号和采样时刻"></canvas>
+<label class="ctl"><span>抖多久</span><input type="range" id="sc-w" min="5" max="33" value="25"><output id="sc-wo"></output></label>
+<label class="ctl"><span>抖在哪</span><input type="range" id="sc-p" min="0" max="100" value="35"><output id="sc-po"></output></label>
+<div class="tell" id="sc-tell"></div>
+<div class="row" style="margin-top:12px"><button class="btn" id="sc-100" type="button">随机抖 100 次</button></div>
+<canvas class="plot" id="dots" aria-label="一百次抖动里有几次被当真"></canvas>
+</div></div>
+<p>过滤只能挡住比较短的抖。长一点的，靠过滤没用，得靠另一句话：<b>还没到该看的时候，看到什么都不算。</b></p>
+<h3>这句话，有人写过</h3>
+<p>系统工程师写了。软件工程师没收到。第一份是系统要求，第二份是传给软件的需求。<b>点出第一份里没传下去的那一句。</b></p>
+<div class="two">
+<div class="doc"><h4>第一份：系统要求</h4><ol id="req"><li><span class="s" role="button" tabindex="0">触地传感器每秒看 100 次。</span> <span class="s" role="button" tabindex="0">为了让计算量平稳，进入大气之前就开始看。</span> <span class="s" role="button" tabindex="0">但是，离地 12 米以上，不许使用触地信号。</span></li><li><span class="s" role="button" tabindex="0">用之前，先逐个检查三个传感器，坏的不参加判断。</span></li><li><span class="s" role="button" tabindex="0">任意一个传感器连续两次说“碰到了”，就算着陆。</span></li></ol></div>
+<div class="doc"><h4>第二份：软件需求</h4><ol><li>触地传感器每秒看 100 次。为了让计算量平稳，进入大气之前就开始看。</li><li>用之前，先逐个检查三个传感器，坏的不参加判断。</li><li>任意一个传感器连续两次说“碰到了”，就算着陆。</li></ol></div>
+</div>
+<div class="tell" id="req-tell" hidden aria-live="polite"></div>
+<p class="cap">两份文件都是按报告内容改写的意思，删掉了编号和细节。12 米后来改成了 40 米。</p>
+<div id="fix" hidden>
+<h3>换你来补这一句，选哪种写法？</h3>
+<div class="row" id="fix-o" style="flex-direction:column;align-items:stretch;max-width:40em"></div>
+<div class="tell" id="fix-tell" hidden aria-live="polite"></div>
+</div>
+</section>
+
+<section id="s3">
+<!--SEC s3-->
+<p class="motto">同一个信号，换一步，意思就变了。</p>
+<p>“碰到地了”在最后 40 米是喜讯，在 1500 米是笑话。信号自己不知道，得由程序告诉它现在是哪一步。</p>
+</section>
+
+<section id="s4">
+<!--SEC s4 一格一格填，然后真的飞一次-->
+<ol class="how"><li><b>横着写状态。</b>机器此刻只能待在其中一个。</li><li><b>竖着写事件。</b>从四个来源找：传感器变了、时间到了、东西坏了、人插手了。</li><li><b>每格写一个决定。</b>做什么、去哪一步；或者不理；或者不会发生，并写清理由。</li><li><b>找空格。</b>空着的格子，就是以后半夜打来的电话。</li></ol>
+<div class="bench"><div class="hd">着陆器的状态事件表 <small>点一格，选一个决定。虚线灰格已经替你填好</small></div><div class="bd">
+<table class="set" id="tab"></table>
+<div class="pick" id="pick" hidden></div>
+<div class="row"><button class="btn" id="t-orig" type="button">填成 1999 年的样子</button><button class="btn" id="t-clear" type="button">全部清空</button></div>
+<ul class="runs" id="runs"></ul>
+</div>
+<div class="slot" data-slot="lab"></div>
+<div class="bd"><div class="row"><button class="btn main" id="l-play" type="button">再放一遍</button><button class="btn" id="l-skip" type="button">直接看结果</button></div>
+<div class="tell" id="l-tell" aria-live="polite">先填表，再选一次试飞。空着格子也能飞，后果自负。</div></div></div>
+<p>一共 15 格。一切顺利的时候，只用得到 3 格。剩下 12 格才是设计的工作量，也是老手和新手的差别。</p>
+<p class="cap">表和飞行过程是为了讲思路做的简化版，和真飞船的程序不一样。四次试飞里，只有第一次对应真实事故。</p>
+</section>
+
+<section id="s5">
+<!--SEC s5 机械臂也会“以为自己夹到了”-->
+<p>机械臂伸过去夹零件，半路被气管蹭了一下，“夹到了”的信号闪了一次。你来定：程序从哪一刻开始看这个信号？</p>
+<div class="bench"><div class="hd">取件工位</div><div class="bd">
+<canvas class="plot" id="arm" aria-label="机械臂取件动画和信号时序"></canvas>
+<div class="row" id="arm-o" style="margin-top:12px"></div>
+<label class="row" style="margin-top:10px;font-size:15px"><input type="checkbox" id="arm-no" style="width:22px;height:22px"> 今天忘了放零件</label>
+<div class="tell" id="arm-tell" aria-live="polite">选一种做法，看它跑一遍。</div>
+</div></div>
+<p>电梯门、冲床、阀门都有这个毛病：<b>动作刚开始的那一下，信号最容易骗人。</b>写需求时，每个信号都多写半句：从哪一步开始看，看之前要不要先清掉。</p>
+</section>
+
+<section id="s6"><!--SEC s6--><div id="quiz"></div></section>
+<section id="s7"><!--SEC s7--><div id="card"></div>
+<details class="src"><summary>这一章的依据</summary><ul>
+<li><em>报告</em>过早关发动机的经过、三条系统要求、没传到软件需求的那一句、每 10 毫秒采样和连续两次、放腿约 1500 米、约 40 米关机：<a href="https://ntrs.nasa.gov/api/citations/20000061966/downloads/20000061966.pdf">JPL 特别审查组报告</a>第 7.7.2 节。报告同时说明没有飞行数据能证实，其他原因不能完全排除。</li>
+<li><em>报告</em>测试时传感器接线有错，改好后没有重测：<a href="https://www.cs.washington.edu/homes/leveson/accidents/mpiat_summary.pdf">火星计划独立评估组总结</a>。</li>
+<li><em>课件</em>抖动 5～33 毫秒、40 米处约 13 米每秒、撞击约 22 米每秒、正常触地 2.4 米每秒：<a href="https://web.mit.edu/16.070/www/year2001/failure.pdf">MIT 16.070 故障分析课</a>。</li>
+<li><em>资料</em>着陆器的尺寸、三组共 12 台发动机、太阳能板落地后展开：<a href="https://solarviews.com/eng/msur98.htm">Mars Surveyor 98 介绍</a>。</li>
+<li><em>本课取值</em>吊伞速度 80 米每秒、燃料余量、推算高度的误差、雷达认错隔热罩等三次试飞、地形和外形细节。</li>
+</ul></details></section>

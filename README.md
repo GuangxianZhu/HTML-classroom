@@ -7,6 +7,12 @@
 下面这些页面都是单个 html 文件，放在 GitHub Pages 上，手机和电脑点开就能用，不用装任何东西。动图是用无头浏览器实际打开页面、点几下录下来的（比实际播放快一些）。
 页面里嵌着三维模型，单页 0.1 ~ 11 MB，第一次打开要等几秒。
 
+### [机器听谁的：从蒸汽机到火星，14 个控制思维](https://guangxianzhu.github.io/HTML-classroom/%E6%9C%BA%E5%99%A8%E5%90%AC%E8%B0%81%E7%9A%84/index.html)
+
+一本要动手的书。三个真事先开讲：火星着陆器为什么提前关了发动机，放疗机为什么六次过量，阿波罗 12 怎么靠一句话保住任务。自己填状态表、装联锁、查故障 · [源码和说明](%E6%9C%BA%E5%99%A8%E5%90%AC%E8%B0%81%E7%9A%84/)
+
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E6%9C%BA%E5%99%A8%E5%90%AC%E8%B0%81%E7%9A%84/index.html"><img src="docs/previews/whose-command.webp" width="360" alt="机器听谁的：火星着陆器坠毁、给放疗机装联锁、阿波罗 12 遭雷击"></a>
+
 ### [HBM 芯片是怎么造出来的](https://guangxianzhu.github.io/HTML-classroom/HBM%E8%8A%AF%E7%89%87%E5%88%B6%E9%80%A0/index.html)
 
 先和普通内存条比一比，再跟着一根铜柱走完挖孔、填铜、磨薄、叠 16 层。十二站，先猜再动手 · [源码和说明](HBM%E8%8A%AF%E7%89%87%E5%88%B6%E9%80%A0/)

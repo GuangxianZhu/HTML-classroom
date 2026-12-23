@@ -1259,5 +1259,6 @@
     9000
    ]
   ]
- }
+ },
+ "whose-command": {"page": "机器听谁的/chapters/05.html", "loadWait": 3000, "steps": [["into", ".view"], ["wait", 800], ["mark"], ["jsclick", "#h-play"], ["wait", 14000]]}
 }

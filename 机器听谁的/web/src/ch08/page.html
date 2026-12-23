@@ -1,0 +1,81 @@
+<header class="open">
+<p class="pt">第三部 防 · 一次意外</p>
+<h1>什么时候不许动？</h1>
+<p class="lead">同一个型号的放疗机，不到两年，六次给病人打出严重过量的射线。操作员从屏幕上看不出哪里不对。上一代机器带着同样的程序毛病，却被一块电路挡住了。</p>
+</header>
+
+<section id="s1">
+<!--SEC s1 改得太快，机器没看见-->
+<p>Therac-25 能做两种治疗。打 X 光时，束流要开到电子治疗的约 100 倍，再用一块金属靶把绝大部分挡掉。做电子治疗时没有这块靶，所以束流必须小。<b>大束流配上没有靶，就会出人命。</b></p>
+<p>1986 年 3 月，美国得州泰勒市。操作员把治疗方式打成了 X（X 光），马上发现，按上箭头改回 E（电子）。她很熟练，几秒就改完了。</p>
+<div class="bench"><div class="hd">屏幕说的，和机器真的样子 <small>换一换“几秒改完”，再看一遍</small></div>
+<div class="slot" data-slot="hero"></div>
+<div class="bd">
+<pre class="crt" id="crt" aria-live="off"></pre>
+<canvas class="plot" id="lane" aria-label="八秒赛跑的时间线"></canvas>
+<label class="ctl"><span>几秒改完</span><input type="range" id="r-te" min="2" max="12" step="0.5" value="5"><output id="r-teo"></output></label>
+<div class="row"><button class="btn main" id="r-go" type="button">从打错字开始</button></div>
+<div class="tell" id="r-tell" aria-live="polite">机器摆好磁铁要 8 秒。看看 8 秒之内改完，会怎样。</div></div></div>
+<p>管束流大小的那段程序，只在开头看了一眼“X 光”，然后埋头摆磁铁，8 秒里谁叫都不听。管转盘的那段程序倒是看见了改动，把靶转走了。<b>两段程序各干各的，没有人核对它们凑在一起对不对。</b></p>
+<p>屏幕显示的是改过的内容，看不出破绽。那位病人五个月后去世。</p>
+</section>
+
+<section id="s2">
+<!--SEC s2 先把组合列全，再圈出不许的-->
+<p>写联锁，第一步不是想“什么会坏”，那永远想不完。先把<b>会动的东西能摆出的样子</b>全列出来：束流 2 种，转盘 3 种，一共 6 种组合。一种一种试。</p>
+<div class="bench"><div class="hd">六种组合 <small>下面放的是水箱，不是人。测剂量就是这么测的</small></div>
+<div class="slot" data-slot="lab"></div>
+<div class="bd"><div class="row" id="c-cur"></div><div class="row" id="c-pos" style="margin-top:8px"></div>
+<div class="row" style="margin-top:12px"><button class="btn main" id="c-go" type="button">出束</button></div>
+<div class="tell" id="c-tell" aria-live="polite">选好束流和转盘，按“出束”。</div>
+<table class="set combo" id="c-tab"></table></div></div>
+<p>六种里只有两种能用。所以联锁不用写“防止软件出错”，只要写：<b>不是这两种，就不许出束。</b>不管是手快、程序错还是零件坏，最后都会撞在这一句上。</p>
+<h3>第二台机器，另一个错，同一个结局</h3>
+<p>十个月后在华盛顿州，又一次过量。这回的错在一个计数器：程序每检查一次，就给它加 1；它是 0，意思是“这次不用检查”。它只有一个字节，最大到 255。</p>
+<div class="bench"><div class="hd">一个字节的计数器</div><div class="bd"><div class="count" id="cnt"><b class="num">1</b><span id="cnt-t">检查转盘</span></div>
+<div class="row"><button class="btn main" id="cnt-1" type="button">检查一次</button><button class="btn" id="cnt-n" type="button">连着检查，直到出事</button></div><div class="tell" id="cnt-tell" aria-live="polite">一直加下去会怎样？</div></div></div>
+<p>每 256 次，有一次不检查。操作员正好在那一下按了按钮。修掉这个错很简单，每次直接写成 1 就行。可是程序里总还有下一个错，<b>一个一个补，补不成安全。</b></p>
+</section>
+
+<section id="s3">
+<!--SEC s3-->
+<p class="motto">动手的和把关的，别用同一个脑子。</p>
+<p>上一代 Therac-20 的程序里有同样的毛病。它有一套独立的保护电路，配错了，电路直接不让出束。新机型觉得软件够好了，把这些省了。</p>
+</section>
+
+<section id="s4">
+<!--SEC s4 你来装锁，再把它往坏里弄-->
+<ol class="how"><li><b>列组合。</b>会动的东西能摆出几种样子？</li><li><b>圈出能用的。</b>剩下的全是“不许”。</li><li><b>装锁。</b>至少有一道不经过那台电脑。</li><li><b>弄坏它。</b>电脑死机、开关粘住、标志出错，一种一种试，看还拦不拦得住。</li></ol>
+<div class="bench"><div class="hd">出束电路 <small>束流和转盘已经配错了，只剩这些锁</small></div><div class="bd">
+<div id="chain"></div>
+<h3 style="margin-top:14px">装哪几道锁</h3><div class="row" id="k-l"></div>
+<h3>再弄坏点什么</h3><div class="row" id="k-f"></div>
+<div class="tell" id="k-tell" aria-live="polite"></div>
+<h3>八种坏法全试一遍</h3><div class="tiles" id="k-all"></div><p class="cap" id="k-cap"></p>
+</div></div>
+<div class="bench"><div class="hd">一道小题 <small>只许装两道，怎么装，八种坏法里一次过量都不漏？</small></div><div class="bd"><div class="tell" id="k-goal">在上面装好两道锁，这里会告诉你行不行。</div></div></div>
+<p>两道软件检查，看着是两道，其实是一道：它们在同一台电脑里，读同一个标志，一坏一起坏。<b>数锁的时候，先数它们有没有共用的东西。</b></p>
+<p>这台机器后来的整改方案里，就加了转盘的硬件联锁和独立的单脉冲切断。</p>
+</section>
+
+<section id="s5">
+<!--SEC s5 冲床：启动条件和运行中联锁，是两张表-->
+<p>工厂里最容易写混的，是“什么条件才能启动”和“运行中什么条件一没了就得停”。有的条件只在启动时查，有的从头查到尾。写成一张表，准出事。</p>
+<div class="bench"><div class="hd">一台冲床 <small>勾上：这个条件在什么时候查</small></div><div class="bd">
+<table class="set chk" id="p-tab"></table>
+<label class="row" style="margin:12px 0;font-size:15.5px"><input type="checkbox" id="p-auto" checked style="width:22px;height:22px"> 停下来以后，条件恢复就自动接着冲</label>
+<canvas class="plot" id="press" aria-label="冲床动画"></canvas>
+<div class="row" style="margin-top:12px"><button class="btn main" id="p-all" type="button">全部测一遍</button><button class="btn" id="p-old" type="button">恢复成最常见的错法</button></div>
+<div class="tell" id="p-tell" aria-live="polite">现在是最常见的错法：条件全写在“启动时”。按“全部测一遍”。</div>
+<ul class="runs" id="p-runs"></ul></div></div>
+<p>还有一条：<b>条件恢复，不等于可以接着干。</b>停下来以后，要有人确认现场没事，再重新启动。复位按钮只负责“我看过了”，启动要另按一次。</p>
+</section>
+
+<section id="s6"><!--SEC s6--><div id="quiz"></div></section>
+<section id="s7"><!--SEC s7--><div id="card"></div>
+<details class="src"><summary>这一章的依据</summary><ul>
+<li><em>论文</em>事故经过、8 秒、两段程序各看各的、一字节计数器、上一代的独立保护电路、整改方案：Leveson 和 Turner，<a href="https://web.mit.edu/6.033/2004/wwwdocs/papers/Therac_1.html">An Investigation of the Therac-25 Accidents</a>（<a href="https://web.mit.edu/6.033/2004/wwwdocs/papers/Therac_2.html">泰勒事故</a>，<a href="https://web.mit.edu/6.033/2004/wwwdocs/papers/Therac_3.html">两个软件错误</a>，<a href="https://web.mit.edu/6.033/2004/wwwdocs/papers/Therac_4.html">整改</a>，<a href="https://web.mit.edu/6.033/2004/wwwdocs/papers/Therac_5.html">教训</a>）。</li>
+<li><em>资料</em>转盘三个工位、X 光需要约 100 倍束流：<a href="https://en.wikipedia.org/wiki/Therac-25">Therac-25</a>。</li>
+<li><em>通识</em>复位不能直接引起重新启动、双手按钮、上死点启动，是机械安全里的常见做法，具体要求以现场适用的标准为准。</li>
+<li><em>本课简化</em>治疗头的外形和尺寸、屏幕内容、剂量的倍数（只取量级）、四道锁和八种坏法、冲床的五个条件。</li>
+</ul></details></section>
