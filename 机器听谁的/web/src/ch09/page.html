@@ -1,0 +1,60 @@
+<header class="open">
+<p class="pt">第三部 防 · 一次意外</p>
+<h1>断电断线，往哪边倒？</h1>
+<p class="lead">1889 年 6 月 12 日，爱尔兰阿马。一列坐满孩子的火车爬不上坡，车上的人决定把它拆成两半。管子一断开，后半截的刹车也跟着没了。</p>
+</header>
+
+<section id="s1">
+<!--SEC s1 拆开以后，后半截自己滑走了-->
+<p>那种刹车要司机在机车上用力，管子把这股力传给每节车厢。<b>管子通着，才刹得住。</b></p>
+<p>拆车的时候管子断开。后半截只剩手闸和几块垫在轮子下的石头，顶不住，倒着滑下坡，越来越快，撞上后面开来的另一列车。约 80 人遇难，很多是孩子。</p>
+<div class="bench"><div class="hd">停在坡上的列车 <small>换一种刹车，再拆一次</small></div>
+<div class="slot" data-slot="hero"></div>
+<div class="bd"><div class="row" id="h-k"></div><div class="row" style="margin-top:8px"><button class="btn main" id="h-play" type="button">拆开</button></div>
+<input type="range" id="h-t" min="0" max="1000" value="0" aria-label="时间">
+<div class="tell" id="h-tell" aria-live="polite"></div></div></div>
+<p>换成另一种刹车，同样的错误，车停在原地。这种刹车当时已经有了，只是没有强制装。两个多月后，英国立法，客车必须装<b>断开就会自己刹住</b>的刹车。</p>
+</section>
+
+<section id="s2">
+<!--SEC s2 没气就刹，是怎么做到的-->
+<p>西屋的办法很巧：<b>每节车厢自己带一罐气。</b>主风管平时一直充着气，意思是“别刹”。气压一掉，每节车厢就用自己那罐气把闸瓦推上去。</p>
+<div class="bench"><div class="hd">一节车厢的下面 <small>蓝色的管子里有气</small></div>
+<div class="slot" data-slot="wheel"></div>
+<div class="bd"><div class="row" id="v-b"></div><canvas class="plot" id="v-cv" aria-label="三通阀剖面"></canvas>
+<div class="tell" id="v-tell" aria-live="polite"></div></div></div>
+<p>中间那个小滑块只会做一件事：比一比，管子里的气和罐子里的气，哪边大。没有电，没有程序。</p>
+</section>
+
+<section id="s3">
+<!--SEC s3-->
+<p class="motto">让坏掉的样子，就是安全的样子。</p>
+<p>线会断，电会停，气会漏。这些早晚会发生。先想好断掉那一刻你希望它在哪，再让弹簧、重力或者那罐气把它推过去。</p>
+</section>
+
+<section id="s4">
+<!--SEC s4 八样东西，停电时该往哪边倒-->
+<ol class="how"><li><b>先问最怕什么。</b>怕它动，还是怕它停？</li><li><b>选一边。</b>夹紧还是松开，关上还是打开。</li><li><b>问一句：那一刻它可能正在干什么。</b></li></ol>
+<p>没有一个答案能套所有东西。</p>
+<div class="four" id="f-l"></div><div class="tell" id="f-tell" aria-live="polite">选完八样，看看哪些和你想的不一样。</div>
+<p>还有一层：往哪边倒，要看整台机器。福岛 1 号机有一套冷却，断电时阀会自动关上，本来是怕漏。可那天最需要的就是它开着。第 10 章讲这件事。</p>
+</section>
+
+<section id="s5">
+<!--SEC s5 急停按钮，线该怎么接-->
+<p>急停按钮有两种接法。一种平时通着，按下去断开。一种平时断着，按下去接通。两种都能停机。弄坏它们，差别就出来了。</p>
+<div class="bench"><div class="hd">一个红按钮 <small>换接法，再换坏法，然后按下去</small></div><div class="bd"><div class="row" id="e-t"></div><div class="row" id="e-w" style="margin-top:8px"></div><p class="cap">弄坏它：</p><div class="row" id="e-f"></div>
+<div id="e-svg"></div><div class="row"><button class="btn main" id="e-go" type="button">按下急停</button></div>
+<div class="tell" id="e-tell" aria-live="polite">先按一次，看好的时候什么样。</div>
+<table class="set combo" id="e-tab"></table></div></div>
+</section>
+
+<section id="s6"><!--SEC s6--><div id="quiz"></div></section>
+<section id="s7"><!--SEC s7--><div id="card"></div>
+<details class="src"><summary>这一章的依据</summary><ul>
+<li><em>资料</em>事故经过、非自动的真空刹车、拆车后管子断开：<a href="https://en.wikipedia.org/wiki/Armagh_rail_disaster">阿马铁路事故</a>。遇难人数各处记载从 78 到 88，本课写“约 80”。</li>
+<li><em>资料</em>后半截只剩手闸和垫轮子的石头，当年 8 月 30 日立法：<a href="https://www.railforums.co.uk/threads/armagh.269157/">railforums</a>，<a href="https://en.wikipedia.org/wiki/Regulation_of_Railways_Act_1889">1889 年铁路管理法</a>。</li>
+<li><em>资料</em>西屋自动刹车：每车一个风缸，主风管减压就刹车，断开自动刹住：<a href="https://en.wikipedia.org/wiki/Railway_air_brake">Railway air brake</a>，<a href="https://www.asme.org/getmedia/96319d42-d168-40ea-9926-ee1035b62e42/273.pdf">ASME 纪念册</a>。</li>
+<li><em>通识</em>急停用常闭触点、双路比较；八样东西的断电状态是常见做法，真做的时候以风险评估和适用标准为准。</li>
+<li><em>本课简化</em>坡画陡了，滑走的过程压快了；编组和车厢外形是示意；气压数值取整。阿马那列车用真空，本课第二节用压缩空气讲，道理一样。</li>
+</ul></details></section>

@@ -1,0 +1,64 @@
+<header class="open">
+<p class="pt">第一部 看 · 一个信号</p>
+<h1>命令发了，它真动了吗？</h1>
+<p class="lead">1979 年 3 月 28 日凌晨四点，三里岛核电站。控制台上一盏灯灭了，意思是“阀关了”。那只阀其实开着，一开就是两个多小时。</p>
+</header>
+
+<section id="s1">
+<!--SEC s1 灯灭了，阀没关-->
+<p>给反应堆送水的泵停了，堆里压力往上冲。顶上的泄压阀自动打开，放掉一点蒸汽。这一步完全正常。</p>
+<p>几秒后压力降下来，控制系统给阀断电，叫它关上。<b>灯跟着灭了。阀没动，卡在开的位置。</b></p>
+<div class="bench"><div class="hd">稳压器顶上的泄压阀 <small>阀和线圈都剖开了，按住左右拖</small></div>
+<div class="slot" data-slot="hero"></div>
+<div class="bd"><div class="row"><button class="btn main" id="h-play" type="button">播放</button><button class="btn" id="h-stuck" type="button">跳到灯灭那一刻</button></div>
+<input type="range" id="h-t" min="0" max="1000" value="0" aria-label="时间">
+<div class="tell" id="h-tell" aria-live="polite"></div></div></div>
+<h3>换你坐在控制台前</h3>
+<p>你看不见阀，只有这几样东西。点一点，看它们说什么。</p>
+<div class="bench"><div class="bd"><div class="insts" id="insts"></div><div class="tell" id="i-tell" aria-live="polite">先点第一个。</div></div></div>
+<p>头 100 分钟里，反应堆漏掉了三分之一以上的水。142 分钟时，有人关了上游的另一只阀，才止住。堆芯已经烧坏了。</p>
+</section>
+
+<section id="s2">
+<!--SEC s2 一盏灯，看它的线接在哪-->
+<p>那盏灯没坏。它的线接在线圈的电源上，所以它说的是<b>“命令发了没有”</b>。大家却以为它说的是“阀关了没有”。</p>
+<div class="bench"><div class="hd">给这盏灯换个接法 <small>黄线从哪来，灯就说哪的话</small></div>
+<div class="slot" data-slot="lab"></div>
+<div class="bd"><div class="row" id="w-w"></div><p class="cap">阀现在的情况：</p><div class="row" id="w-c"></div>
+<div class="tell" id="w-tell" aria-live="polite"></div>
+<table class="set combo" id="w-tab"></table></div></div>
+<p>接在命令上，正常的时候都对，<b>一出故障就说谎</b>，偏偏故障的时候你才需要它。</p>
+<p>另外两种接法好得多，可是也各有一种情况会骗人。所以重要的地方看两个信号，对不上就喊人。</p>
+</section>
+
+<section id="s3">
+<!--SEC s3-->
+<p class="motto">命令是愿望，反馈才是事实。</p>
+<p>看到一个信号，先问一句：它量的是“我叫它动”，还是“它动了”，还是“该有的结果出现了”？</p>
+</section>
+
+<section id="s4">
+<!--SEC s4 给一只阀写监视条件-->
+<ol class="how"><li><b>装两个到位开关。</b>一个管“全开”，一个管“全关”。</li><li><b>量正常要走多久。</b>包括最冷、最慢的那天。</li><li><b>定时限。</b>比最慢的长一点，比出事的时间短。</li><li><b>把四种对不上写全。</b></li></ol>
+<div class="bench"><div class="hd">一只气动阀 <small>勾规则，定时限，然后试七种情况</small></div><div class="bd">
+<div class="checks" id="m-r"></div><div id="m-T"></div>
+<canvas class="plot" id="m-cv" aria-label="阀的命令、位置和到位开关"></canvas>
+<div class="row" style="margin-top:12px"><button class="btn main" id="m-go" type="button">七种全试一遍</button></div>
+<div class="tell" id="m-tell" aria-live="polite">这只阀正常走 1.2 秒，冬天要 2.1 秒。坏了超过 4 秒没人管，后面就要出事。</div>
+<ul class="runs" id="m-runs"></ul></div></div>
+</section>
+
+<section id="s5">
+<!--SEC s5 四台机器，去哪儿找事实-->
+<p>不同的机器，“做到了”的证据长得不一样。每台都有三个信号可以接，选一个最能证明事情真的办成的。</p>
+<div class="four" id="ev"></div>
+</section>
+
+<section id="s6"><!--SEC s6--><div id="quiz"></div></section>
+<section id="s7"><!--SEC s7--><div id="card"></div>
+<details class="src"><summary>这一章的依据</summary><ul>
+<li><em>报告</em>泄压阀打开后没关、灯只表示线圈有没有电、排水管温度偏高被认为是老毛病、排水罐的表在背面的盘上、142 分钟关上游截止阀：总统委员会的<a href="https://www.nrc.gov/docs/ML1216/ML12167A052.pdf">技术评估报告</a>。</li>
+<li><em>资料</em>头 100 分钟漏掉约 32000 加仑，超过反应堆冷却水的三分之一：<a href="https://tmia.com/node/31">事故第一天</a>。</li>
+<li><em>通识</em>命令、到位开关和时限一起监视，是阀和气缸的常见做法。时限怎么定，以设备资料和现场实测为准。</li>
+<li><em>本课简化</em>阀和管道的外形、压力和水位的变化、监视练习里的秒数、六种接灯情况。</li>
+</ul></details></section>

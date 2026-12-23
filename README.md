@@ -9,7 +9,7 @@
 
 ### [机器听谁的：从蒸汽机到火星，14 个控制思维](https://guangxianzhu.github.io/HTML-classroom/%E6%9C%BA%E5%99%A8%E5%90%AC%E8%B0%81%E7%9A%84/index.html)
 
-一本要动手的书。三个真事先开讲：火星着陆器为什么提前关了发动机，放疗机为什么六次过量，阿波罗 12 怎么靠一句话保住任务。自己填状态表、装联锁、查故障 · [源码和说明](%E6%9C%BA%E5%99%A8%E5%90%AC%E8%B0%81%E7%9A%84/)
+一本要动手的书，每章一个真事：三里岛的灯为什么说谎，737 MAX 为什么自己低头，火车断开为什么反而该刹住。自己接线、填状态表、装联锁、查故障 · [源码和说明](%E6%9C%BA%E5%99%A8%E5%90%AC%E8%B0%81%E7%9A%84/)
 
 <a href="https://guangxianzhu.github.io/HTML-classroom/%E6%9C%BA%E5%99%A8%E5%90%AC%E8%B0%81%E7%9A%84/index.html"><img src="docs/previews/whose-command.webp" width="360" alt="机器听谁的：火星着陆器坠毁、给放疗机装联锁、阿波罗 12 遭雷击"></a>
 

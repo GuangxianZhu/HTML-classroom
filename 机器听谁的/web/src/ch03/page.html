@@ -1,0 +1,64 @@
+<header class="open">
+<p class="pt">第一部 看 · 一个信号</p>
+<h1>信号说的是真话吗？</h1>
+<p class="lead">2018 年 10 月 29 日，印尼狮航的一架 737 MAX 起飞后，一次又一次自己低头。机头没有抬高，是一个小小的传感器装歪了 21 度。飞机信了它。</p>
+</header>
+
+<section id="s1">
+<!--SEC s1 一个传感器，按住了整架飞机-->
+<p>机头两侧各有一个小风标，量机头比气流抬高了多少度。抬得太高，飞机会掉下去。所以 737 MAX 有个自动系统：觉得机头太高，就转动尾翼，把机头压下来。</p>
+<p>它只听<b>左边那一个</b>。那个传感器是前一天刚换上的，从一开始就多报 21 度。</p>
+<div class="bench"><div class="hd">狮航 610 <small>十来分钟压成一分钟，盯着左右两个读数</small></div>
+<div class="slot" data-slot="hero"></div>
+<div class="bd"><div class="row"><button class="btn main" id="h-play" type="button">播放</button><span id="h-m" class="row"></span></div>
+<input type="range" id="h-t" min="0" max="1000" value="0" aria-label="时间">
+<canvas class="plot" id="h-cv" aria-label="高度和尾翼随时间变化"></canvas>
+<div class="tell" id="h-tell" aria-live="polite"></div></div></div>
+<p>机长一次次把机头拉回来，系统停几秒，又压下去。来回二十多次。机上 189 人全部遇难。右边那个传感器一直是对的，<b>没有人去问它。</b></p>
+</section>
+
+<section id="s2">
+<!--SEC s2 自己把传感器装歪一次-->
+<div class="bench"><div class="hd">机头左侧 <small>白线是气流，黄色小片会顺着气流躺平</small></div>
+<div class="slot" data-slot="nose"></div>
+<div class="bd"><div id="n-a"></div><label class="row" style="font-size:15.5px"><input type="checkbox" id="n-b" checked style="width:22px;height:22px"> 左边装歪了 21 度</label>
+<div class="tell" id="n-tell" aria-live="polite"></div></div></div>
+<h3>到底要几个传感器？</h3>
+<p>一个传感器说谎，你连它在说谎都不知道。多装几个试试。</p>
+<div class="bench"><div class="hd">几个人作证</div><div class="bd"><div class="row" id="v-n"></div><div class="row" id="v-b" style="margin-top:8px"></div>
+<canvas class="plot" id="v-cv" aria-label="几个传感器的读数"></canvas>
+<table class="see" id="v-tab"></table><div class="tell" id="v-tell" aria-live="polite"></div></div></div>
+</section>
+
+<section id="s3">
+<!--SEC s3-->
+<p class="motto">只有一个人说，先别使大劲。</p>
+<p>两件事要配得上：<b>信号有多可靠，机器才能有多大力气。</b>后来的软件改了三处：两边对一对，差太多就停手；一次只压一回；压的力气不许大过飞行员能拉回来的。</p>
+</section>
+
+<section id="s4">
+<!--SEC s4 给一个温度信号做体检-->
+<ol class="how"><li><b>范围。</b>这个数有没有可能出现？</li><li><b>快慢。</b>真东西能变这么快吗？</li><li><b>动静。</b>真信号总有一点点抖，纹丝不动才可疑。</li><li><b>对比。</b>旁边那个怎么说？</li></ol>
+<div class="bench"><div class="hd">一台烤炉，六段记录 <small>四段是坏的，两段是真的。全抓住，还不许冤枉人</small></div><div class="bd">
+<div id="c-ck"></div><canvas class="plot" id="c-cv" aria-label="六段温度记录"></canvas>
+<div class="tell" id="c-tell" aria-live="polite">勾上一道检查，再拖它的界限。红竖线是报警的时刻。</div></div></div>
+<p>有人开炉门，温度真的会掉。界限定得太紧，好信号也被赶出去。<b>先问真东西最快、最大能变多少，再定界限。</b></p>
+</section>
+
+<section id="s5">
+<!--SEC s5 三只热电偶，怎么合成一个数-->
+<p>炉子要稳在 200 度，里面装了三只热电偶。程序只能按一个数去加热。换个合成的办法，再弄坏 1 号，看面包怎么样。</p>
+<div class="bench"><div class="hd">烤一炉面包</div><div class="bd"><div class="row" id="o-h"></div><div class="row" id="o-f" style="margin-top:8px"></div>
+<canvas class="plot" id="o-cv" aria-label="烤炉"></canvas><div class="tell" id="o-tell" aria-live="polite"></div>
+<table class="set combo" id="o-tab"></table></div></div>
+<p>求平均听着公平，其实坏的那个也有一份发言权。取中间的，坏一个完全没影响。</p>
+</section>
+
+<section id="s6"><!--SEC s6--><div id="quiz"></div></section>
+<section id="s7"><!--SEC s7--><div id="card"></div>
+<details class="src"><summary>这一章的依据</summary><ul>
+<li><em>报道</em>印尼国家运输安全委员会的最终报告：前一天换上的左侧迎角传感器有 21 度偏差，安装时没查出来，自动系统只靠一个传感器：<a href="https://globalnews.ca/news/6080972/lion-air-crash-report-indonesia">Global News</a>，<a href="https://avweb.com/?p=122896">AVweb</a>。</li>
+<li><em>报道</em>189 人遇难；改后的软件要两个传感器一致才动作、只动作一次、有力度上限：<a href="https://travelweekly.com.au/lion-air-crash-report-faults-boeing-737-max-design-certification-and-pilot-training/">Travel Weekly</a>。</li>
+<li><em>通识</em>三取中、范围和变化率检查，是信号处理的常见做法。</li>
+<li><em>本课简化</em>飞行过程的时间、高度和压头的次数压缩过；风标画大了；“差 5.5 度就停手”按公开介绍的改后软件取；六段温度记录和烤炉是编的练习。</li>
+</ul></details></section>

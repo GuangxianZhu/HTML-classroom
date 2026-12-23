@@ -38,3 +38,18 @@ ok(A.FAULTS.length === 15, '15 种故障'); for (const f of A.FAULTS) { const e 
 const mean = A.FAULTS.reduce((s, f) => s + A.expert(f.id).cost, 0) / 15; console.log('老手平均', mean.toFixed(1), '分钟；第一步', A.plan(A.FAULTS.map(f => f.id)).node, '；全量一遍', A.BRUTE, '分钟'); ok(mean < A.BRUTE / 3, '老手比全量快得多');
 ok(A.CARD.zh.f.length === A.CARD.zh.ex.length && A.CARD.ja.f.length === A.CARD.ja.ex.length && A.CARD.zh.f.length === A.CARD.ja.f.length, '故障卡中日对齐');
 console.log(`通过 ${n} 项`);
+
+// ---- 第 2 章
+const B2 = await import('./src/ch02/logic.js');
+ok(!B2.story(10).lamp && B2.story(10).real === 1, '灯灭了，阀还开着'); ok(Math.abs(B2.story(6 + 17 * 100 / 142).leak - .36) < .01, '100 分钟漏掉三分之一以上'); ok(B2.story(B2.DUR).block, '142 分钟关上游阀');
+ok(B2.score('cmd') === 3 && B2.score('stem') === 5 && B2.score('flow') === 5, '三种接法说对几次：' + B2.WIRE.map(w => B2.score(w[0]))); ok(!B2.honest('stem', B2.CASES[4]) && !B2.honest('flow', B2.CASES[5]), '另外两种各有一种情况会骗人');
+const all2 = {open: 1, close: 1, drift: 1, both: 1}, m2 = (r, T) => B2.TESTS.filter(x => !B2.monitor(r, T, x.id).ok).map(x => x.id);
+for (const T of [2.5, 3, 3.5, 4]) ok(!m2(all2, T).length, `时限 ${T} 秒全过 ${m2(all2, T)}`); for (const T of [1, 1.5, 2]) ok(m2(all2, T).includes('cold'), `${T} 秒会误报`); for (const T of [4.5, 6]) ok(m2(all2, T).length > 0, `${T} 秒太晚`); for (const k in all2) ok(m2({...all2, [k]: 0}, 3).length > 0, `少了 ${k} 就漏`);
+// ---- 第 3 章
+const C3 = await import('./src/ch03/logic.js'); { const one = C3.fly('one'), two = C3.fly('two'); ok(one.at(-1).h <= 60 && two.at(-1).h >= 1500, '只听一个会掉下去，两边对一对不会'); ok(one[0].L - one[0].R === 21 && C3.GAP < 21, '左右差 21 度'); }
+ok(C3.vote(1, 1).go === false && C3.vote(2, 1).find && !C3.vote(2, 1).who && C3.vote(3, 1).go && !C3.vote(3, 2).go, '一个、两个、三个作证'); { const on = {range: 1, rate: 1, freeze: 1, diff: 1}, lim = {range: 300, rate: 8, freeze: 8, diff: 8}, r = C3.REC6.map(x => C3.check(on, lim, x)); ok(C3.REC6.every((x, i) => x.want === !!r[i]), '四道检查抓四个坏的，不冤枉两个好的'); ok(C3.check({rate: 1}, {rate: 1}, C3.REC6[1]) && C3.check({rate: 1}, {rate: 1}, C3.REC6[0]), '界限太紧会冤枉'); }
+ok(C3.FT.every(f => C3.oven('mid', f[0]) === 200) && C3.oven('avg', 'zero') === 300 && C3.oven('max', 'full') < 60, '取中间的不怕坏一个');
+// ---- 第 9 章
+const T9 = await import('./src/ch09/logic.js'); ok(T9.roll('push', 20).x > 10 && T9.roll('auto', 20).x === 0 && T9.roll('auto', 20).brake === 1, '断开以后滑走 / 刹住'); { const a = T9.settle(5), b = T9.settle(4.2), c = T9.settle(3.4), d = T9.settle(0); ok(a.C === 0 && b.C > 1 && c.C > b.C && d.C >= c.C - .01 && b.st === 'hold', '减压越多刹得越重'); }
+{ const g = (t, w) => T9.EF.map(f => T9.estop(t, w, f[0]).r); ok(g('nc', 2).every(x => x === 'ok') && g('nc', 1).filter(x => x === 'bad').length === 2 && g('no', 1).filter(x => x === 'bad').length === 3 && g('no', 2).includes('bad'), '急停四种接法 ' + g('no', 1) + ' | ' + g('no', 2)); } ok(T9.FAIL.length === 8 && new Set(T9.FAIL.map(f => T9.OPT3[f.k][f.a])).size >= 4, '八样东西答案不全一样');
+console.log(`通过 ${n} 项`);

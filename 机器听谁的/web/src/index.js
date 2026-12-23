@@ -1,8 +1,8 @@
 import {CHAPTERS, PARTS, file} from './book.js';
 import {ICON} from './icons.js';
 import {$, el, load} from './ui.js';
-import p05 from './pic/05.webp'; import p08 from './pic/08.webp'; import p14 from './pic/14.webp';
-const PIC = {5: p05, 8: p08, 14: p14}, got = load(), ALT = {5: '着陆器打开发动机，悬在火星地面上方', 8: '剖开的放疗机治疗头，下面是水箱', 14: '土星五号在雨云里被闪电击中'};
+import PICS from './pics.js';
+const PIC = PICS, got = load(), ALT = {1: '气囊在方向盘前面鼓起来', 2: '剖开的泄压阀，管子里有蒸汽', 3: '737 在海面上空低着头', 4: '透明车身里的混动系统', 6: '飞船和火箭分开，下面是地球', 7: '带飞球调速器的蒸汽机', 9: '一列木车厢的火车停在坡上', 10: '剖开的反应堆厂房和海', 11: '夜空里两架飞机迎面靠近', 12: '黄昏里的高压电塔和城市', 13: '探测器贴着火星大气飞过', 5: '着陆器打开发动机，悬在火星地面上方', 8: '剖开的放疗机治疗头，下面是水箱', 14: '土星五号在雨云里被闪电击中'};
 const lamps = n => { const d = got[String(n).padStart(2, '0')] || {}; return el('span', {class: 'lamps', 'aria-label': `七个小节完成了 ${Object.keys(d).length} 个`}, Array.from({length: 7}, (_, i) => el('a', {class: d['s' + (i + 1)] ? 'ok' : ''}, el('i')))); };
 for (const p of PARTS) $('#parts').append(el('section', {class: 'part'}, el('div', {class: 'mark'}, el('b', {}, p.k), el('span', {}, p.s)), el('div', {class: 'list'}, CHAPTERS.filter(c => c.part === p.id).map(c => c.ready
   ? el('a', {class: 'big', href: 'chapters/' + file(c.n)}, el('img', {src: PIC[c.n], alt: ALT[c.n], width: 960, height: 600}), el('div', {class: 'tx'}, el('span', {class: 'no'}, `第 ${c.n} 章 · ${c.who}`), el('strong', {}, c.q), el('span', {class: 'hk'}, c.hook), lamps(c.n)))

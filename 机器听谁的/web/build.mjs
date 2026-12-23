@@ -1,6 +1,6 @@
 // node build.mjs：把每章打成离线单文件 ../chapters/NN.html，再生成目录页 ../index.html
 import {build} from 'esbuild';
-import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
+import {readFileSync, writeFileSync, mkdirSync, existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {CHAPTERS, PARTS, TITLE, SUB, file} from './src/book.js';
 const at = p => fileURLToPath(new URL(p, import.meta.url)), txt = p => readFileSync(at(p), 'utf8');
@@ -19,6 +19,8 @@ const doc = (title, body, code) => `<!DOCTYPE html>
 `;
 const SECS = [['s1', '出事了'], ['s2', '看懂它'], ['s3', '口诀'], ['s4', '跟着做'], ['s5', '换到工厂里'], ['s6', '三道题'], ['s7', '带走一张卡']];
 const only = process.argv[2];
+// 目录页的封面小图：src/pic/NN.webp 有哪张用哪张
+{ const p = CHAPTERS.map(c => [c.n, String(c.n).padStart(2, '0')]).filter(([, s]) => existsSync(at(`src/pic/${s}.webp`))); writeFileSync(at('src/pics.js'), p.map(([, s]) => `import p${s} from './pic/${s}.webp';`).join('\n') + `\nexport default {${p.map(([n, s]) => `${n}: p${s}`).join(', ')}}; // build.mjs 自动生成\n`); }
 mkdirSync(at('../chapters'), {recursive: true});
 const ready = CHAPTERS.filter(c => c.ready);
 for (const c of ready) {
