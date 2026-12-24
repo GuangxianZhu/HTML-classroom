@@ -9,6 +9,12 @@
 
 想下载到手机上断网看：[离线网页合集](https://guangxianzhu.github.io/HTML-classroom/offline-html/)，一个项目一个文件，压小了，也能一次全下 · [说明](offline-html/)
 
+### [谐波减速器：靠压扁一圈齿轮来减速](https://guangxianzhu.github.io/HTML-classroom/%E8%B0%90%E6%B3%A2%E5%87%8F%E9%80%9F%E5%99%A8/index.html)
+
+机器人关节里的减速器，电机转 30 圈手臂转 1 圈。剖开、拆开、放大看齿怎么一颗颗挪过去，再动手改齿数和壁厚 · [源码和说明](%E8%B0%90%E6%B3%A2%E5%87%8F%E9%80%9F%E5%99%A8/)
+
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E8%B0%90%E6%B3%A2%E5%87%8F%E9%80%9F%E5%99%A8/index.html"><img src="docs/previews/harmonic.webp" width="360" alt="谐波减速器：柔轮被压成椭圆，齿一颗颗咬过刚轮"></a>
+
 ### [机器听谁的：从蒸汽机到火星，14 个控制思维](https://guangxianzhu.github.io/HTML-classroom/%E6%9C%BA%E5%99%A8%E5%90%AC%E8%B0%81%E7%9A%84/index.html)
 
 一本要动手的书，14 章，每章一个真事：三里岛的灯为什么说谎，火车断开为什么反而该刹住，一个单位没写怎么丢了一艘火星飞船。自己接线、填状态表、装联锁、写需求、查故障 · [源码和说明](%E6%9C%BA%E5%99%A8%E5%90%AC%E8%B0%81%E7%9A%84/)

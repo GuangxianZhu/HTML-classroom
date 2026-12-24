@@ -1,0 +1,16 @@
+{
+  "_说明": "唯一的参数表，Blender 脚本和网页共用。长度 mm。坐标：z 是主轴，+z 是输入（电机）侧，-z 是输出侧，齿宽中心 z = 0",
+  "zf": 60, "zc": 62, "m": 1.0, "w0": 1.0,
+  "rm": 28.7,
+  "flex": { "root": 29.0, "tip": 30.4, "half": 0.70, "pitch": 30.0, "alpha_deg": 24, "tip_round": 0.28,
+            "bore": 28.4, "wall_in": 28.5, "wall_out": 28.9, "z_open": 5.5, "z_tooth": 5.0, "z_flat": -5.6, "z_base": -27.0, "z_bottom": -31.0,
+            "boss_r": 15.0, "bore_r": 6.0 },
+  "circ": { "tip": 30.45, "root": 31.7, "clearance": 0.012, "od": 42.0, "hz": 5.2 },
+  "bearing": { "n": 23, "rb": 25.0, "ball": 2.2, "out_r": 28.4, "out_edge": 26.6, "in_edge": 23.4, "in_r": 21.4, "hz": 3.6 },
+  "cam": { "r": 21.4, "hz": 4.0, "bore": 7.0 },
+  "xrb": { "n": 36, "rp": 31.0, "roller": 2.5, "z": -39.5, "hz": 5.5 },
+  "explode": { "motor": 205, "motor_face": 205, "adapter": 176, "bolts_case": 235, "shaft": 142, "mark": 118, "cam": 118, "race_in": 94, "ball": 76, "cage": 76, "race_out": 58,
+    "circ": 24, "flex": 0, "bolts_out": 14, "housing": -34, "output": -56, "xrb_in": -72, "roller": -86, "xrb_out": -100, "retainer": -114,
+    "arm_hub": -128, "arm": -142, "arm_ring": -142, "bolts_arm": -176 },
+  "material": { "E_GPa": 206, "wall": 0.4 }
+}

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>谐波减速器：靠压扁一圈齿轮来减速</title>
+<style>@@CSS@@</style></head><body>
+<header><div class="wrap"><h1><span>谐波减速器：</span><span>靠压扁一圈齿轮来减速</span></h1>
+<p>机器人关节里常见的减速器。电机转 30 圈，手臂才转 1 圈，中间没有一排排的大小齿轮，只有一个薄钢杯被压成椭圆，在外圈里一点一点地爬。</p></div></header>
+
+<div class="bench" id="bench"><canvas id="gl" aria-label="谐波减速器三维模型，可以拖动旋转、点选零件"></canvas><div id="load">正在展开模型…</div>
+<div class="views row" id="views"></div>
+<div class="count"><div>电机转了<b id="nIn">0.00 圈</b></div><div>手臂转了<b id="nOut">0.000 圈</b></div><div>伸进齿槽的齿<b id="nEng">30 / 60</b></div></div>
+<div class="info" id="info" hidden><h3></h3><p></p><button aria-label="关闭说明">×</button></div>
+<div class="hud"><div class="row"><button id="play" aria-pressed="true">暂停</button><button id="tint" aria-pressed="true">三大件上色</button><button id="glow" aria-pressed="false">亮出咬合的齿</button></div>
+<div class="sl"><label>电机转角（拖到头正好 30 圈）<output id="oTh"></output><input type="range" id="sTh" min="0" max="30" step="0.005" value="0"></label>
+<label>播放速度<output id="oSp"></output><input type="range" id="sSp" min="-1.6" max="0.7" step="0.05" value="-0.8"></label>
+<label>柔轮压扁程度<output id="oAm"></output><input type="range" id="sAm" min="0" max="1" step="0.01" value="1"></label></div></div></div>
+
+<main class="wrap">
+<div class="quiz" id="quiz"><p><b>先猜一下：</b>外圈 62 个齿，钢杯 60 个齿。椭圆在里面转整整一圈，钢杯会转多少？</p><div class="row"><button data-a="0">也转一圈</button><button data-a="1">倒退 2 个齿</button><button data-a="2">前进 60 个齿</button></div><p class="ans" hidden></p></div>
+
+<section id="s1"><h2>少两个齿，转一圈就欠两个齿</h2>
+<p class="lead"><b class="c">刚轮</b>是外面那圈硬齿，不动。<b class="f">柔轮</b>是薄钢杯，比刚轮少 2 个齿。<b class="w">波发生器</b>是中间的椭圆，把柔轮撑成椭圆，只有长轴两头的齿够得着刚轮。</p>
+<div class="lab"><canvas id="c1" height="560"></canvas><div class="side">
+<div class="btn row" id="b1"><button data-t="0.25">转 ¼ 圈</button><button data-t="0.5">转半圈</button><button data-t="1">转 1 圈</button><button data-t="30">转 30 圈</button><button data-t="0">回到起点</button></div>
+<div class="big" id="r1"></div>
+<p>盯住两个红点。它们一开始对齐，一颗在柔轮上，一颗在刚轮上。</p>
+<p>咬合的地方跟着椭圆跑。齿一颗挨一颗地咬过去，谁也不能跳号，所以椭圆跑完一圈，刚轮过了 62 个齿，柔轮只有 60 个，差的 2 个只能靠<b>柔轮自己往回退</b>补上。</p>
+<p>60 个齿的柔轮，一圈退 2 个，要 30 圈才退完一整圈。这就是 <b>30 : 1</b>，方向和电机相反。</p></div></div></section>
+
+<section id="s2"><h2>一颗齿怎么从这个槽挪到下个槽</h2>
+<p class="lead">放大到一个齿槽。柔轮的齿基本是直上直下地插进去、拔出来，趁拔出来的时候挪到隔壁。</p>
+<div class="lab"><canvas id="c2" height="520"></canvas><div class="side">
+<div class="sl"><label>波发生器转角<output id="o2a"></output><input type="range" id="s2a" min="-110" max="290" step="0.5" value="0"></label>
+<label>压扁程度<output id="o2b"></output><input type="range" id="s2b" min="0" max="1" step="0.01" value="1"></label></div>
+<div class="btn row"><button id="p2" aria-pressed="false">自动播放</button></div>
+<div class="big" id="r2"></div>
+<p>把压扁程度拉到 0，柔轮是圆的，齿顶比刚轮的齿顶还矮一点点，一颗也碰不到。真机就是这样装配的：先把柔轮套进去，最后插入波发生器把它撑开。</p>
+<p>普通齿轮同时只有一两对齿受力。这里长轴两头各有一片齿在槽里，力摊得开，所以个头小也能扛大扭矩，而且几乎没有空隙。</p></div></div></section>
+
+<section id="s3"><h2>减速比由齿数决定</h2>
+<p class="lead">减速比 = 输出件的齿数 ÷ 两圈的齿数差。齿数差通常取 2，因为椭圆有两个头。</p>
+<div class="lab"><canvas id="c3" height="380"></canvas><div class="side">
+<div class="sl"><label>柔轮齿数<output id="o3a"></output><input type="range" id="s3a" min="60" max="320" step="2" value="60"></label></div>
+<div class="btn row" id="b3"><button data-h="circ" aria-pressed="true">刚轮固定，柔轮输出</button><button data-h="flex" aria-pressed="false">柔轮固定，刚轮输出</button></div>
+<div class="big" id="r3"></div>
+<p>想要更大的减速比，就把齿做得更细更多，外径可以不变。普通齿轮要做到 100 : 1，一般得串好几级。</p><p>代价：齿越细，压扁量就越小，齿也越矮，对加工精度的要求更高。</p></div></div></section>
+
+<section id="s4"><h2>它最怕什么：壁厚和疲劳</h2>
+<p class="lead">柔轮每时每刻都在被弯来弯去。波发生器转一圈，每一处杯壁都要弯两个来回。</p>
+<div class="lab"><canvas id="c4" height="380"></canvas><div class="side">
+<div class="sl"><label>杯壁厚度<output id="o4a"></output><input type="range" id="s4a" min="0.2" max="1.6" step="0.05" value="0.4"></label>
+<label>电机转速<output id="o4b"></output><input type="range" id="s4b" min="500" max="6000" step="100" value="3000"></label></div>
+<div class="big" id="r4"></div>
+<p>壁越厚，外表面被拉得越长，应力跟着厚度成正比往上涨。所以<b>加厚反而容易裂</b>，杯壁只能做得很薄。</p>
+<p>杯子做得深也是这个道理：杯口是椭圆，杯底要接输出，必须是圆的，中间得留一段慢慢过渡。</p></div></div>
+<p class="lead" style="margin-top:14px">应力是估算：把杯壁当薄圆环，只算压扁这一项，没算扭矩和齿根的应力集中。阴影那条 400～600 MPa 是高强度合金钢弯曲疲劳极限的大致范围。</p></section>
+
+<section id="s5"><h2>坏的时候是什么样</h2><div class="tw"><table><thead><tr><th>现象</th><th>里面发生了什么</th><th>怎么避免</th><th>依据</th></tr></thead><tbody>
+<tr><th>柔轮开裂</th><td>杯壁或齿根反复弯曲，出现疲劳裂纹</td><td>控制平均负载和峰值扭矩，急停撞击也要算进去</td><td><span class="ev">资料</span></td></tr>
+<tr><th>跳齿</th><td>转动中扭矩太大，柔轮被顶得往里缩，齿滑到隔壁槽。继续用会很快疲劳损坏</td><td>限制峰值扭矩，刚轮外壳要够硬</td><td><span class="ev">资料</span></td></tr>
+<tr><th>轴承磨坏</th><td>柔性轴承本来就在变形状态下高速转，额定寿命通常按它来算</td><td>控制输入转速，按时换润滑脂</td><td><span class="ev">资料</span> <span class="ev e">推断</span></td></tr>
+<tr><th>停下时晃两下</th><td>薄杯受扭会像弹簧一样拧转一点点</td><td>加减速放缓，或者控制器做振动抑制</td><td><span class="ev k">公认</span></td></tr></tbody></table></div></section>
+
+<section id="s6"><h2>和别的减速器比</h2><div class="tw"><table><thead><tr><th></th><th>谐波</th><th>行星齿轮</th><th>RV（摆线针轮）</th></tr></thead><tbody>
+<tr><th>一级减速比</th><td>约 30～160</td><td>约 3～10，要大就串几级</td><td>两级合在一起，约 30～200</td></tr>
+<tr><th>空隙</th><td>几乎没有</td><td>有，精密型较小</td><td>很小</td></tr>
+<tr><th>硬不硬</th><td>偏软，会拧转</td><td>硬</td><td>最硬，抗冲击</td></tr>
+<tr><th>常见位置</th><td>机械臂的腕和肘、小型关节</td><td>伺服电机头、轮式底盘</td><td>大机械臂的底座和肩</td></tr></tbody></table></div>
+<p class="lead" style="margin-top:12px"><span class="ev k">公认</span> 表里是常见范围，具体型号以厂家样本为准。</p></section>
+
+<section id="s7"><h2>哪些是真的，哪些是简化的</h2><ul class="src">
+<li><span class="ev">资料</span> 结构和原理出自最早的专利 <a href="https://patents.google.com/patent/US2906143">US2906143 Strain wave gearing</a>（1955 年申请）；齿数差 2、反向、减速比的算法见 <a href="https://en.wikipedia.org/wiki/Strain_wave_gearing">Strain wave gearing</a>。</li>
+<li><span class="ev">资料</span> 跳齿、柔轮疲劳、按波发生器轴承算寿命，见厂家的 <a href="https://www.harmonicdrive.net/media/3355/final-vol-1_basics-of-strain-wave-gears_md6698_harmonicdrive_v2.pdf">基础手册</a> 和 <a href="https://www.slideshare.net/Electromate/harmonic-csf-csgcatalog">产品目录</a>。</li>
+<li><span class="ev e">本页取值</span> 60 / 62 齿、外径 84 mm、压扁量 ±1 mm、外形和内部尺寸都是原创示意，不对应任何真实产品。</li>
+<li><span class="ev e">简化</span> 刚轮的齿槽是让柔轮的齿走一整圈、把扫过的地方挖空算出来的。所以不受力时有一半的齿伸在槽里；公开资料里常说的“同时咬合”约 30%，算法和负载都不一样，别拿来直接比。</li>
+<li><span class="ev e">简化</span> 压扁形状按 cos 2φ 的波形算；齿宽范围内当作直的，真实的杯口会略微张开成喇叭形。</li></ul></section>
+</main><footer class="wrap">单个网页文件，可以离线打开。</footer>
+<script id="glb" type="application/octet-stream">@@GLB@@</script><script type="module">@@JS@@</script></body></html>
