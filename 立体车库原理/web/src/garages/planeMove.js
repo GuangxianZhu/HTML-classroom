@@ -1,5 +1,6 @@
 // 平面移动（3 层，每层一条通道 + 一台台车，左端一台升降机；夹轮式，没有载车板）。
 // 升降机只管换层，台车只管本层水平搬运。即使只处理一个请求，两者也能“预定位”并行干活。
+import * as K from './parts3d.js';
 import { Garage, move, turn, spawn, remove, tOf, DRIVE_SPEED, DRIVE_DIST, carIdx } from './base.js';
 
 const W = 3.0, H = 2.4;
@@ -123,31 +124,49 @@ export class PlaneMove extends Garage {
   }
 
   build(ctx) {
-    ctx.ground(6, 3, 20, 26);
-    ctx.driveway(0, 2.6, DRIVE_DIST + 2);
-    const top = LEVELS * H;
+    ctx.ground(6, 2, 24, 26);
+    ctx.driveway(0, 2.9, DRIVE_DIST + 2);
+    ctx.entrance(0, 3.7);
+    const top = LEVELS * H, Y = K.C.yellow, xm = (COLS + 1) * W / 2;
     for (let c = 0; c <= COLS + 1; c++) {
       const x = (c - 0.5) * W;
       for (const z of [-Z - 2.6, -2.6, 2.6, Z + 2.6]) {
-        if (c === 0 && z > 0) continue;
-        ctx.box([x, top / 2, z], [0.14, top, 0.14]);
+        if (c === 0 && Math.abs(z) > 3) continue;
+        ctx.add(K.column(x, z, top + (c < 2 && Math.abs(z) < 3 ? 0.9 : 0), { w: 0.18 }));
       }
+    }
+    for (let lv = 1; lv <= LEVELS; lv++) {
+      for (const z of [-Z - 2.6, -2.6, 2.6, Z + 2.6]) ctx.add(K.beam([xm, lv * H - 0.13, z], COLS * W, 'x', { h: 0.18, w: 0.12 }));
+      for (const side of [-1, 1]) for (let c = 1; c <= COLS + 1; c++) ctx.add(K.beam([(c - 0.5) * W, lv * H - 0.13, side * Z], 5.2, 'z', { h: 0.14, w: 0.1 }));
+      for (const c of [1, COLS]) ctx.add(K.crossBrace((c - 0.5) * W, (c + 0.5) * W, (lv - 1) * H + 0.1, lv * H - 0.25, -Z - 2.7));
     }
     for (let lv = 0; lv < LEVELS; lv++) {
       const y = lv * H;
       for (const side of Object.values(SIDES)) {
-        for (let c = 1; c <= COLS; c++) ctx.box([c * W, y + 0.03, side * Z], [2.6, 0.06, 4.8], [0.62, 0.62, 0.6]);
+        // 车位没有车板：两条轮台中间留空，台车的夹臂从下面伸进来
+        for (let c = 1; c <= COLS; c++) for (const s of [-1, 1]) ctx.box([c * W + s * 0.86, y - 0.03, side * Z], [0.75, 0.06, 4.8], [0.60, 0.62, 0.62], 'metal');
       }
-      for (const z of [-1.0, 1.0]) ctx.box([(COLS + 1) * W / 2 + W / 2, y + 0.01, z], [COLS * W, 0.04, 0.12], [0.2, 0.2, 0.2]);
+      for (const z of [-1.0, 1.0]) {
+        ctx.box([xm + W / 2, y - 0.1, z], [COLS * W, 0.12, 0.14], K.C.beam); ctx.box([xm + W / 2, y - 0.02, z], [COLS * W, 0.04, 0.05], K.C.bare, 'metal');
+      }
       ctx.text([-1.4 * W, y + 0.8, 2.6], `${lv + 1}F`, 15);
-      ctx.part(`S${lv}`, [this.shuttle[lv] * W, y + 0.02, 0], [
-        ['box', [0, 0, 0], [2.4, 0.1, 4.6], [0.2, 0.7, 0.4]],
-        ['label', [0, 0.3, 2.4], `${lv + 1}F台车`]]);
+      // 台车：四个走行轮、一台电机、两对夹轮臂
+      const sh = [['box', [0, 0.01, 0], [2.3, 0.08, 2.3], [0.12, 0.45, 0.30]], ['box', [0, 0.0, 0], [0.8, 0.07, 4.6], [0.12, 0.45, 0.30]], ...K.motor([0.05, 0.1, 0.55], 0.5), ['label', [0, 0.3, 2.4], `${lv + 1}F台车`]];
+      for (const sx of [-1, 1]) for (const z of [-1.0, 1.0]) sh.push(['cyl', [sx * 0.95, 0.03, z - 0.04], [0, 0, 0.08], 0.07, K.C.dark, 'metal']);
+      for (const z of [-1.3, 1.3]) for (const sx of [-1, 1]) for (const e of [-0.36, 0.36]) sh.push(['cyl', [sx * 0.4, 0.07, z + e], [sx * 0.62, 0, 0], 0.035, K.C.bare, 'metal']);
+      ctx.part(`S${lv}`, [this.shuttle[lv] * W, y + 0.02, 0], sh);
     }
+    ctx.site(-1.5 * W, (COLS + 0.5) * W + 0.8, -Z - 3.4, null);
+    const ym = top + 0.75;
+    for (const z of [-2.6, 2.6]) ctx.add(K.beam([0, ym, z], W, 'x', { h: 0.2 }));
+    for (const s of [-1, 1]) ctx.add(K.beam([s * 1.2, ym + 0.02, 0], 5.2, 'z', { h: 0.2 }));
+    ctx.add(K.motor([-0.4, ym + 0.35, -2.2], 1.8), [['box', [0, ym + 0.13, -2.2], [2.3, 0.04, 0.9], K.C.galv, 'metal']]);
     ctx.part('lift', [0, this.liftLv * H, 0], [
-      ['box', [0, 0, 0], [2.8, 0.06, 5.0], [0.9, 0.6, 0.1]],
-      ['cyl', [0, 0.03, 0], [0, 0.04, 0], 1.35, [0.5, 0.5, 0.55]],
+      ['box', [0, -0.02, 0], [2.5, 0.05, 1.2], Y], ['cyl', [0, 0.0, 0], [0, 0.045, 0], 1.2, [0.45, 0.47, 0.49], 'metal'],
+      ...[-1, 1].flatMap((s) => [...K.beam([s * 1.32, -0.08, 0], 5.0, 'z', { h: 0.16, w: 0.12, color: Y }), ...K.beam([0, -0.08, s * 2.3], 2.6, 'x', { h: 0.16, w: 0.12, color: Y }),
+        ...[-2.42, 2.42].flatMap((z) => K.roller(s * 1.4, 0.03, z, 0.05, 'z'))]),
       ['label', [0, 0.4, 2.6], '升降机']]);
+    ctx.hoist('lift', { top: ym - 0.2, at: [[-1.36, -2.3], [1.36, -2.3], [-1.36, 2.3], [1.36, 2.3]], r: 0.13 });
     for (const sid of this.slotIds) if (this.car[sid]) ctx.car(this.car[sid], this.pos(sid), carIdx(this.car[sid]));
   }
 }

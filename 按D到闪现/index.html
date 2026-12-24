@@ -44,31 +44,17 @@ svg .mono{font-family:var(--mono)}
 .t-sim{background:color-mix(in srgb,var(--s2) 18%,transparent);color:var(--s2)}
 .t-guess{background:var(--line);color:var(--ink2)}
 
-.q{display:grid;gap:7px}
-.q button{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:9px 11px;font-size:14px;line-height:1.5}
-.q button:hover:not(:disabled){border-color:var(--accent)}
-.q button:disabled{cursor:default;color:var(--ink2)}
-.q button.right{background:var(--ok-bg);border-color:var(--ok);color:var(--ink)}
-.q button.wrong{background:var(--no-bg);border-color:var(--no);color:var(--ink)}
 .btn{background:var(--ink);color:var(--bg);border:0;border-radius:5px;padding:8px 14px;font-weight:700;font-size:14px}
 .btn.alt{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .btn:disabled{opacity:.4;cursor:not-allowed}
-.linkbtn{background:none;border:0;padding:0;color:var(--ink3);text-decoration:underline;text-underline-offset:3px;font-size:13px;text-align:left}
 .row-c{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .note{font-size:13.5px;color:var(--ink2);border-left:3px solid var(--accent);padding-left:12px}
 .prose{max-width:46em;color:var(--ink2);margin-top:10px}
 div.prose{display:grid;gap:10px}
 .prose b{color:var(--ink)}
-.qbox{max-width:46em;margin-top:14px;display:grid;gap:10px}
-.qbox h3{font-size:17px}
-.reveal{display:grid;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px;font-size:14.5px;color:var(--ink2)}
-.reveal b{color:var(--ink)}
 
 section.s{padding-block:44px 8px}
 .s>.wrap>h2{font-size:clamp(23px,3vw,30px);font-weight:900;letter-spacing:-.01em}
-.locked{position:relative}
-.locked>*{filter:blur(4px);pointer-events:none;user-select:none}
-.locked::after{content:"先猜上面那道题，猜完就解锁";position:absolute;inset:0;display:grid;place-items:center;font-weight:700;color:var(--ink2);font-size:16px}
 
 /* 动画台 */
 .bench{display:grid;grid-template-columns:minmax(0,1fr) 400px;background:var(--stage);border-block:1px solid var(--line)}
@@ -128,25 +114,17 @@ footer{padding:40px 0 60px;color:var(--ink3);font-size:13px}
 
 <header class="top"><div class="wrap">
   <h1>按 D 到闪现</h1>
-  <p class="lead">你在英雄联盟里按下 D，英雄在屏幕上瞬移到鼠标那儿，中间隔了大约十分之一秒。这十分之一秒里信号走了哪些地方，谁说了算？先猜，再一站一站拆开看。</p>
+  <p class="lead">你在英雄联盟里按下 D，英雄在屏幕上瞬移到鼠标那儿，中间隔了大约十分之一秒。这十分之一秒里信号走了哪些地方，谁说了算？一站一站拆开看。</p>
 </div></header>
 
-<section class="s" id="quiz1"><div class="wrap">
-  <h2>先猜：时间大头花在哪？</h2>
-  <div class="qbox">
-    <p class="prose">你在同区服务器正常对局，Ping 显示 40 ms，144 Hz 显示器，有线键盘，D 已设成智能施法。从手指压下 D 键到你看见英雄出现在新位置，这段时间里<b>最大的一块</b>花在哪？</p>
-    <div class="q" id="q1">
-      <button data-k="A">A. 键盘里：按键要被扫描、去抖，再通过 USB 送进电脑</button>
-      <button data-k="B">B. 电脑里：操作系统和游戏客户端处理这次按键</button>
-      <button data-k="C">C. 网络上：数据包到服务器再回来，还要等服务器的下一个 tick</button>
-      <button data-k="D">D. 显示上：渲染一帧、等显示器扫描到那一行、液晶翻转</button>
-    </div>
-    <div class="row-c"><button class="linkbtn" id="q1skip">不猜了，直接看</button></div>
-    <div class="reveal" id="q1r" hidden></div>
-  </div>
+<section class="s" id="where"><div class="wrap">
+  <h2>时间大头花在网络上</h2>
+  <p class="prose">先说好条件：同区服务器正常对局，Ping 显示 40 ms，144 Hz 显示器，有线键盘，D 已设成智能施法。从手指压下 D 键到看见英雄出现在新位置，整段大约 80 – 120 ms，其中<b>网络往返 + 等服务器 tick</b> 占一半以上。<span class="tag t-sim">估算</span></p>
+  <p class="prose">第二大块是显示：渲染一帧、等显示器扫描到那一行、液晶翻转，这几步能吃掉 15 – 40 ms，比键盘和操作系统加起来还多。<span class="tag t-fact">公认</span> 键盘是唯一看得见摸得着的零件，很多人以为慢在它身上，其实它只占几毫秒。<span class="tag t-fact">公认</span></p>
+  <p class="prose">往下看 12 站，顶上的计时器会告诉你每一站加了多少。</p>
 </div></section>
 
-<section class="s locked" id="journeySec"><div class="wrap">
+<section class="s" id="journeySec"><div class="wrap">
   <h2>信号之旅：12 站，每站只答一个问题</h2>
   <p class="prose">点地图上的站，或者点右边的「下一步」。顶部的计时器按每站的典型耗时累加；标出来的时间是本页估算 <span class="tag t-sim">估算</span>，不是实测。前提：有线 1000 Hz 键盘、有线网、144 Hz 显示器、同区服务器、D 为智能施法。</p>
 </div>
@@ -174,7 +152,7 @@ footer{padding:40px 0 60px;color:var(--ink3);font-size:13px}
 </div>
 </section>
 
-<section class="s locked" id="lab1"><div class="wrap">
+<section class="s" id="lab1"><div class="wrap">
   <h2>实验 1：延迟预算，拖一下看谁在决定手感</h2>
   <p class="prose">每一段的平均等待都有简单公式：轮询类的平均等待是周期的一半，垂直同步多等一帧，网络是单程 × 2，服务器 tick 平均等半个周期。拖滑杆，看总延迟和各段占比怎么变。<span class="tag t-sim">本页估算</span></p>
   <div class="labgrid">
@@ -198,7 +176,7 @@ footer{padding:40px 0 60px;color:var(--ink3);font-size:13px}
   </div>
 </div></section>
 
-<section class="s locked" id="lab2"><div class="wrap">
+<section class="s" id="lab2"><div class="wrap">
   <h2>实验 2：丢包和抖动，为什么游戏用 UDP 不用 TCP</h2>
   <p class="prose">点「连按 20 次 D」，每次按键一条往返线。丢掉的包画成断线。切到 TCP 模式，丢一个包之后，后面所有包都要排队等它重传（队头阻塞）；UDP 模式下丢了就丢了，下一条状态直接覆盖。<span class="tag t-fact">公认</span> 线的长短是本页仿真。<span class="tag t-sim">仿真</span></p>
   <div class="labgrid">
@@ -217,22 +195,14 @@ footer{padding:40px 0 60px;color:var(--ink3);font-size:13px}
   </div>
 </div></section>
 
-<section class="s locked" id="quiz2"><div class="wrap">
-  <h2>再猜一题：我先按的，为什么还是被抓了？</h2>
-  <div class="qbox">
-    <p class="prose">你 Ping 80 ms，对面的机器人 Ping 20 ms。对面按下 Q 的那一刻，和你在自己屏幕上看到钩子飞出来，差多久？你按下 D 之后，服务器又要多久才知道你想闪？</p>
-    <div class="q" id="q2">
-      <button data-k="A">A. 都是 0，游戏是实时的</button>
-      <button data-k="B">B. 看到钩子晚了约 50 ms，服务器知道你想闪还要约 40 ms，前后约 90 ms 里对手在「偷跑」</button>
-      <button data-k="C">C. 只有你自己的 Ping 算数，对面的 Ping 和你无关</button>
-      <button data-k="D">D. 服务器会按按键的真实时刻排序，你先按就你先</button>
-    </div>
-    <div class="row-c"><button class="linkbtn" id="q2skip">不猜了，直接看</button></div>
-    <div class="reveal" id="q2r" hidden></div>
-  </div>
+<section class="s" id="whylate"><div class="wrap">
+  <h2>我先按的，为什么还是被抓了？</h2>
+  <p class="prose">假设你 Ping 80 ms，对面的机器人 Ping 20 ms，单程各算一半。对面按下 Q，命令要 10 ms 到服务器，平均再等 17 ms 才轮到下一个 tick，然后 40 ms 才传到你这里：你看见钩子飞出来时，它已经飞了约 67 ms。你马上按 D，命令又要 40 ms 才到服务器，还要再等一次 tick。<span class="tag t-sim">估算</span></p>
+  <p class="prose">服务器不知道你什么时候按的，它只知道包什么时候到。所以先按的人不一定先闪。这一点没有 Riot 明文，但和服务器权威模型一致。<span class="tag t-guess">推测</span></p>
+  <p class="prose">下面的实验 3 可以自己拖滑杆验证。</p>
 </div></section>
 
-<section class="s locked" id="lab3"><div class="wrap">
+<section class="s" id="lab3"><div class="wrap">
   <h2>实验 3：两个人同时闪现，谁先？</h2>
   <p class="prose">三条时间轴：A 的电脑、服务器、B 的电脑。服务器轴上是 tick 刻度。两条命令飞向服务器，谁落在更早的 tick 谁先被处理；落在同一个 tick 里，顺序由服务器的处理队列决定，这部分是推测。<span class="tag t-guess">推测</span></p>
   <div class="labgrid">
@@ -536,18 +506,6 @@ const ANIM=[
   return s;},
 ];
 function frame(){ const t=(performance.now()-animStart)/1000; try{$('#detail').innerHTML=ANIM[cur](t)}catch(e){} requestAnimationFrame(frame); }
-
-/* ---------------- 猜题 ---------------- */
-function quiz(id,answer,html,unlockIds){
-  const box=$('#'+id), rv=$('#'+id+'r');
-  const settle=(k)=>{ box.querySelectorAll('button').forEach(b=>{b.disabled=true; if(b.dataset.k===answer)b.classList.add('right'); else if(b.dataset.k===k)b.classList.add('wrong')});
-    rv.innerHTML=(k?(k===answer?'<b>猜对了。</b>':'<b>不是这个。</b>'):'')+html; rv.hidden=false; $('#'+id+'skip').hidden=true;
-    unlockIds.forEach(u=>$('#'+u).classList.remove('locked')); };
-  box.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>settle(b.dataset.k)));
-  $('#'+id+'skip').addEventListener('click',()=>settle(null));
-}
-quiz('q1','C',`<p>整段大约 80 – 120 ms，其中<b>网络往返 + 等服务器 tick</b> 占一半以上，所以 C 是大头。${tagH.sim}</p><p>但 D 也不冤：渲染到显示自己就能吃掉 15 – 40 ms，比键盘和操作系统加起来还多。${tagH.fact} 选 A 的人最多，因为键盘是唯一看得见摸得着的零件，可它只占几毫秒。${tagH.fact}</p><p>往下看 12 站，顶上的计时器会告诉你每一站加了多少。</p>`,['journeySec','lab1','lab2','quiz2']);
-quiz('q2','B',`<p>答案是 B。${tagH.sim} 对面按下 Q 后，命令要 20 ms 到服务器，等到下一个 tick（平均 17 ms），再 80 ms 回到你这里：你看到钩子时已经晚了约 100 ms 的量级。你按 D 后，命令要 80 ms 才到服务器，还要等 tick。${tagH.sim}</p><p>选 D 的人最多。要打破的直觉是「服务器知道我什么时候按的」。它不知道，它只知道包什么时候到。服务器不按真实按键时刻排序，这一点没有 Riot 明文，但和服务器权威模型一致。${tagH.guess}</p><p>下面的实验 3 可以自己拖滑杆验证。</p>`,['lab3']);
 
 /* ---------------- 实验 1：延迟预算 ---------------- */
 const POLL=[125,500,1000], HZ=[60,144,240,360], TICK=[20,30,64,128];

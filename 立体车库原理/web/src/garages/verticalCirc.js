@@ -1,6 +1,7 @@
 // 垂直循环（10 个吊篮）。
 // 吊篮挂在一条竖着的跑道形链条上，靠重力始终保持水平。出入口只有最底部一个。
 // 存/取车 = 把目标吊篮转到最底部；系统会比较顺时针和逆时针哪边更近。
+import * as K from './parts3d.js';
 import { stadiumPoint } from '../motion.js';
 import { Garage, move, spawn, remove, loop, tOf, carIdx, DRIVE_SPEED, DRIVE_DIST } from './base.js';
 
@@ -90,31 +91,36 @@ export class VerticalCirc extends Garage {
   }
 
   build(ctx) {
-    ctx.ground(0, 4, 12, 16);
-    ctx.driveway(0, 2.4, DRIVE_DIST + 2);
-    // 两侧的链条（小方块画出路径）、链轮和立柱
-    const n = 80;
-    for (const zc of [-2.7, 2.7]) {
-      for (let k = 0; k < n; k++) {
-        const [x, y] = stadiumPoint(PATH, k * P_LEN / n);
-        ctx.box([x, y, zc], [0.12, 0.12, 0.08], [0.2, 0.2, 0.2]);
-      }
-      for (const yc of [PATH.cy - PATH.h / 2, PATH.cy + PATH.h / 2]) {     // 上下两个链轮的轮毂
-        ctx.cyl([0, yc, zc - 0.1], [0, 0, 0.2], 0.32, [0.42, 0.44, 0.48]);
-      }
-      for (const sx of [-1, 1]) ctx.box([sx * (R + 1.5), PATH.cy, zc], [0.2, 2 * PATH.cy, 0.2]);
-      ctx.box([0, 2 * PATH.cy, zc], [2 * (R + 1.5), 0.2, 0.2]);
+    ctx.ground(0, 3, 12, 16);
+    ctx.driveway(0, 2.9, DRIVE_DIST + 2);
+    ctx.entrance(0, 4.3);
+    ctx.site(-R - 2.1, R + 2.1, -3.7, 3.5);
+    const xc = R + 1.55, top = 2 * PATH.cy;
+    const wheel = [['ring', [0, 0, -0.03], [0, 0, 0.06], R - 0.03, R - 0.2, K.C.beam], ['ring', [0, 0, -0.06], [0, 0, 0.12], 0.3, 0.1, K.C.dark, 'metal']];
+    for (let i = 0; i < 6; i++) wheel.push(['box', [Math.cos(i * Math.PI / 3) * (R + 0.1) / 2, Math.sin(i * Math.PI / 3) * (R + 0.1) / 2, 0], [R - 0.4, 0.13, 0.05], K.C.beam, 'paint', [0, 0, i * Math.PI / 3]]);
+    for (let i = 0; i < 50; i++) { const a = i * Math.PI / 25; wheel.push(['box', [Math.cos(a) * R, Math.sin(a) * R, 0], [0.1, 0.09, 0.045], K.C.bare, 'metal', [0, 0, a]]); }
+    ctx.bigChain(PATH, P_LEN, [-2.78, 2.78], wheel);           // 链条和上下大链轮，跟着吊篮一起走
+    for (const zc of [-3.0, 3.0]) {
+      const s = Math.sign(zc);
+      for (const sx of [-1, 1]) ctx.add(K.column(sx * xc, zc, top + 0.1, { w: 0.26 }));
+      for (const y of [top, PATH.cy + PATH.h / 2, PATH.cy - PATH.h / 2 + (s > 0 ? 0.9 : 0)]) ctx.add(K.beam([0, y, zc + s * 0.02], 2 * xc, 'x', { h: 0.22 }));
+      for (const y of [PATH.cy - PATH.h / 2, PATH.cy + PATH.h / 2]) ctx.cyl([0, y, zc - s * 0.3], [0, 0, s * 0.42], 0.09, K.C.bare, 'metal');
+      if (s < 0) ctx.add(K.crossBrace(-xc, xc, 0.4, PATH.cy, zc - 0.1), K.crossBrace(-xc, xc, PATH.cy, top - 0.2, zc - 0.1));
     }
-    const steel = [0.25, 0.35, 0.55];
+    for (const sx of [-1, 1]) for (const y of [top, PATH.cy]) ctx.add(K.beam([sx * xc, y, 0], 6, 'z', { h: 0.18 }));
+    // 驱动：后面顶上一台减速电机，小齿轮带着上链轮的大齿圈
+    ctx.add(K.motor([0.75, top - 0.5, -3.25], 2.0), K.beam([1.1, top - 0.86, -3.3], 1.5, 'x', { h: 0.14, w: 0.3 }));
+    ctx.box([1.75, 1.0, -3.35], [0.8, 1.7, 0.35], K.C.cabinet);
+    const steel = K.C.beam;
     for (let i = 1; i <= N; i++) {
       const [x, y, z] = stadiumPoint(PATH, this.sOf(i));
       const pos = [x, y - HANG, z];
-      const shapes = [['box', [0, 0, 0], [2.4, 0.1, 4.8], [0.72, 0.72, 0.68]]];
-      for (const zz of [-2.55, 2.55]) {             // 两端各一个门形吊架，车从中间穿过
-        for (const xx of [-1.15, 1.15]) shapes.push(['box', [xx, HANG / 2, zz], [0.08, HANG, 0.08], steel]);
-        shapes.push(['box', [0, HANG, zz], [2.38, 0.1, 0.1], steel]);
+      const shapes = K.pallet(2.3, 4.8);
+      for (const zz of [-2.52, 2.52]) {             // 两端各一个门形吊架，车从中间穿过
+        for (const xx of [-1.12, 1.12]) shapes.push(['box', [xx, HANG / 2 - 0.05, zz], [0.07, HANG - 0.1, 0.07], steel]);
+        for (const s of [-1, 1]) shapes.push(['box', [s * 0.6, HANG - 0.05, zz], [1.1, 0.08, 0.08], steel]);
+        shapes.push(['cyl', [0, HANG, zz - 0.04 * Math.sign(zz)], [0, 0, 0.36 * Math.sign(zz)], 0.055, K.C.bare, 'metal'], ['box', [0, HANG - 0.02, zz], [0.24, 0.2, 0.1], steel]);
       }
-      shapes.push(['box', [0, HANG, 0], [0.1, 0.1, 5.4], steel]);
       shapes.push(['label', [0, 0.15, 2.3], String(i)]);
       ctx.part(`C${i}`, pos, shapes);
       if (this.car[i]) ctx.car(this.car[i], pos, carIdx(this.car[i]));

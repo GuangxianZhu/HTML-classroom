@@ -1,6 +1,7 @@
 // 垂直升降 / 塔库（8 层，每层左右各 1 个车位，载车板式）。
 // 中央电梯井，电梯平台自带旋转盘，底层就是出入口。
 // 所有车都要经过同一台电梯，电梯是唯一的瓶颈。
+import * as K from './parts3d.js';
 import { Garage, move, turn, spawn, remove, tOf, carIdx, DRIVE_SPEED, DRIVE_DIST } from './base.js';
 
 const W = 2.9, H = 2.2, D = 5.2;
@@ -163,23 +164,40 @@ export class Tower extends Garage {
 
   build(ctx) {
     ctx.ground(0, 4, 14, 18);
-    ctx.driveway(0, D / 2, DRIVE_DIST + 2);
-    const top = (LEVELS + 1) * H;
-    for (const x of [-1.5 * W, -0.5 * W, 0.5 * W, 1.5 * W]) {
-      for (const z of [-D / 2, D / 2]) ctx.box([x, top / 2, z], [0.14, top, 0.14]);
-    }
+    ctx.driveway(0, D / 2 + 0.3, DRIVE_DIST + 2);
+    ctx.entrance(0, D / 2 + 1.1);
+    ctx.site(-1.5 * W - 0.7, 1.5 * W + 0.7, -D / 2 - 1.2, D / 2 + 0.4);
+    const top = (LEVELS + 1) * H, xs = [-1.5, -0.5, 0.5, 1.5].map((k) => k * W), Y = K.C.yellow;
+    for (const x of xs) for (const z of [-D / 2, D / 2]) ctx.add(K.column(x, z, top + (Math.abs(x) < W ? 0.9 : 0), { w: 0.2 }));
     for (let lv = 1; lv <= LEVELS + 1; lv++) {
-      for (const z of [-D / 2, D / 2]) ctx.box([0, lv * H - 0.05, z], [3 * W, 0.1, 0.1]);
-      if (lv <= LEVELS) ctx.text([-1.5 * W - 0.8, lv * H + 0.6, D / 2], `${lv}层`, 13);
+      for (const z of [-D / 2, D / 2]) ctx.add(K.beam([0, lv * H - 0.15, z], 3 * W, 'x', { h: 0.18, w: 0.12 }));
+      if (lv <= LEVELS) {
+        for (const s of [-1, 1]) for (const e of [-1, 1]) ctx.add(K.beam([s * W + e * 1.31, lv * H - 0.1, 0], D, 'z', { h: 0.12, w: 0.14 }));     // 搁车板的牛腿梁
+        ctx.text([-1.5 * W - 0.8, lv * H + 0.6, D / 2], `${lv}层`, 13);
+      }
+      if (lv % 2) for (const s of [0, 2]) ctx.add(K.crossBrace(xs[s], xs[s + 1], (lv - 1) * H + 0.1, (lv + 1) * H - 0.3 > top ? top : (lv + 1) * H - 0.3, -D / 2 - 0.1));
     }
     ctx.text([0, 2.0, D / 2 + 1], '出入口', 14);
+    // 顶上的曳引机房：电机带着曳引轮，钢丝绳一头吊电梯、一头吊配重
+    const ym = top + 0.75;
+    for (const z of [-D / 2, D / 2]) ctx.add(K.beam([0, ym - 0.0, z], W, 'x', { h: 0.2 }));
+    for (const s of [-1, 1]) ctx.add(K.beam([s * 1.2, ym + 0.02, 0], D + 1.2, 'z', { h: 0.2 }));
+    ctx.add(K.motor([-0.45, ym + 0.35, -D / 2 + 0.35], 2.0), [['box', [0, ym + 0.13, -D / 2 + 0.35], [2.3, 0.04, 0.9], K.C.galv, 'metal']]);
+    for (const s of [-1, 1]) ctx.box([s * 0.75, top / 2, -D / 2 - 0.42], [0.05, top + 1.2, 0.05], K.C.bare, 'metal');
     for (const [sid, pid] of Object.entries(this.slotPallet)) {
       ctx.pallet(`P${pid}`, this.pos(sid), { tag: sid, heading: this.heading[pid] });
       if (this.car[pid]) ctx.car(this.car[pid], this.pos(sid), carIdx(this.car[pid]));
     }
     ctx.part('lift', [0, this.liftLv * H, 0], [
-      ['box', [0, 0, 0], [2.8, 0.06, 5.0], [0.9, 0.6, 0.1]],
-      ['cyl', [0, 0.03, 0], [0, 0.04, 0], 1.35, [0.5, 0.5, 0.55]],
+      ['box', [0, -0.02, 0], [2.5, 0.05, 1.2], Y], ['cyl', [0, 0.0, 0], [0, 0.045, 0], 1.2, [0.45, 0.47, 0.49], 'metal'],
+      ...[-1, 1].flatMap((s) => [...K.beam([s * 1.32, -0.08, 0], 5.0, 'z', { h: 0.16, w: 0.12, color: Y }), ...K.beam([0, -0.08, s * 2.3], 2.6, 'x', { h: 0.16, w: 0.12, color: Y }),
+        ...[-2.42, 2.42].flatMap((z) => K.roller(s * 1.4, 0.03, z, 0.05, 'z'))]),
       ['label', [0, 0.4, 2.6], '电梯']]);
+    ctx.hoist('lift', { top: ym - 0.2, at: [[-1.36, -2.3], [1.36, -2.3], [-1.36, 2.3], [1.36, 2.3]], r: 0.14, rope: true });
+    const cw = [['box', [0, 0, 0], [1.36, 1.7, 0.24], [0.30, 0.31, 0.32]], ['box', [0, 0.9, 0], [1.44, 0.1, 0.28], Y], ['box', [0, -0.9, 0], [1.44, 0.1, 0.28], Y]];
+    for (let i = 0; i < 6; i++) cw.push(['box', [0, -0.7 + i * 0.28, 0.125], [1.36, 0.015, 0.01], K.C.black]);
+    const cy = (y) => top - 0.6 - y;                           // 电梯升多少，配重降多少
+    ctx.linked('lift', cw, ([, y]) => ({ pos: [0, cy(y), -D / 2 - 0.42] }));
+    for (const s of [-0.4, 0.4]) ctx.linked('lift', [['cyl', [0, -1, 0], [0, 1, 0], 0.01, K.C.dark, 'metal']], ([, y]) => ({ pos: [s, ym + 0.1, -D / 2 - 0.42], sy: ym + 0.1 - cy(y) - 0.9 }));
   }
 }

@@ -38,6 +38,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import carkit as CK  # noqa: E402  汽车建模套件的副本，母版在仓库根目录 汽车建模套件/
 import shape as SH  # noqa: E402   外形：五条线 + 横截面配方（纯 Python）
+import front_tail as FT  # noqa: E402  车头车尾和车身外面的饰件（老式三厢车的样子，参考普通桑塔纳）
 import powertrain as PT  # noqa: E402  发动机、CVT、半轴、进排气、冷却、油箱（尺寸读 ../params.json）
 import powertrain_ehev as PTE  # noqa: E402  第二套动力：两电机混动（--pt ehev 时建，件名以 H_ 开头）
 
@@ -150,8 +151,13 @@ def make_materials():
         rimdark=principled('RimDark', '#2b3036', metal=.6, rough=.42),
         disc=principled('Disc', '#8d949c', metal=.9, rough=.42),
         lamp=principled('Lamp', '#eaf3ff', metal=.1, rough=.15, emit=('#dcebff', 3.0)),
-        tail=principled('TailLamp', '#a00d18', rough=.2, emit=('#ff1a2c', 2.2)),
-        amber=principled('Amber', '#d9801a', rough=.2, emit=('#ff9a1f', 1.2)),
+        tail=principled('TailLamp', '#a00d18', rough=.2, emit=('#ff1a2c', .05)),
+        # 灯具：反光碗、灯面玻璃（名字以 Glass 开头，网页按玻璃处理）、倒车灯的白灯面、亮条
+        reflector=principled('Reflector', '#dfe5ea', metal=.75, rough=.22),
+        lens=principled('GlassLens', '#dfeaf0', rough=.05, alpha=.30),
+        lampwhite=principled('LampWhite', '#e9ecee', rough=.22),
+        chrome=principled('Chrome', '#d3d8dc', metal=.95, rough=.2),
+        amber=principled('Amber', '#d2660c', rough=.22, emit=('#ff8a10', .05)),
         # 动力系统
         castalu=principled('CastAlu', '#9aa3ad', metal=.8, rough=.55),
         castalu2=principled('CastAlu2', '#7d858e', metal=.8, rough=.5),
@@ -411,15 +417,15 @@ W_EDGE = 9.16                 # 前后挡玻璃的侧边：在车顶边那道棱
 Y_COWL, Y_HEAD, Y_BACK, Y_DECK = SH.Y_COWL, SH.Y_HEAD, SH.Y_BACK, SH.Y_DECK
 Y_WS0, Y_WS1 = Y_COWL - 12, Y_HEAD + 22          # 前挡玻璃下沿 / 上沿
 Y_BK0, Y_BK1 = Y_DECK + 12, Y_BACK - 22          # 后挡玻璃下沿 / 上沿
-Y_HOOD0, Y_HOOD1 = Y_COWL + 25, Y_NOSE - 48      # 前盖后缘 / 前缘（前缘一直到车头立面的上棱）
-Y_LID0, Y_LID1 = Y_BK0 - 8, Y_TAIL + 50          # 尾箱盖前缘 / 后缘
+Y_HOOD0, Y_HOOD1 = Y_COWL + 25, Y_NOSE - 26      # 前盖后缘 / 前缘（前缘一直到车头立面的上棱）
+Y_LID0, Y_LID1 = Y_BK0 - 8, Y_TAIL + 30          # 尾箱盖前缘 / 后缘
 S_HOOD = 7.70                                    # 前盖 / 尾箱盖两边的缝：在肩线往里约 50 mm 的翼子板顶面上
 Y_FASC_F, Y_FASC_R = 2150.0, -2250.0             # 车头 / 车尾端板和翼子板的分缝
 Y_UNDER = 2150.0                                 # 黑色底护板的前边界（后边界是 Y_FASC_R）
 # 车门的前后缝（上 → 下）。下半截绕开轮拱：轮拱是以轮心为圆心、半径 R_ARCH 的圆
 Y_DF = 1118.0                                    # 前门前缝在腰线上的位置（A 柱根后面一点）
 L_DOOR_F = [(Y_DF, BELT), (1106, 6.0), (1070, 5.0), (1002, 4.15), (1000, SILL)]
-L_DOOR_R = [(-1170, BELT), (-1165, 6.0), (-1150, 5.62), (-1090, 5.28), (-1022, 4.95), (-1000, 4.5), (-1000, SILL)]
+L_DOOR_R = [(-1090, BELT), (-1090, 6.0), (-1080, 5.62), (-1055, 5.28), (-1022, 4.95), (-1000, 4.5), (-1000, SILL)]
 L_HOOD = [(Y_HOOD0, 12), (Y_HOOD0, 8.3), (Y_HOOD0 - 4, S_HOOD + .02), (1600, S_HOOD), (2000, S_HOOD), (2270, S_HOOD),
           (Y_HOOD1 - 3, 8.3), (Y_HOOD1, 12)]
 L_TRUNK = [(Y_LID0, 12), (Y_LID0, W_EDGE), (Y_LID0 - 22, S_HOOD + .02), (-2000, S_HOOD), (-2340, S_HOOD), (Y_LID1 + 3, 8.3),
@@ -431,8 +437,9 @@ WS_POLY = ([(Y_WS0, 12), (Y_WS0, 9.7), (Y_WS0 - 3, 9.3)] + [(y, W_EDGE) for y in
            + [(Y_WS1 + 16, W_EDGE), (Y_WS1 + 3, 9.3), (Y_WS1, 9.7), (Y_WS1, 12)])
 BACK_POLY = ([(Y_BK1, 12), (Y_BK1, 9.7), (Y_BK1 - 3, 9.3)] + [(y, W_EDGE) for y in range(int(Y_BK1) - 16, int(Y_BK0) + 20, -40)]
              + [(Y_BK0 + 14, W_EDGE), (Y_BK0 + 3, 9.3), (Y_BK0, 9.7), (Y_BK0, 12)])
-C_LINE = [(-1170, BELT), (-860, RAIL)]        # 后门后缘（腰线 → 车顶），它后面到后挡之间是 C 柱
-B_Y, DIV_Y = 60.0, -905.0                     # 两门分缝；后门玻璃分隔条（后面是固定的小三角窗）
+C_LINE = [(-1090, BELT), (-945, RAIL)]        # 后门后缘（腰线 → 车顶），比较立；它后面的 C 柱上还有一块大三角窗
+B_Y, DIV_Y = 60.0, None                       # 两门分缝；后门玻璃是一整块，没有分隔条
+Q_POST, Q_PILLAR, Q_RUB = 30.0, 92.0, 17.0    # 后三角窗：离后门缝多远（车身色立柱）、离后挡侧边多远（C 柱）、黑胶条多宽
 ARCH_R, ARCH_X = R_ARCH, 640.0
 
 SKIN = None
@@ -468,6 +475,30 @@ def smooth_open(chain, it=2):
 def _cross_s(p, q, s0):
     t = (s0 - p[1]) / (q[1] - p[1])
     return (p[0] + (q[0] - p[0]) * t, s0)
+
+
+def quarter_window(bs):
+    """C 柱上的三角窗：在侧围展开图里用四条线切出来（后门缝、车顶边梁、后挡侧边、腰线）。
+    返回 (玻璃洞, 黑胶条外圈)，都是 (y, s)"""
+    C = CH['side']
+    a0, b0 = C.to2(*C_LINE[0])
+    a1, b1 = C.to2(*C_LINE[1])
+    r0, r1 = C.to2(*bs[-1]), C.to2(*bs[0])               # 后挡侧边：下、上
+    t0, t1 = C.to2(-1000, RAIL), C.to2(-1300, RAIL)
+
+    def cut(d):
+        poly = [(a0 - 900, b0 - 200), (a0 + 300, b0 - 200), (a0 + 300, b0 + 900), (a0 - 900, b0 + 900)]
+        mid = ((a0 + r0[0]) / 2 - 20, b0 + 80)            # 一定在窗里的点，用来认“里面”是哪一侧
+        for p, q, off in (((a0, b0), (a1, b1), Q_POST + d), (r0, r1, Q_PILLAR + d), (t0, (t0[0] - 300, t0[1]), 118.0 + d),
+                          ((a0, b0), (a0 - 300, b0), 16.0 + d)):
+            l = math.hypot(q[0] - p[0], q[1] - p[1])
+            nx, ny = -(q[1] - p[1]) / l, (q[0] - p[0]) / l
+            if (mid[0] - p[0]) * nx + (mid[1] - p[1]) * ny < 0:
+                p, q, nx, ny = q, p, -nx, -ny
+            p, q = (p[0] + nx * off, p[1] + ny * off), (q[0] + nx * off, q[1] + ny * off)
+            poly = CK.clip_half2(poly, p, q)
+        return [C.from2(*v) for v in CK.round_corners2(poly, 22.0 if d < 1 else 12.0)]
+    return cut(Q_RUB), cut(0.0)
 
 
 def setup_greenhouse():
@@ -513,6 +544,7 @@ def setup_greenhouse():
     lay['door_top'] = [(Y_DF, BELT)] + dt
     lay['sash_f'] = clip_y(lay['sash_f'], Y_DF)
     lay['win_f'] = clip_y(lay['win_f'], Y_DF - 24.0)
+    lay['win_q'], lay['sash_q'] = quarter_window(bs)
     GH.update(lay, ws=ws, back=back, ws_side=side, back_side=bs)
     print('[layout] 前门前上角：腰线 y = %.0f，竖边到 s = %.2f；前挡侧边最低点 y = %.0f' % (Y_DF, dt[0][1], side[0][0]))
 
@@ -536,9 +568,9 @@ def build_frame(M):
     ring_h = [110, 110, 106, 103, 100, 94, 88, 75, 68, 60, 55, 50, 55, 55, 56, 58, 66, 82, 78, 55, 52]
     mem(ring, ring_w, ring_h, inset=16)
     mem([(60, 3.6), (60, 7.05), (60, 8.95)], (130, 70), (110, 58), inset=16)                # B 柱
-    mem([(-940, 3.6), (-948, 4.2), (-980, 4.7), (-1050, 5.1), (-1120, 5.45), (-1150, 6.0), (-1155, 7.05), (-1030, 8.0),
-         (-900, 8.75)],
-        [104, 100, 96, 92, 88, 84, 78, 70, 64], [96, 94, 90, 88, 86, 84, 72, 62, 58], inset=16)           # 后门锁柱：腰线以下绕开后轮罩（跟着后门的狗腿缝），腰线以上顺着后门后缘往前上方并进车顶边梁
+    mem([(-940, 3.6), (-948, 4.2), (-972, 4.7), (-1015, 5.1), (-1060, 5.45), (-1085, 6.0), (-1104, 7.05), (-1046, 8.0),
+         (-985, 8.75)],
+        [104, 100, 92, 80, 70, 60, 52, 50, 48], [96, 94, 90, 88, 86, 84, 72, 62, 58], inset=16)           # 后门锁柱：腰线以下绕开后轮罩（跟着后门的狗腿缝），腰线以上顺着后门后缘往前上方并进车顶边梁
     # 前翼子板上边梁（俗称“枪梁”）：从 A 柱根部往前到水箱框架，在前盖缝的里侧、翼子板顶面下面
     gun = []
     for y, s_, dx, dz in ((1112, 7.2, 95, 75), (1350, 7.2, 100, 80), (1600, 7.2, 100, 85), (1850, 7.2, 100, 85),
@@ -669,26 +701,33 @@ def build_panels(M):
     hood_corner = (Y_HOOD0 - 4, S_HOOD + .02)
     a_base = (1150, 7.45)                    # A 柱根：翼子板后上角、侧围外板前下角、前围上盖板外角在这里碰头
     one('Panel_Hood', CH['hood'], L_HOOD, P, gap=5.0)
-    one('Panel_BumperF', CH['front'], [(Y_HOOD1, 12), (Y_HOOD1 - 3, 8.3)] + L_FASCIA_F + [(Y_FASC_F, 0), (Y_NOSE, 0), (Y_NOSE, 12)],
+    # 车头端板在防擦条那道棱（s = 5）处分成上下两块：上面车身色，下面是黑色的下护板，分缝藏在保险杠后面
+    one('Panel_BumperF', CH['front'], [(Y_HOOD1, 12), (Y_HOOD1 - 3, 8.3)] + L_FASCIA_F[:4] + [(Y_NOSE, 5.0), (Y_NOSE, 12)],
         P, gap=2.0)
-    one('Panel_Fender', S, [hood_corner, (1600, S_HOOD), (2000, S_HOOD)] + L_FASCIA_F + [(1000, UB)] + L_DOOR_F[::-1] + [a_base],
+    one('Panel_ValanceF', CH['front'], L_FASCIA_F[3:] + [(Y_FASC_F, 0), (Y_NOSE, 0), (Y_NOSE, 5.0)], T, gap=2.0, measure=False)
+    one('Panel_Fender', S, [hood_corner, (1600, S_HOOD), (2000, S_HOOD)] + L_FASCIA_F[:4] + [(1600, 5.0), (1600, UB), (1000, UB)] + L_DOOR_F[::-1] + [a_base],
         P, cuts=[archF])
     one('Panel_DoorF', S, L_DOOR_F + [(60, SILL), (60, BELT)], P)
     one('Panel_DoorR', S, [(60, BELT), (60, SILL)] + L_DOOR_R[::-1], P)
     # 侧围外板：A 柱、车顶边梁、C 柱、后翼子板是一整张冲压件（车身色），围着两扇门的上半截
-    bso = (L_DOOR_R + [(-1000, UB)] + L_FASCIA_R[::-1] + [(-2000, S_HOOD), (Y_LID0 - 22, S_HOOD + .02), (Y_LID0, W_EDGE)]
+    bso = (L_DOOR_R + [(-1000, UB), (-1600, UB), (-1600, 5.0)] + L_FASCIA_R[:4][::-1] + [(-2000, S_HOOD), (Y_LID0 - 22, S_HOOD + .02), (Y_LID0, W_EDGE)]
            + GH['back_side'][::-1] + GH['ws_side'][::-1] + [a_base] + GH['door_top'][:-1])
-    one('Panel_SideOuter', S, bso, P, cuts=[archR])
+    one('Panel_SideOuter', S, bso, P, holes=[GH['sash_q']], cuts=[archR])
     one('Panel_Trunk', CH['trunk'], L_TRUNK, P, gap=5.0)
-    one('Panel_BumperR', CH['rear'], [(Y_LID1, 12), (Y_LID1 + 3, 8.3)] + L_FASCIA_R + [(Y_FASC_R, 0), (Y_TAIL, 0), (Y_TAIL, 12)],
+    one('Panel_BumperR', CH['rear'], [(Y_LID1, 12), (Y_LID1 + 3, 8.3)] + L_FASCIA_R[:4] + [(Y_TAIL, 5.0), (Y_TAIL, 12)],
         P, gap=2.0)
+    one('Panel_ValanceR', CH['rear'], L_FASCIA_R[3:] + [(Y_FASC_R, 0), (Y_TAIL, 0), (Y_TAIL, 5.0)], T, gap=2.0, measure=False)
     one('Panel_Roof', CH['roof'], [(Y_WS1 - 8, 12), (Y_WS1 - 8, 9.9), (Y_WS1 - 18, RAIL), (Y_BK1 + 18, RAIL), (Y_BK1 + 8, 9.9),
                                    (Y_BK1 + 8, 12)], P)
+    # 前后轮拱外侧、保险杠两头下面的那一小块也是黑的，和车头车尾的下护板连成一圈
+    one('Panel_SkirtF', S, L_FASCIA_F[3:] + [(1600, UB), (1600, 5.0)], T, cuts=[archF], measure=False)
+    one('Panel_SkirtR', S, L_FASCIA_R[3:] + [(-1600, UB), (-1600, 5.0)], T, cuts=[archR], measure=False)
     one('Panel_Rocker', S, [(1000, UB), (-1000, UB), (-1000, SILL), (1000, SILL)], T, gap=3.0, hem=0)
     # 车门上半截：窗框外面包亚光黑饰条（B 柱看到的黑色就是前后门窗框各一半），中间是窗洞。
     # 不用亮面黑：斜着看会映出一片天，窗框看着像浅灰色
     one('Panel_SashF', S, GH['sash_f'], T, holes=[GH['win_f']])
-    one('Panel_SashR', S, GH['sash_r'], T, holes=[GH['win_r'], GH['win_q']])
+    one('Panel_SashR', S, GH['sash_r'], T, holes=[GH['win_r']])
+    one('Panel_SashQ', S, GH['sash_q'], T, holes=[GH['win_q']], gap=1.0, hem=0, measure=False)      # 后三角窗的黑胶条
     # B 柱上的黑色密封条 / 饰板：垫在两扇门中间那条缝下面，缝里看到的是黑的（不然是后面的灰色骨架）
     dt = GH['door_top']
 
@@ -699,24 +738,7 @@ def build_panels(M):
         return RAIL
     one('Panel_BPillar', S, [(B_Y + 40, SILL), (B_Y + 40, s_top(B_Y + 40) + .03), (B_Y - 40, s_top(B_Y - 40) + .03),
                              (B_Y - 40, SILL)], T, gap=0, lift=-7, hem=0, measure=False)
-    # 车头车尾的立面：外皮在 Y_NOSE / Y_TAIL 处是一圈圆角矩形，用一块平板盖上。直板造型的车头车尾就是这块立着的板，
-    # 灯、格栅、车牌都画在它上面
-    for nm, y, sgn in (('Panel_NoseCap', Y_NOSE, 1), ('Panel_TailCap', Y_TAIL, -1)):
-        cm = bmesh.new()
-        ss = [k / 16 for k in range(NSEG * 16 + 1)]
-        ring = [SKIN.p(y, q, 1) for q in ss] + [SKIN.p(y, q, -1) for q in ss[-2:0:-1]]
-        vs = [cm.verts.new(v) for v in ring]
-        c = cm.verts.new(sum(ring, Vector()) / len(ring))
-        for i in range(len(vs)):
-            try:
-                f = cm.faces.new([c, vs[i], vs[(i + 1) % len(vs)]])
-            except ValueError:
-                continue
-            f.normal_update()
-            if f.normal.y * sgn < 0:
-                f.normal_flip()
-        bmesh.ops.remove_doubles(cm, verts=cm.verts, dist=.05)
-        add(nm, cm, [P], 'shell', ang=20)
+    FT.caps(sys.modules[__name__], M)
     # 黑色底护板只铺到车头 / 车尾端板为止
     one('Panel_Under', CH['under'], [(Y_FASC_R, 0), (Y_UNDER, 0), (Y_UNDER, UB), (Y_FASC_R, UB)], T, measure=False)
     # 雨刮下面的黑色导流板，垫在前盖后缘和前挡下沿之间，两头伸到翼子板后角下面
@@ -730,64 +752,11 @@ def build_panels(M):
     # 板缝底下的黑色密封条：缝只有 3 ~ 5 mm 宽，不垫的话从缝里看到的是后面浅色的白车身和翻边，缝是亮的
     sl = bmesh.new()
     for line in (L_DOOR_F, L_DOOR_R, [(60, SILL), (60, BELT)], [(1000, SILL), (-1000, SILL)], L_HOOD, L_TRUNK, L_FASCIA_F,
-                 L_FASCIA_R, [hood_corner, a_base, L_DOOR_F[0]], [L_DOOR_F[0], (-1170, BELT)],
+                 L_FASCIA_R, [hood_corner, a_base, L_DOOR_F[0]], [L_DOOR_F[0], L_DOOR_R[0]],
                  [(Y_WS1 - 18, RAIL), (Y_BK1 + 18, RAIL)]):
         ribbon(sl, line, 13, 0, off=-3.0)
     add('Seals', sl, [M['seam']], 'shell', ang=50)
-    # ---- 黑色饰件：防擦条、门把手、格栅、保险杠
-    sm = bmesh.new()
-    # 防擦条：沿着车身最宽的那道棱（s = 5），从车头端板到车尾端板，轮拱处断开
-    for y0, y1 in ((Y_FASC_F - 12, WB + ARCH_R + 16), (WB - ARCH_R - 16, -WB + ARCH_R + 16), (-WB - ARCH_R - 16, Y_FASC_R + 12)):
-        ribbon(sm, [(y0, 5.0), (y1, 5.0)], 30, 0, off=4.0)
-    # 门把手：肩线下面的翻板式把手
-    for yc in (190, -1010):
-        ribbon(sm, [(yc + 62, 5.80), (yc - 62, 5.80)], 30, 0, off=1.8)
-    FP = CK.face_patch
-    z_h = SKIN.xz(Y_NOSE, 6.0)[1]            # 车头立面上肩线的高度
-    # 格栅：两只大灯之间一块黑色的横条格栅；保险杠下面一条进气口
-    FP(sm, SKIN, [(0, z_h - 232), (402, z_h - 232), (402, z_h - 62), (0, z_h - 62)], Y_NOSE, off=2.0)
-    # 灯后面垫一圈黑边：大灯 + 转向灯、尾灯四周各露出 7 mm
-    FP(sm, SKIN, [(407, z_h - 239), (838, z_h - 239), (838, z_h - 55), (407, z_h - 55)], Y_NOSE, off=1.6, grid=14)
-    z_t = SKIN.xz(Y_TAIL, 6.0)[1]
-    # 车尾这块黑边一直连到中线：两只尾灯之间是一条黑色饰板，车牌装在它中间
-    FP(sm, SKIN, [(0, z_t - 235), (838, z_t - 235), (838, z_t - 63), (0, z_t - 63)], Y_TAIL, off=1.6, grid=14)
-    FP(sm, SKIN, [(0, 318), (470, 318), (500, 342), (470, 372), (0, 372)], Y_NOSE, off=2.0)
-    add('Seams', sm, [M['seam']], 'shell', ang=50)
-    cr = bmesh.new()
-    for k in range(5):                       # 格栅横条
-        z0 = z_h - 218 + k * 34
-        FP(cr, SKIN, [(0, z0), (396, z0), (396, z0 + 9), (0, z0 + 9)], Y_NOSE, off=5.0, grid=40)
-    add('Grille_Bars', cr, [M['rim']], 'shell', ang=50)
-    # 保险杠：黑色的杠，两头绕到侧面、收在轮拱前后
-    bp = bmesh.new()
-    z_bf = SKIN.xz(WB + ARCH_R + 34, 5.0)[1] - 34         # 保险杠上沿和防擦条那道棱对齐
-    z_br = SKIN.xz(-WB - ARCH_R - 34, 5.0)[1] - 34
-    bumper(bp, z_bf, 128, 70, WB + ARCH_R + 34, Y_NOSE, mi=0)
-    bumper(bp, z_br, 128, 70, -WB - ARCH_R - 34, Y_TAIL, mi=0)
-    add('Bumpers', bp, [M['trim']], 'shell', ang=50)
-    lm = bmesh.new()
-    # 大灯：两只长方形的灯；外侧绕过车角的是转向灯（琥珀色）
-    FP(lm, SKIN, [(414, z_h - 232), (706, z_h - 232), (706, z_h - 62), (414, z_h - 62)], Y_NOSE, off=2.6, grid=22)
-    add('Lamp_Head', lm, [M['lamp']], 'shell', ang=70)
-    am = bmesh.new()
-    FP(am, SKIN, [(716, z_h - 232), (831, z_h - 232), (831, z_h - 62), (716, z_h - 62)], Y_NOSE, off=3.2, grid=12)
-    tm = bmesh.new()
-    # 尾灯：左右各一块横着的长方形（红），外侧绕过车角的一段是转向灯（琥珀色），靠里一小格是倒车灯（白）
-    FP(tm, SKIN, [(416, z_t - 228), (700, z_t - 228), (700, z_t - 70), (416, z_t - 70)], Y_TAIL, off=2.6, grid=22)
-    add('Lamp_Tail', tm, [M['tail']], 'shell', ang=70)
-    FP(am, SKIN, [(708, z_t - 228), (831, z_t - 228), (831, z_t - 70), (708, z_t - 70)], Y_TAIL, off=3.2, grid=12)
-    rv = bmesh.new()
-    FP(rv, SKIN, [(330, z_t - 228), (408, z_t - 228), (408, z_t - 70), (330, z_t - 70)], Y_TAIL, off=2.6, grid=22)
-    add('Lamp_Reverse', rv, [M['plate']], 'shell', ang=70)
-    add('Lamp_Turn', am, [M['amber']], 'shell', ang=70)
-    # 车牌：前面装在保险杠正面，后面在两只尾灯之间
-    pm = bmesh.new()
-    rbox(pm, (0, Y_NOSE + 18 + 35 + 1.5, z_bf), (440, 3, 110), 2, 0, 1)
-    rbox(pm, (0, Y_NOSE + 18 + 35 + 0.5, z_bf), (452, 3, 122), 2, 1, 1)
-    zc = z_t - 149
-    FP(pm, SKIN, [(0, zc - 78), (232, zc - 78), (232, zc + 78), (0, zc + 78)], Y_TAIL, mi=1, off=3.0, grid=40)
-    FP(pm, SKIN, [(0, zc - 70), (224, zc - 70), (224, zc + 70), (0, zc + 70)], Y_TAIL, mi=0, off=5.0, grid=40)
-    add('Plates', pm, [M['plate'], M['seam'], M['rim']], 'shell', ang=50)
+    FT.trim(sys.modules[__name__], M)        # 格栅、灯、保险杠、轮眉、防擦条、亮条、门把手、雨刮、车牌
     build_mirrors(M)
     # 在三维里量缝
     gaps = CK.measure_gaps(PARTS)
@@ -858,8 +827,8 @@ def build_glass(M):
 
 
 def build_wheels(M):
-    """195/65 R15 一类：外径 640、15 吋钢圈（轮辋半径 190）、胎壁约 125，外面扣一个银色的全盖轮罩。
-    老式车的车轮：轮子小、胎壁厚、轮盖是一整块盘，上面一圈散热孔"""
+    """195/65 R15 一类：外径 640、15 吋钢圈（轮辋半径 190）、胎壁约 125，银色的冲压钢圈。
+    老式车的车轮：轮子小、胎壁厚，钢圈上一圈真的打穿的圆孔（孔里能看到制动盘），中间一个黑色的小盖"""
     grp('wheels', '车轮', (0, 0, 0, 0))
     mats = [M['tyre'], M['rim'], M['disc'], M['rimdark']]
     R, W = R_TYRE, TYRE_HW
@@ -875,14 +844,7 @@ def build_wheels(M):
         # 钢圈：一圈桶 + 外沿
         lathe(bm, [(203, W * .95), (203, W * .84), (192, W * .80), (188, -W * .88), (180, -W * .88), (183, W * .70),
                    (193, W * .95)], (0, 0, 0), 'X', 56, 3, closed=True)
-        # 轮盖：微微内凹的一整块盘，中间一个凸起的中心盖
-        lathe(bm, [(0, W * .52), (0, W * .66), (34, W * .66), (44, W * .60), (120, W * .56), (160, W * .62), (186, W * .80),
-                   (192, W * .80), (192, W * .52)], (0, 0, 0), 'X', 48, 1)
-        # 一圈 12 个长方形散热孔（深色）
-        for k in range(12):
-            a_ = 2 * pi * k / 12
-            c = Vector((W * .585, 140 * cos(a_), 140 * sin(a_)))
-            rbox(bm, c, (5, 16, 34), 2, 3, 1, rot=(Vector((1, 0, 0)), math.degrees(a_) - 90))
+        FT.steel_wheel(bm, W, 1, 3)
         if sx < 0:
             bmesh.ops.scale(bm, vec=(-1, 1, 1), verts=bm.verts)
             bmesh.ops.reverse_faces(bm, faces=bm.faces)
@@ -1171,7 +1133,7 @@ def build_cabin(M):
         return SKIN.p(y, BELT).z + 3
     S_DT = 5.90                              # 门板上沿收在肩线那道棱下面（跨过棱往里收 118 mm 会打折），上面压着窗台
     for nm, poly, ya, yb in (('Trim_DoorF', [(1104, S_DT)] + L_DOOR_F[2:] + [(60, SILL), (60, S_DT)], 1050, 100),
-                             ('Trim_DoorR', [(60, S_DT), (60, SILL)] + L_DOOR_R[:1:-1] + [(-1163, S_DT)], 20, -1100)):
+                             ('Trim_DoorR', [(60, S_DT), (60, SILL)] + L_DOOR_R[:1:-1] + [(-1083, S_DT)], 20, -1060)):
         t = bmesh.new()
         CK.inner(t, S, poly, depth=118, grid=60)
         CK.door_ridge(t, SKIN, ya, yb, z_belt, lambda y: z_belt(y) - 58, 38, 126, mi=1)             # 窗台
@@ -1331,6 +1293,13 @@ def aim(cam, pos, tgt):
     cam.rotation_euler = (Vector(tgt) - cam.location).to_track_quat('-Z', 'Y').to_euler()
 
 
+try:
+    import _cycles
+    HAS_OIDN = bool(getattr(_cycles, 'with_openimagedenoise', True))
+except ImportError:
+    HAS_OIDN = True
+
+
 def render(cam, name, pos, tgt, hide=(), frame=1, show=None, lens=58):
     sc = bpy.context.scene
     # 从车后面拍时把三盏灯绕车转 180°：主灯永远在镜头这一侧，不会正好映在车顶上晃成一片白
@@ -1345,7 +1314,7 @@ def render(cam, name, pos, tgt, hide=(), frame=1, show=None, lens=58):
     cam.data.lens = lens
     sc.render.engine = 'CYCLES'
     sc.cycles.samples = ARGS.samples
-    sc.cycles.use_denoising = True
+    sc.cycles.use_denoising = HAS_OIDN        # 有些 Linux 发行版的 Blender 没带降噪器，开了会报错、不出图
     sc.cycles.device = 'CPU'
     sc.frame_set(frame)
     sc.render.resolution_x = ARGS.res

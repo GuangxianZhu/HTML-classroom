@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Ctx } from './scene.js';
 import { ALL } from './garages/index.js';
 import { totalTime } from './garages/base.js';
@@ -30,8 +31,12 @@ labelRenderer.domElement.style.cssText = 'position:absolute;inset:0;pointer-even
 viewEl.appendChild(labelRenderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xe9eef5);
-scene.fog = new THREE.Fog(0xe9eef5, 70, 240);
+scene.background = new THREE.Color(0xdfe6ec);
+scene.fog = new THREE.Fog(0xdfe6ec, 45, 170);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;   // 车漆和钢件要有东西可反射
+scene.environmentIntensity = 0.45;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
 const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 600);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -41,8 +46,8 @@ controls.maxDistance = 200;
 controls.maxPolarAngle = THREE.MathUtils.degToRad(95);
 controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };
 
-scene.add(new THREE.HemisphereLight(0xeef3ff, 0x8f949c, 1.6));
-const sun = new THREE.DirectionalLight(0xffffff, 2.3);
+scene.add(new THREE.HemisphereLight(0xeef3ff, 0x8f949c, 0.9));
+const sun = new THREE.DirectionalLight(0xfff4e4, 2.6);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.bias = -0.0004;
@@ -52,7 +57,7 @@ const fill = new THREE.DirectionalLight(0xdfe6ff, 0.55);
 fill.position.set(-30, 18, -25);
 scene.add(fill);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400),
-  new THREE.MeshStandardMaterial({ color: 0xd5dbe3, roughness: 0.95 }));
+  new THREE.MeshStandardMaterial({ color: 0x8d9296, roughness: 0.97 }));
 floor.rotation.x = -Math.PI / 2;
 floor.position.y = -0.115;
 floor.receiveShadow = true;
@@ -88,6 +93,18 @@ function fitShadow() {
 // ---- 每帧：异步任务用 await nextFrame() 一帧一帧推进，不卡住页面 ----
 let waiters = [];
 const nextFrame = () => new Promise((res) => waiters.push(res));
+// 标签互相挡住的时候只留离镜头近的那个（鼠标把视角转过去，后面的就出来了）
+let frameNo = 0;
+function declutter() {
+  const els = [...labelRenderer.domElement.children].filter((e) => e.style.display !== 'none' && !e.classList.contains('plain'));
+  const it = els.map((e) => ({ e, r: e.getBoundingClientRect(), z: (e.classList.contains('tag') ? 1e6 : 0) + (+e.style.zIndex || 0) })).sort((a, b) => b.z - a.z);
+  const kept = [];
+  for (const q of it) {
+    const hit = kept.some((r) => q.r.left < r.right + 2 && q.r.right > r.left - 2 && q.r.top < r.bottom + 1 && q.r.bottom > r.top - 1);
+    q.e.style.opacity = hit ? 0 : 1;
+    if (!hit) kept.push(q.r);
+  }
+}
 let last = performance.now();
 function loop(now) {
   const dt = Math.min((now - last) / 1000, 0.1);   // 切到别的标签页回来时不要让动画一下跳过去
@@ -99,6 +116,7 @@ function loop(now) {
   ctx.pulse(now / 1000);
   renderer.render(scene, camera);
   labelRenderer.render(scene, camera);
+  if (++frameNo % 12 === 2) declutter();
   requestAnimationFrame(loop);
 }
 
@@ -644,3 +662,4 @@ requestAnimationFrame(loop);
 
 // 给自动化测试用的入口
 window.PARK = { S, submit, choose, ctx, ALL };
+window.__park = { camera, controls, ctx, S };   // 截图和排查用

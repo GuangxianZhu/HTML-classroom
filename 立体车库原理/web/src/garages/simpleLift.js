@@ -1,6 +1,7 @@
 // 简易升降（两层，2 列）。
 // 每列一块上层车板，由立柱带动升降；下层就是普通地面车位。
 // 上层车板降下来时会占住下层车位，所以：下层停着车，上层的车就下不来。
+import * as K from './parts3d.js';
 import { Garage, move, spawn, remove, tOf, carIdx, DRIVE_SPEED, DRIVE_DIST } from './base.js';
 
 const W = 3.0, H = 2.1, D = 5.2;
@@ -111,19 +112,37 @@ export class SimpleLift extends Garage {
   }
 
   build(ctx) {
-    ctx.ground(0, 4, 10, 16);
+    ctx.ground(0, 4, 12, 16);
+    ctx.entrance(0, 3.4, 2 * W);
+    ctx.site(-W - 0.7, W + 0.7, -D / 2 - 0.9, 2.6);
+    const zp = -D / 2 + 0.12, top = 2.85;
     for (let c = 0; c < COLS; c++) {
-      const X = SimpleLift.x(c);
-      ctx.driveway(X, 0, DRIVE_DIST + 2);
-      for (const sx of [-1, 1]) ctx.box([X + sx * W * 0.47, 1.4, -D / 2 + 0.2], [0.15, 2.8, 0.15]);
-      // 立柱顶上的横梁和液压缸（示意）
-      ctx.box([X, 2.85, -D / 2 + 0.2], [W * 0.94 + 0.15, 0.12, 0.15]);
-      for (const sx of [-1, 1]) ctx.cyl([X + sx * W * 0.47, 0.2, -D / 2 + 0.42], [0, 2.4, 0], 0.06, [0.6, 0.62, 0.66]);
-      ctx.text([X, 3.3, -D / 2], `第${c + 1}列`);
+      const X = SimpleLift.x(c), hx = 1.36;
+      ctx.driveway(X, -1.9, DRIVE_DIST + 2);
+      // 两根后立柱、顶梁、斜撑；前面两根短柱只管把车板的前端托住
+      for (const sx of [-1, 1]) {
+        ctx.add(K.column(X + sx * hx, zp, top + 0.1, { w: 0.18 }));
+        ctx.add(K.column(X + sx * hx, D / 2 - 0.3, H + 0.02, { w: 0.12 }));
+        ctx.cyl([X + sx * (hx - 0.17), 0.05, zp + 0.05], [0, 1.25, 0], 0.055, K.C.motor);                 // 液压缸筒
+      }
+      ctx.add(K.beam([X, top + 0.02, zp], 2 * hx, 'x', { h: 0.16 }), K.crossBrace(X - hx, X + hx, 0.3, top - 0.2, zp - 0.08));
+      ctx.add(K.motor([X - 0.2, 0.2, zp - 0.3], 0.9));                                                    // 液压泵站
+      ctx.box([X + 0.35, 0.22, zp - 0.3], [0.45, 0.4, 0.32], K.C.cabinet);
+      ctx.text([X, 3.4, -D / 2], `第${c + 1}列`);
     }
     for (const [name, [pos, h]] of Object.entries(this.poses())) {
-      if (name.startsWith('P')) ctx.pallet(name, pos, { tag: `${+name[1] + 1}上`, heading: h });
-      else ctx.car(name, pos, carIdx(name), h);
+      if (name.startsWith('P')) {
+        const extra = [];
+        for (const sx of [-1, 1]) extra.push(['box', [sx * 1.21, 0.1, -2.36], [0.1, 0.42, 0.14], K.C.yellow], ...K.roller(sx * 1.25, 0.22, -2.36, 0.05, 'z'));
+        ctx.pallet(name, pos, { tag: `${+name[1] + 1}上`, heading: h, extra });
+        // 液压缸顶起活塞杆，杆头的链轮把链条提起来：杆走一半的路，车板走全程
+        for (const sx of [-1, 1]) {
+          ctx.linked(name, [['cyl', [0, 0, 0], [0, 1.2, 0], 0.032, K.C.bare, 'metal']], ([x, y]) => ({ pos: [x + sx * 1.19, 0.1 + y / 2, zp + 0.05] }));
+          ctx.linked(name, K.sprocket(0.1), ([x, y]) => ({ pos: [x + sx * 1.19, 1.33 + y / 2, zp + 0.05], rx: y / 0.1 }));
+          ctx.linked(name, [['box', [0, -0.5, 0], [0.02, 1, 0.034], K.C.dark, 'metal']], ([x, y]) => ({ pos: [x + sx * 1.19, 1.33 + y / 2, zp + 0.15], sy: Math.max(0.02, 1.33 - y / 2) }));
+          ctx.linked(name, [['box', [0, -0.5, 0], [0.02, 1, 0.034], K.C.dark, 'metal']], ([x, y]) => ({ pos: [x + sx * 1.19, 1.33 + y / 2, zp - 0.05], sy: 1.25 + y / 2 }));
+        }
+      } else ctx.car(name, pos, carIdx(name), h);
     }
   }
 }
