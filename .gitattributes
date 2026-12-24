@@ -3,3 +3,4 @@
 *.blend binary
 *.simz  binary
 *.png   binary
+offline-html/*.html -text -diff

@@ -1,0 +1,26 @@
+// 打开过的页面断网也能再打开。每个文件单独记版本，更新一个只重新下一个
+const C = 'classroom-offline', V = __FILES__;
+self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.add('./')).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.open(C).then(async c => {
+  for (const r of await c.keys()) {
+    const u = new URL(r.url), n = decodeURIComponent(u.pathname.split('/').pop());
+    if (n && u.search !== '?v=' + V[n]) await c.delete(r);
+  }
+}).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url), dir = new URL('./', location).pathname;
+  if (e.request.method !== 'GET' || u.origin !== location.origin || u.search || !u.pathname.startsWith(dir)) return;
+  const n = decodeURIComponent(u.pathname.slice(dir.length));
+  if (n === '' || n === 'index.html') {         // 目录页：有网拿最新的，没网用存下来的
+    e.respondWith(caches.open(C).then(c => fetch(e.request).then(r => {
+      if (r.ok) e.waitUntil(c.put('./', r.clone()));
+      return r;
+    }).catch(() => c.match('./'))));
+  } else if (V[n]) {
+    const key = n + '?v=' + V[n];
+    e.respondWith(caches.open(C).then(async c => await c.match(key) || fetch(key).then(r => {
+      if (r.ok) e.waitUntil(c.put(key, r.clone()));
+      return r;
+    })));
+  }
+});

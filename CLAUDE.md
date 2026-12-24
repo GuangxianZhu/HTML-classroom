@@ -51,9 +51,11 @@
 | `HBM芯片制造/` | HBM 制造的 3D 自学课，读者是计算机本科生（单文件 `index.html`）：1～3 站和普通 DRAM 比，4～12 站跟着一根铜柱走制造；`blender/build_models.py` → `out/models.glb`，`build_machines.py` → `out/machines.glb`（会动的件按名字找，名单在文件开头）；`web/src/core.js` 是唯一的数字来源，`stations_a/b/c.js` 是文案、猜题、实验（一步 = `t` 标题 + `view` 两个窗口的视图参数 + `html` + `ui(h, c)`，有猜题挡路写 `gate: true`），`views_product/micro/factory.js` 是视图（`(kit, 参数) => {frame, update, tick, api}`，同一个 view 只换参数不重建），`stage.js` 管双窗口、镜头、光影，左右摆还是上下摆自动选，所以文案里指窗口用 `<i class="pa">` / `<i class="pb">`；结论标签分公认 / 资料 / 估算 / 示意 / 推断，改文案时保持；`npm test` 自检，`npm run build` 打包；截图用 `?manual=1&open=1` + `window.__hbm` |
 | `机器听谁的/` | 控制思维的互动书，14 章，每章一台真实机器一个问题，都做好了：`index.html` 目录 + `chapters/NN.html`，都由 `web/build.mjs` 打包（`node build.mjs 05` 只打一章）；`web/src/book.js` 是唯一的章节表（`ready` 控制能不能点开），`chNN/logic.js` 是规则和数字的唯一来源（浏览器和 Node 通用），`page.html` 文案，`main.js` 接界面，三维现场生成（无 Blender）；第 5、8、14 章之外的各章共用 `kit.js`（`stageView` 画面挪位、`player` 播放器、`seg` 单选、`slide` 滑块）和 `parts3.js`（材质、管道、法兰、仪表、烟、镜头 `rig`），飞机在 `plane3.js`，地球和火星在 `planet3.js`，借来的车模型在 `car3.js`（`tools/pack_car.mjs` 从 `汽车模拟器/` 重新打包）；封面小图 `src/pic/NN.webp` 打包时自动收进 `pics.js`；每章固定七节 s1～s7，顶栏七盏灯对应七节，做完调 `done('sN')`；一章只有一个 WebGL 画布，`mount(槽名)` 把 `.view` 挪到看得见的那一格；文案不写公式和代码，短句，先讲真事再讲道理；依据分报告 / 论文 / 资料 / 通识 / 本课取值 / 本课简化，改文案时保持；灯色按 红危险 黄注意 绿正常 蓝要人动手；改了跑 `npm test`和 `qa.mjs`（真点一遍，浏览器路径用 `CHROME`）；截图用 `?still=1` + `window.__ch`；加一章的步骤在它的 README |
 | `上海十一天/` | 不是教学项目：家庭行程页（单文件 `index.html` + `audio/` 朗读录音）。内容全在 `build.py`，`python build.py` 生成在线版、离线版和 `narration.json`；`tts.py` 用 edge-tts 生成录音（要能连微软语音服务的电脑）；私人信息只放本机 `private.json`，不进仓库、不进在线版；不加进首页 README 的演示列表；规则见它的 README |
+| `offline-html/` | 不是演示，是全部演示的离线合集（一个项目一个压小的 html + 目录页）：`tools/projects.json` 登记收录哪些，`tools/pack.py` 按源文件指纹只重打改过的；`index.html`、`sw.js`、`tools/state.json`、编号开头的 html 都是生成的，不要手改；断网缓存名 `classroom-offline` 不要改成 `offline-html-` 开头，同域名下的另一个页面会清掉它 |
 
 通用约定：
 - 回答用中文。
+- **新做或改了演示，收尾前必须更新离线合集**：新演示先在 `offline-html/tools/projects.json` 登记（编号接着往下排，旧编号不动），再跑 `python3 offline-html/tools/pack.py`，`--check` 返回 0 才算完。
 - 写程序要带 Windows 一键启动 `.bat`，bat 里先 `git pull --ff-only origin main` 检查更新。
 - bat 文件只写 ASCII（中文注释会因为代码页乱码），CRLF 换行。
 - 涉及 MyVRToyBox（虚幻工程）的导出脚本仍指向用户本机的 MyVRToyBox 工程，和放在哪个仓库无关。
