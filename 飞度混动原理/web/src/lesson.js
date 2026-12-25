@@ -1,4 +1,4 @@
-// 八章课的外壳：侧栏、章节条、三维标签、能量流图例。这一页和“汽车模拟器”的「学」共用这一份。
+// 课的外壳：侧栏、章节条、三维标签、能量流图例。汽车模拟器的「学」用它，混动八章和电机十章共用这一份。
 import { B } from './stage.js';
 import { CHAPTERS } from './chapters.js';
 
@@ -22,11 +22,12 @@ export const makeSpec = (specE, specCar) => ({ ...specE, axes: specE.derived.axe
 
 /**
  * stage = stage.js 的舞台；els = { side 侧栏, nav 章节条, tags 标签层, lg 图例, slow 慢放提示, flab 能量流数字, canvas }；
- * onChapter(id) 换章时调，页面用它改网址
+ * onChapter(id) 换章时调，页面用它改网址；chapters = 哪一门课，不写就是混动八章。
+ * 两门课轮流用同一套 els：go() 时发现章节条不是自己的就重新排一遍
  */
-export function makeLesson(stage, spec, els, onChapter) {
+export function makeLesson(stage, spec, els, onChapter, chapters = CHAPTERS) {
 const $ = (id) => document.getElementById(id);
-const { side, nav, tags: tagsEl, lg, slow, flab } = els;
+const { side, nav, tags: tagsEl, lg, slow, flab, ov } = els, hybrid = chapters === CHAPTERS;
 const flowUi = { elec: true, mech: true, fuel: true, heat: true, num: true, tint: false };
 
 const A = {
@@ -36,6 +37,7 @@ const A = {
   setLegend(h) {
     lg.hidden = !h;
     if (!h) { flab.innerHTML = ''; A._fl = {}; return; }
+    if (!hybrid) { lg.innerHTML = h; return; }            // 电机十章：图例就是几句颜色说明
     lg.innerHTML = `<span class="lgt">只看</span>${KIND.map(([k, t, c]) => `<button type="button" class="chip" data-k="${k}" aria-pressed="${flowUi[k]}"><i style="background:${c}"></i>${t}</button>`).join('')}`
       + `<button type="button" class="chip" data-k="num" aria-pressed="${flowUi.num}">标数字</button>`
       + `<button type="button" class="chip" data-k="tint" aria-pressed="${flowUi.tint}" title="发动机这一边橙色，车轮这一边绿色，离合器夹在中间">按跟谁转上色</button>`;
@@ -49,10 +51,23 @@ const A = {
       };
     });
   },
+  /** 电机十章：贴在三维上的一圈小字（槽里哪一相、电流往哪边） */
+  setLabels(items) {
+    while (ov.children.length > items.length) ov.lastChild.remove();
+    while (ov.children.length < items.length) ov.append(document.createElementNS('http://www.w3.org/2000/svg', 'text'));
+    items.forEach((it, i) => {
+      const n = ov.children[i];
+      n.setAttribute('x', it.x.x.toFixed(1)); n.setAttribute('y', it.x.y.toFixed(1));
+      n.setAttribute('fill', it.c); n.setAttribute('opacity', it.o === undefined ? 1 : it.o.toFixed(2));
+      if (n.textContent !== it.t) n.textContent = it.t;
+    });
+  },
+  thM: 0,
   top() { side.scrollTop = 0; },
   _fl: {},
   /** 三维里每条能量流旁边的字（多少千瓦、往哪走） */
   flowLabels() {
+    if (!hybrid) return;
     const list = !lg.hidden && flowUi.num && stage.explodeT < .02 ? stage.flowLabels() : [];
     const seen = new Set(), placed = [];
     for (const f of list) {
@@ -104,17 +119,18 @@ const A = {
 let cur = null, curIdx = -1;
 function go(i) {
   const first = curIdx < 0;
+  if (nav._owner !== A) mount();
   leave();
   curIdx = i;
-  const ch = CHAPTERS[i], total = CHAPTERS.length;
+  const ch = chapters[i], total = chapters.length;
   side.scrollTop = 0;
   side.innerHTML = `
     <header><div class="chno">${String(i + 1).padStart(2, '0')} / ${total}</div><h2>${ch.title}</h2><p class="lead">${ch.lead}</p></header>
     <section class="lab" aria-label="实验">${ch.body()}</section>
     <section class="notes">${ch.notes()}</section>
     <div class="pn">
-      ${i > 0 ? `<button class="btn" data-ch="${i - 1}" type="button">← ${CHAPTERS[i - 1].nav}</button>` : '<span></span>'}
-      ${i < total - 1 ? `<button class="btn" data-ch="${i + 1}" type="button">下一章：${CHAPTERS[i + 1].nav} →</button>` : ''}
+      ${i > 0 ? `<button class="btn" data-ch="${i - 1}" type="button">← ${chapters[i - 1].nav}</button>` : '<span></span>'}
+      ${i < total - 1 ? `<button class="btn" data-ch="${i + 1}" type="button">下一章：${chapters[i + 1].nav} →</button>` : ''}
     </div>`;
   side.querySelectorAll('.pn [data-ch]').forEach((b) => { b.onclick = () => go(+b.dataset.ch); });
   [...nav.children].forEach((b, k) => { if (k === i) { b.setAttribute('aria-current', 'true'); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } else b.removeAttribute('aria-current'); });
@@ -126,17 +142,21 @@ function go(i) {
 function leave() {
   if (cur && cur.leave) cur.leave();
   cur = null;
-  A.setLegend(''); A.setSlow(''); A.setTags([]); A.partHost = null;
+  A.setLegend(''); A.setSlow(''); A.setTags([]); A.setLabels([]); A.partHost = null;
   stage.highlight(null); stage.hiddenExtra = []; stage.setExplode(0);
 }
 
-CHAPTERS.forEach((c, i) => {
-  const b = document.createElement('button');
-  b.className = 'nv'; b.type = 'button';
-  b.innerHTML = `<b>${String(i + 1).padStart(2, '0')}</b>${c.nav}`;
-  b.onclick = () => go(i);
-  nav.append(b);
-});
+/** 把章节条换成这门课的 */
+function mount() {
+  nav._owner = A;
+  nav.replaceChildren(...chapters.map((c, i) => {
+    const b = document.createElement('button');
+    b.className = 'nv'; b.type = 'button';
+    b.innerHTML = `<b>${String(i + 1).padStart(2, '0')}</b>${c.nav}`;
+    b.onclick = () => go(i);
+    return b;
+  }));
+}
 let dn = null;
 els.canvas.addEventListener('pointerdown', (e) => { dn = cur ? [e.clientX, e.clientY] : null; });
 els.canvas.addEventListener('pointerup', (e) => {
@@ -149,7 +169,7 @@ return {
   A, go, leave,
   get index() { return curIdx; },
   /** 按章的 id 找，找不到就是第一章 */
-  find: (id) => Math.max(0, CHAPTERS.findIndex((c) => c.id === id)),
+  find: (id) => Math.max(0, chapters.findIndex((c) => c.id === id)),
   tick(dt) {
     try { if (cur && cur.tick) cur.tick(dt); } catch (e) { console.error(e); }
     stage.frame(dt);

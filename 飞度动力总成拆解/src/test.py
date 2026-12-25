@@ -10,7 +10,7 @@ def load(browser,w,h):
  p=browser.new_page(viewport={'width':w,'height':h},device_scale_factor=1)
  p.on('pageerror',lambda err:print('ERROR',err,flush=True))
  p.on('console',lambda m:print(m.type,m.text[:260],flush=True) if m.type in ['error','warning'] else None)
- p.goto(Path('index.html').resolve().as_uri(),wait_until='load')
+ p.goto(Path('work/page.html').resolve().as_uri(),wait_until='load')
  try:p.wait_for_function('window.fitLab!==undefined',timeout=18000)
  except:
   print('load error',p.locator('#busy').text_content(),flush=True);p.screenshot(path='work/err.png');raise

@@ -163,7 +163,7 @@ body:not([data-go="drive"]) .go-drive, body:not([data-go="take"]) .go-take, body
 body[data-go="learn"] .not-learn { display: none; }
 .over { position: absolute; inset: 0; pointer-events: none; }
 .over > * { pointer-events: auto; }
-.over > #tip, .over > #tags, .over > #flab { pointer-events: none; }
+.over > #tip, .over > #tags, .over > #flab, .over > #ov, .over > #suspTags, .over > #suspHint { pointer-events: none; }
 #stageWrap #loading { background: rgba(14, 18, 22, .72); z-index: 6; text-align: center; padding: 20px; }
 .golink { display: inline-block; border: 1px solid var(--info); color: var(--info); background: none; border-radius: 8px; padding: 6px 11px; font-size: 13px; text-align: left; }
 .golink:hover { background: rgba(98, 189, 240, .12); }
@@ -173,12 +173,12 @@ body[data-go="learn"] .not-learn { display: none; }
 .parts button { text-align: left; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); padding: 8px 10px; font-size: 13px; line-height: 1.35; }
 .parts button:hover { border-color: var(--amber); }
 .parts button[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); color: #1b1408; font-weight: 650; }
-#partCard { background: var(--panel2); border-radius: 10px; padding: 11px 13px; border-left: 3px solid var(--amber); }
-#partCard h3 { margin: 0 0 4px; font-size: 16px; }
-#partCard p { font-size: 13.5px; line-height: 1.65; min-height: 5em; }
+#partCard, .pcard { background: var(--panel2); border-radius: 10px; padding: 11px 13px; border-left: 3px solid var(--amber); }
+#partCard h3, .pcard h3 { margin: 0 0 4px; font-size: 16px; }
+#partCard p, .pcard p { font-size: 13.5px; line-height: 1.65; min-height: 5em; }
 #partCard .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
 .exrow { display: grid; grid-template-columns: auto minmax(0, 1fr) 46px; gap: 10px; align-items: center; font-size: 13.5px; font-weight: 650; }
-.exrow output { text-align: right; font: 600 16px var(--num); }
+.exrow output { white-space: nowrap; text-align: right; font: 600 16px var(--num); }
 .row { display: flex; flex-wrap: wrap; gap: 6px; }
 /* 精细台架 */
 body:not([data-fit]) .fit-only, body[data-fit] .no-fit { display: none !important; }
@@ -191,15 +191,43 @@ body:not([data-fit]) .fit-only, body[data-fit] .no-fit { display: none !importan
 .tiles.t3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #condText { font-size: 13.5px; line-height: 1.6; margin: 8px 0; }
 #nowTake { margin-top: 8px; }
+.cutbox { display: grid; gap: 8px; padding: 10px 0; border-block: 1px solid var(--line); }
+.cutbox .note { margin: 0; }
+.cutbox .lab2 { align-self: center; font-size: 13.5px; font-weight: 650; margin-right: 2px; }
+.cutbox .exrow { grid-template-columns: 4em minmax(0, 1fr) 64px; }
+.exrow.w64 { grid-template-columns: 4.6em minmax(0, 1fr) 74px; }
+.chipbtn:disabled { opacity: .4; cursor: default; }
+.find { width: 100%; margin-bottom: 8px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: #0d1014; font-size: 14px; }
+.parts small { display: block; font-size: 11.5px; color: var(--dim); }
+.parts button[aria-pressed="true"] small { color: inherit; }
+/* 前悬架 */
+body:not([data-susp]) .susp-only, body[data-susp] .pt-only, body[data-susp] .fit-only { display: none !important; }
+#suspViews { left: 12px; top: 12px; }
+#suspTags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.rtag { position: absolute; left: 0; top: 0; background: rgba(17, 21, 26, .9); color: #ffd166; font: 600 12px var(--num); border-radius: 5px; padding: 1px 6px; }
+#suspHint { left: 12px; bottom: 12px; padding: 7px 12px; border-radius: 8px; background: rgba(17, 21, 26, .86); font-size: 13px; pointer-events: none; }
+.sch { margin: 4px 0 10px; }
+.sch svg { display: block; width: 100%; touch-action: pan-y; cursor: ew-resize; background: #0d1014; border-radius: 8px; }
+.sch text { font: 10px var(--num); fill: var(--dim); }
+.sch .gr { stroke: #1e262e; } .sch .ax { stroke: #46535f; }
+.sch .ln { fill: none; stroke: var(--info); stroke-width: 2; stroke-linejoin: round; }
+.sch .cur { stroke: var(--dim); } .sch .pt { fill: var(--needle); stroke: #0d1014; stroke-width: 2; }
+.rods { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.rods th { font-weight: 400; font-size: 12px; color: var(--dim); text-align: right; padding: 2px 0 5px; }
+.rods td { border-top: 1px solid var(--line); padding: 6px 0; text-align: right; font-family: var(--num); }
+.rods th:first-child, .rods td:first-child { text-align: left; font-family: inherit; }
 /* 学：样式来自 飞度混动原理/web/src/lesson.css，打包时套进 .learn { }，颜色换成这一页的底色 */
 .learn {
   --bg2: #26313c; --fg: var(--ink); --muted: var(--dim); --accent: #62bdf0; --accent-ink: #08141c; --chart-bg: #0d1014; --soft: #cdd2d6;
   --fuel: #ff5a5a; --mech: #58e0a0; --ac: #c78bff; --dc: #ffb547; --exh: #a7b0bb; --heat: #ff8a5c;
   --pole-n: #ff7a90; --pole-s: #7fb2ff; --cur-out: #ff9f43; --cur-in: #3fc5ff; --good: #4fd18b; --warn: #ff7066; --vio: #c78bff;
+  --ph-u: #f2c230; --ph-v: #48d6b0; --ph-w: #e5484d;
   --f-cn: var(--text); --f-num: var(--num); --f-mono: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
 }
 /*LESSON*/
 #tags, #flab { position: absolute; inset: 0; overflow: hidden; }
+#ov { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
+#ov text { font: 600 14px var(--num); text-anchor: middle; dominant-baseline: central; }
 #nav { display: flex; border-top: 1px solid var(--line); background: var(--panel); overflow-x: auto; scrollbar-width: none; }
 #nav::-webkit-scrollbar { display: none; }
 @media (max-width: 900px) {
@@ -207,7 +235,7 @@ body:not([data-fit]) .fit-only, body[data-fit] .no-fit { display: none !importan
   #app > header h1 { font-size: 15px; }
   #app > header .sub { display: none; }
   #tabs button { padding: 5px 14px; }
-  #pts button { padding: 6px 9px; }
+  #pts button, #courses button { padding: 6px 9px; }
   .parts button { padding: 7px 9px; }
 }
 .socrow{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--dim);margin:2px 0 10px}
@@ -216,7 +244,7 @@ body:not([data-fit]) .fit-only, body[data-fit] .no-fit { display: none !importan
 #hNote a{color:var(--info)}
 </style>
 
-<!--offline-inline models/car.js models/pt_ehev.js models/pt_fit.js-->
+<!--offline-inline models/car.js models/pt_ehev.js models/pt_fit.js models/susp.js models/ev_drive.js-->
 <div id="app">
   <header>
     <h1>汽车模拟器</h1>
@@ -228,6 +256,11 @@ body:not([data-fit]) .fit-only, body[data-fit] .no-fit { display: none !importan
     <div class="seg not-learn" id="pts" role="group" aria-label="装哪套动力">
       <button data-pt="cvt" aria-pressed="true">燃油 + CVT</button>
       <button data-pt="ehev" aria-pressed="false">两电机混动</button>
+      <button data-pt="susp" class="go-take" aria-pressed="false">前悬架</button>
+    </div>
+    <div class="seg go-learn" id="courses" role="group" aria-label="哪一门课">
+      <button data-course="ehev" aria-pressed="true">混动 8 章</button>
+      <button data-course="ev" aria-pressed="false">电机 10 章</button>
     </div>
     <span class="sub" id="sub"></span>
   </header>
@@ -267,7 +300,13 @@ body:not([data-fit]) .fit-only, body[data-fit] .no-fit { display: none !importan
         <div class="float" id="fitViews" role="group" aria-label="看哪一块"></div>
         <div class="float" id="fitLeg"></div>
       </div>
+      <div class="over sim go-take susp-only">
+        <div class="float seg" id="suspViews" role="group" aria-label="从哪边看"></div>
+        <div id="suspTags"></div>
+        <div class="float" id="suspHint">按住车轮上下拖</div>
+      </div>
       <div class="over learn go-learn">
+        <svg id="ov" aria-hidden="true"></svg>
         <div id="tags"></div>
         <div id="flab"></div>
         <div class="slow" id="lslow" hidden></div>
@@ -338,7 +377,7 @@ body:not([data-fit]) .fit-only, body[data-fit] .no-fit { display: none !importan
       </section>
     </aside>
 
-    <aside id="takeSide" class="side sim go-take">
+    <aside id="takeSide" class="side sim go-take pt-only">
       <div class="seg ehev-only" id="tkSrc" role="group" aria-label="看哪个模型">
         <button data-src="fit" aria-pressed="true">精细台架</button>
         <button data-src="car" aria-pressed="false">装在这辆车里的</button>
@@ -350,6 +389,19 @@ body:not([data-fit]) .fit-only, body[data-fit] .no-fit { display: none !importan
         <button class="chipbtn no-fit" id="tkBody" aria-pressed="false">连车身一起拆</button>
         <button class="chipbtn" id="tkSpin" aria-pressed="false">转起来</button>
       </div>
+      <div class="cutbox fit-only">
+        <div class="row" id="cutAxis" role="group" aria-label="剖切面">
+          <span class="lab2">剖切</span>
+          <button class="chipbtn" data-axis="" aria-pressed="true">不剖</button>
+          <button class="chipbtn" data-axis="x" aria-pressed="false">左右</button>
+          <button class="chipbtn" data-axis="y" aria-pressed="false">前后</button>
+          <button class="chipbtn" data-axis="z" aria-pressed="false">上下</button>
+          <button class="chipbtn" id="cutFlip" aria-pressed="false" disabled>留另一半</button>
+        </div>
+        <div class="exrow" id="cutRow" hidden><label for="cutAt">切在哪</label><input type="range" id="cutAt" min="0" max="100" step="0.5" value="50"><output id="cutOut" for="cutAt" class="num"></output></div>
+        <div class="exrow"><label for="turn" id="turnLab">转曲轴</label><input type="range" id="turn" min="0" max="720" step="1" value="0"><output id="turnOut" for="turn" class="num">0°</output></div>
+        <p class="note" id="turnNote"></p>
+      </div>
       <div id="partCard"></div>
       <section class="fit-only">
         <h2>现在怎么走</h2>
@@ -360,7 +412,38 @@ body:not([data-fit]) .fit-only, body[data-fit] .no-fit { display: none !importan
       </section>
       <section>
         <h2>零件</h2>
+        <input type="search" class="find fit-only" id="find" placeholder="按名字找，例如：活塞、轴承、链" aria-label="按名字找零件" autocomplete="off">
+        <div class="parts" id="found" hidden></div>
         <div class="parts" id="parts"></div>
+      </section>
+    </aside>
+
+    <aside id="suspSide" class="side sim go-take susp-only">
+      <div class="exrow w64"><label for="trav">车轮跳动</label><input type="range" id="trav" min="-80" max="80" step="1" value="0"><output id="travOut" for="trav" class="num">0 mm</output></div>
+      <div class="exrow w64"><label for="suspExp">拆开</label><input type="range" id="suspExp" min="0" max="100" step="1" value="0"><output id="suspExpOut" for="suspExp" class="num">0%</output></div>
+      <div class="row">
+        <button class="chipbtn" id="suspPlay" aria-pressed="false">连续跳动</button>
+        <button class="chipbtn" id="suspZero">归零</button>
+        <button class="chipbtn" id="suspWheel">车轮：实体</button>
+        <button class="chipbtn" id="suspLines" aria-pressed="false">标出杆长</button>
+      </div>
+      <div id="suspCard" class="pcard"></div>
+      <div class="tiles" id="suspTiles"></div>
+      <section>
+        <h2>车轮跳动时，角度怎么变</h2>
+        <p class="note">外倾角，单位度。横轴是跳动量 mm，负值 = 车轮上沿往里歪</p>
+        <div class="sch" id="chCam"></div>
+        <p class="note">前束角，单位度。正值 = 车头那一侧往里收</p>
+        <div class="sch" id="chToe"></div>
+        <ul class="facts" id="suspFacts"></ul>
+      </section>
+      <section>
+        <h2>杆长不变</h2>
+        <table class="rods"><thead><tr><th>杆</th><th>现在 mm</th><th>变了 mm</th></tr></thead><tbody id="rods"></tbody></table>
+      </section>
+      <section>
+        <h2>零件</h2>
+        <div class="parts" id="suspParts"></div>
       </section>
     </aside>
 

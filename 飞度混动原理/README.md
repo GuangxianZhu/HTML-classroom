@@ -2,11 +2,11 @@
 
 讲清楚本田两电机混动（e:HEV，以前叫 i-MMD）为什么“大部分时间电机推车、发动机发电，高速巡航时发动机直接推车”。网页里八章逐步拆开，能量流、油耗、模式切换都由一套能量模型实时算出来。
 
-三维模型不在这个文件夹里：车和混动动力总成都是 [汽车模拟器](../汽车模拟器/) 建的（那辆直线造型的三厢车 + 第二套动力），这一页直接拿来用。想自己开，去模拟器里把动力切到“两电机混动”。**这八章在汽车模拟器的「学」里也有**，用的是这里的同一份源码；以后这一页会改成自动跳过去。
+三维模型不在这个文件夹里：车和混动动力总成都是 [汽车模拟器](../汽车模拟器/) 建的（那辆直线造型的三厢车 + 第二套动力），这一页直接拿来用。想自己开，去模拟器里把动力切到“两电机混动”。**这八章就是汽车模拟器「学」里的混动课**，源码在这里，网页在那边打包；这里的 `index.html` 只负责跳过去，旧网址后面的章名（`#ecvt` 这些）会带上。
 
-- **在线版（手机可看）**：<https://guangxianzhu.github.io/HTML-classroom/%E9%A3%9E%E5%BA%A6%E6%B7%B7%E5%8A%A8%E5%8E%9F%E7%90%86/index.html>（GitHub Pages）
-- **离线版**：`index.html`，模型和 three.js 都打包在里面，双击就能看（约 14 MB；没网时字体回退到系统字体）
-- **动手拆解**　[打开 GR3 动力总成](https://guangxianzhu.github.io/HTML-classroom/%E9%A3%9E%E5%BA%A6%E5%8A%A8%E5%8A%9B%E6%80%BB%E6%88%90%E6%8B%86%E8%A7%A3/index.html)，拖动分解滑块，观察发电机长轴如何穿过驱动电机的空心轴。
+- **在线版（手机可看）**：<https://guangxianzhu.github.io/HTML-classroom/%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/index.html#learn/overview>
+- **离线版**：[`offline-html/13-汽车模拟器.html`](../offline-html/13-汽车模拟器.html)，一个文件
+- **动手拆解**　[打开 GR3 动力总成](https://guangxianzhu.github.io/HTML-classroom/%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/index.html#take/ehev)，拖动分解滑块，观察发电机长轴如何穿过驱动电机的空心轴。
 - **相关**：自己开这辆车见 [汽车模拟器](../汽车模拟器/)；电机本身怎么调扭矩、调转速见 [电动车电机调速](../电动车电机调速/)；发动机内部见 [四缸发动机爆炸图](../四缸发动机爆炸图/)
 
 | 前舱 | 动力总成 |
@@ -22,9 +22,9 @@
 - **Windows**：双击 `启动.bat`。它先 `git pull --ff-only origin main` 检查更新（没网或没装 git 就跳过），再用默认浏览器打开 `index.html`。
 - **其他系统**：直接打开 `index.html`。
 
-只改了 `web/src/` 里的网页源码：双击 `重新打包网页.bat`（需要 Node.js，不需要 Blender）。它先更新 main，再跑自检、重新打包 `index.html` 并打开。
+只改了 `web/src/` 里的网页源码：双击 `重新打包网页.bat`（需要 Node.js，不需要 Blender）。它先更新 main，再跑自检、重新打包汽车模拟器的网页并打开。
 
-要改模型再看效果：双击 `重新生成模型.bat`。它找到旁边的汽车模拟器项目，用本机的 Blender 重跑 `build_car.py --pt ehev`，装了 Node 就顺便重新打包这一页。
+要改模型再看效果：双击 `重新生成模型.bat`。它找到旁边的汽车模拟器项目，用本机的 Blender 重跑 `build_car.py --pt ehev`，装了 Node 就顺便重新打包汽车模拟器的网页。
 
 ## 八章内容
 
@@ -43,7 +43,7 @@
 
 ## 三维里的能量流怎么看
 
-一种能量一种画法（`../汽车模拟器/web/src/flowviz.js`，两个页面共用）：
+一种能量一种画法（`../汽车模拟器/web/src/flowviz.js`，「开」和「学」共用）：
 
 | 能量 | 画法 | 大小怎么看 |
 |---|---|---|
@@ -104,19 +104,19 @@
 
 | 路径 | 内容 |
 |---|---|
-| `index.html` | 打包好的演示页面 |
+| `index.html` | 跳到汽车模拟器的「学」 |
 | `启动.bat` | Windows 一键启动，含 main 更新检查（ASCII、CRLF） |
-| `重新生成模型.bat` | 用本机 Blender 重跑汽车模拟器里的混动建模，并重新打包这一页 |
-| `重新打包网页.bat` | 只重新打包页面：`npm install` → `node test_sim.mjs` → `node build.mjs`，接着把汽车模拟器也打一遍（ASCII、CRLF） |
+| `重新生成模型.bat` | 用本机 Blender 重跑汽车模拟器里的混动建模，并重新打包汽车模拟器的网页 |
+| `重新打包网页.bat` | 不用 Blender，只跑自检、重新打包汽车模拟器的网页（ASCII、CRLF） |
 | `web/src/sim.js` | 能量模型和试驾仿真，纯函数。汽车模拟器的混动也用这一份（它调 `setVehicle` 把车换成三厢车） |
 | `web/src/stage.js` | three.js 舞台：载入 `car.glb` + `pt_ehev.glb`，机位、车身只留轮廓、拆开、点零件 |
 | `web/src/chapters.js` | 八章文案和实验逻辑。不放选择题，直接讲结论 |
-| `web/src/lesson.js`、`lesson.css` | 课的外壳（侧栏、章节条、标签、图例）和样式。汽车模拟器的「学」共用 `chapters.js`、`lesson.js`、`lesson.css`、`stage.js`、`chart.js`，改了要两边都重新打包 |
-| `web/src/chart.js` | Canvas 图表工具，带悬停读数 |
+| `web/src/lesson.js`、`lesson.css` | 课的外壳（侧栏、章节条、标签、图例）和样式，混动八章和电机十章共用；`makeLesson` 最后一个参数是哪门课的章节表 |
+| `web/src/chart.js` | Canvas 图表工具，带悬停读数。电机十章也用这一份 |
 | `web/test_sim.mjs` | 自检 |
 | `../汽车模拟器/blender/powertrain_ehev.py` | 混动动力总成的建模脚本（零件说明也写在里面） |
 | `../汽车模拟器/blender/out/` | `pt_ehev.glb`、`spec_ehev.json`（轴位置、齿数、能量流路径、零件说明）、`car_ehev.blend`、`view_ehev_*.jpg` |
-| `../汽车模拟器/web/src/ehev_rig.js`、`flowviz.js` | 零件怎么转、能量流怎么画（两个页面共用） |
+| `../汽车模拟器/web/src/ehev_rig.js`、`flowviz.js` | 零件怎么转、能量流怎么画（「开」和「学」共用） |
 
 ## 重新构建
 
@@ -126,14 +126,9 @@ cd ../汽车模拟器
 blender -b -P blender/build_car.py -- --pt ehev --out blender/out [--render]
 # 或者 pip install bpy 以后：python blender/build_car.py --pt ehev --out blender/out [--render]
 
-# 2. 打包这一页
-cd ../飞度混动原理/web
-npm install
-node test_sim.mjs
-node build.mjs
-
-# 3. 汽车模拟器的「学」用的是同一份源码，也要重新打包
-cd ../../汽车模拟器/web && npm install && node build.mjs
+# 2. 自检 + 打包（网页在汽车模拟器里）
+node ../飞度混动原理/web/test_sim.mjs
+cd web && npm install && node build.mjs
 ```
 
 ## 参考

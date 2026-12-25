@@ -1,6 +1,6 @@
 // 十章内容。每章：文案 + enter(A) 返回 { tick(dt), leave() }。
 import * as S from './sim.js';
-import { Plot, C, niceTicks } from './chart.js';
+import { Plot, C, niceTicks } from '../../../飞度混动原理/web/src/chart.js';
 
 const M0 = S.MOTOR, CAR = S.CAR, PI = Math.PI, DEG = PI / 180;
 const $ = (id) => document.getElementById(id);

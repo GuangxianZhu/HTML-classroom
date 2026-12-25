@@ -1,11 +1,1 @@
-{
-  "name": "double-wishbone-web",
-  "private": true,
-  "scripts": {
-    "build": "esbuild app.js --bundle --minify --format=iife --outfile=app.bundle.js"
-  },
-  "dependencies": {
-    "esbuild": "^0.28.2",
-    "three": "^0.187.0"
-  }
-}
+{ "name": "double-wishbone-kinematics", "private": true, "type": "module" }

@@ -7,11 +7,17 @@ import { makeCar, run, RPM, clamp, stroke, valveLift } from './core.js';
 // 第二套动力（两电机混动）的仿真：用的是“飞度混动原理”那一页的能量模型，把车换成这辆三厢车
 import * as HY from '../../../飞度混动原理/web/src/sim.js';
 import { Stage } from './stage.js';
-import { CHAPTER, CH_TAKE, MODE_TAKE, CONDS } from './take.js';
+import { CHAPTER, EV_CHAPTER, CH_TAKE, MODE_TAKE, CONDS } from './take.js';
 import { FitStage, FIT_VIEWS, PART_VIEW } from './fit.js';
 // 「学」：八章课的内容、舞台和外壳都是“飞度混动原理”那一页的源码，两边共用
 import { Stage as LessonStage } from '../../../飞度混动原理/web/src/stage.js';
 import { makeLesson, makeSpec, CHAPTERS } from '../../../飞度混动原理/web/src/lesson.js';
+// 「学」的第二门课：电机十章。内容、仿真、舞台都在“电动车电机调速”那边，外壳和混动八章共用
+import { Stage as MotorStage } from '../../../电动车电机调速/web/src/stage.js';
+import { CHAPTERS as EV_CH } from '../../../电动车电机调速/web/src/chapters.js';
+import specEV from '../../../电动车电机调速/blender/out/spec.json';
+import { SuspStage } from './susp.js';
+import { suspPanel } from './susp_ui.js';
 import { C as CHART } from '../../../飞度混动原理/web/src/chart.js';
 
 const $ = (id) => document.getElementById(id);
@@ -27,6 +33,9 @@ let slow = 20, stage = null, toast = '', toastT = 0;
 let PT = 'cvt';
 // GO = 现在是哪种玩法：'drive' 开 / 'take' 拆 / 'learn' 学
 let GO = 'drive', lesson = null;
+// TK = 「拆」里现在看什么：'pt' 动力总成 / 'susp' 前悬架。COURSE = 「学」里是哪门课：'ehev' 混动八章 / 'ev' 电机十章
+let TK = 'pt', sus = null, COURSE = 'ehev';
+const suspOn = () => GO === 'take' && TK === 'susp' && !!sus;
 // 混动的能量模型里只有一辆车：「学」按飞度的官方参数算，别的时候换成这辆三厢车。切换玩法时一定要跟着换
 const FIT = { m: HY.CAR.m, CdA: HY.CAR.CdA, Crr: HY.CAR.Crr, rw: HY.CAR.rw };
 const SEDAN = { m: P.vehicle.mass, CdA: P.vehicle.cd * P.vehicle.area, Crr: P.vehicle.crr, rw: P.vehicle.r_roll / 1000 };
@@ -513,7 +522,7 @@ $('slow').addEventListener('change', (e) => { slow = +e.target.value; });
   const cv = $('gl');
   cv.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
   cv.addEventListener('pointerup', (e) => {
-    if (!down || !stage || GO === 'learn') return;
+    if (!down || !stage || GO === 'learn' || suspOn()) return;       // 学和悬架自己管点选
     if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6 && performance.now() - down.t < 500) {
       const T = GO === 'take' ? T3() : stage, name = T.pick(e.clientX, e.clientY);
       if (GO === 'drive') showTip(name); else if (name) selectPart(T.byName.get(name).part);
@@ -633,7 +642,7 @@ async function setPT(pt) {
   if (pt === 'ehev') await needHybrid();
   PT = pt;
   document.body.dataset.pt = pt;
-  document.querySelectorAll('#pts button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.pt === pt));
+  ptsUi();
   for (const [id, k] of TILES) $(`k_${id}`).textContent = pt === 'ehev' && TILES_E[id] ? TILES_E[id] : k;
   $('camCvt').textContent = pt === 'ehev' ? '看电驱单元' : '看 CVT';
   $('nowGo').hidden = $('nowTake').hidden = pt !== 'ehev';
@@ -645,7 +654,15 @@ async function setPT(pt) {
   if (pt === 'ehev') { factsE(null); setTimeout(headlineE, 60); } else { facts(null); setTimeout(headline, 60); }
 }
 
+const ptsUi = () => { const now = GO === 'take' && TK === 'susp' ? 'susp' : PT; document.querySelectorAll('#pts button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.pt === now)); };
+
 // ------------------------------------------------------------------ 拆
+/** 前悬架那一套（约 2.4 MB），第一次点到才载 */
+let susP = null;
+function needSusp() {
+  if (!susP) susP = busy('正在载入前悬架（约 2.4 MB）…', model('susp').then(async (r) => { const f = new SuspStage($('gl'), stage.renderer, $('suspTags')); await f.init(r); suspPanel(f, $); sus = f; })).catch((e) => { susP = null; throw e; });
+  return susP;
+}
 let parts = [], spin = false, spinO = null;
 // 混动有两个模型可看：精细台架（fit.js，飞度的参数）和装在这辆车里的（stage.js）。T3() = 现在轮到哪个
 let rig = null, fitP = null, src = 'fit', cond = 'hyb';
@@ -679,8 +696,48 @@ function setCond(id, close) {
   $('condTiles').innerHTML = [['发动机', rpm(r.n), 'rpm', `${kw(r.Pe)} kW`], ['发电机', rpm(r.gen), 'rpm', r.n ? '发动机的 2 倍' : ''], ['驱动电机', rpm(r.mot), 'rpm', r.Pmot < -50 ? `发电 ${kw(r.Pmot)} kW` : `${kw(r.Pmot)} kW`],
     ['电池', kw(r.Pbat), 'kW', r.Pbat < -50 ? '在充电' : r.Pbat > 50 ? '在放电' : '歇着'], ['离合器', r.clutch ? '压紧' : '松开', '', ''], ['车速', f0(r.v), 'km/h', '']]
     .map(([k, v, u, t]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}<small>${u}</small></div><div class="s">${t}</div></div>`).join('');
+  turnUi(true);
   if (close && fitOn()) setExp(0, true);                                 // 合拢了才看得出动力往哪走
 }
+// 剖切面、盘车、按名字找（都只有精细台架有）
+function cutUi() {
+  const c = rig.cut, on = !!c.axis;
+  document.querySelectorAll('#cutAxis [data-axis]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.axis === c.axis));
+  $('cutFlip').disabled = !on; $('cutFlip').setAttribute('aria-pressed', c.flip); $('cutRow').hidden = !on;
+  $('cutAt').value = c.at * 100; $('cutAt').style.setProperty('--p', `${c.at * 100}%`); $('cutOut').textContent = `${Math.round(c.at * 100)}%`;
+}
+$('cutAxis').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b || !rig) return;
+  if (b.id === 'cutFlip') rig.setCut({ flip: !rig.cut.flip }); else rig.setCut({ axis: b.dataset.axis, flip: false });
+  cutUi();
+});
+$('cutAt').addEventListener('input', (e) => { rig.setCut({ at: e.target.value / 100 }); cutUi(); });
+const STROKES = ['进气', '压缩', '做功', '排气'];
+/** 盘车滑块：转起来的时候它自己跟着走 */
+function turnUi(reset) {
+  if (!rig) return;
+  const el = $('turn'), wheel = rig.turns() === 'wheel', max = wheel ? 360 : 720, d = Math.floor(rig.deg());
+  if (reset || +el.max !== max) {
+    el.max = max; $('turnLab').textContent = wheel ? '转车轮' : '转曲轴';
+  }
+  el.value = d; el.style.setProperty('--p', `${d / max * 100}%`);
+  $('turnOut').textContent = `${d}°`;
+  const n = wheel ? `这个工况发动机熄火，拖它是转车轮，驱动电机按 ${f2(HY.CAR.Gm)} 倍跟着转。` : `1 缸在${STROKES[Math.floor(d / 180) % 4]}。转两圈（720°）是一个循环，每个缸做功一次，拖着它看气门、活塞和正时链怎么配合。`;
+  if ($('turnNote').textContent !== n) $('turnNote').textContent = n;
+}
+$('turn').addEventListener('input', (e) => {
+  spin = false; $('tkSpin').setAttribute('aria-pressed', false);
+  rig.turn((Math.min(+e.target.value, e.target.max - .01) - rig.deg()) * Math.PI / 180); turnUi();
+});
+function drawFound() {
+  const q = $('find').value.trim(), on = fitOn() && !!q, box = $('found');
+  box.hidden = !on; $('parts').hidden = on;
+  if (!on) return;
+  const list = rig.find(q);
+  box.innerHTML = list.length ? list.map((i) => `<button data-item="${i.name}" aria-pressed="${i.name === tk().item}">${i.cn}<small>${i.group}</small></button>`).join('') : '<p class="note">没有叫这个名字的件。换个短一点的词试试。</p>';
+}
+$('find').addEventListener('input', drawFound);
+$('found').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { rig.pickItem(b.dataset.item); viewsUi(); drawParts(); } });
 function setView(v, fly = true) { rig.setView(v, fly); viewsUi(); drawParts(); }
 function viewsUi() { document.querySelectorAll('#fitViews button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === rig.view)); }
 /** 「拆」里换到该用的那个模型；机位按 reset 决定要不要摆回去 */
@@ -691,7 +748,7 @@ function showTake(reset) {
   document.querySelectorAll('#tkSrc button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.src === (on ? 'fit' : 'car')));
   takeLayout();
   if (on) {
-    setCond(cond); viewsUi();
+    setCond(cond); viewsUi(); cutUi();
     if (reset) { spin = true; if (!tk().target) setExp(.6); rig.take.t = rig.take.target; rig.fit(true, 0); }
   } else { stage.setMode('take', false); if (reset) { stage._goto(stage.VIEWS[stage._takeView()], 0); if (!tk().target) setExp(.75, true); } }
   $('tkSpin').setAttribute('aria-pressed', spin); setExp(tk().target);
@@ -719,19 +776,21 @@ function takeO() {
 function takeLayout() {
   parts = T3().takeParts();
   const sel = parts.find((p) => p.id === tk().sel);
-  if (!sel) Object.assign(tk(), { sel: '', only: false });
+  if (!sel) Object.assign(tk(), { sel: '', only: false, item: '' });
   drawParts();
 }
 function drawParts() {
+  drawFound();
   const T = tk(), fo = fitOn(), inV = fo && rig.partsInView(), far = (p) => (fo ? !inV.has(p.id) : p.body || p.id === 'ipu' || p.id === 'hv');      // 离动力总成很远的件，连车身一起看时才列出来
   $('parts').innerHTML = parts.filter((p) => T.body || !far(p)).map((p) => `<button data-part="${p.id}" aria-pressed="${p.id === T.sel}">${p.cn}</button>`).join('');
   const p = parts.find((x) => x.id === T.sel);
   if (!p) {
     $('partCard').innerHTML = `<h3>${PT === 'cvt' ? '发动机 + 变矩器 + 钢带 CVT' : '发动机 + 两台电机 + 一个离合器'}</h3><p>拖上面的滑块，零件会按装配的顺序分开。点模型上的零件，或者点下面的名字，这里会说它是干什么的。</p>`;
   } else {
-    const ch = PT === 'ehev' && CHAPTER[p.id];
-    $('partCard').innerHTML = `<h3>${p.cn}</h3><p>${p.desc}</p><div class="row"><button class="chipbtn" id="pcOnly" aria-pressed="${T.only}">${T.only ? '放回去' : '只看它'}</button>`
-      + `${ch ? `<button class="golink" data-go="learn/${ch}">学 ${chNo(ch)}：${CHAPTERS.find((c) => c.id === ch).nav}</button>` : ''}<button class="golink" data-go="drive/${PT}/inside">开起来看它转</button></div>`;
+    const ch = PT === 'ehev' && CHAPTER[p.id], ev = PT === 'ehev' && EV_CHAPTER[p.id];
+    const it = T.item && rig.byName.get(T.item);
+    $('partCard').innerHTML = `<h3>${it ? it.cn : p.cn}</h3><p>${it && it.cn !== p.cn ? `属于「${p.cn}」。` : ''}${p.desc}</p><div class="row"><button class="chipbtn" id="pcOnly" aria-pressed="${T.only}">${T.only ? '放回去' : '只看它'}</button>`
+      + `${ch ? `<button class="golink" data-go="learn/${ch}">学 ${chNo(ch)}：${CHAPTERS.find((c) => c.id === ch).nav}</button>` : ''}${ev ? `<button class="golink" data-go="learn/ev/${ev[0]}">${ev[1]}：电机第 ${EV_CH.findIndex((c) => c.id === ev[0]) + 1} 章</button>` : ''}<button class="golink" data-go="drive/${PT}/inside">开起来看它转</button></div>`;
     $('pcOnly').onclick = () => { T3().setTake({ only: !tk().only }); if (tk().only) T3().focus(p.id); else T3().setTake({}, true); drawParts(); };
   }
   for (const [id, k] of [['tkClear', 'clear'], ['tkBody', 'body'], ['tkCover', 'cover']]) $(id).setAttribute('aria-pressed', !!T[k]);
@@ -739,7 +798,7 @@ function drawParts() {
 function selectPart(id) {
   if (!parts.some((p) => p.id === id)) return;
   const same = id === tk().sel;
-  T3().setTake({ sel: same && !tk().only ? '' : id });
+  T3().setTake({ sel: same && !tk().only && !tk().item ? '' : id, item: '' });
   if (tk().only) T3().focus(id);
   drawParts();
 }
@@ -757,7 +816,7 @@ $('tkBody').addEventListener('click', () => { stage.setTake({ body: !tk().body, 
 $('tkSpin').addEventListener('click', () => { spin = !spin; $('tkSpin').setAttribute('aria-pressed', spin); });
 
 // ------------------------------------------------------------------ 学
-let lessonP = null;
+let lessonP = null, lastCh = 'overview';
 function needLesson() {
   if (!lessonP) lessonP = busy('正在备课…', (async () => {
     await needHybrid();
@@ -765,15 +824,30 @@ function needLesson() {
     Object.assign(CHART, { bg: '#0d1014', grid: '#1e262e', axis: '#46535f', text: COL.dim, fg: COL.ink });     // 图的底色跟着这一页
     await st.init(await model('car'), await model('pt_ehev'), stage.renderer);
     st.setActive(false);
-    lesson = makeLesson(st, spec8, { side: $('learnSide'), nav: $('nav'), tags: $('tags'), lg: $('lg'), slow: $('lslow'), flab: $('flab'), canvas: $('gl') }, (id) => {
-      setUrl(`learn/${id}`);
+    const les = makeLesson(st, spec8, LESSON_ELS(), (id) => {
+      setUrl(`learn/${id}`); lastCh = id;
       const t = CH_TAKE[id];
       if (t) $('learnSide').querySelector('.pn').insertAdjacentHTML('beforebegin', `<p><button class="btn" type="button" data-go="take/ehev/${t[0]}/${t[1]}">拆开看真东西：${t[2]}</button></p>`);
       $('learnSide').querySelectorAll('a[data-go="drive"]').forEach((a) => { a.textContent = '「开」'; });     // 单独那一页写的是“汽车模拟器”，在这里就是旁边那个标签
     });
-    lesson.stage = st;
+    les.stage = st;
+    return les;
   })()).catch((e) => { lessonP = null; throw e; });
   return lessonP;
+}
+const LESSON_ELS = () => ({ side: $('learnSide'), nav: $('nav'), tags: $('tags'), lg: $('lg'), slow: $('lslow'), flab: $('flab'), ov: $('ov'), canvas: $('gl') });
+let motorP = null;
+/** 电机十章（模型约 1.4 MB） */
+function needMotor() {
+  if (!motorP) motorP = busy('正在载入电驱模型（约 1.4 MB）…', model('ev_drive').then((r) => {
+    const st = new MotorStage($('gl'), specEV);
+    Object.assign(CHART, { bg: '#0d1014', grid: '#1e262e', axis: '#46535f', text: COL.dim, fg: COL.ink });
+    st.init(r, stage.renderer);
+    const les = makeLesson(st, specEV, LESSON_ELS(), (id) => setUrl(`learn/ev/${id}`), EV_CH);
+    les.stage = st;
+    return les;
+  })).catch((e) => { motorP = null; throw e; });
+  return motorP;
 }
 
 // ------------------------------------------------------------------ 三种玩法之间跳
@@ -783,21 +857,33 @@ function setUrl(route) {
   try { history.replaceState(null, '', `${location.pathname}${q}${h}`); } catch (e) { /* file:// 下有的浏览器不让改网址，不要紧 */ }
 }
 let goN = 0;
-/** 去哪：'drive[/动力[/看法]]'、'take[/动力[/零件[/工况]]]'、'learn[/章]'。模型没载完就等，等的时候又点了别处就作废 */
+/** 去哪：'drive[/动力[/看法]]'、'take[/动力[/零件[/工况]]]'、'take/susp'、'learn[/章]'、'learn/ev[/章]'（电机十章）。模型没载完就等，等的时候又点了别处就作废 */
 async function go(route) {
   const [to, a, b, c] = route.split('/'), n = ++goN;
-  if (to === 'learn') { await needLesson(); if (n !== goN) return; } else if (a && a !== PT) { if (a === 'ehev') await needHybrid(); if (n !== goN) return; }
-  if (to === 'take' && (a || PT) === 'ehev' && src === 'fit') { try { await needFit(); } catch (e) { src = 'car'; } if (n !== goN) return; }      // 精细模型没取到就看装车的那个
+  const course = a === 'ev' ? 'ev' : a ? 'ehev' : COURSE, ch = course === 'ev' && a ? b : a, susp = to === 'take' && (a ? a === 'susp' : TK === 'susp');
+  let les = null;
+  if (to === 'learn') { les = await (course === 'ev' ? needMotor() : needLesson()); if (n !== goN) return; } else if (susp) { await needSusp(); if (n !== goN) return; } else if (a && a !== PT) { if (a === 'ehev') await needHybrid(); if (n !== goN) return; }
+  if (to === 'take' && !susp && (a || PT) === 'ehev' && src === 'fit') { try { await needFit(); } catch (e) { src = 'car'; } if (n !== goN) return; }      // 精细模型没取到就看装车的那个
   const from = GO;
-  if (from === 'learn' && to !== 'learn') { lesson.leave(); lesson.stage.setActive(false); }
-  GO = to; document.body.dataset.go = to;
+  if (from === 'learn' && les !== lesson) { lesson.leave(); lesson.stage.setActive(false); }
+  if (sus && !susp) sus.setActive(false);
+  if (to === 'take') TK = susp ? 'susp' : 'pt';
+  if (susp) document.body.dataset.susp = '1'; else delete document.body.dataset.susp;
+  GO = to; ptsUi(); document.body.dataset.go = to;
   document.querySelectorAll('#tabs button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.go === to));
   HY.setVehicle(to === 'learn' ? FIT : SEDAN);
   setThr(0); setBrk(0); keys.up = keys.down = false;
   if (to === 'learn') {
+    const swap = les !== lesson; lesson = les; COURSE = course;
     stage.setActive(false); if (rig) rig.setActive(false); lesson.stage.setActive(true); delete document.body.dataset.fit;
-    $('sub').textContent = '飞度 e:HEV 混动原理，八章。数字按飞度的官方参数算，车身是这辆三厢车。';
-    if (from !== 'learn' || a) lesson.go(a ? lesson.find(a) : Math.max(0, lesson.index));
+    document.querySelectorAll('#courses button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.course === course));
+    $('sub').textContent = course === 'ev' ? '电动车的电机怎么调扭矩、怎么调转速，十章。机型是虚构的三合一电驱，不是这辆三厢车。' : '飞度 e:HEV 混动原理，八章。数字按飞度的官方参数算，车身是这辆三厢车。';
+    if (from !== 'learn' || swap || ch) lesson.go(ch ? lesson.find(ch) : Math.max(0, lesson.index));
+    return;
+  }
+  if (susp) {
+    stage.setActive(false); if (rig) rig.setActive(false); delete document.body.dataset.fit;
+    sus.setActive(true); subText(); setUrl('take/susp');
     return;
   }
   if (rig) rig.setActive(false);
@@ -809,20 +895,21 @@ async function go(route) {
     if (c && CONDS.some((x) => x.id === c)) cond = c;
     showTake(from !== 'take' || swap);
     if (b) {
-      if (fitOn()) { if (PART_VIEW[b]) { rig.setView(PART_VIEW[b], false); viewsUi(); } rig.setTake({ sel: b, only: false }); if (c) { setExp(0); rig.take.t = 0; spin = true; $('tkSpin').setAttribute('aria-pressed', true); } rig.fit(true, 0); } else stage.setTake({ sel: b });
+      if (fitOn()) { if (PART_VIEW[b]) { rig.setView(PART_VIEW[b], false); viewsUi(); } rig.setTake({ sel: b, only: false, item: '' }); if (c) { setExp(0); rig.take.t = 0; spin = true; $('tkSpin').setAttribute('aria-pressed', true); } rig.fit(true, 0); } else stage.setTake({ sel: b });
       drawParts();
     }
   } else setMode(b || (from === 'drive' ? stage.mode : driveMode));
   subText(); setUrl(to);
 }
-const subText = () => { $('sub').textContent = GO === 'take' ? (PT === 'cvt' ? '1.5 L 四缸 + 液力变矩器 + 钢带 CVT，拆成零件看。' : '1.5 L 四缸 + 发电机 + 驱动电机 + 离合器，拆成零件看。') : SUB[PT]; };
+const subText = () => { $('sub').textContent = suspOn() ? '双叉臂前悬架，左前轮。单独放在试验台上看，还没装到这辆车上。' : GO === 'take' ? (PT === 'cvt' ? '1.5 L 四缸 + 液力变矩器 + 钢带 CVT，拆成零件看。' : '1.5 L 四缸 + 发电机 + 驱动电机 + 离合器，拆成零件看。') : SUB[PT]; };
 document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-go]');
   if (!t || t === document.body) return;
   e.preventDefault();
   go(t.dataset.go === 'drive' && t.closest('.learn') ? 'drive/ehev/drive' : t.dataset.go).catch((err) => console.error(err));
 });
-document.querySelectorAll('#pts button').forEach((b) => b.addEventListener('click', () => { if (b.dataset.pt !== PT) (GO === 'take' ? go(`take/${b.dataset.pt}`) : setPT(b.dataset.pt).then(() => { subText(); setUrl(GO); })).catch((err) => console.error(err)); }));
+document.querySelectorAll('#courses button').forEach((b) => b.addEventListener('click', () => { if (b.dataset.course !== COURSE) go(b.dataset.course === 'ev' ? 'learn/ev' : `learn/${lastCh}`).catch((err) => console.error(err)); }));
+document.querySelectorAll('#pts button').forEach((b) => b.addEventListener('click', () => { if (b.dataset.pt !== (suspOn() ? 'susp' : PT)) (GO === 'take' ? go(`take/${b.dataset.pt}`) : setPT(b.dataset.pt).then(() => { subText(); setUrl(GO); })).catch((err) => console.error(err)); }));
 const routeOf = () => { const h = location.hash.slice(1); return /^(take|learn)/.test(h) ? h : 'drive'; };
 window.addEventListener('hashchange', () => { go(routeOf()).catch((err) => console.error(err)); });
 
@@ -857,7 +944,8 @@ function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   requestAnimationFrame(frame);
   if (GO === 'learn') { lesson.tick(Math.min(dt, .05)); return; }
-  if (GO === 'take') { if (fitOn()) { rig.moving = spin; rig.update(dt); } else stage.update(dt, takeO(), 20, 'P'); return; }
+  if (suspOn()) { sus.update(dt); return; }
+  if (GO === 'take') { if (fitOn()) { rig.moving = spin; rig.update(dt); if (spin) turnUi(); } else stage.update(dt, takeO(), 20, 'P'); return; }
   tick(dt);
   stage.update(dt, o, slow, s.gear);
   tach.set(o.n, f0(Math.round(o.n / 10) * 10)); tach.target(PT === 'cvt' && o.dir ? o.nTarget : null);
@@ -881,9 +969,9 @@ async function boot() {
     throw err;
   }
   $('loading').hidden = true;
-  new ResizeObserver(() => { stage.resize(); if (rig) rig.resize(); }).observe($('stageWrap'));
+  new ResizeObserver(() => { for (const x of [stage, rig, sus, lesson && lesson.stage]) if (x) x.resize(); }).observe($('stageWrap'));
   // 调试和自动检查用：advance(秒) 不等画面，直接把仿真往前推
-  window.__sim = { get s() { return s; }, get o() { return o; }, get hs() { return hs; }, get pt() { return PT; }, stage, car, set, setThr, setBrk, setGear, setMode, setPT, reset, go, get view() { return GO; }, get lesson() { return lesson; }, get fit() { return fitOn() ? rig : null; }, get conds() { return solveConds(); }, setCond, setView, timer, advance(t) { for (let i = 0; i < t / .05; i++) tick(.05); } };
+  window.__sim = { get s() { return s; }, get o() { return o; }, get hs() { return hs; }, get pt() { return PT; }, stage, car, set, setThr, setBrk, setGear, setMode, setPT, reset, go, get view() { return GO; }, get lesson() { return lesson; }, get fit() { return fitOn() ? rig : null; }, get susp() { return suspOn() ? sus : null; }, get conds() { return solveConds(); }, setCond, setView, timer, advance(t) { for (let i = 0; i < t / .05; i++) tick(.05); } };
   setMode('xray');
   await setPT('cvt');                          // 顺便算右下角那三个性能数字
   last = performance.now();

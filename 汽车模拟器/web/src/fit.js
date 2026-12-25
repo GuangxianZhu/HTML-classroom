@@ -8,6 +8,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 const TAU = Math.PI * 2, RAD = Math.PI / 180, MM = .001;
 const V = (x, y, z) => new THREE.Vector3(x, z, -y);              // 方向或米
 const M = (p) => V(p[0], p[1], p[2]).multiplyScalar(MM);
+const axisV = (a) => V(+(a === 'x'), +(a === 'y'), +(a === 'z'));
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t, wrap = (a, n) => ((a % n) + n) % n;
 /** 齿数：官方速比 2.454 / 0.805 / 3.423 凑的；发电机那一对 60 : 30 = 2.0，和能量模型 sim.js 的 Gg 是同一个数（自检会查） */
 export const FIT_TEETH = { gen: [60, 30], motor: [22, 54], direct: [41, 33], final: [26, 89] };
@@ -72,7 +73,8 @@ export class FitStage {
   /** specE = spec_ehev.json，零件说明从那里来 */
   constructor(canvas, specE) {
     Object.assign(this, { canvas, specE, active: false, view: 'core', cond: { id: 'hyb', n: 0, wheel: 0, clutch: false }, items: [], byName: new Map(), tween: null, lock: 0, moving: true });
-    this.take = { t: 0, target: 0, sel: '', only: false, cover: false };
+    this.take = { t: 0, target: 0, sel: '', only: false, cover: false, item: '' };       // item = 从检索里点名的那一个件，比 sel（一组）更细
+    this.cut = { axis: '', at: .5, flip: false, side: 1 }; this.plane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0); this.uCut = { value: 0 };
     this.ang = { e: .71, t: .12, fan: 0, flow: 0 };
   }
   init(root, renderer) {
@@ -92,7 +94,7 @@ export class FitStage {
       n.traverse((o) => {
         if (!o.isMesh) return;
         if (d.cover === 3) { o.material = new THREE.MeshBasicMaterial({ transparent: true, opacity: .33, depthWrite: false, side: THREE.DoubleSide }); o.renderOrder = 2; }
-        o.userData.solid = o.material; o.userData.item = it; it.meshes.push(o);
+        this._capped(o.material); o.userData.solid = o.material; o.userData.item = it; it.meshes.push(o);
       });
       this.items.push(it); this.byName.set(it.name, it);
     }
@@ -111,6 +113,49 @@ export class FitStage {
   setActive(on) {
     this.active = on; this.controls.enabled = on;
     if (on) { this.renderer.toneMappingExposure = EXPOSURE; this.resize(); }
+    this._clip();
+  }
+  /** 剖切时从切口看进去的那些背面涂成一种平的颜色，看起来就像切面是实心的 */
+  _capped(m) {
+    if (m.userData.capped || !m.isMeshStandardMaterial) return m;
+    m.userData.capped = true;
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uCut = this.uCut;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCut;')
+        .replace('#include <opaque_fragment>', 'if (uCut > .5 && !gl_FrontFacing) outgoingLight = diffuseColor.rgb * .55 + vec3(.13, .055, .02);\n#include <opaque_fragment>');
+    };
+    m.customProgramCacheKey = () => 'fit-cap';
+    return m;
+  }
+  /** 剖切面。axis = '' 不剖 / 'x' 左右 / 'y' 前后 / 'z' 上下；at = 0…1 切在看得见的那些件的哪个位置；flip = 留另一半 */
+  setCut(o) {
+    Object.assign(this.cut, o);
+    if (o.axis) this.cut.side = Math.sign(this.camera.position.clone().sub(this.controls.target).dot(axisV(o.axis))) || 1;      // 靠镜头的那半切掉，才看得见切面
+    if (o.axis) this.cut.at = this._cutHome(o.axis);
+    this._clip();
+  }
+  /** 刚点这个方向时切在哪：前后切过四个缸的中心线（50% 会落在缸体后壁上，只看得到一堵墙），别的方向切正中 */
+  _cutHome(axis) {
+    if (axis !== 'y') return .5;
+    this._pose(); this.root.updateMatrixWorld(true);
+    const p = this._span(axis, (i) => i.show && i.part === 'piston'), a = this._span(axis, (i) => i.show && i.cover !== 3);
+    return p ? Math.round((((p[0] + p[1]) / 2 - a[0]) / (a[1] - a[0])) * 100) / 100 : .5;
+  }
+  /** 这些件沿这个方向占从哪到哪 */
+  _span(axis, ok) {
+    const n = axisV(axis), box = new THREE.Box3(), b = new THREE.Box3();
+    for (const it of this.items) if (ok(it)) for (const o of it.meshes) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); box.union(b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); }
+    if (box.isEmpty()) return null;
+    const u = box.min.dot(n), v = box.max.dot(n); return [Math.min(u, v), Math.max(u, v)];       // 坐标轴方向的法线，盒子两个角的投影就是两头
+  }
+  _clip() {
+    const { axis, at, flip, side } = this.cut, on = this.active && !!axis;
+    this.uCut.value = on ? 1 : 0; this.renderer.clippingPlanes = on ? [this.plane] : [];
+    if (!on) return;
+    this._pose(); this.root.updateMatrixWorld(true);
+    const n = axisV(axis), l = this._span(axis, (i) => i.show && i.cover !== 3); if (!l) return;
+    const d = mix(l[0], l[1], at), k = flip ? side : -side;
+    this.plane.normal.copy(n).multiplyScalar(k); this.plane.constant = -d * k;
   }
   resize() {
     if (!this.active) return;
@@ -141,18 +186,22 @@ export class FitStage {
       const inView = u.has(it.unit) || (this.view === 'dual' && /^(发电机长轴|驱动电机空心轴)/.test(it.cn));
       let on = inView && (it.cover !== 1 || T.cover) && (it.cover !== 3 || !T.cover);
       if (T.sel === 'case' && it.part === 'case' && inView) on = true;            // 平时不画外壳，点名要看它时画出来
-      if (T.only && T.sel) on = it.part === T.sel;
+      if (T.item === it.name) on = true;
+      if (T.only && T.sel) on = this._hit(it);
       it.show = on; it.node.visible = on;
     }
-    const mixed = this.items.some((i) => i.show && i.part !== T.sel);              // 画面里全是它，就不用再上色了
+    if (this.cut.axis) this._clip();
+    const mixed = this.items.some((i) => i.show && !this._hit(i));              // 画面里全是它，就不用再上色了
     for (const it of this.items) {
-      const hl = mixed && T.sel && !T.only && it.part === T.sel && it.cover !== 3;
+      const hl = mixed && T.sel && !T.only && this._hit(it) && it.cover !== 3;
       for (const o of it.meshes) o.material = hl ? this._hl(o.userData.solid) : o.userData.solid;
     }
   }
+  /** 是不是现在选中的：检索点名的是一个件，点模型和零件按钮选的是一组 */
+  _hit(it) { const T = this.take; return T.item ? it.name === T.item : it.part === T.sel; }
   _hl(m) {
     const c = this._hlMap || (this._hlMap = new Map());
-    if (!c.has(m)) { const k = m.clone(); k.emissive.set('#ff9a1e'); k.emissiveIntensity = .24; c.set(m, k); }
+    if (!c.has(m)) { const k = m.clone(); k.userData = {}; this._capped(k); k.emissive.set('#ff9a1e'); k.emissiveIntensity = .24; c.set(m, k); }
     return c.get(m);
   }
   _shift(it, f) { return it.cover === 1 ? Math.min(1, f * 1.7) : f; }
@@ -196,7 +245,7 @@ export class FitStage {
     const box = new THREE.Box3(), b = new THREE.Box3(), pts = [], f = this.take.target;
     this._pose(); this.root.updateMatrixWorld(true);
     for (const it of this.items) {
-      if (!it.show || it.cover === 3 || (part && it.part !== part)) continue;
+      if (!it.show || it.cover === 3 || (part && !this._hit(it))) continue;
       const d = this._shift(it, f) - this._shift(it, this.take.t);
       for (const o of it.meshes) {
         if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
@@ -222,8 +271,31 @@ export class FitStage {
   pick(x, y) {
     const r = this.canvas.getBoundingClientRect(), ray = this._ray || (this._ray = new THREE.Raycaster());
     ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), this.camera);
-    const hit = ray.intersectObjects(this.items.filter((i) => i.show && i.cover !== 3).flatMap((i) => i.meshes), false)[0];
+    const hit = ray.intersectObjects(this.items.filter((i) => i.show && i.cover !== 3).flatMap((i) => i.meshes), false).find((h) => !this.cut.axis || this.plane.distanceToPoint(h.point) >= 0);      // 切掉的那半点不到
     return hit ? hit.object.userData.item.name : '';
+  }
+
+  /** 盘车：用手把曲轴（发动机停着、车在走的工况是车轮）转过 d 弧度，别的件按速比跟着走 */
+  turn(d) {
+    const a = this.ang, c = this.cond;
+    if (this.turns() === 'wheel') a.t += d;
+    else { a.e += d; if (c.n) a.t += d * (c.clutch ? 1 / (AXLE * DIR) : c.wheel / c.n); }
+  }
+  turns() { return !this.cond.n && this.cond.wheel ? 'wheel' : 'crank'; }
+  /** 现在转到了几度：曲轴一个循环 720°，车轮 360° */
+  deg() { return this.turns() === 'wheel' ? wrap(this.ang.t / RAD, 360) : wrap(this.ang.e / RAD, 720); }
+  /** 检索：名字或所属的组里有这几个字的件。空着就全列 */
+  find(q) {
+    const w = q.trim().toLowerCase(), g = Object.fromEntries(this.takeParts().map((p) => [p.id, p.cn]));
+    return this.items.filter((i) => g[i.part] && `${i.cn} ${g[i.part]} ${FIT_VIEWS[this._home(i)][0]}`.toLowerCase().includes(w)).map((i) => ({ name: i.name, cn: i.cn, part: i.part, group: g[i.part] }));
+  }
+  /** 这个件最适合在哪一块里看 */
+  _home(it) { const has = (v) => FIT_VIEWS[v][1].split(' ').includes(it.unit); return has(this.view) ? this.view : has(PART_VIEW[it.part]) ? PART_VIEW[it.part] : Object.keys(FIT_VIEWS).find(has); }
+  /** 点名看一个件：切到装着它的那一块，只让它发亮 */
+  pickItem(name) {
+    const it = this.byName.get(name); this.view = this._home(it);
+    this.setTake({ sel: it.part, item: name, only: false }, true);
+    return it;
   }
 
   /** slow = 零件动作放慢多少倍 */
@@ -233,7 +305,8 @@ export class FitStage {
     this.lock = clamp(this.lock + (c.clutch ? 3 : -3) * dt, 0, 1);
     T.t += clamp(T.target - T.t, -dt * .9, dt * .9);
     this._pose();
-    const show = T.t < .01 && !(T.only && T.sel) && !T.cover;
+    const show = T.t < .01 && !(T.only && T.sel) && !T.cover && !this.cut.axis;
+    if (this.cut.axis && T.t !== T.target) this._clip();
     for (const f of this.flows) {
       f.g.visible = show && f.when.includes(c.id) && f.where.includes(this.view);
       if (f.g.visible) f.arrows.forEach((m, i) => { const x = wrap((i + a.flow * 1.3) / f.arrows.length, 1); f.curve.getPointAt(x, m.position); m.quaternion.setFromUnitVectors(THREE.Object3D.DEFAULT_UP, f.curve.getTangentAt(x, new THREE.Vector3())); });

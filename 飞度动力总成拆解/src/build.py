@@ -61,6 +61,7 @@ bpy.context.view_layer.update()
 if not os.getenv('NOGLB'):
  bpy.ops.export_scene.gltf(filepath=str(Path('work/master.glb').resolve()),export_format='GLB',export_extras=True,export_animations=False,export_yup=True,export_cameras=False,export_lights=False,export_texcoords=False,export_tangents=False)
  print('GLB ready',flush=True)
+json.dump({'chain':chain},open('out/chain.json','w'))
 json.dump({'chain':chain,'sizes':{g:len([o for o in parts if o.g==g]) for g in groups}},open('work/data.json','w'))
 if (base/'rig.py').exists() and not os.getenv('NORIG'):
  rig.finish(s,keys,local,objs,cols,covers,collection)

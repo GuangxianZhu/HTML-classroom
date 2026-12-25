@@ -8,8 +8,9 @@ import path from 'path';
 
 fs.mkdirSync('../models', { recursive: true });
 const ver = {};
-for (const name of ['car', 'pt_ehev', 'pt_fit']) {
-  const gz = zlib.gzipSync(fs.readFileSync(`../blender/out/${name}.glb`), { level: 9 });
+const files = { car: '../blender/out/car.glb', pt_ehev: '../blender/out/pt_ehev.glb', pt_fit: '../blender/out/pt_fit.glb', susp: '../blender/out/susp.mesh', ev_drive: '../../电动车电机调速/blender/out/ev_drive.glb' };
+for (const [name, file] of Object.entries(files)) {
+  const gz = zlib.gzipSync(fs.readFileSync(file), { level: 9 });
   gz[9] = 255;                                              // 压缩头里的“操作系统”一栏写成固定值，换台电脑打包结果不变
   const js = `(window.__MODEL=window.__MODEL||{}).${name}=()=>"${gz.toString('base64')}";\n`;
   ver[name] = createHash('sha1').update(js).digest('hex').slice(0, 8);
@@ -18,7 +19,7 @@ for (const name of ['car', 'pt_ehev', 'pt_fit']) {
 }
 const target = ['es2022', 'chrome105', 'safari16', 'firefox110'];
 const out = await build({ entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', write: false, target,
-  alias: { three: path.resolve('node_modules/three') },          // 飞度混动原理那边也装了一份 three，页面里只能有一份
+  alias: { three: path.resolve('node_modules/three') },          // 课的源码在别的文件夹里，页面里只能有一份 three
   define: { __MODEL_VER__: JSON.stringify(ver) }, legalComments: 'none' });
 const js = out.outputFiles[0].text.replace(/<\/script/g, '<\\/script');
 const page = fs.readFileSync('src/page.html', 'utf8');

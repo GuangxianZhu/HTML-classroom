@@ -145,6 +145,7 @@ a{color:#8fc3ff}
   .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
   .kpis>:last-child:nth-child(3n+2){grid-column:span 2}
   .kpis>:last-child:nth-child(3n+1){grid-column:span 3}
+  .kpi .v{white-space:normal}.kpi .v small{display:inline-block}
   .slow{top:8px;right:8px}
   .legend3d{left:8px;bottom:8px;font-size:11px;padding:3px 7px;gap:2px 8px;max-width:calc(100% - 16px);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
 }

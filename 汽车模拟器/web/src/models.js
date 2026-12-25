@@ -16,11 +16,14 @@ async function load(name) {
   const b64 = atob(box[name]()); delete box[name];
   const bytes = new Uint8Array(b64.length);
   for (let i = 0; i < b64.length; i++) bytes[i] = b64.charCodeAt(i);
-  const buf = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const buf = await unzip(bytes);
+  if (name === 'susp') return buf;                          // 悬架是自己的格式，susp.js 里拆
   return new Promise((ok, bad) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(buf, '', (g) => ok(g.scene), bad));
 }
+const unzip = (bytes) => new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 /** 取一个模型，返回一份可以随便改的场景：节点是新的，几何体和材质几份共用。取失败了可以再点一次重试 */
 export async function model(name) {
   if (!got[name]) got[name] = load(name).catch((e) => { delete got[name]; throw e; });
-  return (await got[name]).clone(true);
+  const r = await got[name];
+  return r.isObject3D ? r.clone(true) : r;
 }

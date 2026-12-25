@@ -1,9 +1,10 @@
 # 电动车电机调速
 
-讲清楚新能源电动车的电机怎么调扭矩、怎么调转速。Blender 脚本建了一套三合一电驱（电池、逆变器、8 极 48 槽内嵌永磁电机、两级减速器、半轴和车轮），网页里十章逐步拆开，曲线和读数都由一套真实的 dq 模型实时算出来。
+讲清楚新能源电动车的电机怎么调扭矩、怎么调转速。Blender 脚本建了一套三合一电驱（电池、逆变器、8 极 48 槽内嵌永磁电机、两级减速器、半轴和车轮），十章逐步拆开（现在是[汽车模拟器](../汽车模拟器/)「学」里的第二门课），曲线和读数都由一套真实的 dq 模型实时算出来。
 
 - **网页版（手机可看）**：<https://claude.ai/artifact/BqbJ9PDxXpVG6ecwJu1KDq>（默认只有自己能打开，要给别人看需在页面的 Share 里开启分享）
-- **离线版**：`index.html`，模型和 three.js 都打包在里面，双击就能看（没网时字体回退到系统字体）
+- **并进汽车模拟器以后的网页**：<https://guangxianzhu.github.io/HTML-classroom/%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/index.html#learn/ev/overview>，`#learn/ev/` 后面是章的 id
+- **离线版**：[`offline-html/13-汽车模拟器.html`](../offline-html/13-汽车模拟器.html)，一个文件
 - **基础不够**：先看 [电流怎么转动磁场](../电流怎么转动磁场/)，九步零基础讲到这里
 
 | 装配 | 爆炸 |
@@ -15,7 +16,7 @@
 - **Windows**：双击 `启动.bat`。它先 `git pull --ff-only origin main` 检查更新（没网或没装 git 就跳过），再用默认浏览器打开 `index.html`。
 - **其他系统**：直接打开 `index.html`。
 
-要改模型再看效果：双击 `重新生成模型.bat`。它会找 Blender（`blender_path.txt` → PATH → `Program Files\Blender Foundation\Blender*` → Steam），重跑建模脚本；装了 Node 就顺便重新打包 `index.html`。
+要改模型再看效果：双击 `重新生成模型.bat`。它会找 Blender（`blender_path.txt` → PATH → `Program Files\Blender Foundation\Blender*` → Steam），重跑建模脚本；装了 Node 就顺便重新打包汽车模拟器的网页。
 
 ## 十章内容
 
@@ -79,15 +80,15 @@
 
 | 路径 | 内容 |
 |---|---|
-| `index.html` | 打包好的演示页面 |
+| `index.html` | 跳到汽车模拟器的「学 → 电机 10 章」，旧网址的章名会带上 |
 | `启动.bat` | Windows 一键启动，含 main 更新检查（ASCII、CRLF） |
-| `重新生成模型.bat` | 用本机 Blender 重跑建模，并重新打包页面 |
+| `重新生成模型.bat` | 用本机 Blender 重跑建模，并重新打包汽车模拟器的网页 |
 | `blender/build_ev_drive.py` | 纯脚本建模：参数表 → 各部件函数 → 导出 |
 | `blender/out/` | `ev_drive.blend`（按空格播放爆炸动画）、`ev_drive.glb`、`spec.json`（零件说明、爆炸路线、分组）、预览图 |
 | `web/src/sim.js` | 电机和整车模型，纯函数 |
-| `web/src/stage.js` | three.js 舞台 |
+| `web/src/stage.js` | three.js 舞台。渲染器是汽车模拟器给的，`setActive` 决定现在归谁画 |
 | `web/src/chapters.js` | 十章文案和实验逻辑 |
-| `web/src/chart.js` | Canvas 图表工具，带悬停读数 |
+| `../飞度混动原理/web/src/lesson.js`、`lesson.css`、`chart.js` | 课的外壳、样式、图表工具，和混动八章共用 |
 | `web/test_sim.mjs` | 仿真自检 |
 
 ## 重新构建
@@ -97,11 +98,9 @@
 blender -b -P blender/build_ev_drive.py -- --out blender/out [--render]
 pip install bpy && python blender/build_ev_drive.py --out blender/out [--render]
 
-# 2. 打包页面（同时更新上一级的 index.html）
-cd web
-npm install
-node test_sim.mjs
-node build.mjs
+# 2. 自检 + 打包（网页在汽车模拟器里）
+node web/test_sim.mjs
+cd ../汽车模拟器/web && npm install && node build.mjs
 ```
 
 兼容：在 Blender 5.2（pip 版 bpy）上测试通过。

@@ -33,6 +33,8 @@ export const EX_BODY = { shell: [0, 0, 1500, 0], frame: [0, 0, 950, .04], trim: 
 export const CHAPTER = { eng_block: 'engmap', eng_head: 'engmap', valvetrain: 'engmap', intake: 'engmap', exhaust: 'engmap', crank: 'engmap', piston: 'engmap',
   input: 'ecvt', clutch: 'ecvt', edrive: 'ecvt', gen_rotor: 'ecvt', gen_stator: 'ecvt', mot_rotor: 'ecvt', mot_stator: 'ecvt', counter: 'ecvt', diff: 'ecvt', case: 'ecvt',
   pcu: 'modes', hv: 'modes', ipu: 'buffer' };
+/** 电机和逆变器的件，在电机十章的哪一章讲得更细 */
+export const EV_CHAPTER = { mot_stator: ['field', '绕组怎么转出磁场'], mot_rotor: ['torque', '扭矩怎么调'], pcu: ['inverter', '六个开关怎么拼出交流'] };
 /** 反过来：讲完这一章，去精细台架上看哪个件、放在哪种工况 */
 export const CH_TAKE = { modes: ['mot_rotor', 'hyb', '两台电机'], ecvt: ['clutch', 'direct', '直连离合器'], engmap: ['piston', 'hyb', '活塞和连杆'], highway: ['edrive', 'direct', '直驱齿轮'], buffer: ['ipu', 'regen', '动力电池'], drive: ['clutch', 'direct', '直连离合器'] };
 /** 开车时现在走的是哪条路 → 拆开看哪个件 */

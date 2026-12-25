@@ -49,11 +49,19 @@ if errorlevel 1 (
 
 where npm >nul 2>nul
 if errorlevel 1 (
-    echo [INFO] Node.js not found, index.html was not rebuilt. The new model is in blender\out.
+    echo [INFO] Node.js not found, the page was not rebuilt. The new model is in blender\out.
     pause
     exit /b 0
 )
-pushd web
+rem ---- the page is part of the car simulator project (sibling folder). Find it without typing its non-ASCII name ----
+set "SIM="
+for /d %%D in ("..\*") do if exist "%%D\blender\powertrain_ehev.py" set "SIM=%%D"
+if not defined SIM (
+    echo [ERROR] Could not find the car simulator project next to this folder.
+    pause
+    exit /b 1
+)
+pushd "%SIM%\web"
 call npm install --silent
 node build.mjs
 popd

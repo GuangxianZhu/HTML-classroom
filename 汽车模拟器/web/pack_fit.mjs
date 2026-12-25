@@ -39,7 +39,7 @@ const mat = (m) => {
   return mats.get(key);
 };
 // 正时链走的一圈路线（y, z，mm），网页让链条销沿着它走
-const { chain } = JSON.parse(/<script>const DATA=(.+?);<\/script>/.exec(fs.readFileSync('../../飞度动力总成拆解/index.html', 'utf8'))[1]);
+const { chain } = JSON.parse(fs.readFileSync('../../飞度动力总成拆解/out/chain.json', 'utf8'));
 scene.setExtras({ chain: chain.map((p) => p.map((v) => +v.toFixed(2))) });
 const bins = new Map();
 let nObj = 0;

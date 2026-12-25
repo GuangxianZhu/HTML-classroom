@@ -1,4 +1,4 @@
-"""Build the GitHub Pages entry from source, retaining the bundled mesh on UI-only builds."""
+"""Build the retired stand-alone page into work/page.html (index.html now redirects to the car simulator)."""
 import base64
 import json
 import os
@@ -9,7 +9,7 @@ from pathlib import Path
 os.chdir(Path(__file__).resolve().parent.parent)
 work = Path("work")
 work.mkdir(exist_ok=True)
-page = Path("index.html")
+page = work / "page.html"
 mesh, data = work / "model.gz", work / "data.json"
 if mesh.exists() and data.exists():
     payload = base64.b64encode(mesh.read_bytes()).decode()

@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-"""把 .blend 里的零件打包成单文件离线网页 ../index.html。用法：blender -b blender/out/double_wishbone.blend -P blender/export_html.py"""
-import bpy, sys, os, json, gzip, base64, time, numpy as np
+"""把 .blend 里的零件烘好遮蔽，写成 out/suspension.bin.gz（4 字节长度 + JSON + 网格）。用法：blender -b blender/out/double_wishbone.blend -P blender/export_web.py
+之后到 汽车模拟器/web 跑 node pack_susp.mjs、node build.mjs。"""
+import bpy, sys, os, json, gzip, struct, time, numpy as np
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from suspension_kinematics import Suspension, HP
-ROOT = os.path.dirname(HERE); WEB = os.path.join(ROOT, 'web')
 t0 = time.time(); S = Suspension(); C = bpy.data.objects['跳动控制']; C.animation_data_clear(); C['bump_mm'] = 0.0; C.update_tag(); bpy.context.view_layer.update()
 PIV = dict(chassis=(0, 0, 0), lca=HP['LCA_R'], uca=HP['UCA_R'], knuckle=HP['LBJ'], tierod=HP['TI'], damper_lo=HP['DL'], damper_up=HP['DT'], pad=(0, 0, 0))
 obs = [o for o in bpy.data.objects if o.type == 'MESH' and o.get('group') != 'floor']
@@ -54,6 +54,6 @@ from suspension_kinematics import np as _np
 def low(t):
     s = S.solve(t); n = s['spindle']; y = np.linspace(-96, 96, 97); rr = 317-2.2*(y/80)**2-np.where(abs(y) > 80, 8.5*(np.maximum(abs(y)-80, 0)/16)**1.9, 0); return float(np.min(s['WC'][2]+y*n[2]-rr*np.sqrt(1-n[2]**2)))
 meta = dict(hp={k: v.tolist() for k, v in HP.items()}, spindle=S.sp0.tolist(), low=[round(low(t), 4) for t in range(-80, 81)], mat=ns['MAT'], parts=parts)
-h = open(os.path.join(WEB, 'template.html'), encoding='utf-8').read(); app = open(os.path.join(WEB, 'app.bundle.js'), encoding='utf-8').read().replace('</script', '<\\/script')
-h = h.replace('__META__', json.dumps(meta, ensure_ascii=False, separators=(',', ':'))).replace('__APP__', app).replace('__BIN__', base64.b64encode(gzip.compress(bytes(blob), 9)).decode())
-fp = os.path.join(ROOT, 'index.html'); open(fp, 'w', encoding='utf-8').write(h); print('已生成', fp, '%.1f MB' % (os.path.getsize(fp)/1e6), '三角面 %d' % sum(p['ni']//3 for p in parts), '%.0fs' % (time.time()-t0))
+head = json.dumps(meta, ensure_ascii=False, separators=(',', ':')).encode('utf-8'); head += b' '*(-len(head) % 4)
+fp = os.path.join(HERE, 'out', 'suspension.bin.gz'); open(fp, 'wb').write(gzip.compress(struct.pack('<I', len(head))+head+bytes(blob), 9, mtime=0))
+print('已生成', fp, '%.1f MB' % (os.path.getsize(fp)/1e6), '三角面 %d' % sum(p['ni']//3 for p in parts), '%.0fs' % (time.time()-t0))

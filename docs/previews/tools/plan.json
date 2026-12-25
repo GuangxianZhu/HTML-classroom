@@ -49,84 +49,60 @@
   ]
  },
  "fit-gr3": {
-  "page": "飞度动力总成拆解/index.html",
-  "loadWait": 9000,
+  "page": "汽车模拟器/index.html#take/ehev",
+  "loadWait": 20000,
   "steps": [
    [
     "mark"
    ],
    [
     "wait",
-    1900
+    1500
    ],
    [
     "jsclick",
-    "#mpreset button:nth-child(4)"
+    "#conds [data-cond=ev]"
    ],
    [
-    "selopt",
-    [
-     "#views",
-     "双电机"
-    ]
+    "jsclick",
+    "#fitViews [data-view=dual]"
    ],
    [
     "wait",
-    2600
+    2500
    ],
    [
     "jsclick",
-    "#mpreset button:nth-child(5)"
+    "#conds [data-cond=direct]"
    ],
    [
-    "selopt",
-    [
-     "#views",
-     "齿轮与离合器"
-    ]
+    "jsclick",
+    "#fitViews [data-view=lock]"
+   ],
+   [
+    "wait",
+    3000
+   ],
+   [
+    "jsclick",
+    "#cutAxis [data-axis=y]"
    ],
    [
     "wait",
     2000
-   ],
-   [
-    "selopt",
-    [
-     "#views",
-     "直连离合器"
-    ]
-   ],
-   [
-    "wait",
-    1600
-   ],
-   [
-    "jsclick",
-    "#mpreset button:nth-child(6)"
-   ],
-   [
-    "selopt",
-    [
-     "#views",
-     "全系统布局"
-    ]
-   ],
-   [
-    "wait",
-    2200
    ]
   ]
  },
  "suspension": {
-  "page": "双叉臂前悬架/index.html",
-  "loadWait": 8000,
+  "page": "汽车模拟器/index.html#take/susp",
+  "loadWait": 20000,
   "steps": [
    [
     "mark"
    ],
    [
     "sel",
-    "#play"
+    "#suspPlay"
    ],
    [
     "wait",
@@ -134,31 +110,11 @@
    ],
    [
     "jsclick",
-    "#wheel"
+    "#suspWheel"
    ],
    [
     "jsclick",
-    "#lines"
-   ],
-   [
-    "wait",
-    4000
-   ],
-   [
-    "jsclick",
-    "#wheel"
-   ],
-   [
-    "jsclick",
-    "#wheel"
-   ],
-   [
-    "jsclick",
-    "#lines"
-   ],
-   [
-    "jsclick",
-    "[data-view=out]"
+    "#suspLines"
    ],
    [
     "wait",
@@ -752,7 +708,7 @@
   ]
  },
  "ev-motor": {
-  "page": "电动车电机调速/index.html",
+  "page": "汽车模拟器/index.html#learn/ev/overview",
   "steps": [
    [
     "wait",
@@ -774,7 +730,8 @@
     "wait",
     3500
    ]
-  ]
+  ],
+  "loadWait": 20000
  },
  "sdv": {
   "page": "软件定义汽车/index.html",
@@ -878,7 +835,7 @@
   "loadWait": 12000
  },
  "ehev": {
-  "page": "飞度混动原理/index.html",
+  "page": "汽车模拟器/index.html#learn/overview",
   "steps": [
    [
     "sel",
@@ -1265,5 +1222,29 @@
    ]
   ]
  },
- "whose-command": {"page": "机器听谁的/chapters/05.html", "loadWait": 3000, "steps": [["into", ".view"], ["wait", 800], ["mark"], ["jsclick", "#h-play"], ["wait", 14000]]}
+ "whose-command": {
+  "page": "机器听谁的/chapters/05.html",
+  "loadWait": 3000,
+  "steps": [
+   [
+    "into",
+    ".view"
+   ],
+   [
+    "wait",
+    800
+   ],
+   [
+    "mark"
+   ],
+   [
+    "jsclick",
+    "#h-play"
+   ],
+   [
+    "wait",
+    14000
+   ]
+  ]
+ }
 }

@@ -1,5 +1,5 @@
 // 用无头浏览器把三种玩法都点一遍，有报错或横向溢出就返回 1：node qa.mjs [截图文件夹]
-// 页面的时钟由脚本拨：中间那些帧只算不画，截图前才真画一帧，所以没有显卡也不慢。可以分段同时跑：PART=drive|take|take2|fit|fit2|learn|steps|url，ONLY=pc|phone
+// 页面的时钟由脚本拨：中间那些帧只算不画，截图前才真画一帧，所以没有显卡也不慢。可以分段同时跑：PART=drive|take|take2|fit|fit2|fit3|susp|learn|steps|ev|url，ONLY=pc|phone
 // 需要 playwright；没装在这个文件夹里时用环境变量 PLAYWRIGHT 指它的路径。
 import { createRequire } from 'node:module';
 import path from 'node:path'; import fs from 'node:fs'; import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -18,7 +18,7 @@ const CLOCK = () => {
   window.__pump = (sec) => {
     const r = window.__sim.stage.renderer, draw = r.render;
     for (let i = Math.max(1, Math.round(sec / .1)); i > 0; i--) {
-      r.render = i > 1 ? () => {} : draw; if (r.getPixelRatio() > .7) { r.setPixelRatio(.7); dispatchEvent(new Event('resize')); }
+      r.render = i > 1 ? () => {} : draw; if (window.__sim.susp) window.__sim.susp.dirty = true; if (r.getPixelRatio() > .7) { r.setPixelRatio(.7); dispatchEvent(new Event('resize')); }
       now += 100; const l = q; q = []; for (const [, f] of l) f(now);
     }
   };
@@ -106,11 +106,54 @@ if (part !== 'url') for (const [size, w, h] of [['pc', 1100, 680], ['phone', 390
     for (let i = 0; i < 6; i++) { if (!i) await p.evaluate(() => window.__sim.go('learn/ecvt')); await click(`#s3-${i}`); await snap(`学-ecvt-${i + 1}`, 700); }
     check(`${size} 没有选择题`, await p.evaluate(() => !document.querySelector('.quiz') && !document.body.innerText.includes('猜')));
   }
-  check(`${size} 混动模型只取一次`, ['pt_ehev', 'pt_fit'].every((m) => asked.filter((x) => x === m).length <= 1), asked.join());
+  if (run('fit3')) {                                      // 剖切、盘车、检索
+    await p.evaluate(() => window.__sim.go('take/ehev')); await p.evaluate(() => window.__pump(.5)); await p.evaluate(() => { const e = document.getElementById('exp'); e.value = 0; e.dispatchEvent(new Event('input')); }); await p.evaluate(() => window.__pump(1));
+    for (const a of ['x', 'y', 'z']) { await click(`#cutAxis [data-axis="${a}"]`); await snap(`剖切-${a}`, 800); }
+    await click('#cutFlip'); await snap('剖切-另一半', 500);
+    check(`${size} 剖切面生效`, await p.evaluate(() => window.__sim.stage.renderer.clippingPlanes.length === 1));
+    await p.evaluate(() => window.__sim.go('drive/ehev/xray')); await p.evaluate(() => window.__pump(.5));
+    check(`${size} 离开台架后不再剖切`, await p.evaluate(() => window.__sim.stage.renderer.clippingPlanes.length === 0));
+    await p.evaluate(() => window.__sim.go('take/ehev')); await p.evaluate(() => window.__pump(.5)); await click('#cutAxis [data-axis=""]');
+    await click('#fitViews [data-view="ice"]'); await click('#conds [data-cond="hyb"]');
+    for (const d of [90, 400, 719]) { await p.evaluate((x) => { const e = document.getElementById('turn'); e.value = x; e.dispatchEvent(new Event('input')); }, d); check(`${size} 盘车到 ${d}°`, await p.evaluate((x) => Math.abs(window.__sim.fit.deg() - x) < .1, d)); }
+    await p.evaluate(() => window.__pump(1)); check(`${size} 盘车后停在原处`, await p.evaluate(() => Math.abs(window.__sim.fit.deg() - 719) < .1)); await snap('盘车', 300);
+    await click('#conds [data-cond="ev"]'); check(`${size} 纯电时盘的是车轮`, await p.evaluate(() => document.getElementById('turn').max === '360'));
+    const find = (q) => p.evaluate((x) => { const e = document.getElementById('find'); e.value = x; e.dispatchEvent(new Event('input')); return document.querySelectorAll('#found button').length; }, q);
+    check(`${size} 检索“活塞”有结果`, await find('活塞') > 0); check(`${size} 检索不存在的词`, await find('没有这个') === 0);
+    const all = await p.evaluate(() => { const f = window.__sim.fit; return f.find('').map((i) => i.name); });
+    const lost = await p.evaluate((l) => { const f = window.__sim.fit; return l.filter((n) => { const it = f.pickItem(n); return !it.show; }); }, all);
+    check(`${size} 检索到的 ${all.length} 个件点了都看得见`, !lost.length, lost.join()); await find('轴承'); await click('#found button'); await snap('检索-轴承', 1500);
+    await click('#pcOnly'); await snap('检索-只看它', 1500);
+  }
+  if (run('susp')) {
+    await click('#tabs [data-go="take"]'); await at('take'); await click('#pts [data-pt="susp"]'); await p.waitForFunction(() => window.__sim.susp && document.getElementById('loading').hidden, null, { polling: 100 });
+    await snap('悬架-内侧'); check(`${size} 悬架网址`, p.url().endsWith('#take/susp'), p.url());
+    // 车轮中心和车架上的铰点都要落在画面里（镜头没摆好时画面是空的，别的检查看不出来）
+    const inView = (n) => p.evaluate(() => { const s = window.__sim.susp, c = s.camera; c.updateMatrixWorld(); return s.mid.map((m) => { const q = m.clone().applyMatrix4(s.root.matrixWorld).project(c); return [q.x, q.y, q.z].map((v) => +v.toFixed(2)); }); }).then((l) => check(`${size} ${n}：六根杆都在画面里`, l.every((q) => Math.abs(q[0]) < .95 && Math.abs(q[1]) < .95 && q[2] < 1), JSON.stringify(l)));
+    await inView('内侧'); for (const v of ['out', 'front', 'in']) { await click(`[data-sv="${v}"]`); await inView(v); }
+    for (const t of [80, -80]) { await p.evaluate((x) => { const e = document.getElementById('trav'); e.value = x; e.dispatchEvent(new Event('input')); }, t); await snap(`悬架-跳动${t}`, 300); }
+    check(`${size} 杆长不变`, await p.evaluate(() => { const s = window.__sim.susp; let m = 0; for (let t = -80; t <= 80; t += 5) { s.setTravel(t); for (const [, d] of s.rods()) m = Math.max(m, Math.abs(d)); } s.setTravel(0); return m < .001; }));
+    await click('#suspLines'); await click('#suspWheel'); await snap('悬架-杆长', 300); await click('#suspWheel'); await click('[data-sv="front"]'); await snap('悬架-正前', 300); await click('#suspWheel');
+    await click('[data-sp="damper"]'); await click('[data-sv="out"]'); await snap('悬架-外侧', 300);
+    await p.evaluate(() => { const e = document.getElementById('suspExp'); e.value = 100; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); }); await click('[data-sv="in"]'); await snap('悬架-拆开', 2000);
+    await click('#suspPlay'); await p.evaluate(() => window.__pump(1.5)); check(`${size} 能连续跳动`, await p.evaluate(() => Math.abs(window.__sim.susp.travel) > 1 && window.__sim.susp.ex === 0));
+    await click('#pts [data-pt="cvt"]'); await p.waitForFunction(() => !window.__sim.susp, null, { polling: 100 }); await snap('悬架-回到燃油', 2500);
+    await click('#pts [data-pt="susp"]'); await p.waitForFunction(() => window.__sim.susp, null, { polling: 100 }); await click('#tabs [data-go="drive"]'); await at('drive'); await snap('悬架-回到开');
+  }
+  if (run('ev')) {
+    await click('#tabs [data-go="learn"]'); await at('learn'); await click('#courses [data-course="ev"]'); await p.waitForFunction(() => document.querySelectorAll('#nav .nv').length === 10, null, { polling: 100 });
+    for (const id of ['overview', 'field', 'torque', 'speed', 'inverter', 'foc', 'weakening', 'regen', 'routes', 'drive']) {
+      await p.evaluate((x) => window.__sim.go(`learn/ev/${x}`), id); await snap(`电机-${id}`, 2600);
+      check(`${size} 电机-${id} 网址`, p.url().endsWith(`#learn/ev/${id}`), p.url());
+    }
+    await click('#courses [data-course="ehev"]'); await p.waitForFunction(() => document.querySelectorAll('#nav .nv').length === 8, null, { polling: 100 }); await snap('电机-换回混动课', 2000);
+    await click('#tabs [data-go="drive"]'); await at('drive'); await snap('电机-回到开');
+  }
+  check(`${size} 混动模型只取一次`, ['pt_ehev', 'pt_fit', 'susp', 'ev_drive'].every((m) => asked.filter((x) => x === m).length <= 1), asked.join());
   await p.close();
 }
 // 直接用网址进
-if (!part && !only || part === 'url') for (const [q, view, pt] of [['?pt=ehev', 'drive', 'ehev'], ['?pt=ehev#take', 'take', 'ehev'], ['#learn/highway', 'learn', 'cvt']]) {
+if (!part && !only || part === 'url') for (const [q, view, pt] of [['?pt=ehev', 'drive', 'ehev'], ['?pt=ehev#take', 'take', 'ehev'], ['#learn/highway', 'learn', 'cvt'], ['#take/susp', 'take', 'cvt'], ['#learn/ev/foc', 'learn', 'cvt']]) {
   const p = await browser.newPage(); await p.addInitScript(CLOCK); await p.goto(URL0 + q); await p.waitForFunction(() => window.__ready, null, { polling: 100, timeout: 120000 });
   const r = await p.evaluate(() => [window.__sim.view, window.__sim.pt, location.search + location.hash]);
   check(`网址 ${q}`, r[0] === view && r[1] === pt && r[2] === q, r.join()); await p.close();

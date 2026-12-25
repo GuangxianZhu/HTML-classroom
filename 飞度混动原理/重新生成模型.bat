@@ -1,5 +1,5 @@
 @echo off
-rem Rebuild the hybrid powertrain model (built by the car simulator project), then rebuild index.html
+rem Rebuild the hybrid powertrain model (built by the car simulator project), then re-pack the car simulator page
 rem   1) git pull main   2) find Blender   3) run the script   4) bundle the page if Node is installed
 chcp 65001 >nul
 setlocal
@@ -57,15 +57,11 @@ if errorlevel 1 (
 
 where npm >nul 2>nul
 if errorlevel 1 (
-    echo [INFO] Node.js not found, index.html was not rebuilt. The new model is in the car simulator project, blender\out.
+    echo [INFO] Node.js not found, the page was not rebuilt. The new model is in the car simulator project, blender\out.
     pause
     exit /b 0
 )
-pushd web
-call npm install --silent
-node build.mjs
-popd
-rem ---- the car simulator page shares these chapters and models, pack it too ----
+rem ---- these chapters are part of the car simulator page ----
 pushd "%SIM%\web"
 call npm install --silent
 node build.mjs

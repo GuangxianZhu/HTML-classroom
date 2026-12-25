@@ -53,18 +53,6 @@
 
 用本机 Ollama 把中文描述变成可编辑的 3D 装配。网页可直接调参数、搭零件、播放机构运动。自动生成请用 [Windows x64 版](https://github.com/GuangxianZhu/HTML-classroom/raw/refs/heads/main/MechLab/MechLab-Windows-x64.zip) · [源码和说明](MechLab/)
 
-### [飞度 e:HEV 动力总成拆解](https://guangxianzhu.github.io/HTML-classroom/%E9%A3%9E%E5%BA%A6%E5%8A%A8%E5%8A%9B%E6%80%BB%E6%88%90%E6%8B%86%E8%A7%A3/index.html)
-
-切换纯电、混动和高速直驱，看哪根轴在转、离合器何时接合。拖动分解滑块，拆开两台同轴电机 · 已并进[汽车模拟器的「拆」](https://guangxianzhu.github.io/HTML-classroom/%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/index.html#take/ehev) · [源码和说明](%E9%A3%9E%E5%BA%A6%E5%8A%A8%E5%8A%9B%E6%80%BB%E6%88%90%E6%8B%86%E8%A7%A3/) · [38 秒视频](https://guangxianzhu.github.io/HTML-classroom/%E9%A3%9E%E5%BA%A6%E5%8A%A8%E5%8A%9B%E6%80%BB%E6%88%90%E6%8B%86%E8%A7%A3/out/FIT-eHEV-Mobile.mp4)
-
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E9%A3%9E%E5%BA%A6%E5%8A%A8%E5%8A%9B%E6%80%BB%E6%88%90%E6%8B%86%E8%A7%A3/index.html"><img src="docs/previews/fit-gr3.webp" width="360" alt="飞度 GR3 动力总成、同轴双电机与直连离合器动态剖视"></a>
-
-### [双叉臂前悬架](https://guangxianzhu.github.io/HTML-classroom/%E5%8F%8C%E5%8F%89%E8%87%82%E5%89%8D%E6%82%AC%E6%9E%B6/index.html)
-
-拖着车轮上下跳 ±80 mm，看叉臂、转向节、弹簧怎么一起动，外倾和前束实时画曲线 · [源码和说明](%E5%8F%8C%E5%8F%89%E8%87%82%E5%89%8D%E6%82%AC%E6%9E%B6/)
-
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E5%8F%8C%E5%8F%89%E8%87%82%E5%89%8D%E6%82%AC%E6%9E%B6/index.html"><img src="docs/previews/suspension.webp" width="360" alt="双叉臂前悬架"></a>
-
 ### [H200 显卡拆解：从散热器剖到 TSV](https://guangxianzhu.github.io/HTML-classroom/H200%E6%98%BE%E5%8D%A1%E6%8B%86%E8%A7%A3/index.html)
 
 按真实尺寸从散热器一层层拆到 HBM 的 TSV 和微凸点，八章讲散热、供电、CoWoS · [源码和说明](H200%E6%98%BE%E5%8D%A1%E6%8B%86%E8%A7%A3/)
@@ -149,12 +137,6 @@ FCFS / SSTF / SCAN / LOOK 四种调度动画对比，每一步写出决策理由
 
 <a href="https://guangxianzhu.github.io/HTML-classroom/%E8%B8%8F%E6%9D%BF%E6%91%A9%E6%89%98%E8%BD%A6%E5%8A%A8%E5%8A%9B%E7%B3%BB%E7%BB%9F/index.html"><img src="docs/previews/scooter.webp" width="360" alt="踏板摩托车的发动机和动力系统"></a>
 
-### [飞度混动原理](https://guangxianzhu.github.io/HTML-classroom/%E9%A3%9E%E5%BA%A6%E6%B7%B7%E5%8A%A8%E5%8E%9F%E7%90%86/index.html)
-
-飞度 e:HEV 两电机混动：为什么多数时候电机推车、高速才直驱 · [源码和说明](%E9%A3%9E%E5%BA%A6%E6%B7%B7%E5%8A%A8%E5%8E%9F%E7%90%86/)
-
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E9%A3%9E%E5%BA%A6%E6%B7%B7%E5%8A%A8%E5%8E%9F%E7%90%86/index.html"><img src="docs/previews/ehev.webp" width="360" alt="飞度混动原理"></a>
-
 ### [半导体湿法设备的泵](https://guangxianzhu.github.io/HTML-classroom/%E5%8D%8A%E5%AF%BC%E4%BD%93%E6%B9%BF%E6%B3%95%E8%AE%BE%E5%A4%87%E7%9A%84%E6%B3%B5/index.html)
 
 湿法设备里的五种泵剖开看，八章讲原理和选型 · [源码和说明](%E5%8D%8A%E5%AF%BC%E4%BD%93%E6%B9%BF%E6%B3%95%E8%AE%BE%E5%A4%87%E7%9A%84%E6%B3%B5/)
@@ -209,12 +191,6 @@ FCFS / SSTF / SCAN / LOOK 四种调度动画对比，每一步写出决策理由
 
 <a href="https://guangxianzhu.github.io/HTML-classroom/%E7%94%B5%E6%B5%81%E6%80%8E%E4%B9%88%E8%BD%AC%E5%8A%A8%E7%A3%81%E5%9C%BA/index.html"><img src="docs/previews/current-field.webp" width="360" alt="电流怎么转动磁场"></a>
 
-### [电动车电机调速](https://guangxianzhu.github.io/HTML-classroom/%E7%94%B5%E5%8A%A8%E8%BD%A6%E7%94%B5%E6%9C%BA%E8%B0%83%E9%80%9F/index.html)
-
-三合一电驱 + 实时 dq 仿真，十章讲到 FOC、弱磁和能量回收 · [源码和说明](%E7%94%B5%E5%8A%A8%E8%BD%A6%E7%94%B5%E6%9C%BA%E8%B0%83%E9%80%9F/)
-
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E7%94%B5%E5%8A%A8%E8%BD%A6%E7%94%B5%E6%9C%BA%E8%B0%83%E9%80%9F/index.html"><img src="docs/previews/ev-motor.webp" width="360" alt="电动车电机调速"></a>
-
 ### [软件定义汽车](https://guangxianzhu.github.io/HTML-classroom/%E8%BD%AF%E4%BB%B6%E5%AE%9A%E4%B9%89%E6%B1%BD%E8%BD%A6/index.html)
 
 同一辆车、三代电子电气架构，八章讲 SDV 和经典研发的差别 · [源码和说明](%E8%BD%AF%E4%BB%B6%E5%AE%9A%E4%B9%89%E6%B1%BD%E8%BD%A6/)
@@ -223,9 +199,21 @@ FCFS / SSTF / SCAN / LOOK 四种调度动画对比，每一步写出决策理由
 
 ### [汽车模拟器](https://guangxianzhu.github.io/HTML-classroom/%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/index.html)
 
-一辆老式三厢车，三种玩法：坐进去开、把动力总成拆开（混动用飞度的精细模型）、跟着八章学两电机混动，三边能互相跳 · [源码和说明](%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/)
+一辆老式三厢车，三种玩法，能互相跳 · [源码和说明](%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/)
 
 <a href="https://guangxianzhu.github.io/HTML-classroom/%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/index.html"><img src="docs/previews/carsim.webp" width="360" alt="汽车模拟器"></a>
+
+| 玩法 | 直接打开 |
+|---|---|
+| **开** | [坐进去踩油门](https://guangxianzhu.github.io/HTML-classroom/%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/index.html)，燃油 + CVT 和两电机混动可以换 |
+| **拆** | [飞度混动动力总成](https://guangxianzhu.github.io/HTML-classroom/%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/index.html#take/ehev)：拆开、剖切、盘车、按名字找零件 · [双叉臂前悬架](https://guangxianzhu.github.io/HTML-classroom/%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/index.html#take/susp)：拖着车轮上下跳 |
+| **学** | [两电机混动八章](https://guangxianzhu.github.io/HTML-classroom/%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/index.html#learn/overview) · [电动车电机怎么调扭矩和转速，十章](https://guangxianzhu.github.io/HTML-classroom/%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/index.html#learn/ev/overview) |
+
+| 拆：动力总成 | 拆：前悬架 |
+|---|---|
+| <a href="https://guangxianzhu.github.io/HTML-classroom/%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/index.html#take/ehev"><img src="docs/previews/fit-gr3.webp" width="300" alt="飞度动力总成，同轴双电机和直连离合器"></a> | <a href="https://guangxianzhu.github.io/HTML-classroom/%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/index.html#take/susp"><img src="docs/previews/suspension.webp" width="300" alt="双叉臂前悬架"></a> |
+| **学：两电机混动** | **学：电机调速** |
+| <a href="https://guangxianzhu.github.io/HTML-classroom/%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/index.html#learn/overview"><img src="docs/previews/ehev.webp" width="300" alt="两电机混动原理"></a> | <a href="https://guangxianzhu.github.io/HTML-classroom/%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/index.html#learn/ev/overview"><img src="docs/previews/ev-motor.webp" width="300" alt="电动车电机调速"></a> |
 
 ### [无转盘微波炉](https://guangxianzhu.github.io/HTML-classroom/%E6%97%A0%E8%BD%AC%E7%9B%98%E5%BE%AE%E6%B3%A2%E7%82%89/index.html)
 

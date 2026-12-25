@@ -1,6 +1,6 @@
 @echo off
-rem Rebuild index.html from web/src (no Blender needed)
-rem   1) git pull main   2) npm install   3) self-test   4) bundle   5) open index.html
+rem Rebuild the car simulator page, which contains these chapters (no Blender needed)
+rem   1) git pull main   2) self-test   3) npm install   4) bundle   5) open index.html
 chcp 65001 >nul
 setlocal
 cd /d "%~dp0"
@@ -23,7 +23,18 @@ if errorlevel 1 (
     exit /b 1
 )
 
-pushd web
+rem ---- the page is part of the car simulator project (sibling folder). Find it without typing its non-ASCII name ----
+set "SIM="
+for /d %%D in ("..\*") do if exist "%%D\blender\powertrain_ehev.py" set "SIM=%%D"
+if not defined SIM (
+    echo [ERROR] Could not find the car simulator project next to this folder.
+    pause
+    exit /b 1
+)
+echo Running self-test...
+node "web\test_sim.mjs"
+if errorlevel 1 echo [WARN] Self-test reported failures. See messages above.
+pushd "%SIM%\web"
 echo Installing build tools...
 call npm install --silent
 if errorlevel 1 (
@@ -32,28 +43,15 @@ if errorlevel 1 (
     pause
     exit /b 1
 )
-echo Running self-test...
-node test_sim.mjs
-if errorlevel 1 echo [WARN] Self-test reported failures. See messages above.
 echo Bundling the page...
 node build.mjs
 if errorlevel 1 (
-    echo [ERROR] Build failed. index.html was not updated. See messages above.
+    echo [ERROR] Build failed. The page was not updated. See messages above.
     popd
     pause
     exit /b 1
 )
 popd
-
-rem ---- the car simulator page shares these chapters and models, pack it too ----
-set "SIM="
-for /d %%D in ("..\*") do if exist "%%D\blender\powertrain_ehev.py" set "SIM=%%D"
-if defined SIM (
-    pushd "%SIM%\web"
-    call npm install --silent
-    node build.mjs
-    popd
-)
 
 echo Done. Opening index.html...
 start "" "index.html"

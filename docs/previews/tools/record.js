@@ -39,7 +39,7 @@ async function recordOne(base, name, cfg, tmp) {
   const pg = await ctx.newPage();
   await pg.route(/fonts\.(googleapis|gstatic)/, r => r.abort());   // 不等外网字体
   const t0 = Date.now(), now = () => (Date.now() - t0) / 1000, log = [];
-  await pg.goto(base + cfg.page.split('/').map(encodeURIComponent).join('/'), { waitUntil: 'load', timeout: 120000 });
+  await pg.goto(base + cfg.page.split('#').map((s, i) => (i ? s : s.split('/').map(encodeURIComponent).join('/'))).join('#'), { waitUntil: 'load', timeout: 120000 });
   await pg.waitForTimeout(cfg.loadWait || 6000);
   let start = now();
   for (const [k, v] of cfg.steps) {

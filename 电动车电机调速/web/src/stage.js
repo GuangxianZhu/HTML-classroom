@@ -1,10 +1,10 @@
-// three.js 舞台：加载 Blender 导出的模型，提供转动、线圈发光、磁场环、能量流、机位切换。
+// three.js 舞台：电驱模型的转动、线圈发光、磁场环、能量流、机位切换。
+// 汽车模拟器「学」里的电机十章用它；渲染器和画布是那边的，和别的舞台轮流画（setActive 决定现在归谁）。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
-const MM = 0.001;
+const MM = 0.001, EXPOSURE = 1;
 /** Blender 坐标（mm）→ three 坐标（m） */
 export const B = (x, y, z) => new THREE.Vector3(x * MM, z * MM, -y * MM);
 
@@ -42,11 +42,9 @@ export class Stage {
     this.hiddenExtra = [];
   }
 
-  async init(glbBytes) {
-    const r = this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    r.toneMapping = THREE.ACESFilmicToneMapping;
-    r.toneMappingExposure = 1.0;
+  /** root = 载入好的模型（场景），renderer = 借来的渲染器 */
+  init(root, renderer) {
+    const r = this.renderer = renderer;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
     const scene = this.scene = new THREE.Scene();
     const pm = new THREE.PMREMGenerator(r);
@@ -65,8 +63,7 @@ export class Stage {
     scene.add(key);
     const rim = new THREE.DirectionalLight(0x9fc4ff, .7); rim.position.set(2.5, 1.2, -2.5); scene.add(rim);
 
-    const gltf = await new Promise((res, rej) => new GLTFLoader().parse(glbBytes.buffer.slice(glbBytes.byteOffset, glbBytes.byteOffset + glbBytes.byteLength), '', res, rej));
-    const root = this.root = gltf.scene; scene.add(root);
+    this.root = root; scene.add(root);
     const groups = this.spec.objects;
     root.children.forEach((n) => {
       const name = n.name;
@@ -114,16 +111,19 @@ export class Stage {
     this._buildRoad();
     this._buildRing();
     this._buildFlow();
-    this.resize();
-    window.addEventListener('resize', () => this.resize());
-    if (window.ResizeObserver) new ResizeObserver(() => this.resize()).observe(this.canvas.parentElement);
     this.applyView('home', true);
-    this.refreshShadow();
+    this.setActive(false);
+  }
+
+  setActive(on) {
+    this.active = on; this.controls.enabled = on;
+    if (on) { this.renderer.toneMappingExposure = EXPOSURE; this.resize(); this.refreshShadow(); }
   }
 
   refreshShadow() { this.renderer.shadowMap.needsUpdate = true; }
 
   resize() {
+    if (!this.active) return;
     const el = this.canvas.parentElement;
     const w = el.clientWidth, h = el.clientHeight;
     if (!w || !h) return;
