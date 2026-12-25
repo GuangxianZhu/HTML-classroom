@@ -51,26 +51,60 @@ export function createStage({ canvas, glb, spec, pinsEl, onPin, onValues }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 0.92;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;            // 只在换模型、开合外壳、有大件在动时重算
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#141B20');
+  scene.background = canvasTex(256, (g, s) => {
+    const gr = g.createRadialGradient(s * 0.5, s * 0.42, s * 0.05, s * 0.5, s * 0.5, s * 0.75);
+    gr.addColorStop(0, '#33404A'); gr.addColorStop(1, '#10161A');
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  });
   const pm = new THREE.PMREMGenerator(renderer);
   scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.55;
+  scene.environmentIntensity = 0.42;
   const cam = new THREE.PerspectiveCamera(30, 1.6, 0.002, 60);
   const ctl = new OrbitControls(cam, canvas);
   ctl.enableDamping = true;
   ctl.dampingFactor = 0.08;
   canvas.style.touchAction = 'pan-y';
-  scene.add(new THREE.HemisphereLight('#E4EEF3', '#3A4248', 1.2));
-  const key = new THREE.DirectionalLight('#FFFFFF', 1.9);
-  key.position.set(-2, 4, 5);
-  scene.add(key);
-  const rim = new THREE.DirectionalLight('#BFD9FF', 0.7);
+  scene.add(new THREE.HemisphereLight('#E4EEF3', '#3A4248', 0.35));
+  const key = new THREE.DirectionalLight('#FFF6EA', 2.5);
+  key.castShadow = true;
+  key.shadow.mapSize.setScalar(matchMedia('(max-width: 720px)').matches ? 1024 : 2048);
+  key.shadow.radius = 3;
+  scene.add(key, key.target);
+  const rim = new THREE.DirectionalLight('#BFD9FF', 0.8);
   rim.position.set(3, 2, -4);
   scene.add(rim);
+  /** 主光跟着当前模型走：阴影贴图只罩住这一台，近景也清楚。 */
+  function placeLight(tgt, dist) {
+    const r = dist * (state.root === 'bench' ? 0.42 : 0.55);
+    key.target.position.copy(tgt);
+    key.position.copy(tgt).add(new THREE.Vector3(-0.50, 0.95, 1.05).multiplyScalar(dist));
+    const c = key.shadow.camera;
+    c.left = c.bottom = -r; c.right = c.top = r;
+    c.near = dist * 0.3; c.far = dist * 3;
+    c.updateProjectionMatrix();
+    key.shadow.normalBias = dist * 0.0012;
+    key.shadow.bias = -0.0004;
+    key.target.updateMatrixWorld();
+    renderer.shadowMap.needsUpdate = true;
+  }
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(3.4, 64), new THREE.MeshStandardMaterial({ color: '#59656E', roughness: 0.85, transparent: true,
+    alphaMap: canvasTex(128, (g, s) => {
+      const gr = g.createRadialGradient(s / 2, s / 2, s * 0.18, s / 2, s / 2, s / 2);
+      gr.addColorStop(0, '#fff'); gr.addColorStop(1, '#000');
+      g.fillStyle = gr; g.fillRect(0, 0, s, s);
+    }) }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(0.34, -0.045, -0.3);
+  floor.receiveShadow = true;
+  floor.renderOrder = -1;
+  scene.add(floor);
 
-  const state = { root: 'bench', u: 0.5, t: 0, fly: null, particles: true, labels: true, ready: false, playing: true };
+  const state = { root: 'bench', u: 0.5, t: 0, fly: null, particles: true, labels: true, ready: false, playing: true, cover: false };
   const groups = {};
   const parts = {};            // parts[root][partName] = [mesh...]
   const U = { corT: { value: 0 }, corA: { value: 0 }, corB: { value: 0 } };
@@ -79,14 +113,17 @@ export function createStage({ canvas, glb, spec, pinsEl, onPin, onValues }) {
   const seen = new Map();
   function tune(m) {
     const n = m.name;
-    if (n === 'screen') return new THREE.MeshBasicMaterial({ color: '#19C4C9', name: n });
+    if (n === 'light') return new THREE.MeshBasicMaterial({ color: '#EAF6FF', name: n });
+    if (n === 'clear') { m.transparent = true; m.depthWrite = false; m.opacity = 0.10; m.side = THREE.DoubleSide; }
     if (n === 'led_g' || n === 'led_a') return new THREE.MeshBasicMaterial({ color: n === 'led_g' ? '#5CFF9D' : '#FFB23E', name: n });
     if (n === 'pfa_clear' || n === 'quartz' || n === 'water' || n === 'sapphire') {
       m.transparent = true; m.depthWrite = false;
-      m.opacity = { pfa_clear: 0.32, quartz: 0.16, water: 0.30, sapphire: 0.75 }[n];
-      m.side = THREE.DoubleSide;
+      m.opacity = { pfa_clear: 0.30, quartz: 0.20, water: 0.46, sapphire: 0.75 }[n];
+      m.side = n === 'water' ? THREE.FrontSide : THREE.DoubleSide;
     }
-    if (n === 'pipe') { m.transparent = true; m.opacity = 0.42; m.depthWrite = false; }
+    // 水压深、少反光，里面的颗粒、旋涡、声波才显得出来
+    if (n === 'water') { m.color.set('#0E5A98'); m.roughness = 0.5; m.envMapIntensity = 0.25; m.opacity = 0.62; }
+    if (n === 'pipe') { m.transparent = true; m.opacity = 0.58; m.depthWrite = false; }
     return m;
   }
 
@@ -115,6 +152,102 @@ export function createStage({ canvas, glb, spec, pinsEl, onPin, onValues }) {
     }
   });
 
+  // ---------- 屏幕和铭牌：把画布贴到薄板的正面 ----------
+  function faceTexture(o, W, draw) {
+    const g = o.geometry, p = g.attributes.position;
+    g.computeBoundingBox();
+    const b = g.boundingBox, sz = b.getSize(new THREE.Vector3());
+    const flat = sz.y < sz.z;                                  // 朝上的面：字头朝里
+    const uv = new Float32Array(p.count * 2);
+    for (let i = 0; i < p.count; i++) {
+      uv[i * 2] = (p.getX(i) - b.min.x) / sz.x;
+      uv[i * 2 + 1] = flat ? 1 - (p.getZ(i) - b.min.z) / sz.z : (p.getY(i) - b.min.y) / sz.y;
+    }
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    const c = document.createElement('canvas');
+    c.width = W; c.height = Math.max(16, Math.round(W * (flat ? sz.z : sz.y) / sz.x));
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    const ctx = c.getContext('2d');
+    draw(ctx, c.width, c.height);
+    return { tex, ctx, w: c.width, h: c.height };
+  }
+  const FONT = '"Noto Sans SC","Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif';
+  function fitText(g, t, x, y, maxW, px, weight = 600) {
+    g.font = `${weight} ${px}px ${FONT}`;
+    const w = g.measureText(t).width;
+    if (w > maxW) g.font = `${weight} ${Math.floor(px * maxW / w)}px ${FONT}`;
+    g.fillText(t, x, y);
+  }
+  function drawPlate(g, w, h, lines) {
+    g.fillStyle = '#DDE2E3'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#4A565E'; g.lineWidth = Math.max(2, w * 0.006);
+    const m = Math.min(w, h) * 0.05;
+    g.strokeRect(m, m, w - 2 * m, h - 2 * m);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const n = lines.length, H = h - 2 * m, u = H / (n + 0.6);
+    lines.forEach((t, i) => {
+      const y = n === 1 ? h / 2 : m + u * (i === 0 ? 0.75 : i + 0.95);
+      if (t[0] === '>') {
+        g.fillStyle = '#1F78B8';
+        const a = u * 0.30, x0 = w * 0.42, x1 = w * 0.90;
+        g.fillRect(x0, y - a * 0.35, x1 - x0 - a * 1.4, a * 0.7);
+        g.beginPath(); g.moveTo(x1, y); g.lineTo(x1 - a * 1.6, y - a); g.lineTo(x1 - a * 1.6, y + a); g.fill();
+        g.textAlign = 'left';
+        fitText(g, t.slice(1), w * 0.09, y, w * 0.30, u * 0.52, 700);
+        g.textAlign = 'center';
+      } else {
+        g.fillStyle = i ? '#46525A' : '#141B20';
+        fitText(g, t, w / 2, y, w * 0.86, u * (i ? 0.46 : 0.78), i ? 500 : 700);
+      }
+    });
+  }
+  function drawHmi(g, w, h) {
+    g.fillStyle = '#0D1A22'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#17405A'; g.fillRect(0, 0, w, h * 0.13);
+    g.fillStyle = '#DDF3FF'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    fitText(g, '流量监视', w * 0.03, h * 0.07, w * 0.5, h * 0.085);
+    const rows = [['DIW 主供水', 0.62, '#5BB8FF'], ['药液 A', 0.35, '#FFC04D'], ['药液 B', 0.35, '#FFC04D'], ['循环', 0.78, '#9FB0BD'], ['N₂', 0.5, '#6BE39A']];
+    rows.forEach(([t, v, c], i) => {
+      const y = h * (0.24 + i * 0.125);
+      g.fillStyle = '#BBD3E0'; fitText(g, t, w * 0.04, y, w * 0.3, h * 0.065, 500);
+      g.fillStyle = '#1E333F'; g.fillRect(w * 0.38, y - h * 0.032, w * 0.56, h * 0.064);
+      g.fillStyle = c; g.fillRect(w * 0.38, y - h * 0.032, w * 0.56 * v, h * 0.064);
+    });
+    ['#2E9E62', '#2F6F9A', '#2F6F9A', '#8A3A32'].forEach((c, i) => { g.fillStyle = c; g.fillRect(w * (0.04 + i * 0.235), h * 0.86, w * 0.21, h * 0.10); });
+  }
+  const screens = {};
+  function drawScreen(S, lines) {
+    const { ctx: g, w, h } = S;
+    g.fillStyle = '#062029'; g.fillRect(0, 0, w, h);
+    g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillStyle = '#6FE9EA';
+    fitText(g, lines[0], w * 0.05, h * 0.40, w * 0.9, h * 0.52, 700);
+    if (lines[1]) { g.fillStyle = '#3E9EA3'; fitText(g, lines[1], w * 0.05, h * 0.82, w * 0.9, h * 0.24, 500); }
+    S.tex.needsUpdate = true;
+  }
+  const BENCH_READ = { us: '30.2 L/min', dp: '0.35 L/min', usc: '0.35 L/min', pad: '6.0 L/min', vor: '40.1 L/min', thm: '5.00 SLM', cor: '620 g/min', mag: '12.4 L/min' };
+  function dressFace(o, root, nm) {
+    if (o.material.name === 'screen') {
+      const S = faceTexture(o, root === 'bench' ? 128 : 320, () => {});
+      o.material = new THREE.MeshBasicMaterial({ map: S.tex, name: 'screen', toneMapped: false });
+      if (root === 'bench') drawScreen(S, [BENCH_READ[nm.split('_')[1]] || '']);
+      else { screens[root] = S; drawScreen(S, ['—']); }
+    } else if (o.material.name === 'plate' && spec.PLATES[nm]) {
+      const L = spec.PLATES[nm], hmi = L[0] === '#hmi';
+      const S = faceTexture(o, 512, (g, w, h) => (hmi ? drawHmi(g, w, h) : drawPlate(g, w, h, L)));
+      o.material = hmi ? new THREE.MeshBasicMaterial({ map: S.tex, name: 'hmi', toneMapped: false }) : new THREE.MeshStandardMaterial({ map: S.tex, roughness: 0.5, name: 'plate' });
+    }
+  }
+  let benchWater = null;
+  const covers = [];
+  function setCover(on) {
+    state.cover = on;
+    covers.forEach((o) => { o.visible = on; });
+    renderer.shadowMap.needsUpdate = true;
+  }
+
   // ---------- 液体粒子 ----------
   const FLUID_COL = { diw: '#5BB8FF', chem: '#FFC04D', ret: '#9FB0BD', n2: '#6BE39A', cds: '#FF8A5C' };
   const flows = {};
@@ -126,7 +259,7 @@ export function createStage({ canvas, glb, spec, pinsEl, onPin, onValues }) {
       const pts = (bench ? p.pts : p).map((q) => ({ p: Va(q), r: bench ? 0 : q[3] }));
       const cum = [0];
       for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].p.distanceTo(pts[i - 1].p));
-      return { pts, cum, L: cum[cum.length - 1], col: new THREE.Color(bench ? FLUID_COL[p.fluid] : '#62C3FF'), rate: bench ? p.rate : 1, r0: bench ? 0 : pts[0].r };
+      return { pts, cum, L: cum[cum.length - 1], col: new THREE.Color(bench ? FLUID_COL[p.fluid] : '#BFE9FF'), rate: bench ? p.rate : 1, r0: bench ? 0 : pts[0].r };
     });
     const per = bench ? 34 : root === 'thm' ? 0 : 260;
     const list = [];
@@ -148,6 +281,7 @@ export function createStage({ canvas, glb, spec, pinsEl, onPin, onValues }) {
     const mat = new THREE.PointsMaterial({ size: bench ? 0.016 : 0.0011, map: dotTex, vertexColors: true, transparent: true, depthWrite: false, sizeAttenuation: true });
     const pts = new THREE.Points(geo, mat);
     pts.frustumCulled = false;
+    pts.renderOrder = 2;
     groups[root].add(pts);
     flows[root] = { paths, list, pts, pos };
   }
@@ -218,7 +352,7 @@ export function createStage({ canvas, glb, spec, pinsEl, onPin, onValues }) {
     {
       const g = groups.us;
       const a = Va(S.us.a), b = Va(S.us.b);
-      const pd = spriteMesh(pulseTex, '#FFB04A', 0.012, 0.01), pu = spriteMesh(pulseTex, '#55E0FF', 0.012, 0.01);
+      const pd = spriteMesh(pulseTex, '#FFB84A', 0.014, 0.011), pu = spriteMesh(pulseTex, '#7DF0FF', 0.014, 0.011);
       pu.rotation.z = Math.PI;
       pd.position.z = pu.position.z = -0.0006;
       g.add(pd, pu);
@@ -241,7 +375,7 @@ export function createStage({ canvas, glb, spec, pinsEl, onPin, onValues }) {
       const g = groups.vor;
       const pool = [];
       for (let i = 0; i < 18; i++) {
-        const m = spriteMesh(swirlTex, '#8FE0FF', 0.0085, 0.0085);
+        const m = spriteMesh(swirlTex, '#E8FAFF', 0.0095, 0.0095);
         m.visible = false;
         m.position.z = -0.0005;
         g.add(m);
@@ -305,10 +439,11 @@ export function createStage({ canvas, glb, spec, pinsEl, onPin, onValues }) {
       for (const x of [-0.02, -0.01, 0, 0.01, 0.02]) for (const y of [-0.005, 0.004]) {
         const p0 = V(x, y, -0.0115), p1 = V(x, y, 0.0115);
         lines.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([p0, p1]), mat));
-        const h = new THREE.Mesh(new THREE.ConeGeometry(0.0011, 0.0028, 10), new THREE.MeshBasicMaterial({ color: '#C79BFF' }));
+        const h = new THREE.Mesh(new THREE.ConeGeometry(0.0011, 0.0028, 10), new THREE.MeshBasicMaterial({ color: '#C79BFF', transparent: true }));
         h.position.copy(V(x, y, 0.004));
         lines.add(h); heads.push(h);
       }
+      lines.traverse((o) => { o.renderOrder = 3; });          // 画在半透明的水前面
       g.add(lines);
       const n = 260;
       const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
@@ -326,14 +461,16 @@ export function createStage({ canvas, glb, spec, pinsEl, onPin, onValues }) {
       geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
       const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.0016, map: dotTex, vertexColors: true, transparent: true, depthWrite: false }));
       pts.frustumCulled = false;
+      pts.renderOrder = 3;
       g.add(pts);
       fx.mag = { lines, heads, ions, pts, pos, ea: glowClone('mag', 'mag_electrode_a', '#FF6B6B'), eb: glowClone('mag', 'mag_electrode_b', '#5FA8FF') };
     }
   }
 
   // ---------- 加载 ----------
-  const ready = new Promise((resolve, reject) => {
-    new GLTFLoader().parse(glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength), '', (g) => {
+  const unzip = () => new Response(new Blob([glb]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const ready = unzip().then((buf) => new Promise((resolve, reject) => {
+    new GLTFLoader().parse(buf, '', (g) => {
       for (const r of Object.keys(spec.ROOT_POS)) {
         const root = g.scene.getObjectByName('ROOT_' + r);
         root.position.set(0, 0, 0);
@@ -350,6 +487,15 @@ export function createStage({ canvas, glb, spec, pinsEl, onPin, onValues }) {
         while (r && !r.name.startsWith('ROOT_')) r = r.parent;
         if (!r) return;
         (parts[r.name.slice(5)][nm] ||= []).push(o);
+        const solid = !o.material.transparent;
+        o.castShadow = solid && o.material.name !== 'light';
+        o.receiveShadow = solid;
+        if (o.material.name === 'water') {
+          o.renderOrder = 1;
+          if (r.name === 'ROOT_bench') { benchWater ||= Object.assign(o.material.clone(), { opacity: 0.34 }); benchWater.color.set('#2F8FCB'); o.material = benchWater; }   // 槽里要看得见晶圆
+        }
+        if (o.name.includes('__cover')) { covers.push(o); o.visible = state.cover; }
+        dressFace(o, r.name.slice(5), nm);
       });
       scene.add(g.scene);
       for (const r of Object.keys(groups)) buildFlow(r);
@@ -359,7 +505,7 @@ export function createStage({ canvas, glb, spec, pinsEl, onPin, onValues }) {
       setView(state.root, true);
       resolve();
     }, reject);
-  });
+  }));
 
   // ---------- 标注 ----------
   function buildPins() {
@@ -404,9 +550,11 @@ export function createStage({ canvas, glb, spec, pinsEl, onPin, onValues }) {
   }
   function setView(root, instant = false) {
     state.root = root;
+    floor.visible = root === 'bench';
     for (const [r, g] of Object.entries(groups)) g.visible = r === root;
     if (!state.ready) return;
     const pose = viewPose(root);
+    placeLight(pose.tgt, spec.VIEWS[root].dist);
     cam.near = pose.dist * 0.01;
     cam.far = pose.dist * 30;
     cam.updateProjectionMatrix();
@@ -494,6 +642,7 @@ export function createStage({ canvas, glb, spec, pinsEl, onPin, onValues }) {
       const near = Math.cos(F.ang) > 0.96 || Math.cos(F.ang + Math.PI) > 0.96;   // 磁铁转到正上方
       setGlow(F.hall, near && !pr.stalled ? 3 : 0);
     }
+    if (r === 'flt' || r === 'pad') renderer.shadowMap.needsUpdate = true;
     if (r === 'flt') {
       const F = fx.flt, s = S.flt;
       const fr = P.floatMeter({ Q: u * RANGES.flt[0] * P.LPM, f: P.fluid('diw', 20), geo: s });
@@ -563,7 +712,12 @@ export function createStage({ canvas, glb, spec, pinsEl, onPin, onValues }) {
     }
     const sp = r === 'bench' ? base : base * u;
     if (r !== 'mag') stepFlow(r, dt, sp, disp);
-    if (onValues && state.t - lastVals > 0.25) { lastVals = state.t; onValues(r, liveValues(r, u, spec)); }
+    if (onValues && state.t - lastVals > 0.25) {
+      lastVals = state.t;
+      const lv = liveValues(r, u, spec);
+      onValues(r, lv);
+      if (screens[r] && lv.length) drawScreen(screens[r], [lv[0][1], lv[1] ? `${lv[1][0]} ${lv[1][1]}` : '']);
+    }
   }
 
   let last = performance.now();
@@ -595,12 +749,24 @@ export function createStage({ canvas, glb, spec, pinsEl, onPin, onValues }) {
   }
   new ResizeObserver(resize).observe(canvas);
   resize();
-  requestAnimationFrame(frame);
+  const still = new URLSearchParams(location.search).has('still');   // 截图用：不连续播放，要一帧画一帧
+  if (!still) requestAnimationFrame(frame);
+  /** 截图：直接跳到某台，空跑 sec 秒动画，画一帧。yaw 是绕目标转的角度（弧度）。 */
+  function snap(root, sec = 3, yaw = 0) {
+    resize();
+    setView(root, true);
+    if (yaw) { cam.position.sub(ctl.target).applyAxisAngle(cam.up, yaw).add(ctl.target); ctl.update(); }
+    for (let i = 0; i < sec * 20; i++) { state.t += 0.05; animate(0.05); }
+    renderer.render(scene, cam);
+    const url = canvas.toDataURL('image/jpeg', 0.9);
+    placePins();
+    return url;
+  }
 
   return {
-    ready, state, setView,
+    ready, state, setView, snap,
     setFlow(u) { state.u = u; },
-    setOpt(o) { Object.assign(state, o); },
+    setOpt(o) { Object.assign(state, o); if ('cover' in o) setCover(o.cover); },
     resetView() { setView(state.root); },
   };
 }

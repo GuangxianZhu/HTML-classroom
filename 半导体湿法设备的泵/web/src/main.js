@@ -1,4 +1,4 @@
-import glb from '../../blender/out/pumps.glb';
+import glb from '../dist/pumps.glb.gz';
 import spec from '../../blender/out/spec.json';
 import { Stage, B, RAMP_CSS } from './stage.js';
 import { CHAPTERS, PUMPINFO } from './chapters.js';

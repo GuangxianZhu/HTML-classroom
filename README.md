@@ -163,7 +163,7 @@ FCFS / SSTF / SCAN / LOOK 四种调度动画对比，每一步写出决策理由
 
 ### [湿法设备流量计](https://guangxianzhu.github.io/HTML-classroom/%E6%B9%BF%E6%B3%95%E8%AE%BE%E5%A4%87%E6%B5%81%E9%87%8F%E8%AE%A1/index.html)
 
-湿法设备里的九种流量计剖面 + 八个原理实验 · [源码和说明](%E6%B9%BF%E6%B3%95%E8%AE%BE%E5%A4%87%E6%B5%81%E9%87%8F%E8%AE%A1/)
+虚构清洗台 + 九种流量计，可剖开、可合上外壳，八个原理实验 · [源码和说明](%E6%B9%BF%E6%B3%95%E8%AE%BE%E5%A4%87%E6%B5%81%E9%87%8F%E8%AE%A1/)
 
 <a href="https://guangxianzhu.github.io/HTML-classroom/%E6%B9%BF%E6%B3%95%E8%AE%BE%E5%A4%87%E6%B5%81%E9%87%8F%E8%AE%A1/index.html"><img src="docs/previews/flowmeter.webp" width="360" alt="湿法设备流量计"></a>
 

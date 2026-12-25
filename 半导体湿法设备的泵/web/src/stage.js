@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { stroke } from './sim.js';
+import { makeDecal } from './decals.js';
 
 const MM = 0.001;
 /** Blender 坐标（mm）→ three 坐标（m） */
@@ -105,7 +106,7 @@ class Flow {
 export class Stage {
   constructor(canvas, spec) {
     this.canvas = canvas; this.spec = spec;
-    this.parts = new Map();
+    this.parts = new Map(); this.decals = {};
     this.pump = 'all';
     this.clip = [new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e4)];
     this.cutOn = false; this.cutKey = null; this.cutK = 0;
@@ -129,21 +130,27 @@ export class Stage {
     const r = this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     r.toneMapping = THREE.ACESFilmicToneMapping;
-    r.toneMappingExposure = 1.05;
+    r.toneMappingExposure = 1;
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
     r.localClippingEnabled = true;
     const scene = this.scene = new THREE.Scene();
     const pm = new THREE.PMREMGenerator(r);
     scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = .85;
-    const key = new THREE.DirectionalLight('#ffffff', 1.5); key.position.set(-2, 4, 3); scene.add(key);
-    scene.add(new THREE.HemisphereLight('#bcd4ff', '#1a2433', .45));
+    scene.environmentIntensity = .42;
+    const key = this.keyLight = new THREE.DirectionalLight('#fff4e6', 2.3);
+    key.castShadow = true; key.shadow.mapSize.setScalar(Math.min(window.innerWidth, window.innerHeight) < 600 ? 1024 : 2048);
+    key.shadow.bias = -.0004; key.shadow.normalBias = .0012; key.shadow.radius = 4;
+    scene.add(key, key.target);
+    const rim = new THREE.DirectionalLight('#a9c8ff', .9); rim.position.set(3, 2, -4); scene.add(rim);
+    scene.add(new THREE.HemisphereLight('#bcd4ff', '#1a2433', .3));
     const cam = this.camera = new THREE.PerspectiveCamera(32, 1, .01, 60);
     const ctl = this.controls = new OrbitControls(cam, this.canvas);
     ctl.enableDamping = true; ctl.dampingFactor = .09; ctl.minDistance = .12; ctl.maxDistance = 9;
     ctl.maxPolarAngle = Math.PI * .495;
     ctl.addEventListener('start', () => { this.fly = null; });
     this._ground();
-    const gltf = await new Promise((res, rej) => new GLTFLoader().parse(glbBytes.buffer.slice(glbBytes.byteOffset, glbBytes.byteOffset + glbBytes.byteLength), '', res, rej));
+    const buf = await new Response(new Blob([glbBytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    const gltf = await new Promise((res, rej) => new GLTFLoader().parse(buf, '', res, rej));
     scene.add(gltf.scene);
     gltf.scene.traverse((o) => {
       const ud = o.userData || {};
@@ -169,6 +176,20 @@ export class Stage {
     });
     const mesh = new THREE.Mesh(g, m); mesh.position.y = -0.0005; mesh.renderOrder = -1;
     this.scene.add(mesh);
+    const sg = new THREE.PlaneGeometry(8, 8); sg.rotateX(-Math.PI / 2);
+    const sh = new THREE.Mesh(sg, new THREE.ShadowMaterial({ opacity: .5, depthWrite: false }));
+    sh.position.y = -.0003; sh.receiveShadow = true;
+    this.scene.add(sh);
+  }
+
+  /** 主光跟着当前这台泵走，阴影只罩住它，分辨率才够 */
+  _aimKey() {
+    const all = this.pump === 'all', l = this.keyLight, R = all ? 2.1 : .62;
+    const c = all ? B(0, 0, 150) : Bv(this.spec.pumps[this.pump].center);
+    const d = this.pump === 'P1' ? [2.6, 4.2, .6] : [-1.7, 4.2, 3];     // 光从看得见的那一侧来
+    l.target.position.copy(c); l.position.copy(c).add(new THREE.Vector3(...d).normalize().multiplyScalar(5));
+    Object.assign(l.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 2, far: 8 });
+    l.shadow.camera.updateProjectionMatrix();
   }
 
   _register(o, ud) {
@@ -184,8 +205,14 @@ export class Stage {
       if (!m.isMesh) return;
       const mats = (Array.isArray(m.material) ? m.material : [m.material]).map((mt) => {
         const c = mt.clone();
-        c.clippingPlanes = this.clip;
-        c.side = THREE.DoubleSide;
+        c.clippingPlanes = this.clip; c.clipShadows = true;
+        c.side = THREE.DoubleSide; c.shadowSide = THREE.DoubleSide;
+        if (mt.name.startsWith('Decal_')) {
+          const d = makeDecal(mt.name.slice(6));
+          c.map = d.map; c.color.set('#ffffff');
+          if (d.glow) { c.emissiveMap = d.map; c.emissive.set('#ffffff'); c.emissiveIntensity = .9; }
+          this.decals[mt.name.slice(6)] = d;
+        }
         if (part.role === 'pipe') { c.transparent = true; c.opacity = .3; c.depthWrite = false; }
         // 切面上色：背面（只有剖开时才看得到）画成本身颜色的深色 + 斜线
         // 两个零件面贴面时（比如泵壳后端面贴着托架法兰），切面会和对方的表面抢深度、出现条纹，
@@ -203,6 +230,8 @@ export class Stage {
       });
       m.material = Array.isArray(m.material) ? mats : mats[0];
       m.userData.solid = m.material;
+      m.castShadow = part.role !== 'pipe' && !mats[0].name.startsWith('Decal_'); m.receiveShadow = part.role !== 'pipe';
+      m.userData.cast = m.castShadow;
       if (part.ghostable) {
         const col = (mats[0].color || new THREE.Color('#ccd')).clone().convertLinearToSRGB();
         m.userData.ghost = new THREE.ShaderMaterial({
@@ -255,6 +284,7 @@ export class Stage {
   setPump(p) {
     this.pump = p;
     for (const part of this.parts.values()) part.obj.visible = p === 'all' || part.pump === p;
+    this._aimKey();
   }
 
   setCut(key) {
@@ -429,6 +459,8 @@ export class Stage {
       else if (ph < .62) { prof = 1 - easeIO((ph - .22) / .4); phase = 'in'; }
       else { prof = 0; phase = 'rest'; }
       d.phase = phase;
+      const shown = `${Math.round(d.spm)}/${Math.round(d.L * 100)}`;     // 屏幕跟着滑块变
+      if (shown !== d.shown) { d.shown = shown; this.decals.lcd5?.redraw({ spm: Math.round(d.spm), stroke: Math.round(d.L * 100) }); }
       const rest = (1 - d.L) * M.stroke;
       const x = rest + d.L * M.stroke * prof;
       d.x = x;
@@ -501,8 +533,8 @@ export class Stage {
       const useGhost = p.ghostable && this.ghostK > .02;
       const hl = this.highlight === p.name && this.hlT > 0 ? .5 + .5 * Math.sin(this.hlT * 9) : 0;
       for (const m of p.meshes) {
-        if (useGhost) { m.material = m.userData.ghost; m.material.uniforms.uA.value = .55 * this.ghostK; m.renderOrder = 3; }
-        else { m.material = m.userData.solid; m.renderOrder = 0; }
+        if (useGhost) { m.material = m.userData.ghost; m.material.uniforms.uA.value = .55 * this.ghostK; m.renderOrder = 3; m.castShadow = false; }
+        else { m.material = m.userData.solid; m.renderOrder = 0; m.castShadow = m.userData.cast; }
         if (p.coil === undefined && p.name !== 'P5_Coil') {
           for (const mt of Array.isArray(m.userData.solid) ? m.userData.solid : [m.userData.solid]) {
             if (!mt.emissive) continue;
@@ -513,6 +545,9 @@ export class Stage {
       }
     }
     for (const f of this.flows) f.step(dt);
+    // 阴影隔一帧更新一次，手机上省一半
+    this.tickN = (this.tickN || 0) + 1;
+    if (this.tickN % 2) this.renderer.shadowMap.needsUpdate = true;
     this.renderer.render(this.scene, this.camera);
   }
 }

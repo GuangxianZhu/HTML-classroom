@@ -1,7 +1,7 @@
 @echo off
 rem Rebuild the Blender model with the local Blender.
 rem Output goes to blender\out: flowmeters.blend, flowmeters.glb, spec.json
-rem Pass --render as the first argument to also render the preview images.
+rem Pass --render as the first argument to also render Cycles check images (cycles_*.jpg, slow).
 rem After rebuilding the model, rebuild the web page too (see README.md): cd web, npm install, node build.mjs
 setlocal
 cd /d "%~dp0"

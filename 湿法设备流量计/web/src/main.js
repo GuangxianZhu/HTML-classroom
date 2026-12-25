@@ -1,5 +1,5 @@
 // 入口：把三维舞台、实验台、选型题、专利卡片接到页面上。
-import glb from '../../blender/out/flowmeters.glb';
+import glb from '../dist/flowmeters.glb.gz';
 import spec from '../../blender/out/spec.json';
 import { createStage, RANGES } from './stage.js';
 import { LABS, PIPE_LAB, mountLab } from './labs.js';
@@ -43,6 +43,7 @@ function select(k) {
   $('#flowbox').hidden = bench;
   $('#legend').hidden = !bench;
   hud.hidden = bench;
+  $('#tgC').parentElement.hidden = bench;
   updateFlowOut();
 }
 viewsEl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) select(b.dataset.k); });
@@ -70,7 +71,9 @@ function updateFlowOut() {
 }
 flow.addEventListener('input', () => { stage.setFlow(+flow.value); updateFlowOut(); });
 $('#tgP').addEventListener('change', (e) => stage.setOpt({ particles: e.target.checked }));
+$('#tgC').addEventListener('change', (e) => stage.setOpt({ cover: e.target.checked }));
 $('#tgL').addEventListener('change', (e) => stage.setOpt({ labels: e.target.checked }));
+window.__fm = { stage, select };          // 截图脚本用
 stage.ready.then(() => { $('#loading').hidden = true; }).catch((err) => { $('#loading').textContent = '模型载入失败：' + err; });
 select('bench');
 

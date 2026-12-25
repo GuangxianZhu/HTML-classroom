@@ -8,10 +8,10 @@
 - **气动隔膜泵**：波纹管泵的表兄弟，两片隔膜一根轴，滑阀自己换向
 - **电磁计量泵**：电磁铁一下一下推隔膜，每下挤出固定的一小口
 
-五台泵都用 Blender 脚本建模，结构参考公开专利（页面最后一章列了 19 篇专利和 8 份厂家资料）。网页可以剖开看内部，液体小点按压力从蓝到红流动，每章有一个能动手的原理实验。
+五台泵都用 Blender 脚本建模，结构参考公开专利（页面最后一章列了 19 篇专利和 8 份厂家资料）。外观按真设备的样子做：活套法兰和螺栓、接头螺母、加强筋、拉杆、散热筋、电缆、铭牌和流向箭头，字样都是虚构的教学示意。网页可以剖开看内部，液体小点按压力从蓝到红流动，每章有一个能动手的原理实验。
 
 - **网页版（手机可看）**：<https://claude.ai/artifact/BRb3B3AF6vWvtEUAFAKDoZ>（默认只有自己能打开，要给别人看需在页面的 Share 里开启分享）
-- **离线版**：`index.html`，模型和 three.js 都打包在里面，双击就能看（没网时字体回退到系统字体）
+- **离线版**：`index.html`，模型和 three.js 都打包在里面，双击就能看（没网时字体回退到系统字体；模型用 gzip 压着，需要 2023 年以后的浏览器）
 
 ![五台泵](blender/out/view_family.jpg)
 
@@ -67,7 +67,9 @@
 | 零件形状、尺寸、标注点、流线、剖切面、机位 | `blender/build_pumps.py`，每台泵一个 `build_pN()` |
 | 文案、实验、来源 | `web/src/chapters.js` |
 | 数字模型 | `web/src/sim.js` |
-| 舞台、剖切上色、各泵怎么动 | `web/src/stage.js` |
+| 螺栓、法兰、铭牌底板、电缆这些外观件 | `blender/build_pumps.py` 的 `detail_pN()`，跟着所属的件一起拆开（`ex` 写成一样） |
+| 铭牌、屏幕、压力表上的字 | `web/src/decals.js`（Blender 里只有一张薄片，材质名 `Decal_名字`） |
+| 舞台、灯光阴影、剖切上色、各泵怎么动 | `web/src/stage.js` |
 
 ```
 # 1. 建模（二选一）
@@ -79,9 +81,10 @@ cd web
 npm install
 node test_sim.mjs
 node build.mjs          # 生成 ../index.html 和 dist/artifact.html
+node snapshot.mjs       # 可选：从网页截预览图到 blender/out/view_*.jpg（要 playwright）
 ```
 
-布尔运算默认用 Blender 4.5 起的 MANIFOLD 求解器，旧版自动退回 EXACT。坐标约定：毫米，+Z 朝上，五台泵各在自己的局部坐标里建，再平移到 `OFFSET`。会转的零件原点在转轴上，会伸缩的零件原点在固定端。`blender/out/pumps.blend` 打开按空格能看五台泵一起拆开。
+布尔运算默认用 Blender 4.5 起的 MANIFOLD 求解器，旧版自动退回 EXACT。`--render` 用 Cycles 出预览图，铭牌上没有字；仓库里的预览图是 `snapshot.mjs` 从网页截的。新加的件要做成封闭网格，剖开时切面才会上色。坐标约定：毫米，+Z 朝上，五台泵各在自己的局部坐标里建，再平移到 `OFFSET`。会转的零件原点在转轴上，会伸缩的零件原点在固定端。`blender/out/pumps.blend` 打开按空格能看五台泵一起拆开。
 
 ## 结论和它的边界
 

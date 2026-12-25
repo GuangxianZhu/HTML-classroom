@@ -1,9 +1,13 @@
 // 打包：把 three.js、GLB 模型、spec 全部塞进一个 HTML，双击就能离线打开。
 import { build } from 'esbuild';
 import fs from 'fs';
+import zlib from 'zlib';
+// 模型先 gzip 再内嵌，网页里用 DecompressionStream 解开
+fs.mkdirSync('dist', { recursive: true });
+fs.writeFileSync('dist/pumps.glb.gz', zlib.gzipSync(fs.readFileSync('../blender/out/pumps.glb'), { level: 9 }));
 const out = await build({
   entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', write: false, target: 'es2020',
-  loader: { '.glb': 'binary', '.json': 'json' }, legalComments: 'none',
+  loader: { '.gz': 'binary', '.json': 'json' }, legalComments: 'none',
 });
 const js = out.outputFiles[0].text.replace(/<\/script/g, '<\\/script');
 const page = fs.readFileSync('src/page.html', 'utf8');

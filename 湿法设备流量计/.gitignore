@@ -2,3 +2,4 @@ blender_path.txt
 *.blend1
 web/node_modules/
 web/dist/
+blender/out/cycles_*.jpg

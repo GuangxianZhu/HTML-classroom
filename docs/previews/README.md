@@ -17,6 +17,8 @@
 
 页面改版后，按钮文字变了的话步骤会点不到（终端会打印"没成功"），改 `plan.json` 里对应的文字就行。
 
+`flowmeter.webp` 和 `pump.webp` 现在这两张是用项目里 `blender/out/view_*.jpg` 推近、切换拼成的（没有显卡的机器录这两页太慢）；有显卡的电脑上照样能用 `record.js` 重录。
+
 ## 体积怎么调
 
 体积看三个数：`record.js` 顶部的 `OUT_W`（宽度）、`FPS`（帧率）、`QUALITY`（WebP 质量，0~100）。首页所有动图合计控制在 5 MB 以内。

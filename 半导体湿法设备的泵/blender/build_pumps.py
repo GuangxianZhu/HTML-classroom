@@ -133,7 +133,7 @@ def make_materials():
     #   暖白 = 接液的氟树脂（PTFE/PFA/ETFE）   琥珀 = 会动、接液的零件（叶轮、波纹管、隔膜）
     #   红/蓝 = 磁铁 N/S                        深钢 = 电机、空气侧金属
     return dict(
-        ptfe=principled('PTFE', '#ece9e1', rough=.62, trans=.05),
+        ptfe=principled('PTFE', '#e4e0d6', rough=.58, trans=.05),
         pfa=principled('PFA', '#dfe6ea', rough=.35, coat=.3),
         move=principled('Moving', '#f0a43a', rough=.45),
         moveD=principled('MovingDark', '#c97b1c', rough=.5),
@@ -153,7 +153,7 @@ def make_materials():
         pvdf=principled('PVDF', '#e8e3d6', rough=.5, trans=.08),
         rubber=principled('Rubber', '#1d2025', rough=.85),
         base=principled('Base', '#2a3442', metal=.35, rough=.55),
-        housing=principled('Housing', '#d9dde2', rough=.48, coat=.2),
+        housing=principled('Housing', '#c6ccd2', rough=.42, coat=.2),
         housingD=principled('HousingDark', '#7d8792', metal=.3, rough=.5),
         panel=principled('Panel', '#1b2430', rough=.4),
         lcd=principled('LCD', '#163b2e', rough=.25, emit=('#4fd18b', 1.6)),
@@ -164,6 +164,9 @@ def make_materials():
         sensor=principled('Sensor', '#22303f', rough=.4),
         knob=principled('Knob', '#d9483b', rough=.45),
         label=principled('Label', '#f2f4f7', rough=.6),
+        nut=principled('Nut', '#aeb8bf', rough=.5),                    # 接头螺母、活套法兰（PVDF / PP）
+        bolt=principled('Bolt', '#d2d6da', metal=.75, rough=.4),
+        arrow=principled('Arrow', '#2f7fc1', rough=.55),
     )
 
 
@@ -173,8 +176,11 @@ def shade(me, ang):
     except AttributeError:
         for p in me.polygons:
             p.use_smooth = True
-    if hasattr(me, 'set_sharp_from_angle'):
+    if hasattr(me, 'set_sharp_from_angle'):        # Blender 4.1 以上
         me.set_sharp_from_angle(angle=radians(ang))
+    elif hasattr(me, 'use_auto_smooth'):           # 4.0 及更早：自动光滑
+        me.use_auto_smooth = True
+        me.auto_smooth_angle = radians(ang)
 
 
 OBJS = []          # (object, pump)
@@ -344,18 +350,97 @@ def ball(bm, c, r, mi=0, seg=20):
     return vs
 
 
-def hexbolt(bm, p, d, s=10.0, h=6.0, mi=0):
-    """六角螺栓头。p 底面中心，d 朝外方向"""
+def hexbolt(bm, p, d, s=10.0, h=6.0, mi=0, washer=True):
+    """六角螺栓头 + 垫圈。p 底面中心，d 朝外方向"""
     p, d = Vector(p), Vector(d).normalized()
-    g = bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=6, radius1=s / sqrt(3), radius2=s / sqrt(3), depth=h)
-    vs = g['verts']
-    q = d.to_track_quat('Z', 'Y')
-    bmesh.ops.rotate(bm, verts=vs, cent=(0, 0, 0), matrix=q.to_matrix())
-    bmesh.ops.translate(bm, vec=p + d * h / 2, verts=vs)
-    for f in {f for v in vs for f in v.link_faces}:
+    w = s * .16 if washer else 0
+    if washer:
+        cyl(bm, p, p + d * w, s * .9, mi=mi, seg=16)
+    cyl(bm, p + d * w, p + d * (w + h * .82), s / sqrt(3), mi=mi, seg=6, smooth=False)
+    cyl(bm, p + d * (w + h * .82), p + d * (w + h), s / sqrt(3), s * .47, mi=mi, seg=6, smooth=False)
+
+
+def shaped_ring(bm, c, axis, a0, a1, ri, rfun, r_end, ch, mi, seg):
+    """内圆外异形的封闭环（螺母、滚花圈）。rfun(t) 给外轮廓半径，两端收到 r_end"""
+    rows = [(a0, lambda t: ri), (a0, lambda t: min(rfun(t), r_end)), (a0 + ch, rfun), (a1 - ch, rfun),
+            (a1, lambda t: min(rfun(t), r_end)), (a1, lambda t: ri)]
+    rings = [[bm.verts.new(_axis_pt(axis, c, f(TAU * k / seg), TAU * k / seg, a)) for k in range(seg)] for a, f in rows]
+    fs = []
+    for A, B in zip(rings, rings[1:] + rings[:1]):
+        for k in range(seg):
+            f = bm.faces.new((A[k], A[(k + 1) % seg], B[(k + 1) % seg], B[k]))
+            f.material_index = mi
+            fs.append(f)
+    bmesh.ops.recalc_face_normals(bm, faces=fs)
+
+
+def hexnut(bm, c, axis, a0, a1, ri, af, mi=0):
+    """六角螺母，af = 对边宽"""
+    def r(t):
+        return af / 2 / cos((t % (pi / 3)) - pi / 6)
+    shaped_ring(bm, c, axis, min(a0, a1), max(a0, a1), ri, r, af / 2 * 1.02, af * .06, mi, 36)
+
+
+def knurl(bm, c, axis, a0, a1, ri, ro, mi=0, n=20):
+    """滚花圈：一圈防滑棱"""
+    shaped_ring(bm, c, axis, min(a0, a1), max(a0, a1), ri, lambda t: ro * (1.0 if int(round(t / TAU * n * 4)) % 4 < 2 else .94),
+                ro * .94, abs(a1 - a0) * .12, mi, n * 4)
+
+
+def smooth(pts, n=5):
+    """Catmull-Rom：过每个点的圆滑曲线（电缆、气管用）"""
+    P = [Vector(q) for q in pts]
+    P = [P[0] * 2 - P[1]] + P + [P[-1] * 2 - P[-2]]
+    out = []
+    for i in range(1, len(P) - 2):
+        a, b, c, d = P[i - 1:i + 3]
+        for k in range(n):
+            t = k / n
+            out.append(.5 * ((2 * b) + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return [tuple(q) for q in out + [P[-2]]]
+
+
+def prism(bm, poly, n, th, mi=0):
+    """平面多边形（三维点）沿 n 方向拉伸 ±th/2 成封闭体"""
+    n = Vector(n).normalized() * th / 2
+    lo = [bm.verts.new(Vector(q) - n) for q in poly]
+    hi = [bm.verts.new(Vector(q) + n) for q in poly]
+    m = len(poly)
+    fs = [bm.faces.new(lo), bm.faces.new(hi)] + [bm.faces.new((lo[i], lo[(i + 1) % m], hi[(i + 1) % m], hi[i])) for i in range(m)]
+    for f in fs:
         f.material_index = mi
-        f.smooth = False
-    return vs
+    bmesh.ops.recalc_face_normals(bm, faces=fs)
+
+
+def gusset(bm, c, axis, t, prof, th, mi=0):
+    """加强筋：prof=[(半径, 轴向)] 是筋的侧面形状，立在角度 t 上，厚 th"""
+    tan = Vector(_axis_pt(axis, (0, 0, 0), 1, t + pi / 2, 0))
+    prism(bm, [_axis_pt(axis, c, r, t, a) for r, a in prof], tan, th, mi)
+
+
+def arrow(bm, p, d, n, ln=30, w=12, th=1.6, mi=0):
+    """凸起的流向箭头。p 中心，d 指向，n 表面法向"""
+    p, d, n = Vector(p), Vector(d).normalized(), Vector(n).normalized()
+    s_ = d.cross(n)
+    q = [(-.5, -.18), (.1, -.18), (.1, -.5), (.5, 0), (.1, .5), (.1, .18), (-.5, .18)]
+    prism(bm, [p + d * a * ln + s_ * b * w for a, b in q], n, th, mi)
+
+
+def torus(bm, c, axis, R, r, mi=0, seg=28, k=8):
+    revolve(bm, [(R + r * cos(TAU * i / k), r * sin(TAU * i / k)) for i in range(k)], c, axis, seg, mi, closed=True)
+
+
+def decal(key, pump, cn, c, u, v, w, h, ex=(0, 0, 0), role='frame'):
+    """带贴图坐标的薄片（铭牌、屏幕）。字由网页画在画布上再贴上来，u × v 朝外"""
+    c, u, v = Vector(c), Vector(u).normalized(), Vector(v).normalized()
+    me = bpy.data.meshes.new(f'{pump}_Decal_{key}')
+    me.from_pydata([(-u * w - v * h) / 2, (u * w - v * h) / 2, (u * w + v * h) / 2, (-u * w + v * h) / 2], [], [(0, 1, 2, 3)])
+    uv = me.uv_layers.new(name='UVMap')
+    for i, q in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))):
+        uv.data[i].uv = q
+    me.materials.append(principled('Decal_' + key, '#dfe3e6', rough=.45))
+    me.transform(Matrix.Scale(MM, 4))
+    return place(me.name, me, pump, cn, role, c, '', ex, None)
 
 
 def _frames(path):
@@ -540,15 +625,20 @@ def build_p1(M):
         box(bm, Vector(C) + u * 75 + Vector((0, -217, 0)), (3.2, 180, 12), mi=0, rot=[('Y', -math.degrees(t) + 90)])
     box(bm, (0, -215, ZA + 92), (86, 96, 44), mi=0, r=4)                    # 接线盒
     box(bm, (0, -215, ZA + 116), (90, 100, 6), mi=1, r=2)
+    disc(bm, 57, -383.2, -381, C, 'Y', 40, 2)                               # 格栅后面的暗处
+    for r in (12, 22, 32, 42, 52):
+        ring(bm, r, r + 2.6, -385.5, -383, C, 'Y', 40, 1)
     for k in range(10):                                                     # 风扇罩格栅
         t = TAU * k / 10
         box(bm, Vector(C) + Vector((-cos(t) * 40, -383, sin(t) * 40)), (4, 3, 46), mi=1, rot=[('Y', -math.degrees(t) + 90)])
-    add('P1_Motor', bm, [M['motor'], M['motorD']], P, '电机', 'drive', ex=(0, -210, 0))
+    add('P1_Motor', bm, [M['motor'], M['motorD'], M['carbon']], P, '电机', 'drive', ex=(0, -210, 0))
 
     # ---- 托架（电机和泵头之间的连接壳，里面转着外磁铁）
     bm = bmesh.new()
     revolve(bm, [(84, -106), (92, -106), (92, -44), (106, -44), (106, -30), (84, -30)], C, 'Y', 64, 0, closed=True)
     ring(bm, 14, 92, -112, -106, C, 'Y', 64, 0)
+    for k in range(8):
+        gusset(bm, C, 'Y', TAU * k / 8, [(90, -104), (93.5, -104), (105, -46), (105, -42), (90, -42)], 7)
     add('P1_Bracket', bm, [M['steelD']], P, '托架', 'frame', ex=(0, -60, 0), extras={'ghost': 1})
 
     # ---- 外磁铁（主动侧，装在电机轴上）
@@ -645,13 +735,18 @@ def build_p1(M):
     spiral.append((XD, YV, ZA + 150))
     sp_r.append(vol_a(1.0))
     sp = bm_from(lambda b: sweep(b, spiral, sp_r, seg=28))
-    bm = boolean(body, unions=[noz], cuts=[cav, sp], name='P1vol')
+    # 流道在壳外面也鼓出来：越往出口越粗
+    bulge = bm_from(lambda b: sweep(b, [(q[0], -9.0, q[2]) for q in spiral[2:nS + 1]], [r + 4.5 for r in sp_r[2:nS + 1]], seg=24))
+    bm = boolean(body, unions=[noz, bulge], cuts=[cav, sp], name='P1vol')
     setmat(bm, 0)
     for k in range(8):
         t = TAU * k / 8 + radians(22.5)
         p = Vector(_axis_pt('Y', C, 100, t, 0))
-        hexbolt(bm, (p.x, -3.6, p.z), (0, 1, 0), s=11, h=6, mi=1)
-    add('P1_Casing', bm, [M['ptfe'], M['steel']], P, '泵壳（蜗壳）', 'wet', ex=(0, 260, 0), ang=40)
+        cyl(bm, (p.x, -8, p.z), (p.x, 2, p.z), 9.8, seg=24, mi=0)
+        hexbolt(bm, (p.x, 2, p.z), (0, 1, 0), s=10.5, h=6, mi=1)
+    for k in range(6):                        # 进口颈和壳面之间的加强筋
+        gusset(bm, C, 'Y', TAU * k / 6, [(25, -4), (25, 44), (29, 43), (76, 3), (76, -4)], 7)
+    add('P1_Casing', bm, [M['ptfe'], M['bolt']], P, '泵壳（蜗壳）', 'wet', ex=(0, 260, 0), ang=40)
 
     # ---- 进出口短管（透明）
     bm = bmesh.new()
@@ -743,7 +838,7 @@ def build_p2(M):
     ring(bm, 56.5, 59, 106, 126, C, 'Z', 72, 1)
     ring(bm, 20, 59, 102, 106, C, 'Z', 72, 1)
     box(bm, (118, 0, 60), (16, 40, 36), mi=1, r=3)
-    add('P2_Housing', bm, [M['housing'], M['housingD']], P, '电机外壳', 'frame', ex=(0, 0, -70), extras={'ghost': 1})
+    add('P2_Housing', bm, [M['housing'], M['housingD']], P, '电机外壳', 'frame', ex=(0, 0, 0), extras={'ghost': 1})
     # ---- 定子：六个 L 形爪，竖腿上绕线圈，爪尖伸到泵头杯子周围
     bm_i = bmesh.new()
     ring(bm_i, 62, 100, 14, 34, C, 'Z', 72, 0)
@@ -763,19 +858,19 @@ def build_p2(M):
         setmat(bc, 0)
         bmesh.ops.rotate(bc, verts=list(bc.verts), cent=(0, 0, 0), matrix=R)
         bmesh.ops.translate(bc, vec=R @ Vector((84, 0, 80)), verts=list(bc.verts))
-        add(f'P2_Coil{k}', bc, [M['coil']], P, '线圈', 'drive', ex=(0, 0, -70), extras={'coil': k})
-    add('P2_Stator', bm_i, [M['iron']], P, '定子铁芯（六爪）', 'drive', ex=(0, 0, -70))
+        add(f'P2_Coil{k}', bc, [M['coil']], P, '线圈', 'drive', ex=(0, 0, 0), extras={'coil': k})
+    add('P2_Stator', bm_i, [M['iron']], P, '定子铁芯（六爪）', 'drive', ex=(0, 0, 0))
     # ---- 位置传感器：插在爪与爪之间
     bm = bmesh.new()
     for t in (30, 150, 270):
         R = Matrix.Rotation(radians(t), 3, 'Z')
         cyl(bm, R @ Vector((62, 0, 141)), R @ Vector((84, 0, 141)), 6, seg=20, mi=0)
         box(bm, R @ Vector((90, 0, 141)), (12, 14, 14), mi=1)
-    add('P2_Sensors', bm, [M['sensor'], M['led']], P, '位置传感器', 'drive', ex=(0, 0, -70))
+    add('P2_Sensors', bm, [M['sensor'], M['led']], P, '位置传感器', 'drive', ex=(0, 0, 0))
 
     # ---- 泵头（PFA）：下部杯子伸进定子中间，上部是叶轮腔，顶上进口，侧面切向出口
     body = bm_from(lambda b: revolve(b, [(0, 106), (52, 106), (54, 108), (54, 156), (78, 158), (80, 162),
-                                         (80, 200), (74, 206), (18, 208), (18, 262), (30, 262), (30, 272), (0, 272)],
+                                         (80, 174), (92, 176), (92, 186), (91, 187), (80, 187.5), (80, 200), (74, 206), (18, 208), (18, 262), (30, 262), (30, 272), (0, 272)],
                                      C, 'Z', 72, 0))
     noz = bm_from(lambda b: cyl(b, (40, -60, 182), (150, -60, 182), 15, seg=36),
                   lambda b: cyl(b, (140, -60, 182), (152, -60, 182), 28, seg=36))
@@ -810,7 +905,7 @@ def build_p2(M):
     box(bm, (-20, -305.5, 60), (80, 3, 32), mi=1)
     for k in range(3):
         box(bm, (36, -306, 66 - 14 * k), (8, 3, 8), mi=2)
-    sweep(bm, [(126, 0, 60), (165, 0, 58), (185, -60, 40), (130, -200, 32), (60, -240, 40)], 7, seg=14, mi=3)
+    sweep(bm, smooth([(134, 0, 60), (160, 0, 59), (184, -40, 52), (182, -140, 42), (150, -222, 40), (104, -240, 40), (80, -240, 40)]), 6.5, seg=14, mi=3)
     add('P2_Controller', bm, [M['panel'], M['lcd'], M['led'], M['rubber']], P, '控制器', 'drive', ex=(0, -90, 0))
     bm = bmesh.new()
     ring(bm, 11, 17, 272, 345, C, 'Z', 40, 0)
@@ -867,7 +962,7 @@ def build_p2(M):
         dict(t='出口', p=L(P, (215, -60, 204)), part='P2_Pipes'),
     ]
     S['views'] = {
-        'home': dict(pos=L(P, (520, -640, 520)), tgt=L(P, (0, -50, 160))),
+        'home': dict(pos=L(P, (540, -680, 500)), tgt=L(P, (0, -70, 138))),
         'long': dict(pos=L(P, (40, -640, 250)), tgt=L(P, (10, 0, 160))),
         'top': dict(pos=L(P, (40, -200, 660)), tgt=L(P, (0, 0, 130))),
         'gap': dict(pos=L(P, (-120, -260, 230)), tgt=L(P, (-40, 0, 148))),
@@ -889,7 +984,7 @@ BL_S = 30.0       # 单边行程
 BL_X0 = 68.0      # 波纹管起点（法兰外侧）
 
 
-def bellows_profile(L0, n, r_mid, amp, wall, steps=14):
+def bellows_profile(L0, n, r_mid, amp, wall, steps=9):
     xs = [L0 * i / (n * steps) for i in range(n * steps + 1)]
     ro = [r_mid - amp * cos(TAU * n * x / L0) for x in xs]
     outer = [(r, x) for r, x in zip(ro, xs)]
@@ -974,13 +1069,11 @@ def build_p3(M):
         add(f'P3_Plate{side}', bm, [M['move'], M['steel']], P, '波纹管底 + 工作板', 'wet', pivot=(sg * xb, 0, ZA),
             mov='plate', ex=(sg * 170, 0, 0))
         bm = bmesh.new()
-        revolve(bm, mir([(0, 300), (80, 300), (80, 72), (92, 70), (92, 60), (72, 60), (72, 68), (62, 68), (62, 72),
+        revolve(bm, mir([(0, 302), (93, 302), (94, 301), (94, 290), (80, 287), (80, 74), (94, 71), (94, 60), (72, 60), (72, 68), (62, 68), (62, 72),
                          (74, 74), (74, 290), (0, 290)]), C, 'X', 72, 0)
         cyl(bm, (sg * 270, 0, ZA + 76), (sg * 270, 0, ZA + 98), 7, seg=20, mi=1)
-        for k in range(8):
-            t = TAU * k / 8 + radians(22.5)
-            p = Vector(_axis_pt('X', C, 84, t, sg * 70))
-            hexbolt(bm, p, (sg, 0, 0), s=9, h=5, mi=1)
+        for x in (128, 180, 232):                      # 外壳加强环
+            ring(bm, 79, 83, *sorted((sg * x, sg * (x + 6))), C, 'X', 64, 0)
         add(f'P3_Case{side}', bm, [M['pp'], M['steel']], P, '空气室外壳', 'frame', ex=(sg * 230, 0, 0), extras={'ghost': 1})
         bm = bmesh.new()
         cyl(bm, (sg * 300, 0, ZA), (sg * 326, 0, ZA), 12, seg=24, mi=0)
@@ -1004,6 +1097,7 @@ def build_p3(M):
     for sg, side in ((-1, 'L'), (1, 'R')):
         path = [(sg * 30, 122, 86), (sg * 38, 122, 140), (sg * 90, 96, 300), (sg * 210, 40, 330), (sg * 262, 6, 318),
                 (sg * 270, 0, ZA + 98)]
+        path = smooth(path, 4)
         sweep(bm, path, 4.5, seg=12, mi=0)
         tubes[side] = path
     add('P3_AirTubes', bm, [M['airtube']], P, '空气管', 'frame', ex=(0, 80, 0))
@@ -1133,6 +1227,8 @@ def build_p4(M):
     bm = bm_from(lambda b: revolve(b, [(11, -26.6), (20, -27.5), (40, -31), (58, -46), (86, -46), (86, -38), (62, -36),
                                        (62, 36), (86, 38), (86, 46), (58, 46), (40, 31), (20, 27.5), (11, 26.6)],
                                    C, 'X', 72, 0, closed=True))
+    for x in (-26, -13, 0, 13, 26):                    # 散热筋（空气膨胀会变冷，也防结霜）
+        ring(bm, 60, 68, x - 1.6, x + 1.6, C, 'X', 64, 0)
     add('P4_Center', bm, [M['alu']], P, '中间体（空气侧）', 'frame', ex=(0, 0, 0), extras={'ghost': 1})
     # ---- 空气阀（滑阀）
     blk = bm_from(lambda b: box(b, (0, 0, ZA + 84), (84, 72, 44), r=4))
@@ -1170,9 +1266,12 @@ def build_p4(M):
         setmat(bm, 0)
         for k in range(10):
             t = TAU * k / 10 + .2
-            p = Vector(_axis_pt('X', C, 86, t, sg * 62))
-            hexbolt(bm, p, (sg, 0, 0), s=9, h=5, mi=1)
-        add(f'P4_Cap{side}', bm, [M['ptfe'], M['steel']], P, '液室盖（PTFE）', 'wet', ex=(sg * 160, 0, 0), ang=40)
+            p = Vector(_axis_pt('X', C, 86, t, sg * 60))
+            cyl(bm, p, p + Vector((sg * 10, 0, 0)), 8, seg=20, mi=0)
+            hexbolt(bm, p + Vector((sg * 10, 0, 0)), (sg, 0, 0), s=8.5, h=5, mi=1)
+            gusset(bm, C, 'X', t + TAU / 20, mir([(12, 86), (12, 95), (50, 91), (79, 78), (79, 70), (50, 82)]), 5)
+        ring(bm, 8, 14, *sorted((sg * 86, sg * 96)), C, 'X', 32, 0)
+        add(f'P4_Cap{side}', bm, [M['ptfe'], M['bolt']], P, '液室盖（PTFE）', 'wet', ex=(sg * 160, 0, 0), ang=40)
     # ---- 上下歧管（含球阀腔）
     ZT, ZB = ZA + 130, ZA - 130
     top = bm_from(lambda b: cyl(b, (-84, 0, ZT), (84, 0, ZT), 20, seg=36),
@@ -1217,7 +1316,7 @@ def build_p4(M):
     ring(bm, 12, 17, ZT + 54, ZT + 110, (0, 0, 0), 'Z', 32, 0)
     ring(bm, 12, 17, -64, -130, (0, 0, ZB), 'Y', 32, 0)
     add('P4_Pipes', bm, [M['tube']], P, '进出口配管', 'pipe', ex=(0, 0, 0), extras={'ghost': 1})
-    bm = bm_from(lambda b: sweep(b, [(0, -58, ZA + 84), (0, -90, ZA + 84), (0, -130, ZA + 60), (0, -150, 20)], 4.5, seg=12))
+    bm = bm_from(lambda b: sweep(b, smooth([(0, -72, ZA + 84), (0, -92, ZA + 83), (0, -130, ZA + 60), (0, -152, 90), (0, -156, 24), (-20, -180, 6), (-80, -215, 5)]), 4.5, seg=12))
     add('P4_AirTube', bm, [M['airtube']], P, '气源管', 'frame', ex=(0, 0, 70))
 
     # ---- 流线
@@ -1379,7 +1478,7 @@ def build_p5(M):
         t = TAU * k / 6 + .52
         p = Vector(_axis_pt('X', C, 40, t, 122))
         hexbolt(bm, p, (1, 0, 0), s=8, h=4, mi=1)
-    add('P5_Head', bm, [M['pvdf'], M['steel']], P, '泵头（PVDF）', 'wet', ex=(130, 0, 0), ang=40)
+    add('P5_Head', bm, [M['pvdf'], M['bolt']], P, '泵头（PVDF）', 'wet', ex=(130, 0, 0), ang=40)
     bm = bmesh.new()
     cyl(bm, (104, 13, ZA + 46), (104, 26, ZA + 46), 5, seg=16, mi=0)
     cyl(bm, (104, 26, ZA + 46), (104, 34, ZA + 46), 8, seg=20, mi=1)
@@ -1392,10 +1491,10 @@ def build_p5(M):
                 pivot=(104, 0, zc), mov=f'ball{kind}', ex=(130, -50, 0))
     # ---- 配管
     bm = bmesh.new()
-    sweep(bm, [(104, 0, ZA + 100), (104, 0, ZA + 140), (112, 0, ZA + 158), (140, 0, ZA + 164), (210, 0, ZA + 164)], 5, seg=16)
+    sweep(bm, smooth([(104, 0, ZA + 100), (104, 0, ZA + 140), (113, 0, ZA + 158), (140, 0, ZA + 164), (210, 0, ZA + 164)]), 5, seg=16)
     sweep(bm, [(104, 0, ZA - 100), (104, 0, ZA - 112), (104, 0, 0)], 5, seg=16)
     add('P5_Pipes', bm, [M['tube']], P, '进出口软管', 'pipe', ex=(130, 0, 0), extras={'ghost': 1})
-    bm = bm_from(lambda b: sweep(b, [(-120, 50, 70), (-150, 50, 60), (-175, 40, 30), (-200, 20, 8)], 4, seg=10))
+    bm = bm_from(lambda b: sweep(b, smooth([(-132, 50, 70), (-150, 50, 67), (-175, 42, 34), (-205, 22, 6), (-240, 0, 5)]), 4, seg=10))
     add('P5_Cable', bm, [M['rubber']], P, '电源线', 'frame')
 
     # ---- 流线
@@ -1435,6 +1534,331 @@ def build_p5(M):
     S['cn'] = '电磁计量泵'
     S['center'] = L(P, (0, 0, 125))
     SPEC[P] = S
+
+
+# ================================================================ 外观细节
+# 螺栓、活套法兰、接头螺母、铭牌、电缆这些“让它看起来是台设备”的件。
+# 单独成零件，跟着所属的件一起拆开（ex 和它一样）；都是封闭网格，剖开时切面照样上色。
+
+
+def base_bolts(bm, pts, z, s=11, mi=0):
+    for x, y in pts:
+        hexbolt(bm, (x, y, z), (0, 0, 1), s=s, h=s * .6, mi=mi)
+
+
+def gauge(bm, c, d, r, body, face_h=9):
+    """小压力表的表壳（表盘是贴图）"""
+    c, d = Vector(c), Vector(d).normalized()
+    cyl(bm, c - d * face_h, c, r, mi=body, seg=28)
+
+
+def detail_p1(M):
+    P, ZA = 'P1', 150.0
+    C, XD, YV = (0, 0, ZA), -85.4, -17.0
+    exh = (0, 260, 0)
+    # 进出口：活套法兰 + 双头螺栓 + 垫片
+    bm = bmesh.new()
+    revolve(bm, [(27.3, 91), (50, 91), (50, 102), (48, 104), (33, 104), (31, 110), (27.3, 110)], C, 'Y', 48, 0, closed=True)
+    ring(bm, 21.6, 46, 90, 91, C, 'Y', 48, 2)
+    for k in range(8):
+        t = TAU * k / 8 + radians(22.5)
+        q = Vector(_axis_pt('Y', C, 41, t, 0))
+        hexbolt(bm, (q.x, 104, q.z), (0, 1, 0), s=8, h=5, mi=1)
+        hexbolt(bm, (q.x, 78, q.z), (0, -1, 0), s=8, h=5, mi=1)
+    revolve(bm, [(15.3, ZA + 141), (35, ZA + 141), (35, ZA + 151), (33.5, ZA + 152.5), (20, ZA + 152.5), (18.5, ZA + 158), (15.3, ZA + 158)],
+            (XD, YV, 0), 'Z', 40, 0, closed=True)
+    ring(bm, 10.6, 32, ZA + 140, ZA + 141, (XD, YV, 0), 'Z', 40, 2)
+    for k in range(4):
+        t = TAU * k / 4 + pi / 4
+        x, y = XD + 27 * cos(t), YV + 27 * sin(t)
+        hexbolt(bm, (x, y, ZA + 152.5), (0, 0, 1), s=7.5, h=4.5, mi=1)
+        hexbolt(bm, (x, y, ZA + 126), (0, 0, -1), s=7.5, h=4.5, mi=1)
+    add('P1_Flanges', bm, [M['nut'], M['bolt'], M['rubber']], P, '活套法兰 + 螺栓', 'frame', ex=exh)
+    # 排液堵头、流向箭头
+    bm = bmesh.new()
+    q = Vector(_axis_pt('Y', C, 66, radians(-65), 0))
+    cyl(bm, (q.x, -6, q.z), (q.x, 6, q.z), 11, seg=28, mi=0)
+    hexbolt(bm, (q.x, 6, q.z), (0, 1, 0), s=13, h=7, mi=0)
+    arrow(bm, (XD, .4, ZA + 92), (0, 0, 1), (0, 1, 0), 34, 15, mi=1)
+    arrow(bm, (0, 65, ZA + 27.4), (0, -1, 0), (0, 0, 1), 20, 13, mi=1)
+    add('P1_CasingTrim', bm, [M['nut'], M['arrow']], P, '排液堵头 · 流向标记', 'frame', ex=exh)
+    # 托架背面的螺母
+    bm = bmesh.new()
+    for k in range(8):
+        q = Vector(_axis_pt('Y', C, 99, TAU * k / 8 + radians(22.5), 0))
+        hexbolt(bm, (q.x, -44, q.z), (0, -1, 0), s=8, h=6, mi=0)
+    add('P1_BracketBolts', bm, [M['bolt']], P, '托架螺栓', 'frame', ex=(0, -60, 0))
+    # 电机：吊环、接线盒盖螺钉、格兰头、电缆、接地螺钉
+    exm = (0, -210, 0)
+    bm = bmesh.new()
+    cyl(bm, (0, -146, ZA + 66), (0, -146, ZA + 86), 11, 8, seg=24, mi=0)
+    torus(bm, (0, -146, ZA + 97), 'Y', 11.5, 3.4, 0)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            hexbolt(bm, (sx * 38, -215 + sy * 43, ZA + 119), (0, 0, 1), s=6, h=3.5, mi=0)
+    cyl(bm, (24, -262, ZA + 92), (24, -268, ZA + 92), 12, seg=24, mi=1)
+    hexnut(bm, (24, 0, ZA + 92), 'Y', -268, -276, 6.2, 22, 1)
+    knurl(bm, (24, 0, ZA + 92), 'Y', -276, -288, 6.2, 10, 1, 16)
+    sweep(bm, smooth([(24, -264, ZA + 92), (24, -296, ZA + 91), (52, -322, ZA + 74), (100, -335, ZA + 10), (106, -338, 60), (106, -342, 25)]), 6, seg=12, mi=2)
+    add('P1_MotorTrim', bm, [M['steelD'], M['housingD'], M['rubber']], P, '吊环 · 接线盒格兰头 · 电源线', 'drive', ex=exm)
+    bm = bm_from(lambda b: box(b, (43.6, -215, ZA + 92), (1.4, 76, 36), r=.5))
+    add('P1_PlateBack', bm, [M['steel']], P, '电机铭牌', 'drive', ex=exm)
+    decal('p1', P, '电机铭牌', (44.7, -215, ZA + 92), (0, 1, 0), (0, 0, 1), 72, 32, exm, 'drive')
+    # 底座：支脚底板、地脚螺栓
+    bm = bmesh.new()
+    for y, sy in ((-275, 44), (-170, 44), (-75, 30), (-15, 30)):
+        w = 96 if y < -20 else 86
+        box(bm, (0, y, 22.5), (2 * w, sy, 9), mi=0, r=1.5)
+        base_bolts(bm, [(-w + 9, y), (w - 9, y)], 27, 9, 1)
+    base_bolts(bm, [(sx * 112, y) for sx in (-1, 1) for y in (-366, 176)], 18, 12, 1)
+    add('P1_FootBolts', bm, [M['motorD'], M['bolt']], P, '支脚底板 · 地脚螺栓', 'frame')
+
+
+def detail_p2(M):
+    P = 'P2'
+    exl, exu = (0, 0, 0), (0, 0, 260)
+    # 泵头法兰螺栓、接头螺母、流向箭头
+    bm = bmesh.new()
+    for k in range(12):
+        t = radians(15 + 30 * k)
+        x, y = 86 * cos(t), 86 * sin(t)
+        if x > 0 and -90 < y < -32:            # 出口接管下面不放
+            continue
+        hexbolt(bm, (x, y, 187), (0, 0, 1), s=6.6, h=4, mi=1)
+    hexnut(bm, (0, 0, 0), 'Z', 272, 296, 17.3, 58, 0)
+    knurl(bm, (0, 0, 0), 'Z', 296, 304, 17.3, 24, 0, 18)
+    hexnut(bm, (0, -60, 182), 'X', 152, 174, 14.3, 52, 0)
+    knurl(bm, (0, -60, 182), 'X', 174, 181, 14.3, 21, 0, 18)
+    arrow(bm, (112, -60, 197.4), (1, 0, 0), (0, 0, 1), 26, 13, mi=2)
+    arrow(bm, (0, -18.2, 236), (0, 0, -1), (0, -1, 0), 26, 13, mi=2)
+    add('P2_HeadTrim', bm, [M['nut'], M['bolt'], M['arrow']], P, '接头螺母 · 泵头螺栓', 'frame', ex=exu)
+    # 电机壳：竖筋、支柱、底脚、插头
+    bm = bmesh.new()
+    for k in range(48):
+        t = TAU * k / 48
+        d = math.degrees(t)
+        if min(d, 360 - d) < 13 or abs(d - 308) < 17:
+            continue
+        gusset(bm, (0, 0, 0), 'Z', t, [(116, 14), (124, 17), (124, 108), (116, 113)], 3.2)
+    for t in (90, 210, 330):
+        x, y = 85 * cos(radians(t)), 85 * sin(radians(t))
+        cyl(bm, (x, y, 124), (x, y, 174.6), 4.2, seg=16, mi=2)
+        hexnut(bm, (x, y, 0), 'Z', 126, 132, 4.2, 13, 2)
+    for k in range(6):
+        t = radians(30 + 60 * k)
+        hexbolt(bm, (108 * cos(t), 108 * sin(t), 126), (0, 0, 1), s=7, h=4, mi=2)
+    for k in range(4):
+        R = Matrix.Rotation(radians(45 + 90 * k), 3, 'Z')
+        vs = box(bm, (130, 0, 5), (36, 34, 10), mi=1, r=2)
+        bmesh.ops.rotate(bm, verts=vs, cent=(0, 0, 0), matrix=R)
+        hexbolt(bm, R @ Vector((137, 0, 10)), (0, 0, 1), s=9, h=5, mi=2)
+    cyl(bm, (124, 0, 60), (131, 0, 60), 13, seg=28, mi=2)
+    knurl(bm, (0, 0, 60), 'X', 131, 146, 6.6, 12.5, 2, 18)
+    R = Matrix.Rotation(radians(-52), 3, 'Z')
+    vs = box(bm, (119.5, 0, 66), (4, 56, 38), mi=2, r=.6)
+    bmesh.ops.rotate(bm, verts=vs, cent=(0, 0, 0), matrix=R)
+    add('P2_HousingTrim', bm, [M['housing'], M['housingD'], M['bolt']], P, '散热筋 · 支柱 · 插头', 'frame', ex=exl)
+    decal('p2', P, '电机铭牌', R @ Vector((122, 0, 66)), R @ Vector((0, 1, 0)), (0, 0, 1), 52, 34, exl)
+    # 控制器：散热片、安装耳、插座、按键
+    exc = (0, -90, 0)
+    bm = bmesh.new()
+    for k in range(13):
+        box(bm, (-66 + 11 * k, -250, 96), (3, 100, 14), mi=0)
+    for sx in (-1, 1):
+        box(bm, (sx * 84, -250, 3), (24, 90, 6), mi=0, r=1.5)
+        base_bolts(bm, [(sx * 87, -280)], 6, 9, 1)
+    cyl(bm, (74, -240, 40), (80, -240, 40), 11, seg=24, mi=1)
+    knurl(bm, (0, -240, 40), 'X', 80, 92, 6.6, 10.5, 1, 16)
+    for x in (-52, -24, 4):
+        cyl(bm, (x, -304, 24), (x, -310, 24), 9, seg=24, mi=1)
+        knurl(bm, (x, 0, 24), 'Y', -316, -309, 5, 8, 1, 14)
+        cyl(bm, (x, -308, 24), (x, -311, 24), 5, seg=16, mi=2)
+    for z in (52, 38, 24):
+        cyl(bm, (56, -304, z + 14), (56, -309, z + 14), 4.6, seg=20, mi=0)
+    add('P2_ControllerTrim', bm, [M['alu'], M['bolt'], M['carbon']], P, '控制器散热片 · 插座', 'drive', ex=exc)
+    decal('lcd2', P, '控制器屏幕', (-20, -307.4, 60), (1, 0, 0), (0, 0, 1), 78, 30, exc, 'drive')
+
+
+def detail_p3(M):
+    P, ZA = 'P3', 200.0
+    C = (0, 0, ZA)
+    # 泵头：配管螺母、堵头、铭牌、流向
+    bm = bmesh.new()
+    for z in (112, 288):
+        hexnut(bm, (0, 0, z), 'Y', -133, -156, 16.3, 58, 0)
+        knurl(bm, (0, 0, z), 'Y', -156, -164, 16.3, 23, 0, 18)
+    for sx in (-1, 1):
+        for z in (176, 224):
+            hexbolt(bm, (sx * 47, -80, z), (0, -1, 0), s=11, h=6, mi=1)
+        for y in (-66, 66):
+            hexbolt(bm, (sx * 48, y, 310), (0, 0, 1), s=9, h=5, mi=1)
+    arrow(bm, (0, -102, 306.4), (0, -1, 0), (0, 0, 1), 28, 14, mi=2)
+    arrow(bm, (0, -102, 130.4), (0, 1, 0), (0, 0, 1), 28, 14, mi=2)
+    box(bm, (0, -80.6, 200), (68, 2, 42), mi=1, r=.6)
+    add('P3_HeadTrim', bm, [M['nut'], M['bolt'], M['arrow']], P, '接头螺母 · 泵头螺栓', 'frame', ex=(0, -30, 0))
+    decal('p3', P, '铭牌', (0, -82, 200), (1, 0, 0), (0, 0, 1), 64, 38, (0, -30, 0))
+    # 两侧空气室：8 根拉杆把端盖、外壳、波纹管法兰一起压在泵头上
+    for sg, side in ((-1, 'L'), (1, 'R')):
+        exs = (sg * 230, 0, 0)
+        bm = bmesh.new()
+        for k in range(8):
+            q = Vector(_axis_pt('X', C, 87, TAU * k / 8 + radians(22.5), 0))
+            cyl(bm, (sg * 69, q.y, q.z), (sg * 312, q.y, q.z), 3.2, seg=12, mi=0)
+            hexbolt(bm, (sg * 302, q.y, q.z), (sg, 0, 0), s=8.4, h=6, mi=0)
+            hexbolt(bm, (sg * 71, q.y, q.z), (sg, 0, 0), s=8.4, h=6, mi=0)
+        hexnut(bm, C, 'X', sg * 302, sg * 311, 12, 32, 1)
+        # 行程检测的电缆、空气快插
+        sweep(bm, smooth([(sg * 318, 0, ZA - 8), (sg * 319, 0, ZA - 30), (sg * 326, 14, ZA - 90), (sg * 322, 46, 60), (sg * 300, 72, 22)]), 3.2, seg=10, mi=2)
+        hexnut(bm, (sg * 270, 0, 0), 'Z', ZA + 80, ZA + 89, 5, 19, 1)
+        ring(bm, 4.6, 8.4, ZA + 89, ZA + 101, (sg * 270, 0, 0), 'Z', 24, 2)
+        ring(bm, 4.6, 6.6, ZA + 101, ZA + 104, (sg * 270, 0, 0), 'Z', 24, 3)
+        # 空气室底部的漏液检测口
+        cyl(bm, (sg * 150, 0, ZA - 78), (sg * 150, 0, ZA - 90), 9, seg=20, mi=1)
+        sweep(bm, smooth([(sg * 150, 0, ZA - 88), (sg * 150, 4, ZA - 112), (sg * 140, 40, 50), (sg * 120, 80, 22)]), 2.6, seg=10, mi=2)
+        add(f'P3_Rods{side}', bm, [M['bolt'], M['nut'], M['rubber'], M['airtube']], P, '拉杆 · 传感器线 · 气管快插', 'frame', ex=exs)
+    # 支架底板、鞍座、地脚
+    bm = bmesh.new()
+    for x, w in ((0, 128), (-200, 74), (200, 74)):
+        box(bm, (x, 0, 22), (w, 126, 8), mi=0, r=1.5)
+        base_bolts(bm, [(x + sx * (w / 2 - 7), y) for sx in (-1, 1) for y in (-40, 40)], 26, 8, 1)
+    base_bolts(bm, [(sx * 344, y) for sx in (-1, 1) for y in (-94, 134)], 18, 13, 1)
+    add('P3_FootBolts', bm, [M['motorD'], M['bolt']], P, '支架底板 · 地脚螺栓', 'frame')
+    # 换向阀两头的电磁线圈
+    exa = (0, 80, 0)
+    bm = bmesh.new()
+    for sg in (-1, 1):
+        cyl(bm, (sg * 48, 122, 58), (sg * 78, 122, 58), 15, seg=28, mi=0)
+        cyl(bm, (sg * 78, 122, 58), (sg * 84, 122, 58), 9, seg=20, mi=1)
+        box(bm, (sg * 64, 122, 80), (24, 22, 18), mi=0, r=2)
+        hexnut(bm, (sg * 30, 122, 0), 'Z', 85, 92, 4.6, 16, 2)
+    # 过滤减压阀 + 压力表
+    X, Y = 122, -66
+    cyl(bm, (X, Y, 26), (X, Y, 62), 13, 15, seg=28, mi=3)
+    cyl(bm, (X, Y, 20), (X, Y, 27), 5, seg=16, mi=1)
+    box(bm, (X, Y, 74), (38, 34, 26), mi=4, r=3)
+    knurl(bm, (X, Y, 0), 'Z', 88, 106, 2, 14, 0, 20)
+    cyl(bm, (X, Y, 86), (X, Y, 104), 9, seg=20, mi=0)
+    gauge(bm, (X, Y - 26, 74), (0, -1, 0), 14, 1)
+    box(bm, (X + 34, Y, 62), (30, 8, 88), mi=1)
+    sweep(bm, smooth([(X - 19, Y, 74), (X - 34, Y + 4, 72), (X - 38, 20, 52), (X - 40, 90, 34), (60, 118, 32), (50, 122, 32)]), 4.2, seg=10, mi=5)
+    add('P3_AirTrim', bm, [M['carbon'], M['steelD'], M['brass'], M['tube'], M['housingD'], M['airtube']], P,
+        '电磁线圈 · 过滤减压阀', 'drive', ex=exa)
+    decal('gauge', P, '气压表', (X, Y - 26.4, 74), (1, 0, 0), (0, 0, 1), 25, 25, exa, 'drive')
+    # 阻尼器上下箍 + 充气口
+    bm = bmesh.new()
+    ring(bm, 59.5, 66, 463, 476, (0, 0, 0), 'Z', 64, 0)
+    ring(bm, 59.5, 64, 312, 324, (0, 0, 0), 'Z', 64, 0)
+    for z in (366, 416):
+        ring(bm, 59.5, 62.5, z, z + 5, (0, 0, 0), 'Z', 64, 0)
+    hexnut(bm, (0, 0, 0), 'Z', 476, 484, 9, 26, 1)
+    knurl(bm, (0, 0, 0), 'Z', 490, 502, 3, 12, 2, 18)
+    cyl(bm, (0, 0, 488), (0, 0, 501), 5, seg=16, mi=2)
+    add('P3_DamperTrim', bm, [M['nut'], M['bolt'], M['carbon']], P, '阻尼器压环 · 调压旋钮', 'frame', ex=(0, 0, 180))
+
+
+def detail_p4(M):
+    P, ZA = 'P4', 190.0
+    C, ZT, ZB = (0, 0, ZA), ZA + 130, ZA - 130
+    # 上歧管：活接螺母、端堵、活套法兰
+    for nm, exv, up in (('Top', (0, 0, 140), 1), ('Bot', (0, -170, 0), -1)):
+        zc = ZT if up > 0 else ZB
+        bm = bmesh.new()
+        for sg in (-1, 1):
+            hexnut(bm, (sg * 64, 0, 0), 'Z', ZA + up * 90, ZA + up * 107, 17.9, 45, 0)
+            hexnut(bm, (0, 0, zc), 'X', sg * 84, sg * 97, 6, 37, 0)
+            cyl(bm, (sg * 82, 0, zc), (sg * 95, 0, zc), 8, seg=20, mi=0)
+        fa = (0, 0, 0) if up > 0 else (0, 0, ZB)
+        ax = 'Z' if up > 0 else 'Y'
+        q0 = ZT + 54 if up > 0 else -64
+        prof = [(17.3, 1), (34, 1), (34, 11), (32.5, 12.5), (21, 12.5), (20, 18), (17.3, 18)]
+        revolve(bm, [(r, q0 + up * a) for r, a in prof], fa, ax, 40, 0, closed=True)
+        ring(bm, 12.2, 32, *sorted((q0, q0 + up)), fa, ax, 40, 2)
+        for k in range(4):
+            q = Vector(_axis_pt(ax, fa, 27, TAU * k / 4 + pi / 4, q0))
+            d = Vector((0, 0, 1)) if up > 0 else Vector((0, -1, 0))
+            hexbolt(bm, q + d * 12.5, d, s=7.2, h=4.5, mi=1)
+            hexbolt(bm, q - d * 12, -d, s=7.2, h=4.5, mi=1)
+        if up > 0:
+            arrow(bm, (0, -18, ZT + 28), (0, 0, 1), (0, -1, 0), 22, 13, mi=3)
+        else:
+            arrow(bm, (0, -36, ZB + 18), (0, 1, 0), (0, 0, 1), 24, 13, mi=3)
+        add(f'P4_Trim{nm}', bm, [M['nut'], M['bolt'], M['rubber'], M['arrow']], P, '活接螺母 · 活套法兰', 'frame', ex=exv)
+    # 空气阀：盖板螺钉、进气快插、消音器棱
+    exa = (0, 0, 70)
+    bm = bmesh.new()
+    Z = ZA + 84
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            hexbolt(bm, (sx * 34, -36, Z + sz * 15), (0, -1, 0), s=7, h=4, mi=0)
+    hexnut(bm, (0, 0, Z), 'Y', -36, -45, 6.8, 21, 1)
+    ring(bm, 4.6, 9, -72, -58, (0, 0, Z), 'Y', 24, 2)
+    ring(bm, 4.6, 7, -75, -72, (0, 0, Z), 'Y', 24, 3)
+    for y in (42, 49, 56, 63, 70):
+        ring(bm, 13.5, 16.5, y, y + 3.4, (0, 0, Z), 'Y', 28, 2)
+    add('P4_AirTrim', bm, [M['bolt'], M['brass'], M['carbon'], M['airtube']], P, '气管快插 · 消音器', 'frame', ex=exa)
+    # 铭牌 + 底脚
+    bm = bmesh.new()
+    box(bm, (0, -69, ZA + 8), (56, 3, 34), mi=0, r=.6)
+    for sg in (-1, 1):
+        base_bolts(bm, [(sg * 121, -71), (sg * 121, 71)], 4, 9, 0)
+        box(bm, (sg * 92, 0, 8), (60, 124, 8), mi=1, r=1.5)
+        base_bolts(bm, [(sg * 104, -40), (sg * 104, 40)], 12, 10, 0)
+        for y in (-34, 34):
+            prism(bm, [(sg * 84, y, 10), (sg * 118, y, 10), (sg * 84, y, 40)], (0, 1, 0), 6, 1)
+    add('P4_FootTrim', bm, [M['bolt'], M['motorD']], P, '铭牌底板 · 底脚', 'frame')
+    decal('p4', P, '铭牌', (0, -70.8, ZA + 8), (1, 0, 0), (0, 0, 1), 53, 31)
+
+
+def detail_p5(M):
+    P, ZA = 'P5', 125.0
+    # 机壳：密封条、盖螺钉、顶上散热筋、插座
+    go = bm_from(lambda b: box(b, (-20, 0, ZA), (200, 151.4, 171.4), r=12, seg=3))
+    gi = [bm_from(lambda b: box(b, (-20, 0, ZA), (220, 149, 169), r=11, seg=3)),
+          bm_from(lambda b: box(b, (-60, 0, ZA), (211, 200, 200))), bm_from(lambda b: box(b, (120, 0, ZA), (143, 200, 200)))]
+    bm = boolean(go, cuts=gi, name='P5gasket')
+    setmat(bm, 0)
+    for k in range(9):
+        box(bm, (-38, -40 + 10 * k, 212), (136, 3.4, 8), mi=1, r=1)
+    for x in (-108, 30):
+        for z in (54, 196):
+            hexbolt(bm, (x, -75, z), (0, -1, 0), s=6.5, h=3.5, mi=2)
+    for i, x in enumerate((-82, -54, -26)):
+        cyl(bm, (x, -74, 78), (x, -80, 78), 10, seg=28, mi=2)
+        knurl(bm, (x, 0, 78), 'Y', -90, -80, 5.2, 9, 0 if i else 2, 16)
+        cyl(bm, (x, -78, 78), (x, -86, 78), 5.4, seg=16, mi=0)
+    sweep(bm, smooth([(-82, -86, 78), (-82, -104, 76), (-86, -122, 50), (-104, -132, 14), (-150, -138, 5), (-190, -140, 4)]), 4, seg=10, mi=0)
+    hexnut(bm, (0, 50, 70), 'X', -120, -128, 4.2, 17, 0)
+    knurl(bm, (0, 50, 70), 'X', -136, -128, 4.2, 8, 0, 14)
+    # 底板
+    box(bm, (-25, 0, 4), (236, 198, 8), mi=3, r=2)
+    base_bolts(bm, [(x, y) for x in (-128, 78) for y in (-89, 89)], 8, 10, 2)
+    add('P5_HousingTrim', bm, [M['rubber'], M['housing'], M['bolt'], M['base']], P, '密封条 · 插座 · 底板', 'frame')
+    # 面板：屏幕、刻度、指示灯
+    exp_ = (0, -60, 0)
+    bm = bmesh.new()
+    for k in range(9):
+        t = radians(-130 + 260 * k / 8)
+        c = Vector((35 + 18 * sin(t), -77.7, 155 + 18 * cos(t)))
+        box(bm, c, (1.4, 1, 4.6), mi=0, rot=[('Y', math.degrees(t))])
+    for k, x in enumerate((8, 16)):
+        cyl(bm, (x - 2, -77, 182), (x - 2, -79, 182), 2.2, seg=16, mi=1 + k)
+    knurl(bm, (35, 0, 155), 'Y', -87, -78, 12, 14.4, 3, 18)
+    add('P5_PanelTrim', bm, [M['label'], M['led'], M['knob'], M['knob']], P, '旋钮刻度 · 指示灯', 'frame', ex=exp_)
+    decal('lcd5', P, '显示屏', (-40, -79.3, 172), (1, 0, 0), (0, 0, 1), 60, 22, exp_)
+    decal('p5', P, '铭牌', (14, -75.5, 86), (1, 0, 0), (0, 0, 1), 52, 30)
+    # 泵头：软管螺母、阀座接合处、流向
+    exh = (130, 0, 0)
+    bm = bmesh.new()
+    for s_ in (-1, 1):
+        hexnut(bm, (104, 0, 0), 'Z', ZA + s_ * 86.5, ZA + s_ * 102, 9.05, 27, 0)
+        knurl(bm, (104, 0, 0), 'Z', ZA + s_ * 102, ZA + s_ * 108, 5.1, 10.5, 0, 14)
+        knurl(bm, (104, 0, 0), 'Z', ZA + s_ * 74, ZA + s_ * 84, 12.9, 16, 0, 20)
+    arrow(bm, (122.4, 0, ZA), (0, 0, 1), (1, 0, 0), 30, 15, mi=1)
+    sweep(bm, smooth([(104, 34, ZA + 46), (104, 48, ZA + 45), (108, 64, ZA + 20), (108, 70, 60), (108, 74, 4)]), 3, seg=10, mi=2)
+    add('P5_HeadTrim', bm, [M['nut'], M['arrow'], M['tube']], P, '软管螺母 · 流向标记', 'frame', ex=exh)
+
+
+DETAILS = {'P1': detail_p1, 'P2': detail_p2, 'P3': detail_p3, 'P4': detail_p4, 'P5': detail_p5}
 
 
 # ================================================================ 场景、导出、渲染
@@ -1553,6 +1977,7 @@ def main():
         if only and key not in only:
             continue
         fn(M)
+        DETAILS[key](M)
         print('[OK] built', key)
     tris = 0
     for o, _ in OBJS:
@@ -1577,7 +2002,7 @@ def cut_copies(pump, n, p):
     made = []
     n = Vector(n).normalized()
     for ob, pp in OBJS:
-        if pp != pump or ob.get('role') == 'pipe':
+        if pp != pump or ob.get('role') == 'pipe' or '_Decal_' in ob.name:
             continue
         me = ob.data.copy()
         c = bpy.data.objects.new(ob.name + '_cut', me)
