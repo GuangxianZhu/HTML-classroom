@@ -45,6 +45,16 @@ if errorlevel 1 (
 )
 popd
 
+rem ---- the car simulator page shares these chapters and models, pack it too ----
+set "SIM="
+for /d %%D in ("..\*") do if exist "%%D\blender\powertrain_ehev.py" set "SIM=%%D"
+if defined SIM (
+    pushd "%SIM%\web"
+    call npm install --silent
+    node build.mjs
+    popd
+)
+
 echo Done. Opening index.html...
 start "" "index.html"
 pause

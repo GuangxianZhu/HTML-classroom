@@ -41,6 +41,8 @@ python3 offline-html/tools/pack.py --all       # 全部重打
 | 压缩和还原 | `tools/codec.py`、`tools/decode.js`，两边要一起改 |
 | 多页课程的外壳 | `tools/shell.html`、`tools/frame.js` |
 
+网页旁边还有用到时才载入的脚本（例如 `汽车模拟器/models/`）时，在网页里写一行 `<!--offline-inline models/a.js models/b.js-->`，打包时会把它们塞进这个位置。
+
 打包时会先检查原网页和模型数据里有没有密钥，发现就停下。
 
 `index.html`、`sw.js`、`tools/state.json` 和编号开头的 html 都是生成的，不要手改。

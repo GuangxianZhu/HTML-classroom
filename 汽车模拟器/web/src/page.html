@@ -1,7 +1,8 @@
 <title>汽车模拟器</title>
 <style>
 :root {
-  /* 版式：左边是三维的车，右边一列仪表和图，底下一条挡位和踏板；手机上从上到下排，踏板钉在最底下。
+  /* 版式：左边是三维的车，右边一列，底下一条；手机上从上到下排。顶上切「开 / 拆 / 学」：
+     开 = 仪表和图 + 挡位踏板，拆 = 零件清单，学 = 八章课 + 章节条。body[data-go] 决定露出哪一套。
      颜色照老式仪表台：黑底、暖白字、橙红指针、琥珀色背光。只做深色这一套。 */
   --bg: #11151a; --panel: #1a2027; --panel2: #232b34; --line: #33404c;
   --ink: #ece7da; --dim: #94a0ac;
@@ -21,10 +22,10 @@ button { cursor: pointer; }
 h1, h2, p { margin: 0; }
 .num { font-family: var(--num); font-variant-numeric: tabular-nums; }
 
-#app { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
-header { display: flex; align-items: baseline; gap: 12px; padding: 9px 16px 8px; border-bottom: 1px solid var(--line); }
-header h1 { font-size: 17px; font-weight: 650; letter-spacing: .04em; }
-header .sub { color: var(--dim); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+#app > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 9px 16px 8px; border-bottom: 1px solid var(--line); }
+#app > header h1 { font-size: 17px; font-weight: 650; letter-spacing: .04em; }
+#app > header .sub { flex: 1 1 0; min-width: 0; color: var(--dim); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; min-height: 0; }
 #stageWrap { position: relative; min-width: 0; min-height: 0; background: radial-gradient(120% 90% at 50% 18%, #26313c 0%, #151b21 58%, #0e1216 100%); }
@@ -47,16 +48,16 @@ select { background: rgba(17, 21, 26, .78); border: 1px solid var(--line); borde
 #loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--dim); font-size: 14px; }
 #loading[hidden] { display: none; }
 
-#side { overflow-y: auto; border-left: 1px solid var(--line); background: var(--panel); padding: 12px 16px 20px; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
-#side h2 { font-size: 13px; font-weight: 650; color: var(--amber); letter-spacing: .06em; margin-bottom: 7px; }
+.side { overflow-y: auto; border-left: 1px solid var(--line); background: var(--panel); padding: 12px 16px 20px; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.sim h2 { font-size: 13px; font-weight: 650; color: var(--amber); letter-spacing: .06em; margin-bottom: 7px; }
 #now { background: var(--panel2); border-radius: 10px; padding: 10px 12px; }
 #nowText { font-size: 13.5px; line-height: 1.55; min-height: 4.6em; }
 #chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 7px; min-height: 22px; }
-.chip { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); white-space: nowrap; }
-.chip.on { border-color: var(--info); color: var(--info); }
-.chip.ok { border-color: var(--ok); color: var(--ok); }
-.chip.warn { border-color: var(--warn); color: var(--warn); }
-.chip.bad { border-color: var(--bad); color: var(--bad); }
+.sim .chip { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); white-space: nowrap; }
+.sim .chip.on { border-color: var(--info); color: var(--info); }
+.sim .chip.ok { border-color: var(--ok); color: var(--ok); }
+.sim .chip.warn { border-color: var(--warn); color: var(--warn); }
+.sim .chip.bad { border-color: var(--bad); color: var(--bad); }
 
 .dials { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .dials svg { width: 100%; max-width: 190px; height: auto; display: block; margin: 0 auto; }
@@ -93,8 +94,8 @@ canvas.plot { width: 100%; display: block; border-radius: 8px; background: #0d10
 .pulrow b { display: block; font: 600 17px var(--num); color: var(--ink); font-variant-numeric: tabular-nums; }
 .pulrow .mid { text-align: center; }
 .pulrow .mid b { font-size: 26px; color: var(--amber); line-height: 1.1; }
-.note { font-size: 12px; color: var(--dim); margin-top: 6px; line-height: 1.5; }
-.key { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: baseline; }
+.sim .note { font-size: 12px; color: var(--dim); margin-top: 6px; line-height: 1.5; }
+.sim .key { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: baseline; }
 
 #ebar { display: flex; height: 22px; border-radius: 6px; overflow: hidden; background: #0d1014; }
 #ebar i { display: block; height: 100%; min-width: 0; transition: flex-grow .15s linear; }
@@ -105,10 +106,10 @@ canvas.plot { width: 100%; display: block; border-radius: 8px; background: #0d10
 
 .facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; font-size: 12.5px; line-height: 1.55; }
 .facts li { padding-left: 46px; position: relative; }
-.tag { position: absolute; left: 0; top: 2px; font-size: 11px; line-height: 1.5; padding: 0 5px; border-radius: 4px; border: 1px solid var(--line); color: var(--dim); }
-.tag.t1 { border-color: var(--ok); color: var(--ok); }
-.tag.t2 { border-color: var(--info); color: var(--info); }
-.tag.t3 { border-color: var(--warn); color: var(--warn); }
+.sim .tag { position: absolute; left: 0; top: 2px; font-size: 11px; line-height: 1.5; padding: 0 5px; border-radius: 4px; border: 1px solid var(--line); color: var(--dim); }
+.sim .tag.t1 { border-color: var(--ok); color: var(--ok); }
+.sim .tag.t2 { border-color: var(--info); color: var(--info); }
+.sim .tag.t3 { border-color: var(--warn); color: var(--warn); }
 .spec { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
 
 footer { border-top: 1px solid var(--line); background: var(--panel); padding: 9px 16px 11px; display: grid; gap: 8px 16px;
@@ -119,21 +120,21 @@ footer { border-top: 1px solid var(--line); background: var(--panel); padding: 9
 .pedal { display: grid; grid-template-columns: auto minmax(0, 1fr) 46px; align-items: center; gap: 9px; }
 .pedal label { font-size: 13px; font-weight: 650; }
 .pedal output { font: 600 16px var(--num); text-align: right; font-variant-numeric: tabular-nums; }
-input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 34px; background: none; margin: 0; --p: 0%; --c: var(--amber); }
-input[type=range]::-webkit-slider-runnable-track { height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--c) var(--p), #0d1014 var(--p)); border: 1px solid var(--line); }
-input[type=range]::-moz-range-track { height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--c) var(--p), #0d1014 var(--p)); border: 1px solid var(--line); }
-input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); border: 3px solid var(--c); margin-top: -9px; }
-input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--ink); border: 3px solid var(--c); }
+.sim input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 34px; background: none; margin: 0; --p: 0%; --c: var(--amber); }
+.sim input[type=range]::-webkit-slider-runnable-track { height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--c) var(--p), #0d1014 var(--p)); border: 1px solid var(--line); }
+.sim input[type=range]::-moz-range-track { height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--c) var(--p), #0d1014 var(--p)); border: 1px solid var(--line); }
+.sim input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); border: 3px solid var(--c); margin-top: -9px; }
+.sim input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--ink); border: 3px solid var(--c); }
 #brk { --c: var(--bad); }
 .misc { display: flex; gap: 6px; align-items: center; }
 .keys { grid-column: 1 / -1; font-size: 11.5px; color: var(--dim); margin-top: -3px; }
 
 @media (max-width: 900px) {
   body { font-size: 13.5px; }
-  header { padding: 7px 12px 6px; }
+  #app > header { padding: 7px 12px 6px; }
   main { display: flex; flex-direction: column; }
   #stageWrap { flex: 0 0 39%; }
-  #side { border-left: 0; border-top: 1px solid var(--line); padding: 10px 12px 16px; flex: 1 1 0; }
+  .side { border-left: 0; border-top: 1px solid var(--line); padding: 10px 12px 16px; flex: 1 1 0; }
   #modes { left: 8px; top: 8px; right: 8px; }
   #slowWrap { top: auto; bottom: 8px; left: 8px; right: auto; }
   #slowWrap .lab { display: none; }
@@ -152,21 +153,68 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
 }
 @media (max-width: 420px) {
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  header .sub { display: none; }
+  #app > header .sub { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { #ebar i { transition: none; } }
 body[data-pt="ehev"] .cvt-only,body[data-pt="cvt"] .ehev-only{display:none}
-#pts{margin-left:14px}
+/* 开 / 拆 / 学 */
+#tabs button { font-size: 15px; font-weight: 650; padding: 6px 18px; letter-spacing: .06em; }
+body:not([data-go="drive"]) .go-drive, body:not([data-go="take"]) .go-take, body:not([data-go="learn"]) .go-learn { display: none !important; }
+body[data-go="learn"] .not-learn { display: none; }
+.over { position: absolute; inset: 0; pointer-events: none; }
+.over > * { pointer-events: auto; }
+.over > #tip, .over > #tags, .over > #flab { pointer-events: none; }
+#stageWrap #loading { background: rgba(14, 18, 22, .72); z-index: 6; text-align: center; padding: 20px; }
+.golink { display: inline-block; border: 1px solid var(--info); color: var(--info); background: none; border-radius: 8px; padding: 6px 11px; font-size: 13px; text-align: left; }
+.golink:hover { background: rgba(98, 189, 240, .12); }
+#nowGo { margin-top: 8px; }
+/* 拆 */
+.parts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.parts button { text-align: left; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); padding: 8px 10px; font-size: 13px; line-height: 1.35; }
+.parts button:hover { border-color: var(--amber); }
+.parts button[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); color: #1b1408; font-weight: 650; }
+#partCard { background: var(--panel2); border-radius: 10px; padding: 11px 13px; border-left: 3px solid var(--amber); }
+#partCard h3 { margin: 0 0 4px; font-size: 16px; }
+#partCard p { font-size: 13.5px; line-height: 1.65; min-height: 5em; }
+#partCard .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+.exrow { display: grid; grid-template-columns: auto minmax(0, 1fr) 46px; gap: 10px; align-items: center; font-size: 13.5px; font-weight: 650; }
+.exrow output { text-align: right; font: 600 16px var(--num); }
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+/* 学：样式来自 飞度混动原理/web/src/lesson.css，打包时套进 .learn { }，颜色换成这一页的底色 */
+.learn {
+  --bg2: #26313c; --fg: var(--ink); --muted: var(--dim); --accent: #62bdf0; --accent-ink: #08141c; --chart-bg: #0d1014; --soft: #cdd2d6;
+  --fuel: #ff5a5a; --mech: #58e0a0; --ac: #c78bff; --dc: #ffb547; --exh: #a7b0bb; --heat: #ff8a5c;
+  --pole-n: #ff7a90; --pole-s: #7fb2ff; --cur-out: #ff9f43; --cur-in: #3fc5ff; --good: #4fd18b; --warn: #ff7066; --vio: #c78bff;
+  --f-cn: var(--text); --f-num: var(--num); --f-mono: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+}
+/*LESSON*/
+#tags, #flab { position: absolute; inset: 0; overflow: hidden; }
+#nav { display: flex; border-top: 1px solid var(--line); background: var(--panel); overflow-x: auto; scrollbar-width: none; }
+#nav::-webkit-scrollbar { display: none; }
+@media (max-width: 900px) {
+  #app > header { gap: 6px 10px; }
+  #app > header h1 { font-size: 15px; }
+  #app > header .sub { display: none; }
+  #tabs button { padding: 5px 14px; }
+  #pts button { padding: 6px 9px; }
+  .parts button { padding: 7px 9px; }
+}
 .socrow{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--dim);margin:2px 0 10px}
-.socbar{flex:1;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
-.socbar i{display:block;height:100%;width:50%;background:var(--amber)}
+.sim .socbar{flex:1;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.sim .socbar i{display:block;height:100%;width:50%;background:var(--amber)}
 #hNote a{color:var(--info)}
 </style>
 
+<!--offline-inline models/car.js models/pt_ehev.js-->
 <div id="app">
   <header>
     <h1>汽车模拟器</h1>
-    <div class="seg" id="pts" role="group" aria-label="装哪套动力">
+    <nav class="seg" id="tabs" aria-label="怎么玩">
+      <button data-go="drive" aria-pressed="true">开</button>
+      <button data-go="take" aria-pressed="false">拆</button>
+      <button data-go="learn" aria-pressed="false">学</button>
+    </nav>
+    <div class="seg not-learn" id="pts" role="group" aria-label="装哪套动力">
       <button data-pt="cvt" aria-pressed="true">燃油 + CVT</button>
       <button data-pt="ehev" aria-pressed="false">两电机混动</button>
     </div>
@@ -175,6 +223,7 @@ body[data-pt="ehev"] .cvt-only,body[data-pt="cvt"] .ehev-only{display:none}
   <main>
     <section id="stageWrap" aria-label="三维模型">
       <canvas id="gl"></canvas>
+      <div class="over sim go-drive">
       <div class="float" id="modes">
         <div class="seg" role="group" aria-label="看什么">
           <button data-mode="car" aria-pressed="false">整车</button>
@@ -202,13 +251,21 @@ body[data-pt="ehev"] .cvt-only,body[data-pt="cvt"] .ehev-only{display:none}
         <button class="chipbtn" id="camFeet" hidden>看脚下</button>
       </div>
       <div class="float" id="tip" hidden></div>
-      <div id="loading">正在把车搬进来…</div>
+      </div>
+      <div class="over learn go-learn">
+        <div id="tags"></div>
+        <div id="flab"></div>
+        <div class="slow" id="lslow" hidden></div>
+        <div class="legend3d" id="lg" hidden></div>
+      </div>
+      <div id="loading">正在把车搬进来（约 4 MB）…</div>
     </section>
 
-    <aside id="side">
+    <aside id="side" class="side sim go-drive">
       <div id="now" aria-live="off">
         <div id="chips"></div>
         <p id="nowText"></p>
+        <button class="golink" id="nowGo" hidden></button>
       </div>
 
       <div class="dials">
@@ -264,9 +321,25 @@ body[data-pt="ehev"] .cvt-only,body[data-pt="cvt"] .ehev-only{display:none}
         <ul class="facts" id="facts"></ul>
       </section>
     </aside>
+
+    <aside id="takeSide" class="side sim go-take">
+      <div class="exrow"><label for="exp">拆开</label><input type="range" id="exp" min="0" max="100" step="1" value="0"><output id="expOut" for="exp" class="num">0%</output></div>
+      <div class="row">
+        <button class="chipbtn" id="tkClear" aria-pressed="false">外壳透明</button>
+        <button class="chipbtn" id="tkBody" aria-pressed="false">连车身一起拆</button>
+        <button class="chipbtn" id="tkSpin" aria-pressed="false">转起来</button>
+      </div>
+      <div id="partCard"></div>
+      <section>
+        <h2>零件</h2>
+        <div class="parts" id="parts"></div>
+      </section>
+    </aside>
+
+    <aside id="learnSide" class="side learn go-learn"></aside>
   </main>
 
-  <footer>
+  <footer class="sim go-drive">
     <div id="gears" role="group" aria-label="挡位">
       <button data-gear="P" aria-pressed="true">P</button>
       <button data-gear="R" aria-pressed="false">R</button>
@@ -294,4 +367,5 @@ body[data-pt="ehev"] .cvt-only,body[data-pt="cvt"] .ehev-only{display:none}
     </div>
     <div class="keys">键盘：按住 ↑ 或 W 踩油门，按住空格或 ↓ 踩刹车，P / R / N / D 换挡。拖动画面转视角（驾驶位里是转头），点零件看名字和它现在的转速。</div>
   </footer>
+  <nav id="nav" class="learn go-learn" aria-label="章节"></nav>
 </div>

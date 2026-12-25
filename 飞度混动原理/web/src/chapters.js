@@ -19,23 +19,10 @@ const btn = (id, label, pressed) => `<button class="btn" id="${id}" type="button
 const EV = { o: ['b', '官方资料'], a: ['a', '公认'], b: ['c', '工程实践 / 媒体'], c: ['c', '本页简化'], d: ['d', '我的推测'] };
 const note = (title, ev, body) => `<div class="note"><h3>${title}${(Array.isArray(ev) ? ev : ev ? [ev] : []).map((e) => ` <span class="ev ${EV[e][0]}">${EV[e][1]}</span>`).join('')}</h3>${body}</div>`;
 const key = (c, t) => `<span><i style="background:${c}"></i>${t}</span>`;
-// 先猜再看的小题、分步算式（和 踏板摩托车动力系统 同一套写法）
+// 结论框、分步算式
 const CH = (id) => `第 ${CHAPTERS.findIndex((c) => c.id === id) + 1} 章`;
-const quiz = (id, q, opts) => `<div class="quiz" id="${id}"><p class="qq"><b>先猜一猜</b>${q}</p>
-  <div class="qo">${opts.map((o, i) => `<button type="button" class="btn" data-i="${i}">${'ABCD'[i]}. ${o}</button>`).join('')}</div>
-  <div class="qa stepnote" hidden></div></div>`;
-function quizBind(id, right, explain) {
-  const box = $(id), ans = box.querySelector('.qa');
-  box.querySelectorAll('.qo button').forEach((b) => {
-    b.onclick = () => {
-      const ok = +b.dataset.i === right;
-      box.querySelectorAll('.qo button').forEach((x) => { x.classList.remove('yes', 'no'); if (+x.dataset.i === right) x.classList.add('yes'); });
-      if (!ok) b.classList.add('no');
-      ans.hidden = false;
-      ans.innerHTML = `<b>${ok ? '对了。' : '不是这个。'}</b>${explain}`;
-    };
-  });
-}
+/** 结论框：先把答案说出来，下面的算式和模型再说为什么 */
+const answer = (q, a) => `<div class="answer"><p class="qq">${q}</p><p>${a}</p></div>`;
 const calc = (no, title, html) => `<div class="calc"><h4><i>${no}</i>${title}</h4>${html}</div>`;
 const eq = (id) => `<div class="eq" id="${id}"></div>`;
 const hl = (v) => `<b>${v}</b>`;        // 会跟着滑块变的数
@@ -337,11 +324,10 @@ const ecvt = {
         tags: ['wheel', 'diff', 'counter'], hl: ['diff', 'counter'], flows: false, mode: 'off',
         html: () => `
           <p class="stepnote"><b>这一步只看一对齿轮。</b>车轮连着一个 65 齿的大齿圈（差速器），它咬着旁边一根轴上的 19 齿小齿轮。这根轴叫<b>中间轴</b>。</p>
-          ${quiz('q3a', '小齿轮（19 齿）转 1 圈，大齿圈（65 齿）转了多少？', ['也是 1 圈', '约 0.29 圈（19 ÷ 65）', '约 3.42 圈（65 ÷ 19）', '不一定，看转得多快'])}
+          ${answer('小齿轮（19 齿）转 1 圈，大齿圈（65 齿）只转约 0.29 圈', '小齿轮转 1 圈推过去 19 个齿，大齿圈有 65 个齿，所以是 19 ÷ 65 ≈ 0.29 圈。和转得多快没关系，这个比例永远不变。')}
           ${calc(2, '齿咬着齿，一个齿只能推过去一个齿', `<p>两个齿轮在咬合的地方，每分钟走过的<b>齿数必须一样多</b>，不会打滑。所以齿少的转得快，齿多的转得慢，倍数就是齿数比，而且是<b>固定</b>的。</p><p>反过来算：车轮（大齿圈）转 1 圈走过 65 个齿，小齿轮只有 19 个齿，要转 65 ÷ 19 ≈ <b>${f2(R3.F)}</b> 圈。</p>${eq('q2a')}`)}
           <div class="kpis">${kpi('r-w', '车轮')}${kpi('r-c', '中间轴')}</div>
           <p class="stepnote"><b>顺带一句</b> <span class="ev a">公认</span>：转速降几倍，扭矩（拧的力气）就大几倍。中间轴转得快、劲小；到车轮转得慢、劲大。齿轮不凭空多出功率，只是在“快”和“有劲”之间换。</p>`,
-        bind: () => quizBind('q3a', 1, '小齿轮转 1 圈推过去 19 个齿，大齿圈有 65 个齿，所以只转了 19 ÷ 65 ≈ 0.29 圈。和转得多快没关系，这个比例永远不变。'),
         live: (n) => set('q2a', `中间轴 = 车轮 ${hl(f0(n.W))} × 65 ÷ 19 = ${rs(f0(n.C))} rpm`),
       },
       // ---- 3 电机 → 车轮
@@ -382,7 +368,7 @@ const ecvt = {
         tags: ['eng', 'gen', 'clu', 'ed'], hl: ['edrive', 'input'], flows: true, mode: 'gen',
         html: () => `
           <p class="stepnote"><b>这一步只加离合器。</b>离合器就是两组叠在一起的摩擦片，一组跟输入轴（发动机），一组跟直驱齿轮（车轮）。<b>分开</b>时两边各转各的；<b>压紧</b>后变成一个整体，两边转速必须一样。</p>
-          ${quiz('q3b', '车速 80 km/h，离合器合上以后，发动机是多少转？', ['看油门，踩得深就转得快', `约 ${f0(S.lockRpm(K80))} rpm，只由车速决定`, `和驱动电机一样，约 ${f0(S.motorRpm(K80))} rpm`, `和车轮一样，约 ${f0(S.rad2rpm(S.wheelW(K80)))} rpm`])}
+          ${answer(`车速 80 km/h 合上离合器，发动机就是约 ${f0(S.lockRpm(K80))} rpm`, `合上以后，发动机和直驱齿轮是一个整体。直驱齿轮永远是车轮的 ${f2(CAR.Ge)} 倍，所以发动机也是：${f0(S.rad2rpm(S.wheelW(K80)))} × ${f2(CAR.Ge)} ≈ ${f0(S.lockRpm(K80))} rpm。油门这时只改变发动机出多大的力，改不了转速。`)}
           <div class="btns" role="group" aria-label="发动机">${btn('e-off', '发动机熄火', false)}${btn('e-gen', '发电（离合器分开）', true)}${btn('e-lock', '合上离合器（直驱）', false)}</div>
           ${ctl('ng3', '发电时转速', 1000, 4500, 50, nGen)}
           <p class="mini" id="msg3"></p>
@@ -391,7 +377,6 @@ const ecvt = {
           ${calc(5, '合上以后', `${eq('q5a')}<p>把前面几步连起来：车速 → 车轮转速 → × ${f2(CAR.Ge)} → 直驱齿轮 → 离合器压紧 → 发动机。每一环都是固定的，所以<b>发动机转速被车速钉死</b>，每 1 km/h 对应约 ${f1(S.rpmPerKmh)} rpm。</p>`)}
           <p class="stepnote"><b>动手试：</b>① 现在两条线是分开的，拖“发电时转速”，橙线动、绿线不动。② 点“合上离合器”：发电机先把发动机拉到和绿线一样高（同步），再压紧。③ 合上以后拖车速，两条线一起走；这时“发电时转速”滑块不再起作用。</p>`,
         bind: () => {
-          quizBind('q3b', 1, `合上以后，发动机和直驱齿轮是一个整体。直驱齿轮永远是车轮的 ${f2(CAR.Ge)} 倍，所以发动机也是：${f0(S.rad2rpm(S.wheelW(K80)))} × ${f2(CAR.Ge)} ≈ ${f0(S.lockRpm(K80))} rpm。油门这时只改变发动机出多大的力，改不了转速。`);
           bind('ng3', (x) => { nGen = x; }, (x) => `${x} rpm`);
           $('e-off').onclick = () => pickMode('off'); $('e-gen').onclick = () => pickMode('gen'); $('e-lock').onclick = () => pickMode('lock');
           p3 = new Plot($('p3'), { l: 40, b: 18, t: 8 });
@@ -406,12 +391,11 @@ const ecvt = {
         html: () => `
           <p class="stepnote"><b>最后一步：这有什么后果。</b>发动机转速被车速钉死，倍数还只有一个。把各个车速对应的发动机转速列出来：</p>
           <div class="tw"><table><thead><tr><th>车速</th><th>合上时发动机转速</th><th>能不能合</th></tr></thead><tbody>${[20, 40, 60, 80, 100, 120].map((k) => `<tr><th>${k} km/h</th><td>${f0(S.lockRpm(k / 3.6))} rpm</td><td>${k < 45 ? '太低，不合' : '可以'}</td></tr>`).join('')}</tbody></table></div>
-          ${quiz('q3c', '在 20 km/h 的小路上，能不能合上离合器让发动机直接推车？', ['能：电脑会自动换到低挡', '能：多踩点油门，把转速拉上去就行', `不能：发动机只有约 ${f0(S.lockRpm(20 / 3.6))} rpm，转得太慢，会抖甚至熄火`, '能：离合器可以只合上一半，一直打滑着用'])}
+          ${answer(`20 km/h 时不能合离合器：发动机只有约 ${f0(S.lockRpm(20 / 3.6))} rpm，会抖甚至熄火`, '没有低挡可换；合上以后油门改不了转速（第 5 步）；一直打滑会把摩擦片烧掉，这个离合器只用来“合”或“分”。所以低速就是不合，车由电机推。')}
           <p class="mini" id="msg3"></p>
           <div class="kpis">${kpi('r-e', '直驱齿轮')}${kpi('r-i', '发动机')}</div>
           <p class="stepnote"><b>和普通汽油车比：</b>普通车有好几个挡（或一套无级变速），就是为了不管车速多少，都能让发动机待在合适的转速。这里只有一个固定倍数，相当于只有<b>最高挡</b>。所以低速、起步、急加速都不合离合器，交给电机；发动机只管发电，转速想定多少定多少（第 4 步）。</p>
           <p class="stepnote"><b>下一章接着问：</b>表里写“可以”不等于“划算”。合上以后发动机转速没得选，只能靠油门调出力，不一定落在省油的地方。${CH('engmap')}看这件事，${CH('highway')}算什么车速以上合上才真的省。</p>`,
-        bind: () => quizBind('q3c', 2, '没有低挡可换；合上以后油门改不了转速（第 5 步）；一直打滑会把摩擦片烧掉，这个离合器只用来“合”或“分”。所以低速就是不合，车由电机推。'),
       },
     ];
 
@@ -428,7 +412,7 @@ const ecvt = {
       A.setTags(d.tags.map((x) => TAG[x]), (g) => A.showPart(g));
       s.highlight(d.hl);
       A.setLegend(LEG_FLOW);   // 这一章不画能量流的步骤也留着这排开关：“按跟谁转上色”在这里最有用
-      if (top) { const sd = $('side'); if (sd) sd.scrollTop = 0; }
+      if (top && A.top) A.top();
     };
     STEP3.forEach((_, i) => { $(`s3-${i}`).onclick = () => show(i); });
     A.partHost = 'part3';
@@ -619,7 +603,7 @@ const engmap = {
         animate(A, dt, st, 30);
         A.stage.setFlows({});
       },
-      leave() { ro.disconnect(); },
+      leave() { ro.disconnect(); cancelAnimationFrame(rs); },
     };
   },
 };
@@ -810,7 +794,7 @@ const PRESETS = {
 const drive = {
   id: 'drive', nav: '试驾', view: 'drive',
   title: '自己开一下：电脑每一刻在选哪条路',
-  lead: '踩油门、定速巡航、改坡度，看电脑怎么在 EV、混动、直驱、回收之间切换，以及它为什么这么选。想坐进驾驶位自己开、和燃油 + CVT 换着比，去 <a href="../汽车模拟器/index.html?pt=ehev" target="_blank" rel="noopener">汽车模拟器</a>（同一辆车、同一套混动）。',
+  lead: '踩油门、定速巡航、改坡度，看电脑怎么在 EV、混动、直驱、回收之间切换，以及它为什么这么选。想坐进驾驶位自己开、和燃油 + CVT 换着比，去 <a href="../汽车模拟器/index.html?pt=ehev" data-go="drive">汽车模拟器</a>（同一辆车、同一套混动）。',
   body: () => `
     <div class="btns">${Object.entries(PRESETS).map(([k, p]) => btn(`ps-${k}`, p.t)).join('')}</div>
     <div class="mode"><span class="dot" id="d-dot"></span><div><b id="d-mode"></b><p id="d-why"></p></div></div>
@@ -823,7 +807,7 @@ const drive = {
     ${ctl('d-gr', '坡度', -8, 8, .5, 0)}
     ${plot('p7', 150, `最近 60 秒 <span>${key('#e8eef7', '车速 km/h')} ${key('#ff9d3c', '发动机 rpm ÷ 40')}</span><span>底部色条 = 模式</span>`)}`,
   notes: () => `
-    ${note('电脑怎么选（本页的简化版）', 'c', '<ol style="margin:0;padding-left:1.2em;font-size:13.5px;line-height:1.7;color:#c6d2e2"><li>松油门或踩刹车：回收。电池快满又在下长坡时，让发电机拖着熄火的发动机空转，把多的能量耗掉。</li><li>车速 ≥ 约 62 km/h、匀速、直驱比串联省 3% 以上：合离合器直驱（先同步转速）。</li><li>需求超过纯电门槛，或电量低于 42%：起动发动机，按最优工作线发电，顺便把电量往 58% 拉。</li><li>其余情况：纯电。起停之间留了几秒的滞后，免得来回切。</li></ol>')}
+    ${note('电脑怎么选（本页的简化版）', 'c', '<ol style="margin:0;padding-left:1.2em;font-size:13.5px;line-height:1.7;color:var(--soft)"><li>松油门或踩刹车：回收。电池快满又在下长坡时，让发电机拖着熄火的发动机空转，把多的能量耗掉。</li><li>车速 ≥ 约 62 km/h、匀速、直驱比串联省 3% 以上：合离合器直驱（先同步转速）。</li><li>需求超过纯电门槛，或电量低于 42%：起动发动机，按最优工作线发电，顺便把电量往 58% 拉。</li><li>其余情况：纯电。起停之间留了几秒的滞后，免得来回切。</li></ol>')}
     ${note('真车和这里的差别', 'd', '<p>本田的真实策略还要考虑驾驶感受（发动机转速跟着车速和油门“像换挡一样”升降）、噪音、电池和催化器温度、暖风需求等，标定表没有公开。这里的门槛值是我按公开描述和车主观察定的，用来演示逻辑，不是复刻。</p><p>“下长坡电池满了让发电机拖发动机”这一条，是车主们普遍观察到的现象（下坡时发动机空转作响），本田没有详细说明，属于推测。</p>')}
     ${note('在你的车上怎么观察', 'b', '<p>仪表或中控的能量流画面会显示现在是哪种模式（具体叫法和位置看你车的说明书）。可以在高速上把车速稳在 80~100 km/h，留意直驱出现的时刻；再轻踩油门加速，看它退回混动。</p>')}`,
   enter(A) {

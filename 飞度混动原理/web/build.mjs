@@ -6,7 +6,7 @@ const out = await build({
   loader: { '.glb': 'binary' }, legalComments: 'none',
 });
 const js = out.outputFiles[0].text.replace(/<\/script/g, '<\\/script');
-const page = fs.readFileSync('src/page.html', 'utf8');
+const page = fs.readFileSync('src/page.html', 'utf8').replace('/*LESSON*/', () => fs.readFileSync('src/lesson.css', 'utf8'));
 fs.mkdirSync('dist', { recursive: true });
 const body = `${page}\n<script>${js}</script>\n`;
 fs.writeFileSync('dist/artifact.html', body);

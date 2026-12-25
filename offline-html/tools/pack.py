@@ -15,6 +15,7 @@ OUT = os.path.dirname(HERE)
 ROOT = os.path.dirname(OUT)
 STATE = os.path.join(HERE, 'state.json')
 CACHE = os.path.join(tempfile.gettempdir(), 'offline-html-cache')
+INLINE = re.compile(r'<!--offline-inline ([^>]+?)-->')      # 网页里写的“离线版要塞进来的脚本”，路径相对这个网页
 B64 = re.compile(r'[A-Za-z0-9+/]{8000,}={0,2}')
 SECRET = re.compile(rb'sk-ant-[a-z0-9]+-[\w-]{20,}|sk-(?:proj-)?[A-Za-z0-9]{40,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{30,}'
                     rb'|AIza[\w-]{35}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----')
@@ -109,6 +110,15 @@ def decoder(pl):
     return rd(os.path.join(HERE, 'decode.js')).replace('__PAYLOAD__', json.dumps(items, separators=(',', ':')))
 
 
+def extras(f):
+    """网页用到时才载入的脚本（模型），离线版里没有旁边的文件夹，要一起塞进去"""
+    return [os.path.join(os.path.dirname(f), p) for m in INLINE.findall(rd(f)) for p in m.split()]
+
+
+def with_extras(f):
+    return INLINE.sub(lambda m: ''.join('<script>%s</script>\n' % rd(os.path.join(os.path.dirname(f), p)).strip() for p in m[1].split()), rd(f))
+
+
 def sources(name, pats):
     """-> (根目录, 源文件列表)。'../' 开头的在旁边的仓库里，那个仓库不在时返回空列表"""
     root = ROOT if pats[0].startswith('../') else os.path.join(ROOT, name)
@@ -118,7 +128,7 @@ def sources(name, pats):
 def digest(files):
     """源网页 + 打包工具的指纹。换行统一成 \\n，Windows 和 Linux 上算出来一样"""
     h = hashlib.sha1()
-    for f in [os.path.join(HERE, t) for t in ('codec.py', 'decode.js', 'frame.js', 'shell.html')] + files:
+    for f in [os.path.join(HERE, t) for t in ('codec.py', 'decode.js', 'frame.js', 'shell.html')] + files + [e for f in files for e in extras(f)]:
         with open(f, 'rb') as g:
             h.update(hashlib.sha1(g.read().replace(b'\r\n', b'\n')).digest())
     return h.hexdigest()[:16]
@@ -128,9 +138,9 @@ def build(num, name, pats):
     root, files = sources(name, pats)
     for f in files:
         check(B64.sub('', rd(f)).encode(), f)     # 长串 base64 在 Payload.add 里解码后再查
-    pl, raw = Payload(), sum(os.path.getsize(f) for f in files)
+    pl, raw = Payload(), sum(os.path.getsize(g) for f in files for g in [f] + extras(f))
     if len(files) == 1:
-        t = rd(files[0])
+        t = with_extras(files[0])
         t = slim(t, pl)
         if pl.items:
             t = inject(t, decoder(pl))
@@ -140,7 +150,7 @@ def build(num, name, pats):
         frame = rd(os.path.join(HERE, 'frame.js'))
         pages = []
         for f in files:
-            s = slim(rd(f), pl)
+            s = slim(with_extras(f), pl)
             s = s.replace('../../液体调压阀/index.html', '10-液体调压阀.html').replace('../液体调压阀/index.html', '10-液体调压阀.html')
             pages.append(inject(s, frame).encode())
         title = re.search(r'<title>(.*?)</title>', rd(files[0]), re.S)[1]

@@ -2,11 +2,11 @@
 // 坐标：Blender 里 x 向右、y 向车头、z 向上（毫米）；three 里 y 向上（米）。绕 x 轴的转角两边是同一个数。
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { beltPath, pistonHeight, rodAngle, valveLift } from './core.js';
 import { makeEhevRig } from './ehev_rig.js';
 import { makeFlowViz, ehevFlowPaths } from './flowviz.js';
+import { partList, EX_BODY } from './take.js';
 
 const CVT_ONLY = /^(Eng_|Cvt_|Drv_|PT_Mounts|Bay_Intake)/;       // 燃油版自己的件；换成混动时藏起来
 
@@ -29,8 +29,8 @@ const GHOSTS = {
   shell: ['#9ec8ee', .5, 2.0], frame: ['#a9b9c9', .16, 2.3], trim: ['#8aa0b8', .05, 2.8], cabin: ['#7f97b0', .12, 2.6],
   chassis: ['#8ea3b8', .2, 2.4], wheels: ['#93a7bb', .32, 2.0], housing: ['#ffd29a', .55, 1.7], other: ['#9fb2c6', .2, 2.2],
 };
-export const MODES = ['car', 'xray', 'pt', 'inside', 'drive'];
-const FOV = 32;
+export const MODES = ['car', 'xray', 'pt', 'inside', 'drive', 'take'];     // take = 「拆」，前五种是「开」
+const FOV = 32, EXPOSURE = 1.05;
 
 export class Stage {
   /** car = core.makeCar(params)，spec = blender/out/spec.json，specE = blender/out/spec_ehev.json（第二套动力：两电机混动） */
@@ -38,7 +38,8 @@ export class Stage {
     this.canvas = canvas; this.car = car; this.spec = spec; this.specE = specE; this.D = spec.powertrain.derived;
     this.mode = 'xray'; this.hood = 0; this.hoodTarget = 0; this.pt = 'cvt';
     this.ang = { crank: 0, turbine: 0, pri: 0, sec: 0, inter: 0, wheel: 0, belt: 0, road: 0, crankE: 0 };
-    this.items = []; this.byName = new Map();
+    this.items = []; this.byName = new Map(); this.active = true;
+    this.take = { t: 0, target: 0, sel: '', only: false, body: false, clear: false };        // 「拆」：拆开多少、选中哪个零件、只看它、带车身、外壳透明
     this.VIEWS = {
       car: { pos: B(-4500, 5100, 2100), tgt: B(0, 150, 560) },
       xray: { pos: B(-3300, 4700, 2300), tgt: B(0, 800, 520) },
@@ -46,6 +47,9 @@ export class Stage {
       inside: { pos: B(-1400, 3000, 1250), tgt: B(-60, 1480, 430) },
       engine: { pos: B(1050, 2900, 1150), tgt: B(128, 1560, 540) },
       cvt: { pos: B(-1300, 2300, 900), tgt: B(-250, 1490, 450) },
+      take: { pos: B(-2350, 4650, 1900), tgt: B(-60, 1480, 560) },
+      takeOpen: { pos: B(-2050, 4300, 1900), tgt: B(-110, 1480, 600) },
+      takeCar: { pos: B(-5200, 6000, 3300), tgt: B(0, 100, 900) },
       hood: { pos: B(-2300, 5300, 2700), tgt: B(0, 1500, 760) },
     };
     // 驾驶位：机位就在眼点上，target 放在视线方向 1 cm 处，拖动画面就是转头（fp = 第一人称，不按竖屏退远）
@@ -59,10 +63,11 @@ export class Stage {
     this.tween = null;
   }
 
-  async init(glbBytes, ptBytes) {
+  /** root = models.js 载入的车。混动那一套等用到时再 addHybrid */
+  init(root) {
     const r = this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = EXPOSURE;
     const scene = this.scene = new THREE.Scene();
     scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environmentIntensity = .8;
@@ -73,33 +78,12 @@ export class Stage {
     const key = new THREE.DirectionalLight(0xfff2df, 1.6); key.position.set(-3, 5, -4); scene.add(key);
     const rim = new THREE.DirectionalLight(0x9fc4ff, .9); rim.position.set(4, 2.2, 4); scene.add(rim);
 
-    const parse = (b) => new Promise((res, rej) => new GLTFLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '', res, rej));
-    const [gltf, gltfE] = await Promise.all([parse(glbBytes), parse(ptBytes)]);
-    const root = this.root = gltf.scene; scene.add(root);
-    const hy = new Map();
-    for (const n of [...gltfE.scene.children]) { root.add(n); hy.set(n.name, n); }      // 混动的件挂到同一个根上
+    this.root = root; scene.add(root);
     root.updateMatrixWorld(true);
-    const gm = Object.fromEntries(Object.entries(GHOSTS).map(([k, v]) => [k, ghostMat(...v)]));
-    for (const n of [...root.children]) {
-      const ex = n.userData || {}, isE = hy.has(n.name);
-      // 混动的件归到和燃油版一样的几组里：前舱附件 → bay，电池和高压线 → under，其余 → powertrain
-      const group = isE ? (/^H_(Bay|EComp)/.test(n.name) ? 'bay' : /^H_(HV_|IPU)/.test(n.name) ? 'under' : 'powertrain') : this.spec.objects[n.name] || ex.group || '';
-      const housing = group === 'powertrain' && (ex.kind === 'housing' || ex.shell === 1 || /^(PT_Mounts|H_Mounts|H_PCU)$/.test(n.name));
-      const it = { node: n, name: n.name, group, ex, housing, meshes: [], ghost: housing ? gm.housing : gm[group] || gm.other, state: 'solid',
-        pt: isE ? 'ehev' : CVT_ONLY.test(n.name) ? 'cvt' : '', cutQ: /^H_(Mot|Gen)StatorQ$/.test(n.name) };
-      n.traverse((o) => {
-        if (!o.isMesh) return;
-        if (isE) o.material = o.material.clone();            // 混动的轴会按“谁在传力”发光，每个网格要有自己的一份材质
-        const glass = /^Glass/.test(o.material.name);
-        if (glass) { o.material.transparent = true; o.material.depthWrite = false; }
-        o.userData.solid = o.material; o.userData.ro = glass ? 2 : 0; o.userData.item = it;
-        it.meshes.push(o);
-      });
-      this.items.push(it); this.byName.set(n.name, it);
-    }
+    this.gm = Object.fromEntries(Object.entries(GHOSTS).map(([k, v]) => [k, ghostMat(...v)]));
+    for (const n of [...root.children]) this._addItem(n, false);
     this._rig();
-    this.rigE = makeEhevRig(THREE, hy, this.specE);
-    this.flow = makeFlowViz(THREE, scene, ehevFlowPaths(THREE, this.specE, this.spec.dims, (t) => hy.get(`H_Shaft${t}`).position));
+    this.flow = makeFlowViz(THREE, scene, ehevFlowPaths(THREE, this.specE, this.spec.dims, (t) => this.byName.get(`Drv_Shaft${t}`).node.position));
     this._rigCockpit();
     this._buildBelt();
     this._buildGround();
@@ -107,6 +91,39 @@ export class Stage {
     this.setMode(this.mode, false);
     this.resize();
     this._goto(this.VIEWS[this.mode], 0);
+  }
+
+  /** 装上第二套动力（混动）。root = models.js 载入的 pt_ehev */
+  addHybrid(ptRoot) {
+    const hy = new Map();
+    for (const n of [...ptRoot.children]) { this.root.add(n); hy.set(n.name, n); this._addItem(n, true); }
+    this.root.updateMatrixWorld(true);
+    this.rigE = makeEhevRig(THREE, hy, this.specE);
+    this.setMode(this.mode, false);
+  }
+
+  _addItem(n, isE) {
+    const ex = n.userData || {}, gm = this.gm;
+    // 混动的件归到和燃油版一样的几组里：前舱附件 → bay，电池和高压线 → under，其余 → powertrain
+    const group = isE ? (/^H_(Bay|EComp)/.test(n.name) ? 'bay' : /^H_(HV_|IPU)/.test(n.name) ? 'under' : 'powertrain') : this.spec.objects[n.name] || ex.group || '';
+    const housing = group === 'powertrain' && (ex.kind === 'housing' || ex.shell === 1 || /^(PT_Mounts|H_Mounts|H_PCU)$/.test(n.name));
+    const it = { node: n, name: n.name, group, ex, housing, meshes: [], ghost: housing ? gm.housing : gm[group] || gm.other, state: 'solid',
+      pt: isE ? 'ehev' : CVT_ONLY.test(n.name) ? 'cvt' : '', cutQ: /^H_(Mot|Gen)StatorQ$/.test(n.name), off: new THREE.Vector3(), exv: null, part: '' };
+    n.traverse((o) => {
+      if (!o.isMesh) return;
+      if (isE) o.material = o.material.clone();            // 混动的轴会按“谁在传力”发光，每个网格要有自己的一份材质
+      const glass = /^Glass/.test(o.material.name);
+      if (glass) { o.material.transparent = true; o.material.depthWrite = false; }
+      o.userData.solid = o.material; o.userData.ro = glass ? 2 : 0; o.userData.item = it;
+      it.meshes.push(o);
+    });
+    this.items.push(it); this.byName.set(n.name, it);
+  }
+
+  /** 和「学」的舞台共用一块画布：现在轮不轮到这边画 */
+  setActive(on) {
+    this.active = on; this.controls.enabled = on;
+    if (on) { this.renderer.toneMappingExposure = EXPOSURE; this.resize(); }
   }
 
   // ------------------------------------------------------------------ 会动的件
@@ -278,33 +295,84 @@ export class Stage {
   setMode(mode, fly = true) {
     const was = this.mode;
     this.mode = mode;
-    const drive = mode === 'drive';
+    const drive = mode === 'drive', take = mode === 'take', T = this.take;
     this.flow.group.visible = mode === 'xray' || mode === 'pt' || mode === 'inside';      // 车身是实心的时候不画能量流
     this.flow.setScope(mode === 'inside' ? ['ac', 'shaft', 'arrow', 'dc', 'heatDrive'] : null, 1);   // 看内部时不画油管和排气，它们会横在镜头前
     for (const it of this.items) {
       if (it.dead) continue;
       if (it.pt && it.pt !== this.pt) { it.state = 'hide'; it.node.visible = false; continue; }   // 另一套动力的件
-      if (it.name.startsWith('H_Burn')) { it.state = 'hide'; it.node.userData.hid = mode === 'car' || mode === 'drive'; continue; }   // 燃烧的闪光由 rigE 管
+      if (it.name.startsWith('H_Burn')) { it.state = 'hide'; it.node.userData.hid = mode === 'car' || drive || take; if (it.node.userData.hid) it.node.visible = false; continue; }   // 燃烧的闪光由 rigE 管
       const g = it.group;
       let st;
       if (drive) st = g === 'powertrain' || g === 'bay' || g === 'under' ? 'hide' : 'solid';   // 坐在车里看不到前舱，不画
-      else if (mode === 'car') st = 'solid';
+      else if (take) {
+        const bodyish = BODY.has(g) || g === 'wheels' || /^(Exh_Pipe|Fuel_Tank|Bay_Cooling|Bay_Fan|H_IPU|H_HV)/.test(it.name);
+        if (T.only && T.sel) st = it.part === T.sel ? 'solid' : 'hide';
+        else if (bodyish && !T.body) st = 'hide';
+        else if (it.cutQ && T.clear) st = 'hide';
+        else st = T.clear && (it.housing || BODY.has(g)) ? 'ghost' : 'solid';
+      } else if (mode === 'car') st = 'solid';
       else if (mode === 'xray') st = BODY.has(g) ? 'ghost' : 'solid';
       else if (mode === 'pt') st = g === 'powertrain' || g === 'under' || g === 'wheels' ? 'solid' : g === 'chassis' ? 'ghost' : 'hide';
       else st = g === 'powertrain' ? (it.cutQ ? 'hide' : it.housing ? 'ghost' : 'solid') : g === 'wheels' ? 'ghost' : 'hide';   // 内部：壳体和车轮都变透明，只留会动的件（定子剖掉四分之一）
       it.state = st; it.node.visible = st !== 'hide';
-      for (const o of it.meshes) { o.material = st === 'ghost' ? it.ghost : o.userData.solid; o.renderOrder = st === 'ghost' ? 3 : o.userData.ro; }
+      for (const o of it.meshes) { o.material = st === 'ghost' ? it.ghost : take && T.sel && !T.only && it.part === T.sel ? this._hl(o.userData.solid) : o.userData.solid; o.renderOrder = st === 'ghost' ? 3 : o.userData.ro; }
     }
-    this.world.visible = drive; this.floor.visible = this.shadow.visible = this.dash.visible = !drive;
+    this.belt.material.emissive.set(take && !T.only && T.sel === 'belt' ? '#7a4a08' : '#000000');       // 钢带是现场摆的，不在上面那个循环里
+    this.world.visible = drive; this.floor.visible = this.shadow.visible = !drive && (!take || T.body); this.dash.visible = !drive && !take; if (take) this.floor.visible = T.body;
     this.scene.background = drive ? this.sky : null; this.scene.fog = drive ? this.fog : null;
     const c = this.controls;
     if (drive) Object.assign(c, { minDistance: .01, maxDistance: .01, enableZoom: false, enablePan: false, rotateSpeed: -.32, minPolarAngle: Math.PI * .2, maxPolarAngle: Math.PI * .78 });
     else Object.assign(c, { minDistance: .35, maxDistance: 30, enableZoom: true, enablePan: true, rotateSpeed: 1, minPolarAngle: 0, maxPolarAngle: Math.PI * .497 });
     // 进出驾驶位直接切过去：飞的话机位会从车身里穿过去
-    if (fly) this._goto(this.VIEWS[mode === 'car' && this.hoodTarget ? 'hood' : mode], drive || was === 'drive' ? 0 : .8);
+    if (fly) this._goto(this.VIEWS[mode === 'car' && this.hoodTarget ? 'hood' : take ? this._takeView() : mode], drive || was === 'drive' ? 0 : .8);
   }
+  // ------------------------------------------------------------------ 「拆」
+  _takeView() { return this.take.body ? 'takeCar' : this.take.target > .3 ? 'takeOpen' : 'take'; }
+  /** 选中的件用的材质：原来那份的副本，加一层琥珀色的光 */
+  _hl(m) {
+    const c = this._hlMap || (this._hlMap = new Map());
+    if (!c.has(m)) { const k = m.clone(); k.emissive.set('#ffb23e'); k.emissiveIntensity = .38; c.set(m, k); }
+    return c.get(m);
+  }
+  /** 这套动力分成哪些零件（见 take.js），顺便算好每个物体拆开时往哪走 */
+  takeParts() {
+    const on = this.items.filter((i) => !i.pt || i.pt === this.pt), list = partList(this.pt, on.map((i) => i.name), this.specE);
+    for (const i of this.items) { i.exv = null; i.part = ''; }
+    for (const p of list) for (const n of p.names) {
+      const it = this.byName.get(n), e = p.ex;
+      it.part = p.id;
+      it.exv = [p.side ? (/L$/.test(n) ? -e[0] : e[0]) : e[0] + ((p.sub && p.sub[n]) || 0), e[1], e[2], e[3]];
+    }
+    for (const i of on) if (!i.exv && EX_BODY[i.group]) i.exv = EX_BODY[i.group];
+    return list;
+  }
+  /** 改「拆」的状态：{ target 拆开多少 0…1, sel, only, body, clear }。fly = 换个机位 */
+  setTake(o, fly = false) { Object.assign(this.take, o); if (this.mode === 'take') this.setMode('take', fly); }
+  /** 镜头对准一个零件：方向不变，按它的大小定远近 */
+  focus(id) {
+    const box = new THREE.Box3();
+    for (const i of this.items) if (i.part === id && (i.node.visible || i.dead)) box.expandByObject(i.node);
+    if (box.isEmpty()) return;
+    const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()).length();
+    const dir = this.camera.position.clone().sub(this.controls.target).normalize();
+    this._goto({ pos: c.clone().addScaledVector(dir, Math.max(.6, size * 2.1)), tgt: c });
+  }
+  /** 拆开的位移不改原位：每帧先减掉上一次加的，零件照常动完，再加上这一次的 */
+  _exOff() { for (const i of this.items) if (i.moved) { i.node.position.sub(i.off); i.moved = false; } this.belt.position.set(0, 0, 0); }
+  _exOn() {
+    if (this.mode !== 'take' || this.take.t < 1e-3) return;
+    for (const i of this.items) {
+      if (!i.exv || i.state === 'hide') continue;
+      const [x, y, z, s] = i.exv;
+      i.off.copy(B(x, y, z)).multiplyScalar(ease((this.take.t - s) / Math.max(1 - s, .01)));
+      i.node.position.add(i.off); i.moved = true;
+    }
+    const b = this.byName.get('Cvt_Belt'); if (b.exv) this.belt.position.copy(B(...b.exv.slice(0, 3))).multiplyScalar(ease((this.take.t - b.exv[3]) / (1 - b.exv[3])));
+  }
+
   /** 换动力：'cvt' 燃油 + CVT / 'ehev' 两电机混动。另一套的件藏起来，车身和底盘共用 */
-  setPowertrain(pt) { this.pt = pt; this.flow.set({}); this.setMode(this.mode, false); }
+  setPowertrain(pt) { this.pt = pt; this.flow.set({}); this.takeParts(); this.setMode(this.mode, false); }
   /** 能量流（kW，见 flowviz.js）和哪根轴在传力（见 ehev_rig.js 的 setGlow） */
   setFlows(f, glow) { this.flow.set(f); if (this.pt === 'ehev' && glow) this.rigE.setGlow(glow); }
   /** 第一人称的视场角：横着大约看 80°，太宽太窄都夹住 */
@@ -322,6 +390,7 @@ export class Stage {
   _setFov(f) { if (Math.abs(this.camera.fov - f) > 1e-3) { this.camera.fov = f; this.camera.updateProjectionMatrix(); } }
 
   resize() {
+    if (!this.active) return;
     const w = this.canvas.clientWidth || 2, h = this.canvas.clientHeight || 2;
     this.aspect = w / h;
     this.renderer.setSize(w, h, false);
@@ -350,9 +419,13 @@ export class Stage {
   update(dt, o, slow, gear) {
     if (this.mode === 'drive') slow = 1;
     const a = this.ang, k = dt / slow, car = this.car, m = this.m;
+    this._exOff();
     if (this.pt === 'ehev') this._animEhev(o, k); else this._animCvt(o, k);
+    this.take.t += Math.max(-dt * .9, Math.min(dt * .9, this.take.target - this.take.t));
+    this._exOn();
     if (this.mode === 'drive') this._placeWorld(); else this._placeRoad();
-    this.belt.visible = this.pt === 'cvt' && this.mode !== 'drive' && (this.mode !== 'car' || this.hood > .02);
+    const T = this.take;
+    this.belt.visible = this.pt === 'cvt' && this.mode !== 'drive' && (this.mode !== 'car' || this.hood > .02) && !(this.mode === 'take' && T.only && T.sel && T.sel !== 'belt');
     this.flow.setK(Math.max(.26, Math.min(1, this.camera.position.distanceTo(this.controls.target) / 6.5)));   // 镜头越近画得越细
     this.flow.tick(dt, { thW: a.wheel, px: this.canvas.clientHeight * this.renderer.getPixelRatio() / (2 * Math.tan(this.camera.fov * Math.PI / 360)) });
     this._tail(dt, o, gear);

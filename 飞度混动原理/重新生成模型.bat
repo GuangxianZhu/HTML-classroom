@@ -65,6 +65,11 @@ pushd web
 call npm install --silent
 node build.mjs
 popd
+rem ---- the car simulator page shares these chapters and models, pack it too ----
+pushd "%SIM%\web"
+call npm install --silent
+node build.mjs
+popd
 echo Done. Open index.html to see the result.
 pause
 endlocal

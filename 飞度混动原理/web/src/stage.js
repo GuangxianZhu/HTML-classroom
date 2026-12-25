@@ -10,7 +10,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { makeEhevRig } from '../../../汽车模拟器/web/src/ehev_rig.js';
 import { makeFlowViz, FLOW_COL as FC } from '../../../汽车模拟器/web/src/flowviz.js';
 
-const MM = 0.001;
+const MM = 0.001, EXPOSURE = .92;
 /** Blender 坐标（mm）→ three 坐标（m） */
 export const B = (x, y, z) => new THREE.Vector3(x * MM, z * MM, -y * MM);
 export const easeIO = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
@@ -55,15 +55,19 @@ export class Stage {
       drive: { pos: B(-5600, 3300, 1900), tgt: B(0, 0, 560), road: true },
       under: { pos: B(-4300, 3900, 2700), tgt: B(0, 0, 300), body: 'hidden' },
     };
-    this.view = null; this.hiddenExtra = [];
+    this.view = null; this.hiddenExtra = []; this.active = true;
     this.th = { W: 0, I: 0 };
     this.clutch = 'open'; this.engOn = false; this._flows = {}; this._hl = null;
   }
 
-  async init(carGlb, ptGlb) {
-    const r = this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  /**
+   * carGlb / ptGlb：glb 的字节，或者已经解析好的 three 场景（汽车模拟器的「学」这样用，几何体两边共用）；
+   * renderer：借用别的舞台的渲染器，同一块画布上轮流画（setActive 决定现在归谁）
+   */
+  async init(carGlb, ptGlb, renderer) {
+    const r = this.renderer = renderer || new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .92;
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = EXPOSURE;
     const scene = this.scene = new THREE.Scene();
     scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environmentIntensity = .7;
@@ -76,7 +80,7 @@ export class Stage {
     const key = new THREE.DirectionalLight(0xfff2df, 1.5); key.position.set(-3, 5, -4); scene.add(key);
     const rim = new THREE.DirectionalLight(0x9fc4ff, .8); rim.position.set(4, 2.2, 4); scene.add(rim);
 
-    const load = (bytes) => new Promise((res, rej) => new GLTFLoader().parse(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '', res, rej));
+    const load = (bytes) => bytes.isObject3D ? { scene: bytes } : new Promise((res, rej) => new GLTFLoader().parse(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '', res, rej));
     const [gCar, gPt] = await Promise.all([load(carGlb), load(ptGlb)]);
     const root = this.root = new THREE.Group(); scene.add(root);
     const ghosts = { shell: ghostMat('#a8d2f5', .62, 2.4), cabin: ghostMat('#8fa6be', .16, 2.6), other: ghostMat('#9fb2c6', .22, 2.4), ehev: ghostMat('#ffd9a8', .5, 1.9) };
@@ -116,9 +120,16 @@ export class Stage {
     this.setAngles(0, 0);
   }
 
+  /** 和别的舞台共用一块画布时：现在轮不轮到这边画 */
+  setActive(on) {
+    this.active = on; this.controls.enabled = on;
+    if (on) { this.renderer.toneMappingExposure = EXPOSURE; this.resize(); }
+  }
+
   refreshShadow() {}
 
   resize() {
+    if (!this.active) return;
     const el = this.canvas.parentElement;
     const w = el.clientWidth, h = el.clientHeight;
     if (!w || !h) return;

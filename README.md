@@ -223,7 +223,7 @@ FCFS / SSTF / SCAN / LOOK 四种调度动画对比，每一步写出决策理由
 
 ### [汽车模拟器](https://guangxianzhu.github.io/HTML-classroom/%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/index.html)
 
-老式桑塔纳风格的三厢车，燃油 CVT / 两电机混动两套动力，能坐进驾驶位开 · [源码和说明](%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/)
+一辆老式三厢车，三种玩法：坐进去开、把动力总成拆开、跟着八章学两电机混动 · [源码和说明](%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/)
 
 <a href="https://guangxianzhu.github.io/HTML-classroom/%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/index.html"><img src="docs/previews/carsim.webp" width="360" alt="汽车模拟器"></a>
 
