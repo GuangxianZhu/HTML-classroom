@@ -180,6 +180,17 @@ body[data-go="learn"] .not-learn { display: none; }
 .exrow { display: grid; grid-template-columns: auto minmax(0, 1fr) 46px; gap: 10px; align-items: center; font-size: 13.5px; font-weight: 650; }
 .exrow output { text-align: right; font: 600 16px var(--num); }
 .row { display: flex; flex-wrap: wrap; gap: 6px; }
+/* 精细台架 */
+body:not([data-fit]) .fit-only, body[data-fit] .no-fit { display: none !important; }
+#tkSrc { align-self: start; flex: none; }
+#fitViews { left: 10px; right: 10px; top: 10px; display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+#fitViews::-webkit-scrollbar { display: none; }
+#fitViews button { flex: none; }
+#fitLeg { left: 12px; bottom: 10px; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--dim); pointer-events: none; }
+#fitLeg i { display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 5px; vertical-align: 3px; }
+.tiles.t3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#condText { font-size: 13.5px; line-height: 1.6; margin: 8px 0; }
+#nowTake { margin-top: 8px; }
 /* 学：样式来自 飞度混动原理/web/src/lesson.css，打包时套进 .learn { }，颜色换成这一页的底色 */
 .learn {
   --bg2: #26313c; --fg: var(--ink); --muted: var(--dim); --accent: #62bdf0; --accent-ink: #08141c; --chart-bg: #0d1014; --soft: #cdd2d6;
@@ -205,7 +216,7 @@ body[data-go="learn"] .not-learn { display: none; }
 #hNote a{color:var(--info)}
 </style>
 
-<!--offline-inline models/car.js models/pt_ehev.js-->
+<!--offline-inline models/car.js models/pt_ehev.js models/pt_fit.js-->
 <div id="app">
   <header>
     <h1>汽车模拟器</h1>
@@ -252,6 +263,10 @@ body[data-go="learn"] .not-learn { display: none; }
       </div>
       <div class="float" id="tip" hidden></div>
       </div>
+      <div class="over sim go-take fit-only">
+        <div class="float" id="fitViews" role="group" aria-label="看哪一块"></div>
+        <div class="float" id="fitLeg"></div>
+      </div>
       <div class="over learn go-learn">
         <div id="tags"></div>
         <div id="flab"></div>
@@ -266,6 +281,7 @@ body[data-go="learn"] .not-learn { display: none; }
         <div id="chips"></div>
         <p id="nowText"></p>
         <button class="golink" id="nowGo" hidden></button>
+        <button class="golink" id="nowTake" hidden></button>
       </div>
 
       <div class="dials">
@@ -323,13 +339,25 @@ body[data-go="learn"] .not-learn { display: none; }
     </aside>
 
     <aside id="takeSide" class="side sim go-take">
+      <div class="seg ehev-only" id="tkSrc" role="group" aria-label="看哪个模型">
+        <button data-src="fit" aria-pressed="true">精细台架</button>
+        <button data-src="car" aria-pressed="false">装在这辆车里的</button>
+      </div>
       <div class="exrow"><label for="exp">拆开</label><input type="range" id="exp" min="0" max="100" step="1" value="0"><output id="expOut" for="exp" class="num">0%</output></div>
       <div class="row">
-        <button class="chipbtn" id="tkClear" aria-pressed="false">外壳透明</button>
-        <button class="chipbtn" id="tkBody" aria-pressed="false">连车身一起拆</button>
+        <button class="chipbtn fit-only" id="tkCover" aria-pressed="false">合上外壳</button>
+        <button class="chipbtn no-fit" id="tkClear" aria-pressed="false">外壳透明</button>
+        <button class="chipbtn no-fit" id="tkBody" aria-pressed="false">连车身一起拆</button>
         <button class="chipbtn" id="tkSpin" aria-pressed="false">转起来</button>
       </div>
       <div id="partCard"></div>
+      <section class="fit-only">
+        <h2>现在怎么走</h2>
+        <div class="row" id="conds"></div>
+        <p id="condText"></p>
+        <div class="tiles t3" id="condTiles"></div>
+        <p class="note" id="fitNote"></p>
+      </section>
       <section>
         <h2>零件</h2>
         <div class="parts" id="parts"></div>

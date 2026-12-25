@@ -219,5 +219,18 @@ console.log('— 混动：模型、齿比、开起来对不对');
   ok('60 km/h 轻踩刹车：电机发电，电往电池里充', q.mode === 'REGEN' && q.Pbat < -3000 && q.Pmot < 0, `${(q.Pbat / 1000).toFixed(1)} kW`);
 }
 
+console.log('— 精细台架（飞度动力总成拆解的模型）和「学」是不是同一套参数');
+{
+  const HY = await import('../../飞度混动原理/web/src/sim.js'), { FIT_TEETH: Z } = await import('./src/fit.js');
+  const src = fs.readFileSync(new URL('../../飞度动力总成拆解/src/transaxle.py', import.meta.url), 'utf8'), old = fs.readFileSync(new URL('../../飞度动力总成拆解/src/main.js', import.meta.url), 'utf8');
+  near('发电机增速比', Z.gen[0] / Z.gen[1], HY.CAR.Gg, 1e-9);
+  near('电机 → 车轮', Z.motor[1] / Z.motor[0] * Z.final[1] / Z.final[0], HY.CAR.Gm, .01);
+  near('发动机 → 车轮', Z.direct[1] / Z.direct[0] * Z.final[1] / Z.final[0], HY.CAR.Ge, .01);
+  ok('建模脚本里的齿数和网页转动用的一样', [['E,G', Z.gen], ['E,K', Z.direct], ['G,K', Z.motor], ['K,D', Z.final]].every(([k, z]) => src.includes(`(${k},${z[0]},${z[1]},`)));
+  ok('拆解页的功率上限也是小改后的', old.includes(`Math.min(${HY.MOT.Pmax / 1000},motor*${HY.MOT.Tmax}/9549)`) && old.includes(`Math.min(${HY.ENG.Pmax / 1000},pm*.87)`));
+  const b = fs.readFileSync(new URL('../blender/out/pt_fit.glb', import.meta.url)), g = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))), ex = g.nodes.filter((n) => n.extras && n.extras.part).map((n) => n.extras);
+  ok('台架模型里两台电机、离合器、48 节电芯的四组都在', ['gen_rotor', 'mot_rotor', 'clutch', 'pcu', 'ipu', 'piston'].every((p) => ex.some((e) => e.part === p)) && g.scenes[0].extras.chain.length > 100, `${ex.length} 个件`);
+}
+
 console.log(`\n${pass} 项通过，${fail} 项失败`);
 process.exit(fail ? 1 : 0);

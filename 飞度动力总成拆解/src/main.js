@@ -61,7 +61,7 @@ function resize(refit){
 }
 function pose(){
  const ctr=-t*axle,free=-e/direct;
- const angles={eng:e,gen:-e*56/35,cam:e*.5,drv:-ctr*drv,ctr,out:t,free,fan,pressure:ctr};
+ const angles={eng:e,gen:-e*2,cam:e*.5,drv:-ctr*drv,ctr,out:t,free,fan,pressure:ctr};
  for(const p of parts){
   const obj=p.ob,k=p.k;if(!obj.visible)continue;
   let {x,y,z}=p.base,r=0,sc=1;
@@ -180,11 +180,11 @@ function selectAt(ev){
 function calc(){
  const wheel=v*1000/(60*Math.PI*.603),motor=wheel*axle*drv;
  let rpm=0,pe=0,pm=0,pb=0;
- const load=pedal/100,cap=Math.min(80,motor*253/9549),regen=Math.min(cap,31);
+ const load=pedal/100,cap=Math.min(90,motor*253/9549),regen=Math.min(cap,31);
  if(mode===1){pm=Math.min(cap,load*24);pb=pm/.91}
  if(mode===2||mode===3){
-  pm=Math.min(cap,mode===3?load*80:load*47);
-  pe=mode===3?Math.min(70,pm*.84):Math.min(55,pm/.85+1.75);
+  pm=Math.min(cap,mode===3?load*90:load*47);
+  pe=mode===3?Math.min(78,pm*.87):Math.min(55,pm/.85+1.75);
   rpm=pe?Math.min(6200,Math.max(1150,1000+pe*64,pe*9549/121)):1180;
   pb=pm/.935-pe*.93
  }
@@ -194,7 +194,7 @@ function calc(){
  const vbat=163+24*(soc-20)/70-pb*.75,ib=pb*1000/vbat;
  // Teaching sketch of the VCU: the bus stays at battery voltage while the inverters idle, and is raised with motor speed and power up to about 570 V.
  const vbus=Math.abs(pm)<.05&&!(mode===2||mode===3)?vbat:Math.min(570,Math.max(vbat,200+motor*.04+Math.abs(pm)*2.2));
- sim={motor,rpm,pe,pm,pb,gen:rpm*56/35,wheel,vbat,vbus,ib};
+ sim={motor,rpm,pe,pm,pb,gen:rpm*2,wheel,vbat,vbus,ib};
 }
 function setMode(m,defaults=true){
  const old=mode;mode=m;let d=modes[m];

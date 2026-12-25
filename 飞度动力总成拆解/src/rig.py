@@ -24,7 +24,7 @@ def anim(k,p,e,t,lock,fan=0):
   i=int(k[5]);rot=ctr if i%2 else free;pos.x-=i*.00082*lock
  elif k=='pressure':pos.x-=lock*.0062;rot=ctr
  elif k=='fan':rot=fan
- else:rot={'eng':e,'gen':-e*56/35,'cam':e*.5,'drv':-ctr*drive,'ctr':ctr,'out':t,'free':free}.get(k,0)
+ else:rot={'eng':e,'gen':-e*2,'cam':e*.5,'drv':-ctr*drive,'ctr':ctr,'out':t,'free':free}.get(k,0)
  return pos,rot,sc
 def pose(s,keys,local):
  for k,obs in keys.items():

@@ -2,6 +2,7 @@
 // 用脚本、不用 fetch：双击打开的网页（file://）不让 fetch 旁边的文件，插脚本可以。
 // 离线合集会把这些脚本直接塞进网页，那时 window.__MODEL 里已经有了，不再去取。
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 const got = {};
 const script = (src) => new Promise((ok, bad) => {
@@ -16,7 +17,7 @@ async function load(name) {
   const bytes = new Uint8Array(b64.length);
   for (let i = 0; i < b64.length; i++) bytes[i] = b64.charCodeAt(i);
   const buf = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-  return new Promise((ok, bad) => new GLTFLoader().parse(buf, '', (g) => ok(g.scene), bad));
+  return new Promise((ok, bad) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(buf, '', (g) => ok(g.scene), bad));
 }
 /** 取一个模型，返回一份可以随便改的场景：节点是新的，几何体和材质几份共用。取失败了可以再点一次重试 */
 export async function model(name) {

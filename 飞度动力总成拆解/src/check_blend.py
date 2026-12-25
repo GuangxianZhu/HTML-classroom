@@ -12,7 +12,7 @@ assert len([o for o in meshes if o['motion'].startswith('val')])==16
 assert len(s.timeline_markers)==7
 for i in [1,17,144,280,322,350,394,475,591,615,720,746,850,900]:
  s.frame_set(i)
- close(2*x('cam'),x('eng'));close(x('gen'),-1.6*x('eng'));close(x('free'),-x('eng')*41/33)
+ close(2*x('cam'),x('eng'));close(x('gen'),-2*x('eng'));close(x('free'),-x('eng')*41/33)
  close(x('ctr'),-x('out')*89/26);close(x('drv'),-x('ctr')*54/22)
  for j in range(4):
   dx=pos('pis'+str(j))-pos('rod'+str(j));close(dx.length,.135)

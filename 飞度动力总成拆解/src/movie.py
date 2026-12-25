@@ -75,7 +75,7 @@ def look(eye,tar,fov=31):
  return vp
 def matrices(e,t,lock,spin,ex):
  data=np.identity(4,dtype=np.float32)[None].repeat(380,axis=0);ctr=-t*89/26;free=-e*41/33
- angles={'eng':e,'gen':-e*56/35,'cam':e*.5,'drv':-ctr*54/22,'ctr':ctr,'out':t,'free':free,'fan':spin,'pressure':ctr}
+ angles={'eng':e,'gen':-e*2,'cam':e*.5,'drv':-ctr*54/22,'ctr':ctr,'out':t,'free':free,'fan':spin,'pressure':ctr}
  for i,(k,pos,sep,g,h) in enumerate(poses):
   p=pos+sep*ex;r=0;sc=1
   if k in angles:

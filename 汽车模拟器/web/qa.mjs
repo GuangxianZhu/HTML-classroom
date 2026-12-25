@@ -1,5 +1,5 @@
 // 用无头浏览器把三种玩法都点一遍，有报错或横向溢出就返回 1：node qa.mjs [截图文件夹]
-// 页面的时钟由脚本拨：中间那些帧只算不画，截图前才真画一帧，所以没有显卡也不慢。可以分段同时跑：PART=drive|take|take2|learn|steps|url，ONLY=pc|phone
+// 页面的时钟由脚本拨：中间那些帧只算不画，截图前才真画一帧，所以没有显卡也不慢。可以分段同时跑：PART=drive|take|take2|fit|fit2|learn|steps|url，ONLY=pc|phone
 // 需要 playwright；没装在这个文件夹里时用环境变量 PLAYWRIGHT 指它的路径。
 import { createRequire } from 'node:module';
 import path from 'node:path'; import fs from 'node:fs'; import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -68,6 +68,35 @@ if (part !== 'url') for (const [size, w, h] of [['pc', 1100, 680], ['phone', 390
     await click('#partCard [data-go^="learn"]'); await at('learn'); await snap('学-从零件跳来', 3000);
     check(`${size} 从离合器跳到讲它的那一章`, p.url().endsWith('#learn/ecvt'), p.url());
   }
+  if (run('fit')) {                                       // 精细台架：每一块都看一遍，再把外壳、单看、装车版切一遍
+    await p.evaluate(() => window.__sim.go('take/ehev')); await p.evaluate(() => window.__pump(.5));
+    const miss = await p.evaluate(() => { const f = window.__sim.fit, ids = new Set(f.takeParts().map((x) => x.id)); return [...new Set(f.items.map((i) => i.part))].filter((x) => x !== 'burn' && !ids.has(x)); });
+    check(`${size} 台架上每个件都有说明`, !miss.length, miss.join());
+    for (const v of ['core', 'ice', 'timing', 'dual', 'gear', 'lock', 'diff', 'pcu', 'ipu', 'wheel', 'layout']) {
+      await click(`#fitViews [data-view="${v}"]`); await snap(`台架-${v}`, 1500);
+      const out = await p.evaluate(() => {               // 看得见的件都要在画面里
+        const f = window.__sim.fit; let m = 0; f.root.updateMatrixWorld(true); f.camera.updateMatrixWorld(true);
+        for (const i of f.items) if (i.show && i.cover !== 3) for (const o of i.meshes) { const b = o.geometry.boundingBox, c = b.min.clone().add(b.max).multiplyScalar(.5).applyMatrix4(o.matrixWorld).project(f.camera); m = Math.max(m, Math.abs(c.x), Math.abs(c.y)); }
+        return m;
+      });
+      check(`${size} 台架-${v} 都在画面里`, out < 1, out.toFixed(2));
+    }
+  }
+  if (run('fit2')) {
+    await p.evaluate(() => window.__sim.go('take/ehev')); await p.evaluate(() => window.__pump(.5));
+    for (const c of ['idle', 'ev', 'hyb', 'boost', 'direct', 'regen']) { await click(`#conds [data-cond="${c}"]`); await snap(`台架-工况-${c}`, 1500); }
+    const w = await p.evaluate(() => { const c = window.__sim.conds; return [c.hyb.gen / c.hyb.n, c.direct.clutch, c.hyb.clutch, c.ev.n, c.regen.Pbat < 0, c.boost.Pbat > 0]; });
+    check(`${size} 工况的数字说得通`, Math.abs(w[0] - 2) < 1e-6 && w[1] && !w[2] && w[3] === 0 && w[4] && w[5], w.join());
+    await click('#tkCover'); await snap('台架-合上外壳'); await click('#tkCover');
+    await click('[data-part="gen_rotor"]'); await click('#pcOnly'); await snap('台架-只看发电机转子');
+    await click('#tkSrc [data-src="car"]'); await snap('装车版', 2500); check(`${size} 能换到装车版`, await p.evaluate(() => !window.__sim.fit));
+    await click('#tkSrc [data-src="fit"]'); await p.evaluate(() => window.__pump(.3)); check(`${size} 能换回台架`, await p.evaluate(() => !!window.__sim.fit));
+    await click('#pts [data-pt="cvt"]'); await p.waitForFunction(() => window.__sim.pt === 'cvt', null, { polling: 100 }); await snap('台架-换到燃油');
+    await p.evaluate(() => window.__sim.go('learn/highway')); await p.evaluate(() => window.__pump(.5)); await click('#learnSide [data-go^="take"]'); await at('take'); await snap('从学跳到台架');
+    check(`${size} 从第 5 章跳到直驱齿轮`, await p.evaluate(() => window.__sim.fit.take.sel === 'edrive' && window.__sim.fit.cond.id === 'direct'));
+    await p.evaluate(() => { const s = window.__sim; return s.go('drive/ehev/xray').then(() => { s.setGear('D'); s.setThr(.16); s.advance(40); }); }); await p.evaluate(() => window.__pump(.5));
+    await click('#nowTake'); await at('take'); await snap('从开跳到台架'); check(`${size} 从开车跳到零件`, await p.evaluate(() => !!window.__sim.fit.take.sel));
+  }
   if (run('learn')) {
     for (const id of ['overview', 'modes', 'ecvt', 'engmap', 'highway', 'buffer', 'drive', 'compare']) {
       await p.evaluate((x) => window.__sim.go(`learn/${x}`), id); await snap(`学-${id}`, 2600);
@@ -77,7 +106,7 @@ if (part !== 'url') for (const [size, w, h] of [['pc', 1100, 680], ['phone', 390
     for (let i = 0; i < 6; i++) { if (!i) await p.evaluate(() => window.__sim.go('learn/ecvt')); await click(`#s3-${i}`); await snap(`学-ecvt-${i + 1}`, 700); }
     check(`${size} 没有选择题`, await p.evaluate(() => !document.querySelector('.quiz') && !document.body.innerText.includes('猜')));
   }
-  check(`${size} 混动模型只取一次`, asked.filter((x) => x === 'pt_ehev').length <= 1, asked.join());
+  check(`${size} 混动模型只取一次`, ['pt_ehev', 'pt_fit'].every((m) => asked.filter((x) => x === m).length <= 1), asked.join());
   await p.close();
 }
 // 直接用网址进

@@ -8,7 +8,7 @@ import path from 'path';
 
 fs.mkdirSync('../models', { recursive: true });
 const ver = {};
-for (const name of ['car', 'pt_ehev']) {
+for (const name of ['car', 'pt_ehev', 'pt_fit']) {
   const gz = zlib.gzipSync(fs.readFileSync(`../blender/out/${name}.glb`), { level: 9 });
   gz[9] = 255;                                              // 压缩头里的“操作系统”一栏写成固定值，换台电脑打包结果不变
   const js = `(window.__MODEL=window.__MODEL||{}).${name}=()=>"${gz.toString('base64')}";\n`;

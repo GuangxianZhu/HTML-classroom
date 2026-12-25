@@ -14,7 +14,7 @@ with sync_playwright() as play:
   assert isclose(q['wheel']*(89/26)*(54/22),q['motor'])
   if i==4:assert isclose(q['rpm'],q['wheel']*(89/26)*(33/41)) and q['pm']==0
   if i==5:assert q['pb']<0 and q['pm']<0
-  if i==3:assert q['pb']>0 and q['pm']<=80
+  if i==3:assert q['pb']>0 and q['pm']<=90
   if i in [0,1,5]:assert q['rpm']==0
  do("fitLab.setMode(4);val('assist',15)");q=state()['sim'];assert state()['mode']==4 and q['pm']==15 and q['pb']>15 and q['ib']>0 and q['vbus']>q['vbat']
  do("val('assist',-10)");q=state()['sim'];assert q['pm']==-10 and q['pb']<0 and q['ib']<0

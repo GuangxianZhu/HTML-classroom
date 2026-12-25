@@ -33,6 +33,19 @@ export const EX_BODY = { shell: [0, 0, 1500, 0], frame: [0, 0, 950, .04], trim: 
 export const CHAPTER = { eng_block: 'engmap', eng_head: 'engmap', valvetrain: 'engmap', intake: 'engmap', exhaust: 'engmap', crank: 'engmap', piston: 'engmap',
   input: 'ecvt', clutch: 'ecvt', edrive: 'ecvt', gen_rotor: 'ecvt', gen_stator: 'ecvt', mot_rotor: 'ecvt', mot_stator: 'ecvt', counter: 'ecvt', diff: 'ecvt', case: 'ecvt',
   pcu: 'modes', hv: 'modes', ipu: 'buffer' };
+/** 反过来：讲完这一章，去精细台架上看哪个件、放在哪种工况 */
+export const CH_TAKE = { modes: ['mot_rotor', 'hyb', '两台电机'], ecvt: ['clutch', 'direct', '直连离合器'], engmap: ['piston', 'hyb', '活塞和连杆'], highway: ['edrive', 'direct', '直驱齿轮'], buffer: ['ipu', 'regen', '动力电池'], drive: ['clutch', 'direct', '直连离合器'] };
+/** 开车时现在走的是哪条路 → 拆开看哪个件 */
+export const MODE_TAKE = { EV: ['mot_rotor', 'ev', '驱动电机'], HYB: ['gen_rotor', 'hyb', '发电机'], SYNC: ['clutch', 'hyb', '离合器'], ENG: ['clutch', 'direct', '离合器'], REGEN: ['mot_rotor', 'regen', '驱动电机'], EBRK: ['mot_rotor', 'regen', '驱动电机'] };
+/** 台架上的六种工况。cmd 交给「学」那套能量模型算转速和功率，force = 指定走哪条路 */
+export const CONDS = [
+  { id: 'idle', cn: '停着', v: 0, text: '车停着，发动机熄火，两台电机都不转。' },
+  { id: 'ev', cn: '纯电', v: 25, force: 'EV', cmd: { pedal: .12 }, text: '电池的直流电在 PCU 里变成三相交流，驱动电机推车。发动机熄火，活塞一动不动。' },
+  { id: 'hyb', cn: '混动', v: 45, force: 'HYB', cmd: { pedal: .3 }, text: '发动机只管带着发电机发电，电再送给驱动电机推车。离合器是松开的。' },
+  { id: 'boost', cn: '全力加速', v: 75, force: 'HYB', cmd: { pedal: 1 }, text: '发电机和电池一起往驱动电机里送电。推车的仍然只有驱动电机。' },
+  { id: 'direct', cn: '直驱', v: 96, force: 'ENG', cmd: { cruise: 96 }, text: '离合器压紧，发动机经一对齿轮直接推车。驱动电机还跟着车轮转，只是不出力。' },
+  { id: 'regen', cn: '回收', v: 56, force: 'REGEN', cmd: { brake: .15 }, text: '车轮反过来拖着驱动电机转，发出来的电存回电池。' },
+];
 
 /** 这套动力的零件清单：[{ id, cn, desc, ex, names: [物体名], sub, side, body }] */
 export function partList(pt, names, specE) {

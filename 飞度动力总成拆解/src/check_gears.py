@@ -20,7 +20,7 @@ def face(node,z,r,w,sgn):
  rot=node['rotation'];return rotate(g,math.degrees(2*math.atan2(rot[0],rot[3])),origin=(0,0))
 def center(node):
  _,y,z=node['translation'];return np.array([-z,y])*1000
-for A,B,n1,n2,w in [('发电主动轮','发电机增速轮',56,35,18),('直驱主动齿轮','直驱从动齿轮',41,33,22),('牵引小齿轮','电机减速大齿轮',22,54,25),('主减速小齿轮','差速器齿圈',26,89,23)]:
+for A,B,n1,n2,w in [('发电主动轮','发电机增速轮',60,30,18),('直驱主动齿轮','直驱从动齿轮',41,33,22),('牵引小齿轮','电机减速大齿轮',22,54,25),('主减速小齿轮','差速器齿圈',26,89,23)]:
  a,b=[next(n for n in j['nodes'] if n['extras']['label']==name) for name in [A,B]]
  d=np.linalg.norm(center(a)-center(b));m=d*2/(n1+n2)
  areas=[];gaps=[]

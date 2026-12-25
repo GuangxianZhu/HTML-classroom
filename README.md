@@ -55,7 +55,7 @@
 
 ### [飞度 e:HEV 动力总成拆解](https://guangxianzhu.github.io/HTML-classroom/%E9%A3%9E%E5%BA%A6%E5%8A%A8%E5%8A%9B%E6%80%BB%E6%88%90%E6%8B%86%E8%A7%A3/index.html)
 
-切换纯电、混动和高速直驱，看哪根轴在转、离合器何时接合。拖动分解滑块，拆开两台同轴电机 · [源码和说明](%E9%A3%9E%E5%BA%A6%E5%8A%A8%E5%8A%9B%E6%80%BB%E6%88%90%E6%8B%86%E8%A7%A3/) · [38 秒视频](https://guangxianzhu.github.io/HTML-classroom/%E9%A3%9E%E5%BA%A6%E5%8A%A8%E5%8A%9B%E6%80%BB%E6%88%90%E6%8B%86%E8%A7%A3/out/FIT-eHEV-Mobile.mp4)
+切换纯电、混动和高速直驱，看哪根轴在转、离合器何时接合。拖动分解滑块，拆开两台同轴电机 · 已并进[汽车模拟器的「拆」](https://guangxianzhu.github.io/HTML-classroom/%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/index.html#take/ehev) · [源码和说明](%E9%A3%9E%E5%BA%A6%E5%8A%A8%E5%8A%9B%E6%80%BB%E6%88%90%E6%8B%86%E8%A7%A3/) · [38 秒视频](https://guangxianzhu.github.io/HTML-classroom/%E9%A3%9E%E5%BA%A6%E5%8A%A8%E5%8A%9B%E6%80%BB%E6%88%90%E6%8B%86%E8%A7%A3/out/FIT-eHEV-Mobile.mp4)
 
 <a href="https://guangxianzhu.github.io/HTML-classroom/%E9%A3%9E%E5%BA%A6%E5%8A%A8%E5%8A%9B%E6%80%BB%E6%88%90%E6%8B%86%E8%A7%A3/index.html"><img src="docs/previews/fit-gr3.webp" width="360" alt="飞度 GR3 动力总成、同轴双电机与直连离合器动态剖视"></a>
 
@@ -223,7 +223,7 @@ FCFS / SSTF / SCAN / LOOK 四种调度动画对比，每一步写出决策理由
 
 ### [汽车模拟器](https://guangxianzhu.github.io/HTML-classroom/%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/index.html)
 
-一辆老式三厢车，三种玩法：坐进去开、把动力总成拆开、跟着八章学两电机混动 · [源码和说明](%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/)
+一辆老式三厢车，三种玩法：坐进去开、把动力总成拆开（混动用飞度的精细模型）、跟着八章学两电机混动，三边能互相跳 · [源码和说明](%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/)
 
 <a href="https://guangxianzhu.github.io/HTML-classroom/%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/index.html"><img src="docs/previews/carsim.webp" width="360" alt="汽车模拟器"></a>
 

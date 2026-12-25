@@ -104,7 +104,7 @@ aside{position:absolute;top:0;bottom:0;z-index:7;display:none}#left{left:0;width
 </style></head>
 <body>
 <header>
- <div class="stack mark"><svg class="brandIcon" viewBox="0 0 40 40" fill="none"><path d="M18 4H9L2 17l7 13h9l7-13Z" stroke="#53e5ef" stroke-width="2.9" stroke-linejoin="round"/><path d="M31 10h-9l-7 13 7 13h9l7-13Z" stroke="#74a7ff" stroke-width="2.9" stroke-linejoin="round"/><path d="M22 13l-8 10h5l-2 6 9-11h-6Z" fill="#e5faff"/></svg><b>FIT <em>e:HEV</em></b><span class="title">混合动力系统</span><span class="meta">GR3 · FF &nbsp; / &nbsp; 2022 日本版</span></div>
+ <div class="stack mark"><svg class="brandIcon" viewBox="0 0 40 40" fill="none"><path d="M18 4H9L2 17l7 13h9l7-13Z" stroke="#53e5ef" stroke-width="2.9" stroke-linejoin="round"/><path d="M31 10h-9l-7 13 7 13h9l7-13Z" stroke="#74a7ff" stroke-width="2.9" stroke-linejoin="round"/><path d="M22 13l-8 10h5l-2 6 9-11h-6Z" fill="#e5faff"/></svg><b>FIT <em>e:HEV</em></b><span class="title">混合动力系统</span><span class="meta">GR3 · FF &nbsp; / &nbsp; 小改后 · 日本版</span></div>
  <div class="stack tools"><button id="reset" title="复位" data-icon="undo"><span class="pc">复位</span></button><button id="help" title="操作与资料" data-icon="info"><span class="pc">图解说明</span></button><button id="fs" title="全屏" data-icon="full"></button></div>
 </header>
 <main>
@@ -155,7 +155,7 @@ aside{position:absolute;top:0;bottom:0;z-index:7;display:none}#left{left:0;width
  <div class="phases pc" id="phase"><span style="--co:#6cdcf7">进气</span><span style="--co:#d8b9ff">压缩</span><span style="--co:#ffae61">做功</span><span style="--co:#bccede">排气</span></div>
 </footer>
 <dialog id="docs"><div class="row"><h2>FIT e:HEV · 读图指南</h2><button class="mini" data-icon="x" onclick="this.closest('dialog').close()"></button></div>
- <p>日本版 GR3 前驱，2022 年 9 月以前的 1.5 L LEB 与 H5。发动机 72 kW，驱动电机 80 kW、253 N·m。整车预留，前后两端通过高压线束连接。</p>
+ <p>日本版 GR3 前驱，2022 年 10 月小改以后的参数：1.5 L 发动机 78 kW、127 N·m，驱动电机 90 kW、253 N·m。整车预留，前后两端通过高压线束连接。</p>
  <h3>怎样看懂两条传动路径</h3>
  <p>先选「齿轮与离合器」，在混动与高速直驱间切换，看红色压盘与摩擦片。再选「双电机」，拖动分解滑块分离转子与定子。切到「全系统布局」查看后部 IPU 与两条橙色高压线。</p>
  <p>鼠标左键旋转，右键平移，滚轮缩放。触屏单指旋转、双指缩放和平移。点选零件可放大或隐藏。左侧眼睛控制整组显隐，名称切换观察视角。键盘空格暂停，数字 1–6 切换工况，R 复位。</p>
@@ -163,10 +163,10 @@ aside{position:absolute;top:0;bottom:0;z-index:7;display:none}#left{left:0;width
  <p>车速滑块指定当前工况的速度，两个踏板用于改变负荷或进入回收，未模拟整车惯性。车轮以 185/60 R15 名义外径换算。动画基础时间缩慢至约 1/84，拖动下方刻度可停在某个曲轴角度。发动机停止时，刻度改为车轮一圈。切换预设会直接切换转速，离合器行程放大显示。高速直驱时多出一个「电机助力 / 充电」滑块：正值是电池经 PCU 给驱动电机供电、和发动机一起推车，负值是发动机多出的功率由驱动电机发电充进电池。</p>
  <p>动力流线连接功能节点，箭头方向表示能量去向。发动机单独视图另用蓝色表示进气、红色表示排气。分解时关闭空间箭头。发动机气缸颜色表示四冲程，进气门延迟关闭用来说明阿特金森循环。荷电量触及演示边界后会提示，切换预设后可重新开始。电量动画按对应功率以 1/12 速度演算。</p>
  <h3>电压和电流</h3>
- <p>电池是 48 节锂电芯串联，约 173 V，随电量在 165–185 V 之间变。PCU 里的升压器（电抗器加开关管）把直流母线升到最高约 570 V，发电机和驱动电机的两个逆变器都挂在这条母线上：发电机发的三相交流在这里整流成直流，驱动电机要的三相交流也从这里变出来。同样的功率，电压越高电流越小：80 kW 在 570 V 时约 140 A，直接用 173 V 要约 460 A。全力加速时两路电在母线上汇合，电池那一路因为升过压，在母线上的电流比电池端小。参数里的母线电压按电机转速和功率示意，不是本田的标定；电池电流为负表示充电。</p>
+ <p>电池是 48 节锂电芯串联，约 173 V，随电量在 165–185 V 之间变。PCU 里的升压器（电抗器加开关管）把直流母线升到最高约 570 V，发电机和驱动电机的两个逆变器都挂在这条母线上：发电机发的三相交流在这里整流成直流，驱动电机要的三相交流也从这里变出来。同样的功率，电压越高电流越小：90 kW 在 570 V 时约 158 A，直接用 173 V 要约 520 A。全力加速时两路电在母线上汇合，电池那一路因为升过压，在母线上的电流比电池端小。参数里的母线电压按电机转速和功率示意，不是本田的标定；电池电流为负表示充电。</p>
  <h3>资料与精度</h3>
  <p>本田规格给出的电驱、直驱与主减速比分别为 2.454、0.805、3.423。模型采用 54/22、33/41、89/26 的近似齿数组合。发电增速、轴间距、壳体、配气正时、磁极、电子元件与安装位置按教学需要重建。部分附件与紧固件合并。不可用作维修或加工图纸。</p>
- <p><a href="https://www.honda.co.jp/auto-archive/fit/2022/common/pdf/fit_spec_list.pdf" target="_blank" rel="noopener">Honda 主要諸元</a>　<a href="https://www.honda.co.jp/factbook/auto/fit/202002/P15.pdf" target="_blank" rel="noopener">本田技术图</a>　<a href="https://auto.jgvogel.cn/c/2021-01-21/1079809.shtml" target="_blank" rel="noopener">双电机拆解</a>　<a href="https://auto.jgvogel.cn/c/2021-07-19/1121918.shtml" target="_blank" rel="noopener">电池拆解</a>　<a href="https://www.marklines.com/statics/teardown/ltec_pdf_078.pdf" target="_blank" rel="noopener">PCU 拆解（电压）</a></p>
+ <p><a href="https://www.honda.co.jp/Fit/common/pdf/fit_spec_list.pdf" target="_blank" rel="noopener">Honda 主要諸元</a>　<a href="https://www.honda.co.jp/factbook/auto/fit/202002/P15.pdf" target="_blank" rel="noopener">本田技术图</a>　<a href="https://auto.jgvogel.cn/c/2021-01-21/1079809.shtml" target="_blank" rel="noopener">双电机拆解</a>　<a href="https://auto.jgvogel.cn/c/2021-07-19/1121918.shtml" target="_blank" rel="noopener">电池拆解</a>　<a href="https://www.marklines.com/statics/teardown/ltec_pdf_078.pdf" target="_blank" rel="noopener">PCU 拆解（电压）</a></p>
  <div class="line"></div><small>离线文件 · 仅点击资料链接时需要联网。Three.js / MIT</small>
 </dialog>
 <dialog id="catalog"><div class="row"><h2 id="count">零件检索</h2><button class="mini" data-icon="x" onclick="this.closest('dialog').close()"></button></div><input id="find" type="search" placeholder="输入名称或编号，例如 活塞、定子、IPU"><div id="partlist"></div></dialog>

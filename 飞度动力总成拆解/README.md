@@ -1,5 +1,7 @@
 # 飞度 e:HEV 动力总成拆解
 
+> 这套模型已经并进[汽车模拟器](../汽车模拟器/)的「拆」（[直接打开](https://guangxianzhu.github.io/HTML-classroom/%E6%B1%BD%E8%BD%A6%E6%A8%A1%E6%8B%9F%E5%99%A8/index.html#take/ehev)）。这一页暂时保留，剖切面、按角度拖动曲轴、零件检索目前只有这里有。模型仍然在这里建，改完到 `汽车模拟器/web` 跑 `node pack_fit.mjs` 和 `node build.mjs`。
+
 [打开 3D 演示](https://guangxianzhu.github.io/HTML-classroom/%E9%A3%9E%E5%BA%A6%E5%8A%A8%E5%8A%9B%E6%80%BB%E6%88%90%E6%8B%86%E8%A7%A3/index.html)　·　[手机视频 · 38 秒](https://guangxianzhu.github.io/HTML-classroom/%E9%A3%9E%E5%BA%A6%E5%8A%A8%E5%8A%9B%E6%80%BB%E6%88%90%E6%8B%86%E8%A7%A3/out/FIT-eHEV-Mobile.mp4)　·　[Blender 动画](out/FIT-eHEV.blend)　·　[静态 GLB · ZIP 下载](https://guangxianzhu.github.io/HTML-classroom/%E9%A3%9E%E5%BA%A6%E5%8A%A8%E5%8A%9B%E6%80%BB%E6%88%90%E6%8B%86%E8%A7%A3/out/FIT-eHEV.glb.zip)
 
 [![剖开四缸发动机，分开发电机和驱动电机，观察离合器接合](../docs/previews/fit-gr3.webp)](https://guangxianzhu.github.io/HTML-classroom/%E9%A3%9E%E5%BA%A6%E5%8A%A8%E5%8A%9B%E6%80%BB%E6%88%90%E6%8B%86%E8%A7%A3/index.html)
@@ -16,7 +18,7 @@
 
 用浏览器直接打开 [index.html](index.html) 即可离线运行。Windows 也可以双击 `启动演示.bat`，在仓库的 main 分支上会先尝试快进更新。手机上用单指旋转、双指缩放。点左上角图层按钮打开零件目录，点右侧「参数」查看转速与功率。
 
-参考车型为日本市场 2022 年 9 月以前的 GR3 前驱版。Blender 工程包含 328 个网格对象和 30 秒关键帧动画。车身与底盘留空，前后轴和电池位置保留参考点。齿数、安装位置、功率及电池模拟含教学近似，详情见[模型说明与对接坐标](src/NOTES.md)。想了解油耗和混动策略，可以接着看[飞度混动原理](../飞度混动原理/)。
+参考车型为日本市场的 GR3 前驱版，功率和扭矩用 2022 年 10 月小改以后的（发动机 78 kW、驱动电机 90 kW），和[飞度混动原理](../飞度混动原理/)同一套；发电机转速是发动机的 2 倍（60 : 30 齿），这个倍数没有公开数据，是示意。Blender 工程包含 328 个网格对象和 30 秒关键帧动画。车身与底盘留空，前后轴和电池位置保留参考点。齿数、安装位置、功率及电池模拟含教学近似，详情见[模型说明与对接坐标](src/NOTES.md)。想了解油耗和混动策略，可以接着看[飞度混动原理](../飞度混动原理/)。
 
 ## 修改和验证
 
@@ -46,4 +48,4 @@ python src/smoke.py
 - [几何工具](src/parts.py)、[发动机](src/engine.py)、[电机与传动](src/transaxle.py)、[电控与电池](src/electrics.py)和[前桥](src/drive.py)创建各总成。[动画](src/rig.py)生成 Blender 关键帧、镜头和视图层。
 - [网页交互](src/main.js)、[标签与工况](src/ui.js)和[页面模板](src/template.html)由打包脚本合成单文件。
 - 浏览器测试需要 Chromium。若无法自动定位，请用环境变量 `CHROMIUM` 指定可执行文件路径。
-- 用 `python src/movie.py` 生成视频。需要 EGL/OpenGL、FFmpeg 的 libx264、Noto Sans CJK 与 DejaVu Sans Mono。重新录制首页动图时，在仓库根目录运行 `node docs/previews/tools/record.js fit-gr3`，依赖见[录制说明](../docs/previews/)。
+- 手机视频还是改参数以前录的：发电机那对齿轮是旧齿数，别的一样。用 `python src/movie.py` 生成视频。需要 EGL/OpenGL、FFmpeg 的 libx264、Noto Sans CJK 与 DejaVu Sans Mono。重新录制首页动图时，在仓库根目录运行 `node docs/previews/tools/record.js fit-gr3`，依赖见[录制说明](../docs/previews/)。
