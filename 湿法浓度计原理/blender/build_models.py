@@ -1,528 +1,473 @@
+# -*- coding: utf-8 -*-
 """
-浓度计教学模型 —— Blender 脚本建模（bpy 5.x）
-运行：python build_models.py [模型名 ...] [--no-render]        （pip install bpy 后直接跑）
-   或：blender -b --factory-startup -P build_models.py -- [模型名 ...] [--no-render]
-（不带模型名 = 全部 9 个）
-输出：../site/models/<name>.glb   ../site/img/<name>.png
-每个零件都带自定义属性 label（中文名）+ desc（一句话说明），导出到 glTF extras，网页里悬停显示。
+浓度计教学模型：九种仪器，Blender 脚本建模（Blender 4.0 以上）
+运行：blender -b --factory-startup -P build_models.py -- [模型名 ...] [--render]
+   或：python build_models.py [模型名 ...] [--render]      （先 pip install bpy）
+输出：../site/models/<名>.glb     不带模型名 = 全部 9 个
+预览图 ../site/img/<名>.png 平时由 ../snapshot.mjs 从网页查看器截取；加 --render 改用 Cycles 渲染（慢，适合有显卡的电脑）
+造型工具在 kit.py。零件的 label / desc 会导出到 glTF extras，网页里悬停显示；
+剖切时切下来的那半边带 cover = 1，网页里点“合上外壳”才显示。
 所有模型都是原理示意，不对应任何厂商的真实产品。
 """
-import bpy, math, sys, os
-from mathutils import Vector
+import math, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from kit import *
+import kit
+sin, cos, rad = math.sin, math.cos, math.radians
+RENDER = "--render" in sys.argv
+LIQ = "被测的药液（颜色为示意）"
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-OUT_GLB = os.path.join(HERE, "..", "site", "models")
-OUT_IMG = os.path.join(HERE, "..", "site", "img")
-os.makedirs(OUT_GLB, exist_ok=True); os.makedirs(OUT_IMG, exist_ok=True)
-RENDER = "--no-render" not in sys.argv
-FRAMES = 48
-
-# ---------------------------------------------------------------- 基础工具
-def reset():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    sc = bpy.context.scene
-    sc.frame_start, sc.frame_end = 1, FRAMES
-    sc.render.fps = 24
-
-_mats = {}
-def mat(name, color=(0.8, 0.8, 0.8), metal=0.0, rough=0.5, alpha=1.0,
-        trans=0.0, emit=None, emit_s=3.0, ior=1.45):
-    key = name
-    if key in _mats and _mats[key].name in bpy.data.materials:
-        return _mats[key]
-    m = bpy.data.materials.new(name)
-    try:
-        m.use_nodes = True
-    except Exception:
-        pass
-    b = m.node_tree.nodes.get("Principled BSDF")
-    b.inputs["Base Color"].default_value = (*color, 1)
-    b.inputs["Metallic"].default_value = metal
-    b.inputs["Roughness"].default_value = rough
-    b.inputs["Alpha"].default_value = alpha
-    b.inputs["IOR"].default_value = ior
-    if trans:
-        b.inputs["Transmission Weight"].default_value = trans
-    if emit:
-        b.inputs["Emission Color"].default_value = (*emit, 1)
-        b.inputs["Emission Strength"].default_value = emit_s
-    m.diffuse_color = (*color, alpha)
-    _mats[key] = m
-    return m
-
-def M():
-    """常用材质（每个场景重新创建）"""
-    _mats.clear()
-    return dict(
-        pfa=mat("PFA", (0.93, 0.93, 0.9), rough=0.45, alpha=0.32),
-        pfa_solid=mat("PFA_solid", (0.92, 0.92, 0.88), rough=0.5),
-        liq=mat("药液", (0.25, 0.55, 0.95), rough=0.1, alpha=0.45),
-        quartz=mat("石英", (0.85, 0.95, 1.0), rough=0.03, trans=1.0, alpha=0.5, ior=1.46),
-        sapphire=mat("蓝宝石", (0.6, 0.8, 1.0), rough=0.02, trans=1.0, alpha=0.6, ior=1.77),
-        steel=mat("不锈钢", (0.75, 0.76, 0.78), metal=1.0, rough=0.28),
-        shell=mat("外壳(半透明示意)", (0.55, 0.6, 0.65), rough=0.4, alpha=0.18),
-        black=mat("黑色树脂", (0.04, 0.04, 0.05), rough=0.5),
-        gray=mat("灰色外壳", (0.45, 0.48, 0.52), rough=0.45),
-        copper=mat("铜线圈", (0.95, 0.52, 0.28), metal=1.0, rough=0.3),
-        ferrite=mat("铁氧体芯", (0.15, 0.15, 0.17), rough=0.6),
-        pcb=mat("电路板", (0.05, 0.4, 0.15), rough=0.5),
-        piezo=mat("压电陶瓷", (0.9, 0.75, 0.42), metal=0.6, rough=0.3),
-        screen=mat("显示屏", (0.05, 0.2, 0.1), emit=(0.2, 1.0, 0.5), emit_s=2.0),
-        warm=mat("光(可见/近红外示意)", (1, 0.85, 0.5), emit=(1.0, 0.8, 0.45), emit_s=6, alpha=0.75),
-        uv=mat("光(紫外254nm示意)", (0.6, 0.3, 1.0), emit=(0.65, 0.35, 1.0), emit_s=6, alpha=0.75),
-        amber=mat("LED光", (1, 0.6, 0.1), emit=(1.0, 0.55, 0.1), emit_s=6),
-        cyan=mat("信号(示意)", (0.2, 0.9, 1), emit=(0.2, 0.9, 1.0), emit_s=5),
-        red=mat("正离子(示意)", (1, 0.2, 0.2), emit=(1, 0.2, 0.2), emit_s=2),
-        blue=mat("负离子(示意)", (0.2, 0.4, 1), emit=(0.2, 0.4, 1), emit_s=2),
-        dark=mat("暗区", (0.02, 0.02, 0.03), rough=0.6),
-        bright=mat("亮区", (1, 0.9, 0.4), emit=(1, 0.85, 0.3), emit_s=4),
-        pink=mat("滴定液", (0.95, 0.35, 0.6), rough=0.1, alpha=0.6),
-        membrane=mat("透气膜", (1.0, 0.6, 0.2), rough=0.3, alpha=0.6),
-        electrolyte=mat("内部电解液", (0.6, 1.0, 0.7), rough=0.1, alpha=0.3),
-        platinum=mat("铂电极", (0.85, 0.85, 0.82), metal=1.0, rough=0.15),
-        silver=mat("银电极", (0.95, 0.95, 0.97), metal=1.0, rough=0.2),
-        white=mat("气体分子(示意)", (1, 1, 1), emit=(1, 1, 1), emit_s=2),
-        peek=mat("PEEK绝缘体", (0.75, 0.6, 0.4), rough=0.5),
-        glass=mat("玻璃", (0.9, 0.97, 1.0), rough=0.03, trans=1.0, alpha=0.35),
-    )
-
-def _link(o):
-    bpy.context.scene.collection.objects.link(o)
-    return o
-
-def tag(o, label, desc=""):
-    o["label"] = label
-    if desc:
-        o["desc"] = desc
-    return o
-
-def _finish(o, m, label, desc, smooth=True):
-    if m is not None:
-        o.data.materials.append(m)
-    if smooth and o.type == "MESH":
-        for p in o.data.polygons:
-            p.use_smooth = True
-    if label:
-        tag(o, label, desc)
-    return o
-
-def _rot_axis(axis):
-    return {"X": (0, math.pi / 2, 0), "Y": (math.pi / 2, 0, 0), "Z": (0, 0, 0)}[axis]
-
-def cyl(name, r, depth, loc=(0, 0, 0), axis="Z", m=None, label="", desc="", verts=48, rot=None):
-    bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=r, depth=depth, location=loc,
-                                        rotation=rot if rot else _rot_axis(axis))
-    o = bpy.context.active_object; o.name = name
-    return _finish(o, m, label, desc)
-
-def box(name, size, loc=(0, 0, 0), m=None, label="", desc="", rot=(0, 0, 0)):
-    bpy.ops.mesh.primitive_cube_add(size=1, location=loc, rotation=rot)
-    o = bpy.context.active_object; o.name = name
-    o.scale = size
-    bpy.ops.object.transform_apply(scale=True)
-    return _finish(o, m, label, desc, smooth=False)
-
-def sphere(name, r, loc=(0, 0, 0), m=None, label="", desc=""):
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=loc, segments=24, ring_count=12)
-    o = bpy.context.active_object; o.name = name
-    return _finish(o, m, label, desc)
-
-def torus(name, R, r, loc=(0, 0, 0), axis="Z", m=None, label="", desc="", seg=(48, 16)):
-    bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=r, location=loc,
-                                     rotation=_rot_axis(axis), major_segments=seg[0], minor_segments=seg[1])
-    o = bpy.context.active_object; o.name = name
-    return _finish(o, m, label, desc)
-
-def tube(name, pts, r, m=None, label="", desc="", closed=False, res=4):
-    cu = bpy.data.curves.new(name, "CURVE")
-    cu.dimensions = "3D"; cu.bevel_depth = r; cu.bevel_resolution = res
-    cu.use_fill_caps = not closed
-    sp = cu.splines.new("POLY"); sp.points.add(len(pts) - 1)
-    for i, p in enumerate(pts):
-        sp.points[i].co = (*p, 1)
-    sp.use_cyclic_u = closed
-    o = _link(bpy.data.objects.new(name, cu))
-    bpy.ops.object.select_all(action="DESELECT")
-    o.select_set(True); bpy.context.view_layer.objects.active = o
-    bpy.ops.object.convert(target="MESH")
-    o = bpy.context.active_object
-    return _finish(o, m, label, desc)
-
-def rod(name, a, b, r, m=None, label="", desc="", verts=16):
-    a, b = Vector(a), Vector(b)
-    d = b - a
-    bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=r, depth=d.length, location=(a + b) / 2)
-    o = bpy.context.active_object; o.name = name
-    o.rotation_mode = "QUATERNION"
-    o.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(d.normalized())
-    return _finish(o, m, label, desc)
-
-def prism(name, tri, z0, z1, m=None, label="", desc=""):
-    """XY 平面三角形沿 Z 拉伸"""
-    me = bpy.data.meshes.new(name)
-    v = [(x, y, z0) for x, y in tri] + [(x, y, z1) for x, y in tri]
-    f = [(0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)]
-    me.from_pydata(v, [], f); me.update()
-    o = _link(bpy.data.objects.new(name, me))
-    return _finish(o, m, label, desc, smooth=False)
-
-def empty(name, loc=(0, 0, 0)):
-    e = _link(bpy.data.objects.new(name, None))
-    e.location = loc
-    return e
-
-def parent(child, par):
-    mw = child.matrix_world.copy()
-    child.parent = par
-    child.matrix_world = mw
-
-def pipe_x(name, x0, x1, R, z=0, y=0, k=None, liquid=True, wall=0.025, label="配管（PFA，半透明示意）"):
-    L = x1 - x0; c = ((x0 + x1) / 2, y, z)
-    p = cyl(name, R, L, c, "X", k["pfa"], label, "耐腐蚀氟树脂配管，药液在里面流动")
-    if liquid:
-        cyl(name + "_液", R - wall, L - 0.002, c, "X", k["liq"], "药液", "被测的药液（颜色为示意）")
-    return p
-
-def transmitter(name, loc, k, w=0.5, h=0.36, d=0.18):
-    b = box(name, (w, d, h), loc, k["gray"], "变送器 / 显示单元",
-            "把传感器信号换算成浓度并输出 4–20 mA 等信号给设备控制器")
-    box(name + "_屏", (w * 0.7, 0.01, h * 0.45), (loc[0], loc[1] - d / 2 - 0.006, loc[2] + h * 0.12),
-        k["screen"], "浓度显示", "显示换算后的浓度（如 wt%）")
-    return b
-
-def cable(name, pts, k):
-    return tube(name, pts, 0.015, k["black"], "信号电缆", "")
-
-def key_path(o, pts_fn, frames=FRAMES, prop="location"):
-    """每帧打关键帧（避免依赖插值 API），glTF 导出为动画"""
-    for f in range(1, frames + 1):
-        t = (f - 1) / frames
-        val = pts_fn(t)
-        if prop == "location":
-            o.location = val
-        elif prop == "rotation":
-            o.rotation_euler = val
-        elif prop == "scale":
-            o.scale = val
-        o.keyframe_insert(data_path={"location": "location", "rotation": "rotation_euler", "scale": "scale"}[prop], frame=f)
-
-# ---------------------------------------------------------------- 渲染 & 导出
-def setup_render(view=(1.0, -1.5, 0.75), lens=50, margin=1.75):
-    sc = bpy.context.scene
-    objs = [o for o in sc.objects if o.type == "MESH"]
-    mn = Vector((1e9,) * 3); mx = Vector((-1e9,) * 3)
-    for o in objs:
-        for c in o.bound_box:
-            w = o.matrix_world @ Vector(c)
-            mn = Vector(map(min, mn, w)); mx = Vector(map(max, mx, w))
-    ctr = (mn + mx) / 2; size = (mx - mn).length
-    tgt = empty("cam_target", ctr)
-    cd = bpy.data.cameras.new("cam"); cd.lens = lens
-    cam = _link(bpy.data.objects.new("Camera", cd))
-    dist = size * margin * (50 / lens) * 1.05
-    cam.location = ctr + Vector(view).normalized() * dist
-    c = cam.constraints.new("TRACK_TO"); c.target = tgt
-    c.track_axis = "TRACK_NEGATIVE_Z"; c.up_axis = "UP_Y"
-    sc.camera = cam
-    # 迭代调整距离，让包围盒刚好占画面约 88 %
-    from bpy_extras.object_utils import world_to_camera_view
-    sc.render.resolution_x, sc.render.resolution_y = 1000, 640
-    corners = [Vector((x, y, z)) for x in (mn.x, mx.x) for y in (mn.y, mx.y) for z in (mn.z, mx.z)]
-    for _ in range(6):
-        bpy.context.view_layer.update()
-        pts = [world_to_camera_view(sc, cam, c) for c in corners]
-        dev = max(max(abs(p.x - 0.5), abs(p.y - 0.5)) for p in pts)
-        cam.location = ctr + (cam.location - ctr) * (dev / 0.44)
-    for nm, loc, e, s in [("key", (3, -4, 5), 900, 4), ("fill", (-4, -2, 2), 300, 5), ("rim", (0, 5, 3), 400, 4)]:
-        ld = bpy.data.lights.new(nm, "AREA"); ld.energy = e * size ** 2 / 30; ld.size = s
-        lo = _link(bpy.data.objects.new(nm, ld)); lo.location = ctr + Vector(loc) * size / 2
-        cc = lo.constraints.new("TRACK_TO"); cc.target = tgt
-    w = bpy.data.worlds.new("w"); sc.world = w
-    try:
-        w.use_nodes = True
-    except Exception:
-        pass
-    bg = w.node_tree.nodes.get("Background")
-    bg.inputs[0].default_value = (0.85, 0.88, 0.92, 1); bg.inputs[1].default_value = 0.45
-    sc.render.engine = "CYCLES"
-    sc.cycles.device = "CPU"; sc.cycles.samples = 40; sc.cycles.use_denoising = True
-    sc.cycles.max_bounces = 8; sc.cycles.transparent_max_bounces = 16
-    sc.render.resolution_x, sc.render.resolution_y = 1000, 640
-    sc.render.film_transparent = True
-    sc.render.image_settings.file_format = "PNG"
-    sc.render.image_settings.color_mode = "RGBA"
-    sc.view_settings.view_transform = "Standard"
-    return cam, tgt
-
-def export(name, view=(1.0, -1.5, 0.75), frame=1):
-    bpy.ops.object.select_all(action="DESELECT")
-    for o in bpy.context.scene.objects:
-        if o.type in ("MESH", "EMPTY") and o.name != "cam_target":
-            o.select_set(True)
-    bpy.context.scene.frame_set(1)
-    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT_GLB, name + ".glb"), export_format="GLB",
-                              use_selection=True, export_extras=True, export_animations=True,
-                              export_yup=True, export_cameras=False, export_lights=False,
-                              export_animation_mode="ACTIONS", export_force_sampling=True)
-    if RENDER:
-        setup_render(view)
-        bpy.context.scene.frame_set(frame)
-        bpy.context.scene.render.filepath = os.path.join(OUT_IMG, name + ".png")
-        bpy.ops.render.render(write_still=True)
-    print("OK", name)
+def light(name, color, a=.8, s=1.0):
+    return mat(name, tuple(c * .8 for c in color), .5, alpha=a, emit=color, emit_s=s)
 
 # ================================================================ 1 吸光光度式
 def m_absorb():
-    reset(); k = M()
-    pipe_x("配管L", -1.3, -0.25, 0.1, k=k); pipe_x("配管R", 0.25, 1.3, 0.1, k=k)
-    box("流通池", (0.5, 0.5, 0.5), (0, 0, 0), k["pfa"], "流通池（PTFE，半透明示意）",
-        "药液从这里流过，光从两侧石英窗穿过液体")
-    cyl("流通池_液", 0.085, 0.5, (0, 0, 0), "X", k["liq"], "药液", "光穿过的这一段液体厚度 = 光程长 L")
-    for s, nm in [(-1, "入射窗"), (1, "出射窗")]:
-        cyl(nm, 0.11, 0.04, (0, s * 0.25, 0), "Y", k["quartz"], f"石英{nm}",
-            "石英在紫外–近红外都透明，又耐大多数药液（但不耐 HF，HF 用蓝宝石等）")
-    # 光源
-    box("光源外壳", (0.36, 0.4, 0.36), (0, -0.72, 0), k["shell"], "光源单元外壳（半透明示意）", "")
-    sphere("卤素灯", 0.06, (0, -0.82, 0), k["warm"], "光源（卤素灯）", "发出从可见到近红外的连续光谱")
-    cyl("准直透镜", 0.09, 0.03, (0, -0.58, 0), "Y", k["quartz"], "准直透镜", "把光变成平行光束")
-    cyl("光束", 0.02, 1.92, (0, 0.14, 0), "Y", k["warm"], "光束", "穿过药液时，特定波长被吸收、变暗")
-    # 分光器
-    box("分光器外壳", (0.62, 0.66, 0.42), (0, 0.95, 0), k["shell"], "分光器外壳（半透明示意）", "")
-    box("狭缝", (0.2, 0.01, 0.2), (0, 0.66, 0), k["black"], "入射狭缝", "只让一条细光进入分光器")
-    g = box("光栅", (0.22, 0.02, 0.22), (0.12, 1.1, 0), k["steel"], "衍射光栅",
-            "像棱镜一样把光按波长展开成“彩虹”", rot=(0, 0, math.radians(35)))
-    box("检测器阵列", (0.035, 0.5, 0.08), (-0.26, 0.98, 0), k["black"], "检测器阵列（InGaAs 等）",
-        "很多个小感光元件，同时测每个波长的强度 → 得到吸收光谱")
-    cols = [(1, 0.2, 0.2), (1, 0.6, 0.1), (0.9, 0.9, 0.1), (0.2, 0.9, 0.3), (0.3, 0.5, 1)]
-    for i, c in enumerate(cols):
-        y = 0.8 + i * 0.09
-        cm = mat(f"波长{i}", c, emit=c, emit_s=5, alpha=0.8)
-        rod(f"分光光线{i}", (0.1, 1.1, 0), (-0.24, y, 0), 0.008, cm, "按波长分开的光（颜色为示意）",
-            "实际是看不见的近红外光，这里用彩色代表不同波长")
-    cyl("测温元件", 0.02, 0.3, (0.17, 0, 0.35), "Z", k["steel"], "测温元件",
-        "吸收光谱也随温度变化，需要同时测温做补偿")
-    ph = sphere("光子", 0.035, (0, -0.82, 0), k["warm"], "光（动画示意）", "")
-    key_path(ph, lambda t: (0, -0.82 + 1.9 * t, 0))
-    export("absorb", view=(1.2, -1.0, 0.9))
+    reset(); YB = 62
+    light("光", (1, .72, .30), .55); light("光弱", (1, .50, .16), .38); light("灯丝", (1, .85, .5), 1, 1.6)
+    board((-215, 252), (-128, 200), YB)
+    # 流通池：竖直流道 r8，两侧石英窗夹出 18 mm 光程
+    PT = "药液从这里竖直流过，光从左右两片石英窗穿过液体"
+    b = rbox("流通池", (-42, 42), (-36, 36), (-46, 46), "PTFE", "流通池（PTFE）", PT, 2)
+    minus(b, disc("k", 8, -60, 60, (0, 0, 0), 'Z', "PTFE"), disc("k", 9.5, -9.1, 9.1, (0, 0, 0), 'X', "PTFE"),
+          disc("k", 15, 9, 60, (0, 0, 0), 'X', "PTFE"), disc("k", 15, 9, 60, (0, 0, 0), '-X', "PTFE"),
+          disc("k", 2.4, 0, 60, (4, 0, 33), 'X', "PTFE"))
+    cut(b)
+    plus(disc("药液", 7.9, -46, 46, (0, 0, 0), 'Z', "药液", "药液", "两片窗之间这一段液体的厚度就是光程长 L"), disc("k", 9.4, -9, 9, (0, 0, 0), 'X', "药液"))
+    for sg, ax, nm in ((-1, '-X', "入射窗"), (1, 'X', "出射窗")):
+        disc("窗", 14.6, 9.2, 15, (0, 0, 0), ax, "石英", "石英" + nm, "石英在紫外到近红外都透明，又耐大多数药液（不耐 HF，HF 用蓝宝石等）", ch=.5)
+        oring("O 形圈", 12.6, 1.5, 16.3, (0, 0, 0), ax, label="O 形圈", desc="压在窗片上，防止药液漏出来")
+        cut(lathe("压环", [(17.6, 9.6), (17.6, 14.7), (39, 14.7), (39, 19, .8), (46, 19, .8), (46, 9.6)], (0, 0, 0), ax, "PEEK", "窗片压环", "拧进流通池，把石英窗和 O 形圈压紧", closed=True))
+    for ax, s in (('Z', 1), ('-Z', -1)):
+        nut((0, 0, 46 * s), ax, 9.5); pipe([(0, 0, 54 * s), (0, 0, 122 * s)], 9.5, 7.6); clip(0, 100 * s, 9.5, YB)
+    rbox("支座", (-30, 30), (35, YB), (-30, 30), "铝", "安装支座", "", 1)
+    # 光源单元
+    LH = "铸铝外壳，卤素灯很热，靠上面的散热片散热"
+    h = rbox("灯箱", (-196, -72), (-40, 40), (-44, 44), "烤漆", "光源单元外壳", LH, 3)
+    minus(h, rbox("k", (-191, -78), (-35, 35), (-39, 39), "铝", bev=2), disc("k", 12, 0, 20, (-85, 0, 0), 'X', "铝")); cut(h)
+    for i in range(9):
+        x = -184 + i * 12.5; cut(rbox("散热片", (x, x + 3), (-36, 36), (43.5, 60), "铝", "散热片", LH, .6, 1))
+    rbox("灯箱座", (-170, -100), (39, YB), (-28, 28), "铝", "安装支座", "", 1)
+    lathe("反光碗", [(0, 2.5), (.5, 9), (5, 17), (12, 23), (13.2, 23), (6.4, 17), (1.8, 9), (1.4, 2.5)], (-171, 0, 0), 'X', "银", "反光碗", "把往后跑的光也收回来", closed=True)
+    lathe("灯泡", [(-14, 0), (-14, 5.6), (6, 6.2, 2), (12, 4, 2), (15, 0)], (-153, 0, 0), 'Z', "玻璃", "光源（卤素灯）", "发出从可见光到近红外的连续光谱")
+    sweep("灯丝", [(-153 + a, b, c) for a, b, c in helix(2.2, 1.4, 6, -4)], .45, "灯丝", "光源（卤素灯）", "", 6)
+    for s in (-1, 1): rod("灯脚", (-153 + s * 2, 0, -24), (-153 + s * 2, 0, -4), .5, "螺钉", "光源（卤素灯）")
+    rbox("灯座", (-162, -144), (-8, 8), (-39, -14), "陶瓷", "陶瓷灯座", "", 1)
+    lathe("准直透镜", [(-4.5, 0), (-3.5, 6), (-1, 13), (1, 13), (3.5, 6), (4.5, 0)], (-96, 0, 0), 'X', "石英", "准直透镜", "把灯发出的散光变成平行光束")
+    cut(ring("镜架", 13, 18, -3.5, 3.5, (-96, 0, 0), 'X', "黑色阳极氧化", "准直透镜")); rbox("镜架脚", (-99, -93), (-5, 5), (-39, -17), "黑色阳极氧化", "准直透镜", "", .5)
+    cut(ring("遮光筒", 11, 14.5, 0, 27, (-73, 0, 0), 'X', "黑色阳极氧化", "遮光筒", "挡住外面的杂光"))
+    cut(ring("遮光筒", 11, 14.5, 0, 45, (45, 0, 0), 'X', "黑色阳极氧化", "遮光筒"))
+    lathe("聚焦透镜", [(-4, 0), (-3, 5), (-1, 11), (1, 11), (3, 5), (4, 0)], (62, 0, 0), 'X', "石英", "聚焦透镜", "把平行光收到狭缝上")
+    B = "穿过药液时，某些波长被吸收，光变弱"
+    lathe("光束", [(0, 0), (0, 1), (54, 7.5), (180 - 27, 7.5), (180 - 27, 0)], (-150, 0, 0), 'X', "光", "光束", B, 28)
+    lathe("光束弱", [(3, 0), (3, 7.5), (62, 7.5), (94, .7), (94, 0)], (0, 0, 0), 'X', "光弱", "光束", B, 28)
+    # 分光器（凹面光栅，狭缝直接成像到阵列）
+    s = rbox("分光器", (88, 238), (-40, 40), (-46, 84), "黑色阳极氧化", "分光器外壳", "里面全黑，避免杂散光", 3)
+    minus(s, rbox("k", (93, 233), (-35, 35), (-41, 79), "铝", bev=1), disc("k", 11, 0, 12, (84, 0, 0), 'X', "铝")); cut(s)
+    rbox("分光器座", (110, 215), (39, YB), (-30, 60), "铝", "安装支座", "", 1)
+    for z0, z1 in ((-15, -.9), (.9, 15)): rbox("狭缝片", (93.2, 94.6), (-15, 15), (z0, z1), "不锈钢", "入射狭缝", "只让一条细光进入分光器", .2, 1)
+    G, D0, D1 = Vector((212, 0, 0)), Vector((112, 0, 40)), Vector((158, 0, 68))
+    n = ((Vector((-1, 0, 0)) + ((D0 + D1) / 2 - G).normalized()) / 2).normalized()
+    lathe("光栅", [(-9, 0), (-9, 17), (1.6, 17), (0.8, 12), (.2, 6), (0, 0)], G, n, "银", "衍射光栅（凹面）", "表面刻着很密的平行线，把不同波长的光甩向不同角度，展开成“彩虹”")
+    for k in range(-7, 8):
+        w = math.sqrt(max(0, 15.5 ** 2 - (k * 2.1) ** 2)); t = Vector((0, 1, 0)).cross(n).normalized()
+        c = G + t * k * 2.1 + n * (.35 + .0045 * (k * 2.1) ** 2)
+        rod("刻线", c - Vector((0, w, 0)), c + Vector((0, w, 0)), .18, "芯片", "衍射光栅（凹面）", seg=5)
+    rod("光栅座", G - n * 9, G - n * 17, 11, "黑色阳极氧化", "衍射光栅（凹面）", seg=24)
+    lathe("发散光", [(0, 0), (0, .7), (116, 13), (116, 0)], (95.5, 0, 0), 'X', "光弱", "光束", B, 28)
+    for i, c in enumerate([(1, .06, .05), (1, .38, .02), (.85, .85, .05), (.08, .8, .15), (.08, .28, 1)]):
+        light(f"波长{i}", c, .5, .9); p = D0.lerp(D1, .1 + .2 * i)
+        rod("分光", G + n * 1.5, p, 7, f"波长{i}", "按波长分开的光（颜色为示意）", "实际是看不见的近红外光，这里用彩色代表不同波长", 20, 1.3)
+    dv = (D1 - D0); ang = -math.degrees(math.atan2(dv.z, dv.x)); L = dv.length; nn = Vector((-dv.z, 0, dv.x)).normalized(); mid = (D0 + D1) / 2
+    def bar(nm, l, t, off, y, m, lb, ds="", bev=.4, at=0):
+        c = mid + nn * (off + t / 2) + dv.normalized() * at
+        rbox(nm, (c.x - l / 2, c.x + l / 2), y, (c.z - t / 2, c.z + t / 2), m, lb, ds, bev, 1, ang)
+    AR = "检测器阵列（InGaAs 等）"
+    bar("阵列", L + 12, 5, 1, (-9, 9), "陶瓷", AR, "一排小感光元件，同时测每个波长的强度，得到吸收光谱")
+    for k in range(26): bar("像素", 1.5, .4, .7, (-4, 4), "屏", AR, "", 0, (k - 12.5) * L / 26)
+    bar("阵列板", L + 20, 1.8, 7, (-22, 22), "电路板", AR, "", .2)
+    for k in range(-6, 7):
+        for y in (-7, 7): bar("引脚", .7, 2, 5.5, (y - .4, y + .4), "金", AR, "", 0, k * 4)
+    # 测温、变送器、电缆
+    e = pt100((4, 0, 33), 'X', 38, 24, desc="吸收光谱也随温度变化，要同时测温做补偿")
+    con = converter(168, 142, YB, [("0.98", "wt% NH3"), ("1.02", "wt% H2O2")], "CHEMICAL CONCENTRATION MONITOR", 124, 96)
+    gland((225, 10, 84), 'Z', 5); cable([(225, 10, 94), (222, 14, 100), (208, 24, 84), (con[2][0], con[2][1], con[2][2] + 6)][:2] + [con[2]], 2.4)
+    gland((-90, 10, 44), 'Z', 5); cable([(-90, 10, 54), (-88, 16, 90), (-40, 34, 128), (60, 40, 92), (120, 40, 88), con[0]], 2.6, label="光源电缆")
+    cable([e, (76, 0, 33), (80, 12, 50), (84, 32, 78), (140, 38, 88), con[1]], 1.8, label="测温电缆")
+    ph = ball("光子", 3.2, (0, 0, 0), "灯丝", "光（动画示意）", "从灯出发，穿过药液，经过狭缝和光栅，落到检测器阵列上")
+    animate(ph, along([(-150, 0, 0), (212, 0, 0), D0.lerp(D1, .5)]))
+    export("absorb", (.16, -1, .30), RENDER)
 
 # ================================================================ 2 折射率式
 def m_refract():
-    reset(); k = M()
-    pipe_x("配管", -0.9, 0.9, 0.18, k=k)
-    cyl("安装口", 0.2, 0.1, (0, -0.17, 0), "Y", k["pfa"], "侧面安装口", "")
-    cyl("传感器外壳", 0.16, 0.75, (0, -0.58, 0), "Y", k["shell"], "传感器外壳（半透明示意）",
-        "里面装着棱镜、LED、图像传感器和测温元件")
-    prism("测量棱镜", [(-0.13, -0.17), (0.13, -0.17), (0, -0.34)], -0.07, 0.07, k["sapphire"],
-          "测量棱镜（蓝宝石）", "棱镜的一个面直接贴着药液。光在这个面上发生全反射还是透过去，取决于药液折射率")
-    sphere("LED", 0.025, (-0.08, -0.5, 0), k["amber"], "LED 光源（单色）",
-           "折射率随波长变化，所以用单一波长（常见钠D线附近 589 nm）")
-    box("图像传感器_亮", (0.06, 0.02, 0.06), (0.03, -0.5, 0), k["bright"], "图像传感器 —— 亮区",
-        "入射角大于临界角的光被全反射，打到这里很亮")
-    box("图像传感器_暗", (0.06, 0.02, 0.06), (0.09, -0.5, 0), k["dark"], "图像传感器 —— 暗区",
-        "入射角小于临界角的光大部分折射进药液，这里变暗。明暗分界线的位置 → 临界角 → 折射率 → 浓度")
-    for i, hx in enumerate([-0.05, -0.035, -0.02, -0.005, 0.01]):
-        h = (hx, -0.17, 0)
-        rod(f"入射光{i}", (-0.08, -0.5, 0), h, 0.004, k["amber"], "入射光", "")
-        xo = 2 * hx + 0.08
-        if hx < -0.015:
-            rod(f"全反射光{i}", h, (xo, -0.5, 0), 0.004, k["amber"], "全反射光（亮）", "")
-        else:
-            dm = mat("透射光", (1, 0.6, 0.2), emit=(1, 0.55, 0.1), emit_s=1.5, alpha=0.4)
-            rod(f"透射光{i}", h, (hx + 0.03 * (i - 2), -0.02, 0), 0.003, dm, "折射进药液的光（暗区来源）", "")
-    cyl("测温元件", 0.012, 0.12, (0.1, -0.22, 0), "Y", k["steel"], "测温元件（Pt100）",
-        "折射率对温度很敏感（水约 −1×10⁻⁴ /°C），必须温度补偿")
-    box("电路板", (0.24, 0.02, 0.18), (0, -0.8, 0), k["pcb"], "信号处理电路板", "")
-    cable("电缆", [(0, -0.96, 0), (0, -1.1, 0), (0.75, -1.1, 0), (0.75, -1.1, 0.3)], k)
-    transmitter("变送器", (0.75, -1.1, 0.5), k)
-    export("refract", view=(-1.3, -1.2, 1.0))
+    reset(); YB = 64
+    light("入射", (1, .62, .10), .85); light("反射", (1, .80, .22), .95, 1.3); light("折射", (1, .40, .06), .45, .8)
+    light("亮区", (1, .85, .35), 1, 1.5); mat("暗区", (.012, .012, .016), .4); light("LED", (1, .6, .1), 1, 1.8)
+    board((-66, 214), (-112, 152), YB)
+    b = rbox("流通池", (-38, 26), (-42, 42), (-52, 52), "PTFE", "流通池（PTFE）", "药液从下往上流过，冲刷棱镜表面，不容易挂气泡和脏东西", 2)
+    minus(b, disc("k", 11, -70, 70, (-4, 0, 0), 'Z', "PTFE"), disc("k", 16.5, 0, 14, (-1, 0, 0), 'X', "PTFE"), disc("k", 26.6, 12, 60, (0, 0, 0), 'X', "PTFE"), disc("k", 2.4, 0, 60, (4, 0, 38), 'X', "PTFE")); cut(b)
+    plus(disc("药液", 10.9, -52, 52, (-4, 0, 0), 'Z', "药液", "药液", LIQ), disc("k", 16.3, 0, 12.8, (-1, 0, 0), 'X', "药液"))
+    for ax, s in (('Z', 1), ('-Z', -1)):
+        nut((-4, 0, 52 * s), ax, 11); pipe([(-4, 0, 60 * s), (-4, 0, 108 * s)], 11, 9); clip(-4, 94 * s, 11, YB)
+    rbox("支座", (-28, 20), (41, YB), (-34, 34), "铝", "安装支座", "", 1)
+    # 传感器头
+    SH = "里面装着棱镜、LED、图像传感器和电路。只有棱镜和护套碰到药液"
+    cut(lathe("鼻端", [(12, 15.6), (12, 26.4, .8), (20, 26.4), (20, 24.7), (22.4, 24.7), (22.4, 26.4), (40, 26.4), (40, 24), (17.5, 24), (17.5, 15.6)], (0, 0, 0), 'X', "PEEK", "传感器鼻端（耐腐蚀护套）", SH, closed=True))
+    oring("O 形圈", 25.65, .95, 21.2, (0, 0, 0), 'X', label="O 形圈")
+    cut(ring("法兰", 24.2, 42, 26.3, 37, (0, 0, 0), 'X', "不锈钢", "安装法兰", "六颗螺栓把传感器压紧在流通池上", ch=1))
+    for k in range(6):
+        t = rad(30 + 60 * k); screw((37, 34.5 * cos(t), 34.5 * sin(t)), 'X', 3.8, "安装法兰")
+    cut(lathe("外筒", [(37, 24.4), (37, 29, .5), (132, 29, .5), (132, 25.6), (40, 25.6), (40, 24.4)], (0, 0, 0), 'X', "不锈钢", "传感器外壳", SH, closed=True))
+    cut(lathe("尾盖", [(130, 0), (130, 25.4), (132.2, 25.4), (132.2, 29, .4), (142, 28, 3), (144, 9), (144, 0)], (0, 0, 0), 'X', "不锈钢", "传感器外壳"))
+    # 棱镜和光路：每条光线都按斯涅尔定律算（棱镜 1.77，药液 1.39）
+    NP, NL, ACT = 1.77, 1.39, rad(52); X0 = 12.0
+    prism = [(X0, -14), (X0 + 14.1, -3), (X0 + 14.1, 3), (X0, 14)]
+    extrude_y("棱镜", prism, -6, 6, "蓝宝石", "测量棱镜（蓝宝石）", "左边这个面直接贴着药液。光在这个面上是全部弹回还是钻进药液，取决于药液的折射率")
+    seal = disc("棱镜座", 15.4, 12.1, 17, (0, 0, 0), 'X', "PTFE", "棱镜密封座", "")
+    minus(seal, extrude_y("k", [(x + (-3 if i in (0, 3) else 3), z * 1.02) for i, (x, z) in enumerate(prism)], -6.1, 6.1, "PTFE")); cut(seal)
+    S = Vector((X0 + 23 * cos(ACT), 0, -23 * sin(ACT)))
+    p1, p2 = Vector((X0, 0, -14)), Vector((X0 + 14.1, 0, -3)); e1 = (p2 - p1).normalized(); n1 = Vector((e1.z, 0, -e1.x))
+    crit = math.asin(NL / NP); RB = "角度大于临界角的光全部弹回来，照亮图像传感器的一段"
+    DD = Vector((S.x, 0, -S.z)); ends = []
+    for i in range(9):
+        th = ACT + rad(-7 + 14 * i / 8 - .3)                  # 棱镜内对 X 轴的夹角
+        dl = Vector((-cos(th), 0, sin(th))); sn = dl.cross(n1).y  # 棱镜内方向；反推空气里的方向
+        # 从 LED 点出发找入射点：按空气中方向与侧面求交
+        cin = -dl.dot(n1); tang = dl + n1 * cin; so = tang * NP; da = (so - n1 * math.sqrt(max(0, 1 - so.length_squared))).normalized()
+        t = (p1 - S).dot(n1) / da.dot(n1); a = S + da * t
+        q = a + dl * ((X0 - a.x) / dl.x)
+        rod("入射光", S, a, .33, "入射", "入射光", "LED 发出的光以各种角度打到棱镜面上", 8); rod("入射光", a, q, .33, "入射", "入射光", seg=8)
+        m = lambda v: Vector((v.x, 0, 2 * q.z - v.z))        # 反射 = 关于过入射点水平线的镜像
+        rf = Vector((-dl.x, 0, dl.z)); p3, e3 = Vector((X0, 0, 14)), Vector((e1.x, 0, -e1.z)); n3 = Vector((n1.x, 0, -n1.z))
+        t = (p3 - q).dot(n3) / rf.dot(n3); c = q + rf * t
+        cin = rf.dot(n3); tg = (rf - n3 * cin) * NP; do = (tg + n3 * math.sqrt(max(0, 1 - tg.length_squared))).normalized()
+        dn = Vector((cos(ACT), 0, sin(ACT))); t = (DD - c).dot(dn) / do.dot(dn); d = c + do * t
+        tot = th > crit; ends.append((d, tot))
+        rod("反射光", q, c, .42 if tot else .16, "反射" if tot else "折射", "全反射光（亮）" if tot else "折射进药液的光（所以传感器上变暗）", RB if tot else "", 8)
+        rod("反射光", c, d, .42 if tot else .16, "反射" if tot else "折射", "全反射光（亮）" if tot else "折射进药液的光（所以传感器上变暗）", seg=8)
+        if not tot:
+            tl = math.asin(NP * sin(th) / NL); rod("折射光", q, q + Vector((-cos(tl), 0, sin(tl))) * 11, .33, "折射", "折射进药液的光（所以传感器上变暗）", "角度小于临界角的光大部分钻进药液，弹回来的很少", 8)
+    ea = Vector((sin(ACT), 0, -cos(ACT))); dn = Vector((cos(ACT), 0, sin(ACT)))
+    pos = [((d - DD).dot(ea), tot) for d, tot in ends]
+    lit = [p for p, t in pos if t]; drk = [p for p, t in pos if not t]; edge = (min(lit) + max(drk)) / 2 if min(lit) > max(drk) else (max(lit) + min(drk)) / 2
+    up = min(lit) > max(drk); H = 5.0
+    def plate(nm, a0, a1, t0, t1, w, m, lb, ds="", bev=.1):
+        c = DD + ea * (a0 + a1) / 2 + dn * (t0 + t1) / 2
+        rbox(nm, (c.x - (a1 - a0) / 2, c.x + (a1 - a0) / 2), (-w, w), (c.z - (t1 - t0) / 2, c.z + (t1 - t0) / 2), m, lb, ds, bev, 1, 90 - math.degrees(ACT))
+    lo, hi = (edge, H) if up else (-H, edge)
+    plate("亮区", lo, hi, 0, .8, 3, "亮区", "图像传感器：亮区", "全反射的光打到这里，很亮")
+    lo, hi = (-H, edge) if up else (edge, H)
+    plate("暗区", lo, hi, 0, .8, 3, "暗区", "图像传感器：暗区", "光钻进药液了，这里变暗。明暗分界线的位置 → 临界角 → 折射率 → 浓度")
+    plate("传感器板", -6.5, 6.5, .8, 2.2, 6, "电路板", "图像传感器：暗区")
+    kit.lathe("LED", [(-5, 0), (-5, 2.6), (-1.5, 2.6), (0, 1.6, .8), (.2, 0)], S, (-cos(ACT), 0, sin(ACT)), "LED", "LED 光源（单色）", "折射率随波长变化，所以只用一种波长（常用 589 nm 附近的黄光）", 20)
+    # 电路
+    pcb((56, 122), (-17, 17), 4, seed=3)
+    for z in (-12, 12): rod("铜柱", (62, 5, z), (62, 22, z), 1.8, "金", "信号处理电路板")
+    cable([(S.x + 3, 1, S.z - 1), (36, 3, -16), (46, 3, -10), (54, 3, -8)], .7, "红线", "内部引线"); cable([(DD.x + 4, 1, DD.z), (36, 3, 14), (46, 3, 9), (54, 3, 8)], .7, "印字白", "内部引线")
+    for i, m in enumerate(("红线", "印字白", "电缆", "蓝键")): cable([(120, 3, -6 + 4 * i), (127, 2, -4 + 2.6 * i), (134, 0, -2 + 1.3 * i)], .7, m, "内部引线")
+    gland((144, 0, 0), 'X', 7)
+    e = pt100((-1, 0, 38), 'X', 27, 26, desc="折射率对温度很敏感（水约 −1×10⁻⁴ /°C），必须温度补偿")
+    for x in (58, 112):
+        rbox("筒座", (x - 7, x + 7), (27, YB), (-9, 9), "黑色树脂", "传感器管夹", "", 1); cut(ring("筒箍", 29.2, 33, -7, 7, (x, 0, 0), 'X', "黑色树脂", "传感器管夹", "把传感器固定在背板上", ch=.6))
+    con = converter(116, 96, YB, [("30.2", "wt%"), ("25.0", "°C")], "KOH CONCENTRATION", 110, 92)
+    cable([(159, 0, 0), (184, 2, 2), (194, 18, 22), (166, 38, 34), con[2]], 3); cable([e, (58, 2, 39), (70, 22, 40), con[0]], 1.8, label="测温电缆")
+    export("refract", (-.10, -1, .24), RENDER)
 
 # ================================================================ 3 电磁感应式（无电极）电导率
 def m_toroid():
-    reset(); k = M()
-    a, b = 0.55, 0.28
-    loop = [(-a, 0, 0), (-a, 0, -b), (a, 0, -b), (a, 0, 0), (a, 0, b), (-a, 0, b)]
-    tube("回路配管", loop, 0.1, k["pfa"], "回路配管（PFA，半透明示意）",
-         "药液分成上下两路再汇合，形成一个闭合的“液体环”", closed=True)
-    tube("液体环", loop, 0.075, k["liq"], "液体环（药液）",
-         "这一圈药液就像变压器里的一匝导线：药液导电性越好，感应电流越大", closed=True)
-    pipe_x("入口配管", -1.15, -0.55, 0.1, k=k, label="入口配管")
-    pipe_x("出口配管", 0.55, 1.15, 0.1, k=k, label="出口配管")
-    for x, nm, d in [(-0.17, "励磁线圈（初级）", "通交流电 → 在液体环里感应出交流电流（像变压器初级）"),
-                     (0.17, "检测线圈（次级）", "液体环里的电流又在这个线圈里感应出电压，大小 ∝ 药液电导率")]:
-        torus(nm + "_芯", 0.16, 0.045, (x, 0, -b), "X", k["ferrite"], nm, d)
-        for j in range(18):
-            ang = j / 18 * 2 * math.pi
-            cy, cz = 0.16 * math.cos(ang), -b + 0.16 * math.sin(ang)
-            o = torus(f"{nm}_绕线{j}", 0.058, 0.009, (x, cy, cz), "Z", k["copper"], nm, d, seg=(16, 6))
-            o.rotation_euler = (ang, 0, 0)
-    box("线圈护套", (0.75, 0.5, 0.5), (0, 0, -b), k["shell"], "传感器本体（PFA 包覆，半透明示意）",
-        "线圈完全被氟树脂包住，不接触药液 → 不会被腐蚀、不会污染")
-    cyl("测温元件", 0.015, 0.25, (0.42, 0, b + 0.12), "Z", k["steel"], "测温元件",
-        "电导率每升 1 °C 大约增大约 1–2 %，要做温度补偿")
-    cable("电缆", [(0, 0, -b + 0.25), (0, 0, 0.75)], k)
-    transmitter("变送器", (0, 0, 0.95), k)
-    # 动画：沿液体环跑的“离子”
-    seg = loop + [loop[0]]
-    lens_ = [(Vector(seg[i + 1]) - Vector(seg[i])).length for i in range(len(loop))]
-    tot = sum(lens_)
-    def at(s):
-        s = s % tot
-        for i, L in enumerate(lens_):
-            if s <= L:
-                return Vector(seg[i]).lerp(Vector(seg[i + 1]), s / L)
-            s -= L
-        return Vector(seg[0])
-    for n in range(8):
-        o = sphere(f"感应电流{n}", 0.028, (0, 0, 0), k["cyan"], "感应电流（动画示意）",
-                   "实际是交流电，来回振荡；这里画成单向流动方便看出“闭合回路”")
-        key_path(o, lambda t, n=n: tuple(at(tot * (t + n / 8))))
-    export("toroid", view=(0.9, -1.6, 0.8))
+    reset(); YB = 62
+    light("电流", (.25, .95, 1), 1, 1.4)
+    board((-165, 165), (-112, 214), YB)
+    ZL, ZU, A, R = -30, 34, 72, 9.5
+    path = bends([(-A, 0, ZL), (A, 0, ZL), (A, 0, ZU), (-A, 0, ZU)], 14, True)
+    b = rbox("本体", (-98, 98), (-44, 44), (-76, 60), "PTFE", "传感器本体（氟树脂）", "整块氟树脂里挖出流道，线圈埋在里面，完全不接触药液，不会被腐蚀，也不会污染药液", 3)
+    minus(b, sweep("k", path, R, "PTFE", closed=True, seg=28))
+    minus(b, disc("k", R, 0, 60, (-A, 0, 2), '-X', "PTFE"), disc("k", R, 0, 60, (A, 0, 2), 'X', "PTFE"), disc("k", 34, -43, 43, (0, 0, ZL), 'X', "PTFE", seg=64))
+    cut(b)
+    cut(ring("内管", R, 12.5, -43.2, 43.2, (0, 0, ZL), 'X', "PTFE", "传感器本体（氟树脂）"))
+    sweep("液体环", path, R - .1, "药液", "液体环（药液）", "药液分上下两路再汇合，首尾相接成一圈，就像变压器里的一匝导线。导电性越好，感应电流越大", 28, True)
+    for s, ax in ((-1, '-X'), (1, 'X')):
+        disc("进出液", R - .1, 6, 27, (A * s, 0, 2), ax, "药液", "液体环（药液）"); nut((98 * s, 0, 2), ax, 11); pipe([(106 * s, 0, 2), (160 * s, 0, 2)], 11, 9); clip(145 * s, 2, 11, YB, 'X')
+    for x, nm, d, dr in ((-22, "励磁线圈（初级）", "通交流电，在液体环里感应出交流电流（像变压器初级）", 1), (22, "检测线圈（次级）", "液体环里的电流又在这个线圈里感应出电压，大小和药液电导率成正比", -1)):
+        ring("芯", 17.5, 28, -6, 6, (x, 0, ZL), 'X', "铁氧体", nm, d, 56, 1.2)
+        N, pts = 44, []                                       # 一根线绕满整圈，留出一小段接引线
+        for k in range(N * 14):
+            t = k / 14; ph = 2 * math.pi * t; th = rad(98 + 344 * t / N)
+            r = 22.75 + 6.3 * max(-1, min(1, 1.25 * cos(ph))); w = 7.1 * max(-1, min(1, 1.25 * sin(ph)))
+            pts.append((x + w, r * cos(th), ZL + r * sin(th)))
+        sweep("绕线", pts, .78, "铜线", nm, d, 6)
+        for q, m in ((pts[0], "红线"), (pts[-1], "电缆")): cable([q, (x, 6 * (1 if m == "电缆" else 2), 6), (x * .7, 26, 18), (x * .4, 30, 40), (x * .15, 24, 60)], .9, m, "线圈引线")
+    disc("屏蔽板", 33, -1.2, 1.2, (0, 0, 0), 'X', "铜线", "屏蔽板", "挡住两个线圈之间的直接串扰，让信号只能走液体环", 56)
+    o = [o for o in bpy.context.scene.objects if o.name.startswith("屏蔽板")][0]; o.location.z = ZL * U; bpy.context.view_layer.update()
+    bpy.context.view_layer.objects.active = o; activate(o); bpy.ops.object.transform_apply(location=True); minus(o, disc("k", 13, -5, 5, (0, 0, ZL), 'X', "铜线")); cut(o)
+    stack("顶盖", [(p * 1.0, q * 1.0) for p, q in ngon(26, 40)], [(0, 1), (9, 1), (10, .95)], (0, 14, 60), 'Z', "黑色树脂", "接线盖", "")
+    gland((0, 14, 70), 'Z', 6)
+    e = pt100((-52, 0, ZU), 'Z', 26, 24, desc="电导率每升 1 °C 大约增大 1–2 %，要做温度补偿")
+    rbox("支座", (-60, 60), (43, YB), (-56, 40), "铝", "安装支座", "", 1)
+    con = converter(20, 154, YB, [("0.50", "wt%"), ("25.0", "°C")], "HF CONCENTRATION", 116, 92)
+    cable([(0, 14, 83), (2, 16, 92), con[1]], 3); cable([e, (-52, 2, 92), (-42, 20, 100), con[0]], 1.8, label="测温电缆")
+    f = along(path + [path[0]])
+    for n in range(10):
+        q = ball("电流", 2.8, (0, 0, 0), "电流", "感应电流（动画示意）", "实际是交流电，来回振荡；这里画成单向流动，方便看出“闭合回路”"); animate(q, lambda t, n=n: f((t + n) / 10))
+    export("toroid", (.20, -1, .26), RENDER)
 
 # ================================================================ 4 超声波声速式
 def m_ultra():
-    reset(); k = M()
-    pipe_x("配管", -1.0, 1.0, 0.2, k=k)
-    for s, nm, d in [(1, "发射探头", "压电陶瓷被电脉冲激励，发出超声波"),
-                     (-1, "接收探头", "收到超声波后产生电信号。测“飞行时间”→ 声速 = 距离 / 时间")]:
-        cyl(nm + "_壳", 0.11, 0.2, (0, 0, s * 0.31), "Z", k["steel"], nm, d)
-        cyl(nm + "_压电", 0.08, 0.02, (0, 0, s * 0.205), "Z", k["piezo"], nm + "（压电元件）", d)
-    pl = cyl("超声脉冲", 0.09, 0.012, (0, 0, 0.19), "Z", k["cyan"], "超声波脉冲（动画示意）",
-             "在药液里传播的速度取决于药液的密度和“压缩难易程度”，所以随浓度变化")
-    key_path(pl, lambda t: (0, 0, 0.19 - 0.38 * t))
-    cyl("测温元件", 0.015, 0.3, (0.45, 0, 0.27), "Z", k["steel"], "测温元件（Pt100）",
-        "声速随温度变化很明显（水约 +2.5 m/s/°C 量级），必须同时测温")
-    cable("电缆1", [(0, 0, 0.41), (0, 0, 0.6), (0, 0.3, 0.75)], k)
-    cable("电缆2", [(0, 0, -0.41), (0, 0.35, -0.41), (0, 0.35, 0.6)], k)
-    transmitter("变送器", (0, 0.35, 0.85), k)
-    export("ultra", view=(1.0, -1.6, 0.6))
+    reset(); YB = 60
+    light("声波", (.20, .85, 1), .75, 1.2)
+    board((-170, 190), (-128, 140), YB)
+    b = rbox("本体", (-62, 62), (-42, 42), (-40, 40), "PTFE", "测量池（氟树脂）", "药液横着流过，超声波上下穿过药液", 3)
+    minus(b, disc("k", 11, -80, 80, (0, 0, 0), 'X', "PTFE"), disc("k", 17, -26, 26, (0, 0, 0), 'Z', "PTFE"), disc("k", 24, 26, 60, (0, 0, 0), 'Z', "PTFE"), disc("k", 24, 26, 60, (0, 0, 0), '-Z', "PTFE"), disc("k", 2.4, 0, 60, (42, 0, 2), 'Z', "PTFE")); cut(b)
+    plus(disc("药液", 10.9, -62, 62, (0, 0, 0), 'X', "药液", "药液", LIQ), disc("k", 16.9, -25.9, 25.9, (0, 0, 0), 'Z', "药液"))
+    for ax, s in (('X', 1), ('-X', -1)):
+        nut((62 * s, 0, 0), ax, 12.7); pipe([(72 * s, 0, 0), (165 * s, 0, 0)], 12.7, 10.8); clip(140 * s, 0, 12.7, YB, 'X')
+    for ax, s, nm, d in (('Z', 1, "发射探头", "压电陶瓷被电脉冲激励，发出超声波"), ('-Z', -1, "接收探头", "收到超声波后产生电信号。量出飞行时间，声速 = 距离 ÷ 时间")):
+        P = (0, 0, 0)
+        cut(lathe("探头杯", [(26.2, 0), (26.2, 23.6, .8), (29.3, 23.6), (29.3, 20.3), (32.7, 20.3), (32.7, 23.6), (40, 23.6), (40, 34, 1), (48, 34, 1), (48, 21, 1), (84, 21, 2), (84, 15.5), (29, 15.5), (29, 0)], P, ax, "PEEK", nm + "外壳", "和药液接触的这一面是很薄的隔膜，声音能穿过去"))
+        oring("O 形圈", 22.1, 1.6, 31, P, ax, label="O 形圈")
+        disc("压电片", 13.5, 29.1, 32, P, ax, "压电陶瓷", nm + "（压电元件）", d, ch=.3); disc("银面", 12.6, 32, 32.3, P, ax, "银", nm + "（压电元件）", d)
+        cut(disc("背衬", 13.5, 32.4, 54, P, ax, "铁氧体", "背衬（吸声块）", "吸掉往后跑的声音，让脉冲干脆利落", ch=.5))
+        sweep("弹簧", [(x, y, z * s) for x, y, z in helix(9.5, 4.2, 4.5, 55)], 1.0, "螺钉", "压紧弹簧", "把压电片紧紧压在隔膜上", 8)
+        for y, m in ((-14.4, "红线"), (14.4, "电缆")): cable([(5, y * .8, 32.6 * s), (10, y * .95, 40 * s), (7, y * .8, 62 * s), (2, y * .1, 80 * s)], .6, m, "内部引线")
+        for k in range(4): t = rad(45 + 90 * k); screw((28.5 * cos(t), 28.5 * sin(t), 48 * s), ax, 3, nm + "外壳")
+        cut(lathe("探头盖", [(75, 0), (75, 15.3), (84.2, 15.3), (84.2, 21, .5), (92, 20, 2), (92, 0)], P, ax, "不锈钢", nm + "外壳")); gland((0, 0, 92 * s), ax, 5.5)
+    root = bpy.data.objects.new("超声脉冲", None); bpy.context.scene.collection.objects.link(root); root["label"] = "超声波脉冲（动画示意）"; root["desc"] = "在药液里传播的速度由密度和“压缩的难易”决定，所以随浓度变化"
+    for i, (dz, r) in enumerate(((0, 13), (3.4, 12.4), (6.8, 11.6))):
+        d = ring("波前", r * .12 if i else .01, r, dz, dz + 1.0, (0, 0, 0), 'Z', "声波", "超声波脉冲（动画示意）", root["desc"]); d.parent = root
+    animate(root, lambda t: (0, 0, 24 - 50 * min(1, t * 1.12)))
+    e = pt100((42, 0, 2), 'Z', 38, 24, desc="声速随温度变化很明显（水每升 1 °C 快约 2.4 m/s），必须同时测温")
+    rbox("支座", (-50, 50), (41, YB), (-30, 30), "铝", "安装支座", "", 1)
+    con = converter(125, 84, YB, [("1532", "m/s"), ("25.0", "°C")], "SOUND VELOCITY METER", 108, 92)
+    cable([(0, 0, 103), (4, 4, 116), (30, 30, 122), (56, 44, 92), (64, 44, 40), (84, 42, 20), con[0]], 2.6); cable([(0, 0, -103), (10, 6, -114), (60, 34, -108), (100, 40, -40), (124, 40, 10), con[1]], 2.6)
+    cable([e, (42, 6, 72), (56, 30, 72), (66, 40, 30), (90, 38, 14), (con[2][0] - 6, 40, 12), con[2]], 1.8, label="测温电缆")
+    export("ultra", (.16, -1, .22), RENDER)
 
 # ================================================================ 5 振动式密度计
 def m_density():
-    reset(); k = M()
-    box("固定座", (0.25, 0.5, 0.35), (-0.15, 0, 0), k["steel"], "固定座（大质量）",
-        "U 形管的根部固定在这里，只让前端振动")
-    piv = empty("振动支点", (0, 0, 0))
-    pts = [(0, 0.12, 0), (0.9, 0.12, 0)]
-    for i in range(1, 16):
-        a = math.pi / 2 - math.pi * i / 16
-        pts.append((0.9 + 0.12 * math.cos(a), 0.12 * math.sin(a), 0))
-    pts += [(0.9, -0.12, 0), (0, -0.12, 0)]
-    ut = tube("U形管", pts, 0.035, k["glass"], "U 形振动管（玻璃）",
-              "里面充满药液。药液越重（密度越大），整根管振动得越慢")
-    ul = tube("U形管_液", pts, 0.025, k["liq"], "管内药液", "")
-    mg = box("磁铁", (0.06, 0.06, 0.04), (1.02, 0, -0.05), k["steel"], "磁铁（随管振动）", "")
-    for o in (ut, ul, mg):
-        parent(o, piv)
-    cyl("励振线圈", 0.05, 0.08, (1.02, 0, -0.14), "Z", k["copper"], "励振 / 检测线圈",
-        "电磁力让 U 形管以固有频率振动，同时检测振动频率 f。密度 ρ ≈ A/f² − B")
-    for s in (1, -1):
-        cyl(f"出入口{s}", 0.035, 0.4, (-0.47, s * 0.12, 0), "X", k["pfa_solid"], "药液出入口", "")
-    box("恒温块", (1.35, 0.5, 0.04), (0.45, 0, -0.22), k["gray"], "恒温板（帕尔贴）",
-        "把 U 形管保持在恒定温度，消除温度对密度的影响")
-    box("外壳", (1.5, 0.6, 0.55), (0.45, 0, 0.02), k["shell"], "外壳（半透明示意）", "")
-    key_path(piv, lambda t: (0, math.radians(2.5) * math.sin(2 * math.pi * 3 * t), 0), prop="rotation")
-    export("density", view=(0.6, -1.5, 0.9))
+    reset(); mat("磁铁", (.42, .43, .45), .3, 1.0); mat("管内药液", (.03, .22, .62), .1, alpha=.82)
+    HB = "厚铝壳，隔热又隔振"; bx = ((-300, 300), (-300, 26), (-24, 300))
+    h = rbox("外壳", (-86, 152), (-56, 56), (-46, 50), "烤漆", "外壳", HB, 4)
+    minus(h, rbox("k", (-79, 145), (-49, 49), (-39, 43), "铝", bev=2)); cut(h, box=bx)
+    t = rbox("保温", (-78.8, 144.8), (-48.8, 48.8), (-38.8, 42.8), "仪表外壳", "保温层", "减少外面温度的影响", 1)
+    minus(t, rbox("k", (-74, 140), (-44, 44), (-34, 38), "铝", bev=0)); cut(t, box=bx)
+    # 恒温块 + 帕尔贴 + 散热片
+    rbox("恒温板", (-70, 134), (-42, 42), (-33.8, -26), "铝", "恒温板（帕尔贴控温）", "把 U 形管保持在恒定温度，消除温度对密度的影响", 1)
+    for x in (-20, 60):
+        rbox("帕尔贴", (x - 18, x + 18), (-18, 18), (-52, -46), "陶瓷", "帕尔贴元件", "通电后一面冷一面热，换个方向通电就反过来，用来精确控温", .4, 1)
+    rbox("散热底", (-60, 110), (-46, 46), (-57, -52), "铝", "散热器", "", .6)
+    for i in range(18): rbox("散热片", (-58 + i * 9.6, -55.5 + i * 9.6), (-46, 46), (-76, -56.5), "铝", "散热器", "把帕尔贴搬出来的热散掉", .4, 1)
+    rbox("底板", (-120, 186), (-72, 118), (-88, -80), "背板", "安装底板", "", 1.5)
+    for x in (-70, 122):
+        for y in (-48, 48): rod("支柱", (x, y, -80), (x, y, -45), 4, "不锈钢", "安装底板", "", 20)
+    for x in (-110, 176):
+        for y in (-62, 108): screw((x, y, -80), 'Z', 4, "安装底板")
+    # 固定座
+    b = rbox("固定座", (-66, -10), (-34, 34), (-26, 20), "不锈钢", "固定座（大质量）", "U 形管的根部夹死在这里。它又重又硬，所以只有前面的管子在振", 2)
+    for y in (-26, 26):
+        for x in (-56, -20): screw((x, y, 20), 'Z', 3.6, "固定座（大质量）")
+    rbox("夹板", (-22, -8), (-24, 24), (4, 9), "PEEK", "管根夹板", "", .8)
+    piv = bpy.data.objects.new("振动支点", None); bpy.context.scene.collection.objects.link(piv); piv.location = (-.10, 0, 0)
+    pts = [(0, 15, 0), (104, 15, 0)] + [(104 + 15 * sin(rad(a)), 15 * cos(rad(a)), 0) for a in range(12, 180, 12)] + [(104, -15, 0), (0, -15, 0)]
+    mv = [sweep("U形管", pts, 5.0, "玻璃", "U 形振动管（玻璃）", "里面充满药液。药液越重，整根管振得越慢", 24), sweep("管内药液", pts, 3.9, "管内药液", "管内药液", LIQ, 20),
+          rbox("管卡", (112, 121.5), (-7, 7), (-5.4, 5.4), "PEEK", "磁铁（随管振动）", "", .8), disc("磁铁", 4.6, -13, -5, (117, 0, 0), 'Z', "磁铁", "磁铁（随管振动）", "跟着管子一起上下动", ch=.4)]
+    for o in mv: _s(o); o.parent = piv
+    animate(piv, lambda t: (0, rad(2.6) * sin(2 * math.pi * 6 * t), 0), "rotation_euler")
+    # 线圈
+    CD = "通交变电流推拉磁铁，让 U 形管一直以固有频率振动，同时测出频率 f。密度 ρ ≈ A/f² − B（图里的振幅放大了很多）"
+    lathe("骨架", [(-26, 5.5), (-26, 11), (-24.5, 11), (-24.5, 6.6), (-13.5, 6.6), (-13.5, 11), (-12, 11), (-12, 5.5)], (107, 0, 0), 'Z', "黑色树脂", "励振 / 检测线圈", CD, closed=True)
+    for k in range(8): lathe("线匝", [(-24 + 1.34 * k + .67 * cos(a), 9.8 + .67 * sin(a)) for a in [rad(45 * j) for j in range(8)]], (107, 0, 0), 'Z', "铜线", "励振 / 检测线圈", CD, 32, True)
+    ring("线包", 6.6, 9.6, -24.3, -13.7, (107, 0, 0), 'Z', "铜线", "励振 / 检测线圈", CD)
+    # 进出液
+    for y in (-15, 15):
+        rod("内接管", (-66, y, 0), (-90, y, 0), 4.6, "PTFE", "药液出入口", "", 24); nut((-86, y, 0), '-X', 6.4, "药液出入口", "一进一出，药液连续流过 U 形管"); pipe(bends([(-94, y, 0), (-132, y, 0), (-132, y, -60 if y < 0 else 60)], 20), 6.35, 4.4)
+    disc("测温孔", 2.2, 0, 34, (-2, 0, 14), '-X', "不锈钢", "测温元件（Pt100）", "盯着 U 形管旁边的温度", 20); cable([(-36, 0, 14), (-46, 0, 23), (-60, 8, 28), (-70, 30, 20)], 1.1, "印字白", "内部引线")
+    for y, m in ((-3, "红线"), (3, "电缆")): cable([(112, y, -24), (122, y + 6, -23), (100, 32, -23), (20, 38, -23), (-64, 38, -20)], .8, m, "内部引线")
+    pcb((20, 128), (-18, 22), 40, seed=5)
+    rod("立柱", (130, 100, -80), (130, 100, 58), 6, "不锈钢", "变送器立柱", "", 24); rod("立柱", (60, 100, -80), (60, 100, 58), 6, "不锈钢", "变送器立柱", "", 24)
+    con = converter(95, 106, 98, [("1.0983", "g/cm³"), ("20.0", "wt%")], "DENSITY METER", 124, 92)
+    gland((-60, 56, 10), 'Y', 5); cable([(-60, 66, 10), (-56, 84, 12), (-10, 92, 26), (40, 84, 34), con[0]], 2.8)
+    export("density", (.22, -1, .72), RENDER)
+
+def _s(o):
+    kit._smooth(o)
 
 # ================================================================ 6 自动滴定
 def m_titration():
-    reset(); k = M()
-    cyl("滴定杯", 0.2, 0.36, (0, 0, 0.18), "Z", k["glass"], "滴定杯",
-        "每次从槽里取一小份药液到这里（取样量精确计量）")
-    cyl("杯内样品", 0.185, 0.2, (0, 0, 0.11), "Z", k["liq"], "样品 + 稀释用纯水", "")
-    sb = box("搅拌子", (0.12, 0.025, 0.025), (0, 0, 0.03), k["pfa_solid"], "磁力搅拌子", "让滴入的试剂快速混匀")
-    key_path(sb, lambda t: (0, 0, 2 * math.pi * 2 * t), prop="rotation")
-    box("搅拌器底座", (0.55, 0.55, 0.1), (0, 0, -0.06), k["gray"], "磁力搅拌器", "")
-    cyl("电极", 0.03, 0.55, (0.09, 0.05, 0.3), "Z", k["glass"], "指示电极（pH / 电位）",
-        "滴定时一直监测电位，曲线出现“跳变”处就是终点")
-    cyl("电极帽", 0.035, 0.08, (0.09, 0.05, 0.6), "Z", k["black"], "指示电极", "")
-    cyl("滴定管", 0.03, 0.75, (-0.08, 0, 0.82), "Z", k["glass"], "滴定管（自动滴定单元）",
-        "电机推动活塞，精确地一滴一滴加入已知浓度的试剂（如 NaOH）")
-    cyl("滴定管_液", 0.022, 0.6, (-0.08, 0, 0.88), "Z", k["pink"], "标准溶液（已知浓度）", "")
-    cyl("滴定管尖", 0.008, 0.15, (-0.08, 0, 0.37), "Z", k["glass"], "滴定尖嘴", "")
-    box("活塞泵", (0.22, 0.22, 0.3), (-0.08, 0, 1.33), k["gray"], "活塞泵（步进电机）",
-        "记录加了多少体积 → 由化学反应计量关系算出原药液浓度")
-    dr = sphere("液滴", 0.018, (-0.08, 0, 0.29), k["pink"], "试剂液滴（动画示意）", "")
-    key_path(dr, lambda t: (-0.08, 0, 0.29 - 0.12 * min(1, (t * 1.6) ** 2)))
-    tube("取样管", [(-0.9, 0, 0.55), (-0.45, 0, 0.55), (-0.15, 0, 0.45)], 0.015, k["pfa_solid"],
-         "取样管（来自处理槽）", "定时从槽或循环管取样")
-    box("计量阀", (0.14, 0.12, 0.12), (-0.5, 0, 0.55), k["gray"], "取样计量阀", "")
-    tube("排液管", [(0.1, 0, -0.02), (0.1, 0, -0.25), (0.8, 0, -0.25)], 0.015, k["pfa_solid"],
-         "排液管", "测完的样品作为废液排出（会消耗药液和试剂）")
-    transmitter("控制器", (0.7, 0.2, 0.5), k, w=0.55, h=0.4)
-    export("titration", view=(1.1, -1.5, 0.7))
+    reset(); mat("滴定液", (.62, .06, .26), .08, alpha=.6); mat("试剂瓶", (.72, .74, .70), .4, alpha=.62); mat("样品", (.16, .44, .72), .06, alpha=.42)
+    YB = 84
+    rbox("机座", (-150, 196), (-84, 104), (-26, 0), "烤漆", "机座", "", 4); rbox("后面板", (-150, 196), (YB, 104), (-2, 340), "仪表外壳", "后面板", "液路和电路都藏在后面", 3)
+    for x in (-130, 176):
+        for y in (-66, 60): lathe("脚垫", [(-32, 0), (-32, 10), (-26, 12), (-26, 0)], (x, y, 0), 'Z', "橡胶", "机座", seg=24)
+    # 搅拌器和烧杯
+    rbox("搅拌器", (-58, 58), (-62, 50), (0, 34), "仪表外壳", "磁力搅拌器", "里面有转动的磁铁，隔着杯底带动搅拌子", 4, 3); disc("托盘", 48, 34, 38, (0, -4, 0), 'Z', "陶瓷", "磁力搅拌器", ch=1)
+    disc("旋钮", 9, 0, 9, (26, -62, 17), '-Y', "黑色树脂", "磁力搅拌器", ch=1); text("STIR", 6, (-18, -62.3, 17), "印字黑", label="磁力搅拌器")
+    lathe("滴定杯", [(38.2, 0), (38.2, 35, 4), (126, 35), (128, 37.5, .6), (129.5, 37), (128, 33), (126, 32.8), (41, 32.8, 3), (41, 0)], (0, -4, 0), 'Z', "玻璃", "滴定杯", "每次从槽里取一小份药液到这里，取样量精确计量", 64)
+    disc("样品", 32.6, 41.2, 94, (0, -4, 0), 'Z', "样品", "样品 + 稀释用纯水", "", 56)
+    for k in range(5): rbox("刻度", (-8 if k % 2 else -13, 0), (-39.15, -39.0), (56 + k * 12, 56.8 + k * 12), "印字白", "滴定杯", "", 0)
+    sb = rod("搅拌子", (-15, 0, 0), (15, 0, 0), 3.6, "印字白", "磁力搅拌子", "让滴入的试剂快速混匀"); _s(sb); sb.location = Vector((0, -4, 45.4)) * U; animate(sb, lambda t: (0, 0, 2 * math.pi * 6 * t), "rotation_euler")
+    lid = disc("杯盖", 41, 131, 138, (0, -4, 0), 'Z', "PTFE", "杯盖", "固定电极和各根管子，防止挥发", 56, 1.2); rbox("盖支臂", (-14, 14), (34, YB), (131, 138), "铝", "杯盖", "", 1)
+    # pH 复合电极
+    ED = "滴定时一直盯着电位，曲线突然“跳”的那一处就是终点"
+    lathe("电极玻璃", [(60, 0), (61, 4), (64, 5.8), (68, 5.6), (71, 5.2), (71, 6), (170, 6), (170, 0)], (19, 2, 0), 'Z', "玻璃", "指示电极（pH / 电位）", ED, 28); ball("玻璃泡", 5.4, (19, 2, 64), "石英", "指示电极（pH / 电位）", ED)
+    rod("内电极", (19, 2, 66), (19, 2, 168), .9, "银", "指示电极（pH / 电位）"); rod("内管", (19, 2, 72), (19, 2, 168), 2.6, "玻璃", "指示电极（pH / 电位）")
+    lathe("电极帽", [(168, 0), (168, 8.5, .8), (190, 8.5, 1), (198, 5, 1), (202, 3), (202, 0)], (19, 2, 0), 'Z', "蓝键", "指示电极（pH / 电位）", ED)
+    # 滴定管单元
+    BX, BY = -66, 34; BD = "电机带动活塞，精确地把已知浓度的试剂（如 NaOH）推出去"
+    rbox("滴定座", (BX - 34, BX + 34), (BY + 22, YB), (196, 326), "烤漆", "滴定管单元", BD, 2)
+    ring("玻璃筒", 15, 17.5, 206, 278, (BX, BY, 0), 'Z', "玻璃", "滴定管（玻璃筒 + 活塞）", BD); disc("滴定液", 14.8, 206, 250, (BX, BY, 0), 'Z', "滴定液", "标准溶液（已知浓度）", "浓度已知，推出去多少体积就知道加了多少试剂", 40)
+    lathe("活塞", [(250.3, 0), (250.3, 14.6, .6), (254, 14.6), (254, 13.4), (256, 13.4), (256, 14.6), (262, 14.6, .6), (262, 0)], (BX, BY, 0), 'Z', "PTFE", "滴定管（玻璃筒 + 活塞）"); rod("推杆", (BX, BY, 262), (BX, BY, 292), 4, "不锈钢", "丝杠推杆", "电机每转一步，活塞只走几微米")
+    for z in (200, 278): lathe("筒座", [(0, 0), (0, 21, 1), (8, 21, 1), (8, 5), (8, 0)] if z == 200 else [(0, 5), (0, 21, 1), (8, 21, 1), (8, 5)], (BX, BY, z), 'Z', "黑色树脂", "滴定管单元", closed=z != 200)
+    for s in (-1, 1): rod("导柱", (BX + s * 25, BY + 6, 200), (BX + s * 25, BY + 6, 300), 2.6, "不锈钢", "滴定管单元")
+    rbox("电机板", (BX - 32, BX + 32), (BY - 22, BY + 26), (294, 300), "铝", "步进电机", "", 1)
+    rbox("步进电机", (BX - 21, BX + 21), (BY - 21, BY + 21), (308, 330), "黑色树脂", "步进电机", "数清楚走了多少步，就知道加了多少体积", 4, 1); rbox("电机盖", (BX - 21, BX + 21), (BY - 21, BY + 21), (300, 308), "铝", "步进电机", "", 4, 1); rbox("电机盖", (BX - 21, BX + 21), (BY - 21, BY + 21), (330, 337), "铝", "步进电机", "", 4, 1)
+    rbox("三通阀", (BX - 15, BX + 15), (BY - 15, BY + 15), (172, 200), "PTFE", "三通切换阀", "一档从试剂瓶吸液，一档往滴定杯推液", 2); disc("阀芯", 9, 15, 22, (BX, BY, 186), '-Y', "蓝键", "三通切换阀", ch=1); rbox("阀柄", (BX - 2, BX + 2), (BY - 25, BY - 21), (178, 194), "蓝键", "三通切换阀", "", .8)
+    TP = (-14, -10)
+    sweep("加液管", curve([(BX + 14, BY, 186), (BX + 34, BY - 8, 186), (TP[0] - 6, TP[1], 176), (TP[0], TP[1], 156), (TP[0], TP[1], 138)]), 2.2, "PFA管", "加液管", "", 14); sweep("加液管液", curve([(BX + 14, BY, 186), (BX + 34, BY - 8, 186), (TP[0] - 6, TP[1], 176), (TP[0], TP[1], 156), (TP[0], TP[1], 118)]), 1.3, "滴定液", "标准溶液（已知浓度）", "", 10)
+    lathe("尖嘴", [(150, 0), (150, 4.4, .6), (138, 4.4), (128, 3), (114, 1.7), (114, 0)], (*TP, 0), 'Z', "PTFE", "滴定尖嘴", "试剂从这里一滴一滴加进去")
+    dr = lathe("液滴", [(-2.4, 0), (-2, 1.5), (-.8, 2.4), (.6, 2.2), (2.2, 1), (3.8, 0)], (0, 0, 0), 'Z', "滴定液", "试剂液滴（动画示意）", "", 16); animate(dr, lambda t: (*TP, 111 - 15 * min(1, ((t * 4) % 1) * 1.3) ** 2))
+    # 试剂瓶
+    lathe("试剂瓶", [(0, 0), (0, 30, 3), (92, 30, 14), (106, 14, 4), (118, 13), (118, 0)], (-108, -14, 0), 'Z', "试剂瓶", "试剂瓶", "装着已知浓度的标准溶液，用久了会吸收空气里的 CO₂ 变质，要定期换", 48); disc("瓶内液", 28.6, 2, 66, (-108, -14, 0), 'Z', "滴定液", "试剂瓶", "", 40)
+    stack("瓶盖", ribbed(15.5, 16.4, 24), [(108, .96), (109, 1), (124, 1), (125, .95)], (-108, -14, 0), 'Z', "蓝键", "试剂瓶")
+    V = []; F = []
+    for i in range(13):
+        a = rad(-90 - 42 + 84 * i / 12)
+        for z in (30, 62): V.append(Vector((-108 + 30.15 * cos(a), -14 + 30.15 * sin(a), z)) * U)
+    F = [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(12)]; mesh("标签", V, F, "印字白", "试剂瓶", fix=False)
+    text("NaOH", 9, (-108, -44.6, 50), "印字黑", label="试剂瓶"); text("0.1 mol/L", 5.6, (-108, -44.6, 38), "印字黑", label="试剂瓶")
+    sweep("吸液管", curve([(-108, -14, 8), (-108, -14, 90), (-108, -14, 140), (-104, 6, 168), (-90, BY, 184), (BX - 14, BY, 186)]), 1.9, "PFA管", "吸液管", "", 12)
+    # 取样计量阀、排液泵
+    AX, AZ = 74, 190
+    rbox("阀座", (AX - 24, AX + 24), (46, YB), (AZ - 14, AZ + 14), "PTFE", "取样计量阀", "每次正好切下一小段固定体积的药液", 2)
+    for s in (-1, 1): disc("电磁头", 9.5, 0, 26, (AX + s * 13, 46, AZ), '-Y', "黑色树脂", "取样计量阀", "", 32, 1.5); disc("电磁头盖", 6.5, 26, 28, (AX + s * 13, 46, AZ), '-Y', "螺钉", "取样计量阀", "", 24, .5)
+    sweep("定量环", [(AX + 15 * cos(a) , 62 + 1.9 * a, AZ + 27 + 13 * sin(a)) for a in [rad(12 * k) for k in range(-8, 84)]], 1.8, "PFA管", "取样计量阀", "", 10)
+    pipe(curve([(196 + 26, 62, 150), (170, 62, 150), (120, 62, 168), (AX + 24, 62, AZ - 4)]), 3.2, 2.2, "取样管（来自处理槽）", "定时从槽或循环管取样", seg=16)
+    pipe(curve([(AX - 24, 62, AZ - 4), (30, 50, 182), (4, 26, 172), (0, 14, 152), (0, 14, 104)]), 2.6, 1.7, "取样管（来自处理槽）", seg=14)
+    PX, PZ = 128, 62
+    rbox("泵座", (PX - 36, PX + 36), (46, YB), (PZ - 34, PZ + 34), "仪表外壳", "排液泵（蠕动泵）", "滚轮一格一格挤软管，把测完的样品当废液排走", 4)
+    cut(ring("泵壳", 25, 31, 0, 20, (PX, 46, PZ), '-Y', "黑色树脂", "排液泵（蠕动泵）", ch=1), box=((PX - 60, PX + 60), (-100, 100), (PZ + 14, PZ + 80)))
+    for o in [o for o in bpy.context.scene.objects if o.name.startswith("泵壳") and o.get("cover")]: bpy.data.objects.remove(o)
+    disc("转子", 10, 0, 18, (PX, 46, PZ), '-Y', "铝", "排液泵（蠕动泵）", ch=1)
+    for k in range(3): a = rad(90 + 120 * k); c = (PX + 13 * cos(a), 46, PZ + 13 * sin(a)); disc("滚轮", 6, 2, 17, c, '-Y', "PTFE", "排液泵（蠕动泵）", "", 28, .8)
+    sweep("泵管", [(PX - 60, 36, PZ + 30), (PX - 30, 36, PZ + 28)] + [(PX + 21.5 * cos(rad(a)), 36, PZ + 21.5 * sin(rad(a))) for a in range(170, 371, 10)] + [(PX + 32, 36, PZ + 28), (PX + 60, 36, PZ + 24), (222, 36, PZ + 10)], 2.6, "PFA管", "排液管", "测完的样品作为废液排出，会消耗药液和试剂", 14)
+    sweep("排液吸管", curve([(PX - 60, 36, PZ + 30), (56, 22, 128), (40, 4, 162), (28, -14, 160), (26, -16, 136), (26, -16, 48)]), 2.2, "PFA管", "排液管", "", 14)
+    con = converter(112, 278, YB, [("10.00", "mL"), ("7.00", "pH")], "AUTO TITRATOR", 124, 96)
+    cable([(19, 2, 202), (20, 6, 222), (40, 30, 236), (62, 54, 218), con[0]], 2.2)
+    export("titration", (.28, -1, .26), RENDER)
 
 # ================================================================ 7 紫外吸收式溶存臭氧计
 def m_ozone():
-    reset(); k = M()
-    cyl("石英流通池", 0.08, 0.7, (0, 0, 0), "Z", k["quartz"], "石英测量池",
-        "臭氧水从下往上流过。紫外光横穿这段水")
-    cyl("流通池_液", 0.065, 0.69, (0, 0, 0), "Z", k["liq"], "臭氧水", "")
-    cyl("入口", 0.03, 0.3, (0, 0, -0.5), "Z", k["pfa_solid"], "入口（样水）", "")
-    cyl("出口", 0.03, 0.3, (0, 0, 0.5), "Z", k["pfa_solid"], "出口", "")
-    cyl("低压汞灯", 0.04, 0.4, (-0.55, 0, 0), "Z", k["uv"], "低压汞灯",
-        "几乎只发 253.7 nm 这一条强紫外线，正好是臭氧吸收最强的地方")
-    box("灯罩", (0.2, 0.25, 0.55), (-0.55, 0, 0), k["shell"], "光源外壳（半透明示意）", "")
-    cyl("紫外光束", 0.025, 0.95, (-0.08, 0, 0), "X", k["uv"], "紫外光束（254 nm）",
-        "臭氧越多，透过来的紫外光越弱（朗伯–比尔定律）")
-    cyl("滤光片", 0.05, 0.015, (0.38, 0, 0), "X", mat("254滤光片", (0.5, 0.2, 0.8), alpha=0.6, rough=0.1),
-        "254 nm 带通滤光片", "只让 254 nm 附近的光通过")
-    cyl("测量光电二极管", 0.045, 0.06, (0.45, 0, 0), "X", k["black"], "测量用光电二极管", "测透过液体后的光强 I")
-    rod("参比光", (-0.5, 0, 0.12), (-0.3, 0, 0.42), 0.012, k["uv"], "参比光路", "")
-    cyl("参比光电二极管", 0.04, 0.05, (-0.28, 0, 0.45), "Z", k["black"], "参比光电二极管",
-        "直接看灯的亮度 I₀，抵消灯老化、亮度漂移")
-    ph = sphere("光子", 0.025, (-0.5, 0, 0), k["uv"], "紫外光（动画示意）", "")
-    key_path(ph, lambda t: (-0.5 + 0.95 * t, 0, 0))
-    export("ozone", view=(0.9, -1.6, 0.6))
+    reset(); light("紫外", (.45, .16, 1), .6, 1.2); light("灯芯", (.72, .55, 1), .95, 1.5); light("紫外弱", (.45, .16, 1), .3, .8); mat("滤光片", (.22, .05, .50), .08, alpha=.75)
+    YB = 60; board((-160, 250), (-128, 128), YB)
+    HC = "整个光路关在铝壳里，紫外光不会漏出来，也不受外面的光影响"
+    h = rbox("机壳", (-128, 116), (-46, 48), (-80, 88), "烤漆", "机壳", HC, 4)
+    minus(h, rbox("k", (-123, 111), (-41, 43), (-75, 83), "铝", bev=2), disc("k", 17, -120, 120, (0, 0, 0), 'Z', "铝")); cut(h)
+    for x in (-120, 108):
+        for z in (-72, 80): cover(*[o for o in (stack("盖螺钉", ngon(3.6, 20), [(-.5, 1), (2, 1), (2.8, .8)], (x, -46, z), '-Y', "螺钉", "机壳"),)])
+    cover(text("DISSOLVED OZONE MONITOR", 8.5, (-6, -46.3, 52), "印字黑", label="机壳"), text("UV 254 nm   DO NOT OPEN", 6.5, (-6, -46.3, 36), "红线", label="机壳"))
+    for x in (-90, 80): rbox("机壳座", (x - 12, x + 12), (47, YB), (-50, 56), "铝", "安装支座", "", 1)
+    # 石英测量池
+    ring("石英池", 10, 13, -46, 46, (0, 0, 0), 'Z', "石英", "石英测量池", "臭氧水从下往上流过，紫外光横穿这段水。石英能透过紫外光，普通玻璃不行", 48)
+    disc("臭氧水", 9.9, -80, 80, (0, 0, 0), 'Z', "药液", "臭氧水", "臭氧越多，吃掉的紫外光越多", 40)
+    for s, ax, nm in ((1, 'Z', "出口"), (-1, '-Z', "入口（样水）")):
+        cut(lathe("池座", [(36, 13.2), (36, 21, 1), (62, 21, 1), (62, 16.6), (84, 16.6), (84, 10), (46.2, 10), (46.2, 13.2), (42.7, 13.2), (42.7, 16.2), (39.3, 16.2), (39.3, 13.2)], (0, 0, 0), ax, "PTFE", "测量池接头", "夹住石英管两头，用 O 形圈密封", closed=True)); oring("O 形圈", 14.6, 1.5, 41, (0, 0, 0), ax, label="O 形圈")
+        nut((0, 0, 88 * s), ax, 9.5, nm, ""); pipe([(0, 0, 80 * s), (0, 0, 124 * s)], 9.5, 7.4, seg=24)
+    for s in (-1, 1): rbox("池支架", (-14, 14), (20, 43), (46 * s - 6, 46 * s + 6), "黑色阳极氧化", "测量池接头", "", 1)
+    # 灯
+    LX = -84; LB = "铝块把灯温度稳住，只在朝测量池和参比检测器的方向各开一个小孔"
+    b = rbox("灯座块", (LX - 24, LX + 24), (-26, 30), (-52, 52), "黑色阳极氧化", "灯座", LB, 2)
+    RD = Vector((40, 0, 34)).normalized(); R0 = Vector((LX, 0, 10))
+    minus(b, disc("k", 10.5, -46, 46, (LX, 0, 0), 'Z', "铝"), disc("k", 6, 0, 60, (LX, 0, 0), 'X', "铝"), disc("k", 3.4, 0, 70, R0, RD, "铝")); cut(b)
+    LD = "几乎只发 253.7 nm 这一条强紫外线，正好是臭氧吸收最强的地方"
+    lathe("灯管", [(-40, 0), (-40, 6.5, 2), (40, 6.5, 2), (40, 0)], (LX, 0, 0), 'Z', "石英", "低压汞灯", LD, 28); disc("放电", 4.2, -31, 31, (LX, 0, 0), 'Z', "灯芯", "低压汞灯", LD, 24, 1.5)
+    for s, ax in ((1, 'Z'), (-1, '-Z')):
+        disc("灯头", 7.4, 36, 46, (LX, 0, 0), ax, "陶瓷", "低压汞灯", "", 28, .6); sweep("灯丝", [(LX + x, y, s * (30 + z * .5)) for x, y, z in helix(2, 1.2, 4, 0, 12)], .4, "螺钉", "低压汞灯", "", 6)
+        rod("灯脚", (LX, 0, 46 * s), (LX, 0, 56 * s), 1, "螺钉", "低压汞灯"); cable([(LX, 0, 54 * s), (LX - 14, 8, 64 * s), (LX - 26, 24, 40 * s), (-106, 36, 26 * s)], 1.1, "红线" if s > 0 else "电缆", "内部引线")
+    UB = "臭氧越多，透过来的紫外光越弱（朗伯–比尔定律）"
+    rod("光束", (LX + 5, 0, 0), (-9.9, 0, 0), 4, "紫外", "紫外光束（254 nm）", UB, 24); rod("光束", (-9.9, 0, 0), (9.9, 0, 0), 4, "紫外", "紫外光束（254 nm）", UB, 24, 3.4); rod("光束弱", (9.9, 0, 0), (66, 0, 0), 3.4, "紫外弱", "紫外光束（254 nm）", UB, 24)
+    cut(ring("准直筒", 5.4, 9, 0, 34, (-60, 0, 0), 'X', "黑色阳极氧化", "准直筒", "把散开的光挡掉，只留平行的一束"))
+    # 测量检测器
+    c = lathe("检测座", [(26, 6), (26, 16, 1), (84, 16, 1), (84, 7), (70, 7), (70, 10.2), (52, 10.2), (52, 6)], (0, 0, 0), 'X', "黑色阳极氧化", "检测器座", "", closed=True); cut(c)
+    disc("滤光片", 10, 53, 57, (0, 0, 0), 'X', "滤光片", "254 nm 带通滤光片", "只让 254 nm 附近的光通过", ch=.4)
+    def diode(p, ax, lb, ds):
+        lathe("管壳", [(0, 5), (0, 7.4), (1, 7.4), (7, 7.4, 1), (7, 8.8), (8.4, 8.8), (8.4, 0), (6, 0), (6, 5)], p, ax, "金", lb, ds, 32, True); disc("窗", 5.2, .4, 1.2, p, ax, "石英", lb, ds, 24); disc("感光片", 4, 4.6, 6, p, ax, "屏", lb, ds, 4)
+        a, u, v = kit.frame_of(ax)
+        for w in (u * 2.6, u * -2.6): rod("脚", Vector(p) + a * 8.4 + w, Vector(p) + a * 17 + w, .5, "金", lb, seg=8)
+    diode((63, 0, 0), 'X', "测量用光电二极管", "测穿过液体之后的光强 I")
+    rbox("检测支架", (40, 74), (15, 43), (-8, 8), "黑色阳极氧化", "检测器座", "", 1)
+    pcb((78, 108), (-34, 40), 22, "前置放大板", "把光电二极管的微小电流放大", 8); cable([(80, 2, 1), (86, 8, 6), (90, 18, 10)], .7, "红线", "内部引线"); cable([(80, -2, -1), (87, 8, -6), (92, 18, -10)], .7, "电缆", "内部引线")
+    # 参比
+    P = R0 + RD * 60; rod("参比光", R0 + RD * 5, P, 1.6, "紫外", "参比光路", "不经过臭氧水，直接看灯有多亮", 16); diode(tuple(P), RD, "参比光电二极管", "直接看灯的亮度 I₀，抵消灯老化和亮度漂移")
+    rbox("参比支架", (P.x - 5, P.x + 9), (9.5, 43), (P.z - 5, P.z + 9), "黑色阳极氧化", "参比光电二极管", "", 1); cable([tuple(P + RD * 16), (-14, 8, 70), (20, 26, 72), (60, 28, 60), (84, 21, 36)], .8, "印字白", "内部引线")
+    ph = ball("光子", 2.8, (0, 0, 0), "灯芯", "紫外光（动画示意）"); animate(ph, along([(LX, 0, 0), (66, 0, 0)]))
+    con = converter(186, 26, YB, [("20.0", "mg/L"), ("25.0", "°C")], "DISSOLVED OZONE", 108, 100)
+    gland((80, 10, -80), '-Z', 5); cable([(80, 10, -91), (84, 14, -104), (120, 32, -106), (150, 40, -70), con[0]], 2.8)
+    export("ozone", (.12, -1, .22), RENDER)
 
 # ================================================================ 8 隔膜电极式溶存气体（H2 / O2）
 def m_membrane():
-    reset(); k = M()
-    box("流通池", (0.7, 0.4, 0.3), (0, 0, -0.15), k["pfa"], "流通池（半透明示意）", "样水在探头下方流过")
-    cyl("流通池_液", 0.12, 0.7, (0, 0, -0.15), "X", k["liq"], "样水（纯水 / 氢水 等）", "")
-    cyl("探头外壳", 0.1, 0.6, (0, 0, 0.3), "Z", k["shell"], "探头外壳（半透明示意）", "")
-    cyl("内部电解液", 0.085, 0.4, (0, 0, 0.2), "Z", k["electrolyte"], "内部电解液", "")
-    cyl("透气膜", 0.1, 0.008, (0, 0, -0.004), "Z", k["membrane"], "透气隔膜",
-        "只让溶解的气体分子透过，水和离子过不去")
-    cyl("工作电极", 0.04, 0.02, (0, 0, 0.02), "Z", k["platinum"], "工作电极（铂）",
-        "透过来的气体在这里被氧化（H₂）或还原（O₂），产生电流。电流 ∝ 气体浓度")
-    cyl("对电极", 0.07, 0.25, (0, 0, 0.25), "Z", mat("对电极外", (0.95, 0.95, 0.97), metal=1, rough=0.2, alpha=0.5),
-        "对电极 / 参比电极（银等）", "")
-    cyl("探头顶", 0.1, 0.12, (0, 0, 0.66), "Z", k["black"], "探头接头", "")
-    cyl("测温元件", 0.012, 0.3, (0.25, 0, 0.1), "Z", k["steel"], "测温元件", "膜的透气速度随温度变化，需要补偿")
-    for n in range(5):
-        o = sphere(f"气体分子{n}", 0.014, (0, 0, 0), k["white"], "溶解的气体分子（动画示意）", "")
-        x0 = -0.06 + n * 0.03
-        key_path(o, lambda t, n=n, x0=x0: (x0, 0, -0.2 + 0.23 * ((t + n / 5) % 1)))
-    cable("电缆", [(0, 0, 0.72), (0, 0, 0.9), (0.4, 0, 1.0)], k)
-    transmitter("变送器", (0.6, 0, 1.0), k, w=0.4, h=0.3)
-    export("membrane", view=(1.0, -1.6, 0.6))
+    reset(); YB = 58
+    mat("透气膜", (.85, .32, .04), .35, alpha=.85); mat("电解液", (.20, .62, .34), .1, alpha=.40); light("气体", (1, 1, 1), 1, .9)
+    board((-150, 190), (-92, 196), YB)
+    b = rbox("流通池", (-48, 48), (-36, 36), (-62, 0), "不锈钢", "流通池（不锈钢）", "样水从探头下方流过，外面的空气碰不到样水", 2)
+    minus(b, disc("k", 7, -60, 60, (0, 0, -42), 'X', "铝"), disc("k", 14, -46, -22, (0, 0, 0), 'Z', "铝"), disc("k", 21, -26, 20, (0, 0, 0), 'Z', "铝"), disc("k", 2.3, 0, 60, (33, 0, -40), 'Z', "铝")); cut(b)
+    plus(disc("样水", 6.9, -48, 48, (0, 0, -42), 'X', "药液", "样水（纯水 / 氢水等）", "里面溶着要测的气体"), disc("k", 13.9, -45.9, -27, (0, 0, 0), 'Z', "药液"))
+    for s, ax in ((1, 'X'), (-1, '-X')): nut((48 * s, 0, -42), ax, 7.9); pipe([(56 * s, 0, -42), (145 * s, 0, -42)], 7.9, 6); clip(118 * s, -42, 7.9, YB, 'X')
+    rbox("支座", (-36, 36), (35, YB), (-52, -8), "铝", "安装支座", "", 1)
+    # 探头：膜帽 + 内液 + 铂阴极 + 银阳极
+    cut(lathe("膜帽", [(-26, 11.5), (-26, 20.4, 1), (-9.3, 20.4), (-9.3, 18.2), (-6.7, 18.2), (-6.7, 20.4), (30, 20.4), (30, 17), (-22, 17), (-22, 11.5)], (0, 0, 0), 'Z', "PEEK", "膜帽", "把隔膜绷紧在电极前面，里面装内部电解液，膜脏了整个换掉", closed=True)); oring("O 形圈", 19.45, 1.15, -8, (0, 0, 0), 'Z', label="O 形圈")
+    disc("透气膜", 16.8, -22, -20.6, (0, 0, 0), 'Z', "透气膜", "透气隔膜", "只让溶解的气体分子钻过去，水和离子过不去（实际只有几十微米厚，这里画厚了）")
+    ed = lathe("电解液", [(-20.5, 0), (-20.5, 16.8), (62, 16.8), (62, 0)], (0, 0, 0), 'Z', "电解液", "内部电解液", "让两个电极之间能导电，用久了会消耗"); cut(ed)
+    lathe("玻璃芯", [(-16, 0), (-17, 6), (-15, 7.6), (62, 7.6), (62, 0)], (0, 0, 0), 'Z', "陶瓷", "电极芯（绝缘）", "", 36); lathe("铂电极", [(-19.4, 0), (-19.2, 3), (-18.2, 6.6), (-16.4, 6.6), (-16.4, 0)], (0, 0, 0), 'Z', "铂", "工作电极（铂）", "透过来的气体在这里被氧化（H₂）或还原（O₂），产生电流。电流和气体浓度成正比", 40)
+    sweep("银线圈", helix(8.9, 3.1, 15, 4, 24), 1.25, "银", "对电极 / 参比电极（银）", "绕在电极芯外面的银线", 8)
+    BD = "PEEK 绝缘壳体，里面是引线和前置放大板"
+    cut(lathe("探头体", [(30.2, 17), (30.2, 20.4), (50, 20.4), (50, 24, 1), (142, 24, 1), (142, 19.5), (66, 19.5), (62, 17)], (0, 0, 0), 'Z', "黑色树脂", "探头外壳", BD, closed=True))
+    cut(lathe("芯座", [(62.2, 0), (62.2, 16.6), (66, 19.2), (72, 19.2), (72, 0)], (0, 0, 0), 'Z', "PEEK", "电极芯（绝缘）"))
+    pcb((-14, 14), (80, 132), 3, "前置放大板", "把纳安到微安级的电流放大", 11)
+    for x, m in ((-5, "红线"), (5, "印字白")): cable([(x, -1, 72), (x * 1.6, -2, 78), (x * 1.5, 1, 86)], .8, m, "内部引线")
+    kt = stack("压紧螺母", ribbed(33, 35.5, 24), [(.4, .96), (2, 1), (24, 1), (26, .96)], (0, 0, 0), 'Z', "黑色阳极氧化", "压紧螺母", "把探头压在流通池上，拧开就能换膜"); minus(kt, disc("k", 20.8, -5, 40, (0, 0, 0), 'Z', "铝")); cut(kt)
+    cut(lathe("探头顶", [(142.2, 0), (142.2, 24, .6), (152, 23, 3), (156, 11, 1), (156, 0)], (0, 0, 0), 'Z', "不锈钢", "探头接头")); ring("插头", 0.01, 9.5, 156, 176, (0, 0, 0), 'Z', "不锈钢", "探头接头", ch=.8); stack("插头环", ribbed(10.4, 11.2, 22), [(159, .97), (160, 1), (170, 1), (171, .97)], (0, 0, 0), 'Z', "不锈钢", "探头接头")
+    lathe("护套", [(176, 0), (176, 6), (190, 3.4, 1), (190, 0)], (0, 0, 0), 'Z', "橡胶", "探头接头", seg=24)
+    rbox("探头箍座", (-9, 9), (22, YB), (106, 122), "黑色树脂", "探头管夹", "", 1); cut(ring("探头箍", 24.2, 28, 106, 122, (0, 0, 0), 'Z', "黑色树脂", "探头管夹", ch=.8))
+    e = pt100((33, 0, -40), 'Z', 40, 24, desc="膜的透气速度随温度变化，需要补偿")
+    for n in range(7):
+        x1 = -9 + 3 * n; g = ball("气体", 1.9, (0, 0, 0), "气体", "溶解的气体分子（动画示意）", "跟着样水流进来，一部分钻过隔膜，到铂电极上反应", 12)
+        f = along([(-44, 0, -42), (-16 + n, 0, -42), (x1 * .8, 0, -34), (x1 * .45, 0, -18.5)]); animate(g, lambda t, n=n, f=f: f(min(.9999, (t + n / 7) % 1)))
+    con = converter(118, 118, YB, [("1.20", "mg/L"), ("25.0", "°C")], "DISSOLVED HYDROGEN", 108, 96)
+    cable([(0, 0, 188), (6, 6, 206), (34, 30, 200), (52, 42, 140), (58, 42, 72), (74, 42, 50), con[0]], 2.8); cable([e, (34, 4, 36), (46, 24, 44), (84, 38, 34), con[1]], 1.8, label="测温电缆")
+    export("membrane", (.18, -1, .24), RENDER)
 
 # ================================================================ 9 电极式电导率 / 比电阻计
 def m_resist():
-    reset(); k = M()
-    pipe_x("配管", -0.8, 0.8, 0.16, k=k)
-    cyl("三通", 0.17, 0.4, (0, 0, 0.2), "Z", k["pfa"], "三通接头", "")
-    cyl("外电极", 0.1, 0.42, (0, 0, -0.02), "Z", mat("外电极", (0.75, 0.76, 0.78), metal=1, rough=0.3, alpha=0.45),
-        "外电极（筒形，钛/不锈钢）", "和内电极之间加交流电压，测流过多少电流")
-    cyl("内电极", 0.03, 0.42, (0, 0, -0.02), "Z", k["steel"], "内电极（棒）",
-        "两电极间的几何形状决定“电池常数”K。电导率 = K × 电导")
-    cyl("绝缘体", 0.11, 0.15, (0, 0, 0.27), "Z", k["peek"], "绝缘体（PEEK 等）", "")
-    cyl("接头", 0.08, 0.2, (0, 0, 0.45), "Z", k["black"], "接头", "")
-    cyl("内置测温", 0.012, 0.06, (0, 0, -0.25), "Z", mat("测温头", (0.9, 0.3, 0.2)), "内置测温元件",
-        "超纯水 25 °C 时 18.2 MΩ·cm，温度变 1 °C 读数变化约 5 %，必须补偿到 25 °C")
-    for n in range(6):
-        ang = n / 6 * 2 * math.pi
-        m_ = k["red"] if n % 2 == 0 else k["blue"]
-        o = sphere(f"离子{n}", 0.014, (0, 0, 0), m_, "离子（动画示意）",
-                   "交流电让离子来回移动 —— 离子越多（越不纯），电流越大、电阻率越低")
-        zz = -0.15 + 0.05 * n
-        sgn = 1 if n % 2 == 0 else -1
-        key_path(o, lambda t, a=ang, zz=zz, s=sgn: (
-            (0.065 + 0.025 * s * math.sin(2 * math.pi * 2 * t)) * math.cos(a),
-            (0.065 + 0.025 * s * math.sin(2 * math.pi * 2 * t)) * math.sin(a), zz))
-    cable("电缆", [(0, 0, 0.55), (0, 0, 0.75), (0.4, 0, 0.85)], k)
-    transmitter("变送器", (0.6, 0, 0.9), k, w=0.4, h=0.3)
-    export("resist", view=(1.0, -1.6, 0.8))
+    reset(); YB = 66
+    light("正离子", (1, .12, .08), 1, .9); light("负离子", (.10, .30, 1), 1, .9)
+    board((-160, 214), (-78, 214), YB)
+    TD = "塑料三通，探头从上面插进水流里"
+    b = lathe("三通", [(-66, 21), (-66, 30, 1), (-50, 30, 1), (-48, 27), (48, 27), (50, 30, 1), (66, 30, 1), (66, 21)], (0, 0, 0), 'X', "PTFE", "三通接头", TD, 64, True)
+    br = lathe("支管", [(0, 0), (0, 27), (48, 27), (50, 30, 1), (64, 30, 1), (64, 0)], (0, 0, 0), 'Z', "PTFE", seg=64)
+    bb = disc("补心", 26, -47, 47, (0, 0, 0), 'X', "PTFE"); plus(b, bb, br); minus(b, disc("k", 21, -90, 90, (0, 0, 0), 'X', "PTFE", seg=64), disc("k", 18, 0, 90, (0, 0, 0), 'Z', "PTFE")); cut(b)
+    plus(disc("纯水", 20.9, -66, 66, (0, 0, 0), 'X', "药液", "超纯水", "颜色为示意，真正的超纯水无色透明", 56), disc("k", 17.9, 0, 40, (0, 0, 0), 'Z', "药液"))
+    for s, ax in ((1, 'X'), (-1, '-X')):
+        k = stack("活接螺母", ribbed(36, 38.5, 24), [(54, .96), (56, 1), (76, 1), (78, .96)], (0, 0, 0), ax, "螺母", "活接螺母", "拧开就能把这段管子拆下来"); minus(k, disc("k", 30.2, 40, 66, (0, 0, 0), ax, "螺母"), disc("k", 25.6, 60, 90, (0, 0, 0), ax, "螺母")); cut(k)
+        pipe([(66 * s, 0, 0), (156 * s, 0, 0)], 25, 20.9, "纯水配管", "", "超纯水", "", 44); rbox("管夹座", (118 * s - 8, 118 * s + 8), (22, YB), (-12, 12), "黑色树脂", "管夹", "", 1); cut(ring("管夹", 25.2, 30, -8, 8, (118 * s, 0, 0), 'X', "黑色树脂", "管夹", ch=.8))
+    # 电极
+    o = ring("外电极", 13, 15.4, -17, 56, (0, 0, 0), 'Z', "不锈钢", "外电极（筒形，钛 / 不锈钢）", "和内电极之间加交流电压，看能流过多少电流。筒上的孔让水流进来", 56)
+    minus(o, *[disc("k", 3.6, -30, 30, (0, 0, z), ax, "不锈钢", seg=20) for z in (-3, 13) for ax in ((1, 1, 0), (1, -1, 0))]); cut(o)
+    lathe("内电极", [(-14, 0), (-13, 3.4), (-10, 5), (58, 5), (58, 0)], (0, 0, 0), 'Z', "不锈钢", "内电极（棒）", "两个电极的大小和间距决定“电池常数” K。电导率 = K × 电导", 32)
+    disc("测温头", 2.8, -9, 8, (0, 0, 0), 'Z', "红线", "内置测温元件", "")
+    cut(lathe("绝缘体", [(32, 5.1), (32, 12.9), (56.2, 12.9), (56.2, 15.6), (82, 15.6), (82, 5.1)], (0, 0, 0), 'Z', "PEEK", "绝缘体（PEEK 等）", "把两个电极隔开，同时把水封住", closed=True))
+    cut(lathe("螺纹座", [(46, 15.6)] + [(46.5 + k * .75, 17.9 if k % 4 in (1, 2) else 16.9) for k in range(23)] + [(64.4, 17.4), (64.4, 27, .6), (68, 27, .6), (68, 15.7)], (0, 0, 0), 'Z', "不锈钢", "螺纹接头", "拧进三通里固定探头", closed=True))
+    hx = stack("六角", ngon(27, 6, math.pi / 6), [(68, .95), (69, 1), (80, 1), (81, .95)], (0, 0, 0), 'Z', "不锈钢", "螺纹接头"); minus(hx, disc("k", 15.7, 60, 90, (0, 0, 0), 'Z', "不锈钢")); cut(hx)
+    cut(lathe("接线头", [(81.2, 15.8), (81.2, 23, 1), (130, 23, 3), (136, 12), (136, 0), (131, 0), (127, 18), (84, 18), (84, 15.8)], (0, 0, 0), 'Z', "黑色树脂", "接线头", "引线在这里接到电缆", closed=True))
+    for r, x, m in ((5, 3, "红线"), (14, -13, "蓝键"), (0, 0, "印字白")): cable([(x, -1, 80), (x * 1.1, -2, 96), (x * .5, -1, 116), (x * .15, 0, 134)], 1.0, m, "内部引线")
+    disc("接线座", 15.5, 82, 88, (0, 0, 0), 'Z', "PEEK", "接线头"); gland((0, 0, 136), 'Z', 6)
+    ID = "交流电让离子来回移动。离子越多（越不纯），电流越大，比电阻越低"
+    for n in range(12):
+        a = rad(-90 + (-62 + 124 * (n % 6) / 5)); z = -11 + 7.6 * (n // 2) * .9; s = 1 if n % 2 else -1
+        q = ball("离子", 1.55, (0, 0, 0), "正离子" if n % 2 else "负离子", "正离子（动画示意）" if n % 2 else "负离子（动画示意）", ID, 14)
+        animate(q, lambda t, a=a, z=z, s=s: ((9 + 2.3 * s * sin(4 * math.pi * t)) * cos(a), (9 + 2.3 * s * sin(4 * math.pi * t)) * sin(a), z))
+    e = [o for o in bpy.context.scene.objects if o.name.startswith("测温头")][0]; e["desc"] = "超纯水 25 °C 时是 18.2 MΩ·cm，温度变 1 °C 读数变化约 5 %，必须换算到 25 °C"
+    con = converter(138, 138, YB, [("18.2", "MOhm·cm"), ("25.0", "°C")], "RESISTIVITY METER", 116, 100)
+    cable([(0, 0, 149), (4, 4, 166), (30, 28, 176), (56, 46, 140), (70, 46, 84), (86, 46, 66), con[0]], 3)
+    export("resist", (.18, -1, .24), RENDER)
 
 ALL = dict(absorb=m_absorb, refract=m_refract, toroid=m_toroid, ultra=m_ultra, density=m_density,
            titration=m_titration, ozone=m_ozone, membrane=m_membrane, resist=m_resist)
@@ -530,5 +475,11 @@ ALL = dict(absorb=m_absorb, refract=m_refract, toroid=m_toroid, ultra=m_ultra, d
 if __name__ == "__main__":
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     names = [a for a in argv if not a.startswith("-")] or list(ALL)
-    for n in names:
-        ALL[n]()
+    if len(names) == 1: ALL[names[0]]()
+    else:
+        import traceback
+        bad = []
+        for n in names:
+            try: ALL[n]()
+            except Exception: traceback.print_exc(); bad.append(n)
+        if bad: print("失败：", bad); sys.exit(1)

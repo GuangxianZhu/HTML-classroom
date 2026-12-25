@@ -8,10 +8,10 @@
   document.getElementById('nojs')?.remove(); // 脚本能跑，就去掉“没运行脚本”的提示
   document.querySelectorAll('.viewer[data-model]').forEach(v => {
     const m = v.dataset.model;
-    if (!v.querySelector('.stage')) v.innerHTML = `<div class="stage"><img src="${src(m)}" alt="${names[m]} 的 Blender 模型渲染图"><button class="play">▶ 3D 旋转查看（可悬停看零件）</button><div class="tip"></div></div><div class="status">Blender 渲染图 · 点按钮可 3D 交互</div><div class="chips"></div>`;
+    if (!v.querySelector('.stage')) v.innerHTML = `<div class="stage"><img src="${src(m)}" alt="${names[m]} 的剖开模型预览图"><button class="play">▶ 3D 查看（可剖开、可放大）</button><div class="tip"></div></div><div class="status">预览图 · 点按钮可以转着看、剖开看</div><div class="chips"></div>`;
     v.querySelector('.play').onclick = () => {
       if (!window.open3D) { v.querySelector('.status').textContent = '3D 引擎没加载成功：请用「启动源码版.bat」或单文件版 index.html 打开'; return; }
-      document.querySelectorAll('.viewer.live').forEach(o => { o.classList.remove('live'); o.querySelector('.chips').innerHTML = ''; o.querySelector('.status').textContent = 'Blender 渲染图 · 点按钮可 3D 交互'; });
+      document.querySelectorAll('.viewer.live').forEach(o => { o.classList.remove('live'); o.querySelector('.chips').innerHTML = ''; o.querySelector('.status').textContent = '预览图 · 点按钮可以转着看、剖开看'; });
       window.open3D(v, `models/${m}.glb`);
     };
   });

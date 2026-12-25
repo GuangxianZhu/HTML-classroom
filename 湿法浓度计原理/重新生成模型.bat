@@ -1,6 +1,6 @@
 @echo off
-rem Rebuild the 9 Blender models (GLB + preview PNG) and the single-file index.html.
-rem Uses the local Blender. Pass --no-render to skip the preview images (much faster).
+rem Rebuild the 9 Blender models (GLB) and the single-file index.html.
+rem Uses the local Blender. Pass --render to also re-render the preview images with Cycles (slow).
 rem Pass model names to rebuild only some, e.g.:  rebuild.bat absorb ozone
 setlocal
 cd /d "%~dp0"

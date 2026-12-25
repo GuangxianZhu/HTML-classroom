@@ -4,7 +4,7 @@
 用法：python build_offline.py      （改了 site/ 里的东西后重新跑一次）
 需要：Python 3.8+，可选 Pillow（有的话图片转 WebP 更小）
 """
-import base64, json, os, re
+import base64, gzip, json, os, re
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(ROOT, "site")
@@ -39,7 +39,8 @@ imgs = {n: img_uri(n) for n in MODELS}
 # 静态 <img>（不靠脚本也能显示，比如 iPhone「文件」App 的预览）也换成内嵌图片
 for n in MODELS:
     html = html.replace(f'src="img/{n}.png"', f'src="{imgs[n]}"')
-glbs = {n: base64.b64encode(read(f"models/{n}.glb", "rb")).decode() for n in MODELS}
+# 模型先 gzip 再转 base64，浏览器打开时用自带的 DecompressionStream 解开
+glbs = {n: base64.b64encode(gzip.compress(read(f"models/{n}.glb", "rb"), 9, mtime=0)).decode() for n in MODELS}
 data = f"window.__OFFLINE=true;\nwindow.__GLB={json.dumps(glbs)};"
 scripts = "\n".join(f"<script>\n{safe(s)}\n</script>" for s in [
     data, read("patents.js"), read("exp.js"), read("app.js"), read("lib/viewer.bundle.js")])
