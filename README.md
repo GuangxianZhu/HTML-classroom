@@ -9,6 +9,12 @@
 
 想下载到手机上断网看：[离线网页合集](https://guangxianzhu.github.io/HTML-classroom/offline-html/)，一个项目一个文件，压小了，也能一次全下 · [说明](offline-html/)
 
+### [数控机床：拿着刀的大机器人](https://guangxianzhu.github.io/HTML-classroom/%E6%95%B0%E6%8E%A7%E6%9C%BA%E5%BA%8A%E5%8E%9F%E7%90%86/index.html)
+
+没见过真机也能看懂。脱掉外壳看骨架，自己转丝杠，看程序一行行把方料切成零件，再看刀尖为什么会走偏、五轴怎么翻身、三种仿真各算什么 · [源码和说明](%E6%95%B0%E6%8E%A7%E6%9C%BA%E5%BA%8A%E5%8E%9F%E7%90%86/)
+
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E6%95%B0%E6%8E%A7%E6%9C%BA%E5%BA%8A%E5%8E%9F%E7%90%86/index.html"><img src="docs/previews/cnc.webp" width="360" alt="数控机床：外观、铣零件、五轴切叶轮"></a>
+
 ### [谐波减速器：靠压扁一圈齿轮来减速](https://guangxianzhu.github.io/HTML-classroom/%E8%B0%90%E6%B3%A2%E5%87%8F%E9%80%9F%E5%99%A8/index.html)
 
 机器人关节里的减速器，电机转 30 圈手臂转 1 圈。剖开、拆开、放大看齿怎么一颗颗挪过去，再动手改齿数和壁厚 · [源码和说明](%E8%B0%90%E6%B3%A2%E5%87%8F%E9%80%9F%E5%99%A8/)
