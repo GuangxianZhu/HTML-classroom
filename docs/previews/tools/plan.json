@@ -819,14 +819,6 @@
   "page": "按D到闪现/index.html",
   "steps": [
    [
-    "sel",
-    "#q1skip"
-   ],
-   [
-    "wait",
-    300
-   ],
-   [
     "into",
     "#auto"
    ],

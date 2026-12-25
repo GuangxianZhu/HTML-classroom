@@ -1,0 +1,14 @@
+{
+  "name": "press-d-to-flash",
+  "private": true,
+  "type": "module",
+  "description": "按 D 到闪现：12 站三维路线 + 三个延迟实验，单文件离线页",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "three": "0.160.0"
+  }
+}

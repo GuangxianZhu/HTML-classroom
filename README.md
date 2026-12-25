@@ -235,7 +235,7 @@ FCFS / SSTF / SCAN / LOOK 四种调度动画对比，每一步写出决策理由
 
 ### [按D到闪现](https://guangxianzhu.github.io/HTML-classroom/%E6%8C%89D%E5%88%B0%E9%97%AA%E7%8E%B0/index.html)
 
-从按 D 到屏幕上闪现，一次按键往返的 12 站和延迟预算 · [源码和说明](%E6%8C%89D%E5%88%B0%E9%97%AA%E7%8E%B0/)
+从按 D 到屏幕上闪现：跟着信号点走一遍 12 站三维路线（剖开的键盘、主机、光缆、机房、显示器）和延迟预算 · [源码和说明](%E6%8C%89D%E5%88%B0%E9%97%AA%E7%8E%B0/)
 
 <a href="https://guangxianzhu.github.io/HTML-classroom/%E6%8C%89D%E5%88%B0%E9%97%AA%E7%8E%B0/index.html"><img src="docs/previews/flash.webp" width="360" alt="按D到闪现"></a>
 
