@@ -47,7 +47,7 @@
 | `启动演示.bat` | Windows 一键启动，含 main 更新检查 |
 | `重新生成模型.bat` | 用本机 Blender 重跑建模脚本 |
 | `规划.md` | 做这个演示之前定的方案：三种做法的取舍、关卡顺序、设计假设 |
-| `blender/build_board.py` | 纯脚本建模：板子、芯片、8 条走线、6 个 LED、按键、丝印 |
+| `blender/build_board.py` | 纯脚本建模：板子、芯片、8 条走线、6 个 LED、按键、USB-C 座、稳压片、晶振、调试排针、丝印 |
 | `blender/out/` | `board.blend`、`board.glb` |
 | `web/src/core.js` | 教学芯片的模型：寄存器读写、引脚电气状态、读改写竞争 |
 | `web/src/stage.js` | three.js 舞台：走线按电平上色、点灯、按键、点零件选引脚 |
@@ -55,7 +55,9 @@
 | `web/src/page.html` | 页面骨架和样式 |
 | `web/test_core.mjs` | 模型的校验（12 项） |
 
-网页靠物体名字找零件（`TRACE_n`、`LEG_n`、`LED_n`、`BTN_cap`、`PAD_6`）。改建模脚本里的名字，要同步改 `stage.js`。
+网页靠物体名字找零件（`TRACE_n`、`LEG_n`、`LED_n`、`BTN_` 开头的按键件、`PAD_6`）。改建模脚本里的名字，要同步改 `stage.js`。
+
+教学只用到 8 条信号线、6 个灯和 1 个按键。USB-C 座、稳压片、晶振、排针和细的暗走线（`TRACES_FAINT`）是为了让板子像真的，颜色压得比信号线低，网页也不给它们上色。
 
 ## 重新构建
 

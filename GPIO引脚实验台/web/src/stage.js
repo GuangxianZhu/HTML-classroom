@@ -27,7 +27,13 @@ export function createStage(canvas) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.55;
-  const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(3, 6, 4); scene.add(sun);
+  const sun = new THREE.DirectionalLight(0xfff4e6, 1.9); sun.position.set(-3.2, 6.5, 2.2); scene.add(sun);
+  // 投影：板子不动，只在加载完和按键动时重算
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.008; sun.shadow.radius = 3;
+  Object.assign(sun.shadow.camera, { left: -4.4, right: 4.4, top: 3.6, bottom: -3.6, near: 2, far: 13 });
+  const desk = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ color: '#1d2b36', opacity: 0.26 }));
+  desk.rotation.x = -Math.PI / 2; desk.position.y = -0.905; desk.receiveShadow = true; scene.add(desk);
 
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
   const dir = new THREE.Vector3(0.0, 0.82, 0.57).normalize();
@@ -38,7 +44,8 @@ export function createStage(canvas) {
 
   const traces = [], leds = [], glows = [], pickable = [];
   let cap = null, capY = 0, view = null, pickCb = null, ready = false, dirty = true;
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.035, 10, 40), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.035, 10, 40), new THREE.MeshBasicMaterial({ color: '#ffffff', depthTest: false, transparent: true }));
+  ring.renderOrder = 5;   // 选中圈一直画在最上面，不会半个埋进芯片
   ring.rotation.x = Math.PI / 2; ring.visible = false; scene.add(ring);
   const legPos = [];
   const tex = glowTexture();
@@ -49,6 +56,8 @@ export function createStage(canvas) {
     g.scene.updateMatrixWorld(true);
     g.scene.traverse((o) => {
       if (!o.isMesh) return;
+      const thin = /^(TRACE|SILK|PADS|HOLES|VIAS|LED_MARKS|\w+_TXT)/.test(o.name);   // 贴着板面的薄东西不投影
+      o.castShadow = !thin; o.receiveShadow = true;
       let m = /^(TRACE|LEG|LED)_(\d)$/.exec(o.name);
       if (m) {
         const n = +m[2];
@@ -62,12 +71,12 @@ export function createStage(canvas) {
         }
         if (m[1] === 'LEG') legPos[n] = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
       } else if (o.name === 'PAD_6') { o.userData.pin = 6; pickable.push(o); }
-      else if (o.name === 'BTN_cap' || o.name === 'BTN_base') {
+      else if (/^BTN_/.test(o.name)) {
         o.userData.pin = 7; pickable.push(o);
         if (o.name === 'BTN_cap') { cap = o; capY = o.position.y; }
       }
     });
-    ready = true; apply(); dirty = true;
+    ready = true; renderer.shadowMap.needsUpdate = true; apply(); dirty = true;
   }, (e) => console.error('模型加载失败', e));
 
   function apply() {
@@ -84,7 +93,10 @@ export function createStage(canvas) {
       if (leds[n]) { leds[n].material.emissive.set('#ff6a1a'); leds[n].material.emissiveIntensity = on ? 1.6 : 0; }
       if (glows[n]) glows[n].visible = on;
     }
-    if (cap) cap.position.y = capY - (view.btn ? 0.07 : 0);
+    if (cap) {
+      const y = capY - (view.btn ? 0.07 : 0);
+      if (cap.position.y !== y) { cap.position.y = y; renderer.shadowMap.needsUpdate = true; }
+    }
     const p = legPos[view.sel];
     ring.visible = !!p;
     if (p) { ring.position.copy(p); ring.position.y += 0.03; ring.material.color.copy(COL[view.levels[view.sel]] || COL.Z).lerp(new THREE.Color('#ffffff'), 0.35); }

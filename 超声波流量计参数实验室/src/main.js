@@ -200,15 +200,21 @@ function record() {
 const canvas = $('#c3d'), view = $('#view3d');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xe8ecf1);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 0.5));
-const dl = new THREE.DirectionalLight(0xffffff, 1.4); dl.position.set(-0.3, 0.6, 0.5); scene.add(dl);
+scene.environmentIntensity = 0.62;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 0.35));
+const dl = new THREE.DirectionalLight(0xfff6ea, 2.3); dl.position.set(-0.32, 0.62, 0.62); scene.add(dl);
+// 投影：场景基本不动，只在模型加载完和手轮转动时重算一次
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
+dl.castShadow = true; dl.shadow.mapSize.set(1280, 1280); dl.shadow.bias = -0.0004; dl.shadow.normalBias = 0.0006; dl.shadow.radius = 3;
+dl.target.position.set(0.04, -0.03, 0); scene.add(dl.target);
+Object.assign(dl.shadow.camera, { left: -0.32, right: 0.32, top: 0.24, bottom: -0.24, near: 0.3, far: 1.6 });
 const camera = new THREE.PerspectiveCamera(34, 1, 0.002, 5);
 const CAMS = {
-  all: { p: [0.03, 0.17, 0.66], t: [0.03, -0.025, 0] },
+  all: { p: [-0.04, 0.11, 0.57], t: [0.038, -0.026, 0] },
   tube: { p: [-0.004, 0.032, 0.125], t: [0, -0.003, 0] },
   conv: { p: [0.205, 0.03, 0.17], t: [0.205, 0.0, 0] },
 };
@@ -216,7 +222,11 @@ camera.position.set(...CAMS.all.p);
 const controls = new OrbitControls(camera, canvas);
 controls.target.set(...CAMS.all.t); controls.enableDamping = true; controls.minDistance = 0.05; controls.maxDistance = 1.5;
 let camGoal = null;
-function goCam(k) { camGoal = { p: new THREE.Vector3(...CAMS[k].p), t: new THREE.Vector3(...CAMS[k].t) }; document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('on', b.dataset.cam === k)); }
+function goCam(k) {
+  camGoal = { p: new THREE.Vector3(...CAMS[k].p), t: new THREE.Vector3(...CAMS[k].t) };
+  if (k === 'all') camGoal.p.sub(camGoal.t).multiplyScalar(Math.max(1, 1.75 / camera.aspect)).add(camGoal.t);   // 窄屏退远一点，两头不出画
+  document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('on', b.dataset.cam === k));
+}
 document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => goCam(b.dataset.cam));
 controls.addEventListener('start', () => camGoal = null);
 
@@ -228,8 +238,10 @@ const piezo = {};
 function setupModel(root) {
   scene.add(root);
   const meshes = name => { const o = root.getObjectByName(name); const a = []; o && o.traverse(m => m.isMesh && a.push(m)); return a; };
-  meshes('MeasureTube').forEach(m => m.material = new THREE.MeshPhysicalMaterial({ color: 0xd6eef6, transparent: true, opacity: 0.16, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide }));
-  ['Pipe_In', 'Pipe_Out'].forEach(n => meshes(n).forEach(m => m.material = new THREE.MeshPhysicalMaterial({ color: 0xf4f6f4, transparent: true, opacity: 0.6, roughness: 0.3, depthWrite: false })));
+  meshes('MeasureTube').forEach(m => m.material = new THREE.MeshStandardMaterial({ color: 0xd6eef6, transparent: true, opacity: 0.2, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide }));
+  ['Pipe_In', 'Pipe_Out'].forEach(n => meshes(n).forEach(m => m.material = new THREE.MeshStandardMaterial({ color: 0xf4f6f4, transparent: true, opacity: 0.38, roughness: 0.22, depthWrite: false })));
+  // 管里和腔室里的液体（测量管里用粒子表示，不填色）
+  meshes('Fluid').forEach(m => { m.material = new THREE.MeshStandardMaterial({ color: 0x4aa3dd, transparent: true, opacity: 0.42, roughness: 0.15, depthWrite: false }); m.renderOrder = -1; });
   meshes('PFABody').forEach(m => { m.material = m.material.clone(); bodyMats.push(m.material); });
   [['LED_H', 0xff3030], ['LED_L', 0xffa500], ['LED_ERR', 0xff3030], ['LED_PULSE', 0x30ff60]].forEach(([n, col]) => {
     meshes(n).forEach(m => { m.material = m.material.clone(); ledM[n] = { m: m.material, col: new THREE.Color(col), base: m.material.color.clone() }; });
@@ -240,6 +252,8 @@ function setupModel(root) {
   lcdTex = new THREE.CanvasTexture(cv); lcdTex.flipY = false; lcdTex.colorSpace = THREE.SRGBColorSpace;
   meshes('LCD').forEach(m => m.material = new THREE.MeshBasicMaterial({ map: lcdTex, toneMapped: false }));
   M.valve = root.getObjectByName('ValveHandle');
+  root.traverse(m => { if (m.isMesh) { m.castShadow = !m.material.transparent; m.receiveShadow = !m.material.transparent; } });
+  meshes('PFABody').forEach(m => m.castShadow = true);
   setXray(true);
 }
 const glbBin = Uint8Array.from(atob(glbB64), ch => ch.charCodeAt(0));
@@ -249,6 +263,7 @@ let xray = true;
 function setXray(on) {
   xray = on; $('#xray').classList.toggle('on', on);
   bodyMats.forEach(m => { m.transparent = on; m.opacity = on ? 0.28 : 1; m.depthWrite = !on; m.needsUpdate = true; });
+  renderer.shadowMap.needsUpdate = true;
 }
 $('#xray').onclick = () => setXray(!xray);
 
@@ -263,6 +278,32 @@ function profileU(rr, v, Re) { // 局部流速 / 平均流速
   const lam = 2 * (1 - rr * rr), tur = 1.224 * Math.pow(Math.max(0, 1 - rr), 1 / 7);
   if (Re < 2300) return lam; if (Re > 4000) return tur;
   const t = (Re - 2300) / 1700; return lam * (1 - t) + tur * t;
+}
+// 管路里的示踪颗粒：入口管 → 接口 → 绕过换能器鼻端 → 测量管；出口一侧是镜像、倒着走。
+// 路线点 = [x, 离测量管轴线的距离, 绕轴散开的程度 0~1]，尺寸和 blender/build_flowmeter.py 一致
+const ROUTE = [[-0.246, 0.112, 0], [-0.088, 0.112, 0]];
+for (let i = 1; i <= 8; i++) { const a = Math.PI / 2 * i / 8; ROUTE.push([-0.088 + 0.026 * Math.sin(a), 0.086 + 0.026 * Math.cos(a), 0]); }
+ROUTE.push([-0.062, 0.015, 0], [-0.0605, 0.0088, 0.4], [-0.055, 0.0082, 1], [-0.0496, 0.0078, 1], [-0.0484, 0.0042, 1], [-0.047, 0.0022, 1]);
+const RLEN = [0];
+for (let i = 1; i < ROUTE.length; i++) RLEN.push(RLEN[i - 1] + Math.hypot(ROUTE[i][0] - ROUTE[i - 1][0], ROUTE[i][1] - ROUTE[i - 1][1]));
+const RL = RLEN[RLEN.length - 1], NT = 160;
+const tracer = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.0007, 1), new THREE.MeshBasicMaterial({ color: 0x1f6fb5 }), NT);
+tracer.renderOrder = 3; tracer.frustumCulled = false; scene.add(tracer);
+const tr = [];
+for (let i = 0; i < NT; i++) tr.push({ s: Math.random() * RL, out: i % 2, r: Math.sqrt(Math.random()) * 0.0024, th: Math.random() * Math.PI * 2, phi: (Math.random() - 0.5) * 5.6 });
+function moveTracers(v, dt) {
+  for (let i = 0; i < NT; i++) {
+    const p = tr[i];
+    p.s = (p.s + v * (RIN * RIN) / (0.0032 * 0.0032) / 25 * dt) % RL;      // 管细一点，流得快一点（同一股流量）
+    const s = p.out ? RL - p.s : p.s;
+    let k = 1; while (k < RLEN.length - 1 && RLEN[k] < s) k++;
+    const A0 = ROUTE[k - 1], B0 = ROUTE[k], L = RLEN[k] - RLEN[k - 1], f = (s - RLEN[k - 1]) / L;
+    const w = A0[2] + (B0[2] - A0[2]) * f, sp = p.r * (1 - 0.65 * w), n = sp * Math.cos(p.th);
+    const x = A0[0] + (B0[0] - A0[0]) * f + n * (B0[1] - A0[1]) / L, rho = A0[1] + (B0[1] - A0[1]) * f - n * (B0[0] - A0[0]) / L, ph = p.phi * w;
+    dummy.position.set(p.out ? -x : x, -rho * Math.cos(ph), rho * Math.sin(ph) + sp * Math.sin(p.th)); dummy.updateMatrix();
+    tracer.setMatrixAt(i, dummy.matrix);
+  }
+  tracer.instanceMatrix.needsUpdate = true;
 }
 // 气泡（视觉）
 const NB = 30;
@@ -280,9 +321,9 @@ let wPhase = 0; const WPERIOD = 1.9, CVIS = LP / 1.2;
 const LBL = [
   { t: '换能器 A（上游）', p: [-0.087, 0.022, 0] },
   { t: '换能器 B（下游）', p: [0.087, 0.022, 0] },
-  { t: '测量管 Ø8 × 100 mm', p: [0, 0.011, 0] },
-  { t: '变换器', p: [0.205, 0.056, 0] },
-  { t: '手动阀（改流量）', p: [-0.17, -0.068, 0] },
+  { t: '测量管 Ø8 × 100 mm', p: [0, -0.018, 0] },
+  { t: '变换器', p: [0.205, 0.070, 0] },
+  { t: '手动阀（改流量）', p: [-0.17, -0.058, 0] },
   { t: '流入 →', p: [-0.225, -0.104, 0], c: 'flow' },
   { t: '→ 流出', p: [0.30, -0.104, 0], c: 'flow' },
 ];
@@ -315,6 +356,7 @@ function update3D(dt) {
     tmpCol.setHSL(0.62 * (1 - clamp(u / (vref * 1.6), 0, 1)), 0.9, 0.5); parts.setColorAt(i, tmpCol);
   }
   parts.instanceMatrix.needsUpdate = true; parts.instanceColor.needsUpdate = true;
+  moveTracers(v, dt);
   // 气泡
   const vc = Math.max(v * (Re < 2300 ? 2 : 1.22), 0.03) / 25;
   for (const b of vb) b.x += vc * dt;
@@ -341,7 +383,10 @@ function update3D(dt) {
   const led = (n, on) => { const L = ledM[n]; if (!L) return; L.m.color.copy(L.base).multiplyScalar(on ? 1 : 0.22); L.m.emissive.copy(on ? L.col : new THREE.Color(0)); L.m.emissiveIntensity = on ? 2.2 : 0; };
   led('LED_H', S.almHi.on); led('LED_L', S.almLo.on); led('LED_ERR', S.error && (S.time % 0.6 < 0.3)); led('LED_PULSE', S.pulseFlash > 0);
   // 阀门手轮
-  if (M.valve) M.valve.rotation.y = -S.valvePos / 100 * Math.PI * 3;
+  if (M.valve) {
+    const a = -S.valvePos / 100 * Math.PI * 3;
+    if (Math.abs(a - M.valve.rotation.y) > 1e-4) { M.valve.rotation.y = a; renderer.shadowMap.needsUpdate = true; }
+  }
   renderer.render(scene, camera);
   // 标签
   if (showLbl) {

@@ -26,5 +26,9 @@
 ## 结构备忘（给以后改的人）
 - `src/main.js` 一个文件：物理常数 → 仿真 `step(dt)`（每 10 ms 一步，信号链顺序：时间差 → 零点 → 分布修正 → 阻尼 → 小流量切除 → 错误处理 → 4-20 mA / 频率 / 积算脉冲 → 报警 → 阶跃测试 / 定量补液）→ 趋势记录 → three.js 场景 → 面板 / 趋势图 → 控件定义 `C` → 关卡 `LEVELS`。
 - 关卡顺序只在 `LEVELS` 里定；网址 `#关卡id`（principle / zero / damping / lowcut / output / alarm / pulse / visc / bubble / table）直接打开某一关。
-- 模型里网页用到的节点名：MeasureTube、PFABody、Piezo_A/B、LCD、LED_H / LED_L / LED_ERR / LED_PULSE、ValveHandle、Pipe_In/Out。改建模脚本时别改这些名字。
+- 模型里网页用到的节点名：MeasureTube、PFABody、Piezo_A/B、LCD、LED_H / LED_L / LED_ERR / LED_PULSE、ValveHandle、Pipe_In/Out、Fluid（管里和腔室里的液体）。改建模脚本时别改这些名字；其余不动的件最后合并成一个 `Static`。名单在建模脚本的 `KEEP`。
+- 建模脚本的尺寸用 mm，造型工具在文件前半：`lathe`（回转体，点上写第三个数就倒圆）、`stack`（同一轮廓分层叠，做六角和防滑筋）、`rbox`、`pipe`、`text`。
+- 端块里有真的流道：腔室半径 11，换能器鼻端半径 5.4 伸进腔室，液体从四周绕过去。`src/main.js` 的 `ROUTE` 是示踪颗粒走的路线，坐标照流道写，改了流道要一起改。
+- 投影只在模型加载完、切换透视、手轮转动时重算（`shadowMap.needsUpdate`），新加会动的件要自己触发。
+- 只重建模型、不渲染预览图：`blender -b -P blender/build_flowmeter.py -- --no-render`。
 - 测试时 `window.__step(dt)` 可以跳过动画直接推仿真，`__S` / `__P` 是状态和参数。
