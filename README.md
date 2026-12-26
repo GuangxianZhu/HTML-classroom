@@ -73,7 +73,7 @@
 
 ### [力学课：一辆车讲到底](https://guangxianzhu.github.io/HTML-classroom/%E5%8A%9B%E5%AD%A6%E8%AF%BE/index.html)
 
-一辆车从小学数学讲到大学物理，先玩再起名字；“刹车要留多远”一课是三维新版，可以自己踩刹车、倒回去看 · [源码和说明](%E5%8A%9B%E5%AD%A6%E8%AF%BE/)
+一辆车从小学数学讲到大学物理，先玩再起名字；刹车、平抛、拐弯、卫星、相撞、气囊七课是三维新版，可以自己踩、摆、调，画面能暂停和倒回 · [源码和说明](%E5%8A%9B%E5%AD%A6%E8%AF%BE/)
 
 <a href="https://guangxianzhu.github.io/HTML-classroom/%E5%8A%9B%E5%AD%A6%E8%AF%BE/index.html"><img src="docs/previews/mechanics.webp" width="360" alt="力学课：一辆车讲到底"></a>
 

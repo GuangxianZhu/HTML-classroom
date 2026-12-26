@@ -1,78 +1,58 @@
 <section class="beat" id="b1">
-  <span class="num">第 1 步 · 问题</span>
-  <h2>同样是停下来，为什么撞墙比刹车疼？</h2>
-  <p>车每秒 10 米，车里坐着一个 50 千克的人。</p>
-  <p>一次是慢慢刹车停下。一次是撞上了墙。两次，人都是从每秒 10 米变成 0。</p>
-  <div class="guess" data-guess="g1">
-    <p class="q">两次，人受的力一样大吗？</p>
-    <div class="row"><button class="btn" type="button">一样大，速度变得一样多</button><button class="btn" type="button">撞墙的大，大好几百倍</button><button class="btn" type="button">撞墙的大一点点</button></div>
-    <p class="r" hidden></p>
-  </div>
+  <span class="num">先看</span>
+  <h2>有没有气囊，力差 10 倍</h2>
+  <p>车每秒 10 米撞上墙，车先停了，人还在往前。假人 50 千克。</p>
+  <p>撞在方向盘上，0.01 秒就停住，力有 <b class="qF">50000 牛</b>。撞进气囊，用了 0.1 秒，力是 <b class="qF">5000 牛</b>。</p>
+  <div class="row"><button class="btn primary" type="button" id="go1">▶ 再撞一次</button></div>
+  <p class="cap">真的只有一眨眼的工夫，动画放得很慢。近处的半边车壳切掉了，好看清里面。</p>
 </section>
 
-<section class="beat" id="b2" data-gate="四种停法都试一次。">
-  <span class="num">第 2 步 · 动手</span>
-  <h2>四种停法</h2>
-  <p>人 50 千克，每秒 10 米。选一种停法，看让他停下的力有多大。</p>
-  <p>红箭头是他受的力。箭头长一格，力大 10 倍。</p>
-  <div class="fig">
-    <canvas id="c1" aria-label="一个人往右滑，红色箭头往左拦住他；不同的停法箭头长短差很多"></canvas>
-    <div class="row" id="pick1"><button class="btn" type="button" data-v="0">轻踩刹车</button><button class="btn" type="button" data-v="1">急刹车</button><button class="btn" type="button" data-v="2">撞车，有气囊</button><button class="btn" type="button" data-v="3">撞车，撞在硬东西上</button></div>
-    <table class="tb">
-      <tr><th>怎么停</th><th>轻刹</th><th>急刹</th><th>气囊</th><th>硬物</th></tr>
-      <tr><th>用了几秒</th><td>5</td><td>1</td><td>0.1</td><td>0.01</td></tr>
-      <tr><th>力几牛</th><td id="f0">？</td><td id="f1">？</td><td id="f2">？</td><td id="f3">？</td></tr>
-    </table>
-    <p class="cap" id="cap1">他自己的重力是 500 牛，可以拿来比一比。</p>
-  </div>
+<section class="beat" id="b2">
+  <span class="num">为什么</span>
+  <h2>像一块橡皮泥，拉宽了就变矮</h2>
+  <p>人的动量是 50 × 10 = 500。不管怎么停，这 500 都要拿掉。</p>
+  <p>拿掉它，靠力 × 时间。图上红色长方形的面积，就是这 500，不会变。</p>
+  <p>时间拉长，长方形变宽，就一定变矮。矮了，就是力小了。</p>
+  <div class="row"><button class="btn primary" type="button" id="go2">▶ 把它拉宽</button></div>
+  <div class="calc"><div>轻踩刹车：100 牛 × 5 秒 = <b class="qp">500</b></div><div>急刹车：500 牛 × 1 秒 = <b class="qp">500</b></div><div>气囊：5000 牛 × 0.1 秒 = <b class="qp">500</b></div><div>硬东西：50000 牛 × 0.01 秒 = <b class="qp">500</b></div></div>
+  <p class="key">力 × 用了几秒 = 动量变了多少。停下用的时间越长，受的力越小。</p>
 </section>
 
 <section class="beat" id="b3">
-  <span class="num">第 3 步 · 说清楚</span>
-  <h2>力 × 时间，四次都一样</h2>
-  <p>他的动量是 50 × 10 = 500。不管怎么停，这 500 都要变成 0。</p>
-  <div class="calc"><div>轻刹：100 × 5 = <b class="qp">500</b></div><div>急刹：500 × 1 = <b class="qp">500</b></div><div>气囊：5000 × 0.1 = <b class="qp">500</b></div><div>硬物：50000 × 0.01 = <b class="qp">500</b></div></div>
-  <p class="key">力 × 用了几秒 = 动量变了多少。停下用的时间越长，受的力越小。</p>
-  <p>气囊做的事就这一件：把停下的时间拉长。时间长 10 倍，力就小 10 倍。</p>
-  <p class="cap" id="echo1"></p>
+  <span class="num">你来试 · 第一关</span>
+  <h2>你来调气囊的软硬</h2>
+  <p>气囊越软，停得越慢，力越小。可它只有半米厚。</p>
+  <p>太软了会被压到底，人还是撞上方向盘。目标：力最小，又不压到底。</p>
+  <div class="panel">
+    <div class="ctl"><label for="s3">停下用</label><input id="s3" type="range" min="2" max="20" step="1" value="4"><output id="s3o"></output></div>
+    <div class="row"><button class="btn primary" type="button" id="go3">放行</button></div>
+    <p class="say" id="say3" aria-live="polite">往右是更软，往左是更硬。</p>
+  </div>
 </section>
 
-<section class="beat" id="b4" data-gate="调到每秒 30 米，看力有多大。">
-  <span class="num">第 4 步 · 动手</span>
-  <h2>气囊也不是万能的</h2>
-  <p>同一个气囊，都是 0.1 秒停下。拖滑块，换撞之前的车速。</p>
-  <div class="fig">
-    <div class="ctl"><label for="s2">车速：每秒</label><input id="s2" type="range" min="0" max="3" step="1" value="1"><output id="s2o"></output></div>
-    <div class="calc" id="calc2"></div>
+<section class="beat" id="b4">
+  <span class="num">你来试 · 第二关</span>
+  <h2>车更快，气囊还救得了吗？</h2>
+  <p>换个车速，再给它找最合适的软硬。三种车速都找到，看力差多少。</p>
+  <div class="panel">
+    <div class="row" id="v4" role="group" aria-label="车速"><button class="btn" type="button" data-v="5" aria-pressed="true">每秒 5 米</button><button class="btn" type="button" data-v="10">每秒 10 米</button><button class="btn" type="button" data-v="20">每秒 20 米</button></div>
+    <div class="ctl"><label for="s4">停下用</label><input id="s4" type="range" min="2" max="24" step="1" value="10"><output id="s4o"></output></div>
+    <div class="row"><button class="btn primary" type="button" id="go4">放行</button><span class="chips" id="chips4"></span></div>
+    <p class="say" id="say4" aria-live="polite">定好了就放行。</p>
   </div>
-  <p class="key">车越快，要拿走的动量越多。同样的气囊，力也跟着大。</p>
-  <p>安全带和气囊是最后一道保护。前面几小课说的“别开太快”才是第一道。</p>
+  <p>车速翻倍，要拿掉的动量是 2 倍。半米的气囊又只够用一半的时间，力就是 4 倍。</p>
 </section>
 
 <section class="beat" id="b5">
-  <span class="num">第 5 步 · 先猜再想</span>
-  <h2>跳下来，为什么要屈膝？</h2>
-  <p>从矮台子上跳下来。直着腿落地，脚后跟震得疼。弯一下膝盖，就没事。</p>
-  <div class="guess" data-guess="g2">
-    <p class="q">屈膝帮了什么忙？</p>
-    <div class="row"><button class="btn" type="button">落地的速度变小了</button><button class="btn" type="button">停下用的时间变长了</button><button class="btn" type="button">人变轻了</button></div>
-    <p class="r" hidden></p>
-  </div>
+  <span class="num">说清楚</span>
+  <h2>都是同一招：把停下的时间拉长</h2>
+  <p>从台子上跳下来，弯一下膝盖就不疼。膝盖一弯，停下用的时间就长了。</p>
+  <p>鸡蛋掉在厚毛巾上不碎，也是这样。头盔里的泡沫、快递里的泡泡纸，都是同一招。</p>
+  <p class="key">气囊是最后一道保护，别开太快才是第一道。</p>
+  <div class="row"><button class="btn" type="button" id="abc" aria-pressed="false">显示字母</button><span class="cap">学过高中的可以打开。</span></div>
+  <p id="abct" class="abc" hidden></p>
+  <div class="card"><span class="tag">离开屏幕做一次</span><p>请人轻轻抛一个沙包给你。第一次手不动，硬接。第二次手顺着往后收。</p><p>哪一次手心更疼？往后收，就是在拉长停下的时间。</p></div>
+  <p class="cap">这里当成气囊从头到尾用一样大的力，也没有算安全带。真车还靠安全带分担。</p>
 </section>
 
-<section class="beat" id="b6">
-  <span class="num">第 6 步 · 讲给别人听</span>
-  <h2>鸡蛋和毛巾</h2>
-  <p>鸡蛋从桌子那么高掉下来。落在瓷砖上，碎了。落在叠了好几层的厚毛巾上，没碎。</p>
-  <div class="guess" data-guess="g3">
-    <p class="q">两次落地前一样快。差在哪？</p>
-    <div class="row"><button class="btn" type="button">毛巾让鸡蛋多用了一会儿才停</button><button class="btn" type="button">毛巾把鸡蛋的动量变没了</button><button class="btn" type="button">瓷砖比毛巾重</button></div>
-    <p class="r" hidden></p>
-  </div>
-  <p>头盔里的泡沫、快递里的泡泡纸、跳高用的厚垫子，都是同一招。</p>
-  <div class="card">
-    <span class="tag">离开屏幕做一次</span>
-    <p>请人轻轻抛一个沙包给你。第一次手不动，硬接。第二次手顺着往后收。</p>
-    <p>哪一次手心更疼？往后收，就是在拉长停下的时间。</p>
-  </div>
-</section>
+<section class="beat" id="b6"></section>

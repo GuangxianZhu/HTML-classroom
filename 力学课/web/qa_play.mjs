@@ -19,7 +19,7 @@ if (what === 'k12') {
   ok('做完存了进度', await p.evaluate(() => JSON.parse(localStorage.getItem('mech-course-v1')).k12.done));
   await p.evaluate(() => { document.getElementById('go1').click(); }); await p.waitForTimeout(1500); const t = await p.evaluate(() => __lab.lab.t); ok('时间轴在走', t > -1.1, t.toFixed(2)); await p.evaluate(() => __lab.lab.seek(1)); const x1 = await p.evaluate(() => __lab.lab.f && __lab.look.frame(1).view.cars[1].s.x); ok('倒回第 1 秒，蓝车在 17.5 米', Math.abs(x1 - 17.5) < .02, x1.toFixed(3));
 } else {
-  await Promise.all([['k13', '#go1'], ['k14', '#pick1 button'], ['k32', '#pick1 button'], ['k31', '#go1']].map(async ([n, sel]) => {
+  await Promise.all([['k13', '#go1'], ['k14', '#pick1 button'], ['k31', '#go1']].map(async ([n, sel]) => {
     const p = await open(n, { reducedMotion: 'reduce' }); await p.click('#b1 .guess .btn').catch(() => {}); const go1 = p.locator('#b1 .go'); if (await go1.isVisible()) await go1.click();
     const k = await p.locator(`#b2 ${sel}`).count(); for (let i = 0; i < k; i++) { await p.locator(`#b2 ${sel}`).nth(i).click(); await p.waitForTimeout(k > 1 ? 7500 : 11500); }
     ok(`${n} 开着“减少动画”也能过第 2 步`, await p.locator('#b2 .go').isVisible());

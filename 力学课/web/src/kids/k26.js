@@ -1,58 +1,44 @@
-// 启 26 · 卫星为什么掉不下来：山顶大炮，每秒 2 / 4 / 6 / 8 千米 → 8 千米时绕一整圈 → 1 秒掉 5 米，地面 8 千米也弯下去 5 米
-import { $, Fig, T, txt, start, ctl } from '../ui.js';
-import { beats, kidGuesses, kidQuiz, kidChrome, dot } from '../kid.js';
-import { KGEN } from './problems.js';
+// 启 26 · 卫星为什么掉不下来：四炮 → 掉 5 米和弯 5 米 → 四种结局 → 关掉重力 → 说清楚 → 练习
+import { open, sections, practice, chips, $, one, Moves, P, T, ORANGE, RED } from './lab.js';
+import { TASKS, judge, GRID, RATIO } from './k26.tasks.js';
+import { L } from './k26.letters.js';
+const lab = open(26, L), { runOrbit } = Moves, R0 = P.EARTH.r, runs = {}, orb = (v) => (runs[v] ??= runOrbit({ v })), U = 6.4;
+const mins = (t) => (t < 100 ? `${Math.round(t)} 秒` : `${Math.round(t / 60)} 分钟`);
+/** 镜头要装下整条路线 */
+const box = (R) => { const k = U / R.r0, xs = R.f.map((p) => p.x * k), ys = R.f.map((p) => p.y * k), a = Math.min(-5.9, ...xs), b = Math.max(5.9, ...xs), c = Math.min(-5.9, ...ys), d = Math.max(6.9, ...ys); return { mode: `r${R.v}`, c: [(a + b) / 2, (c + d) / 2, 0], r: Math.max(b - a, d - c) / 2 + 1 }; };
+/** 图：把第 1 秒放大。横着是往前几千米，竖着是往下几米；灰的是弯下去的地面，橙的是炮弹 */
+const zoom = (v, u = 1, drop = 5, r0 = R0) => { const g = (x) => -x * x / (2 * r0) * 1000, x1 = 12, n = 30, x = v * u, y = -drop * u * u, y0 = -Math.max(6, Math.ceil(drop + 2)); return { xy: true, x1, xs: 2, xl: '往前几千米 →', y0, y1: 1, ys: 1, yf: (q) => (q > 0 ? '' : `${Math.abs(q)}`), nc: T.ink3, note: '第 1 秒放大看：往下几米', fills: [{ p: [...Array.from({ length: n + 1 }, (_, i) => [x1 * i / n, Math.max(y0, g(x1 * i / n))]), [x1, y0], [0, y0]], c: '#7d9a5a', a: .45 }], lines: [{ p: Array.from({ length: n + 1 }, (_, i) => [x1 * i / n, Math.max(y0, g(x1 * i / n))]), c: '#5f7d3d', w: 3 }, { p: Array.from({ length: 21 }, (_, i) => [x * i / 20, y * (i / 20) ** 2]), c: ORANGE }, ...(u >= 1 ? [{ p: [[v, 0], [v, -drop]], c: RED, w: 2 }] : [])], dots: [{ x, y, c: ORANGE, r: 6 }], texts: u >= 1 ? [{ x: v, y: -drop * .32, dx: v < 7 ? 8 : -8, a: v < 7 ? 'left' : 'right', s: `炮弹掉 ${drop} 米`, c: T.F }, { x: v < 7 ? v + .3 : v - .3, y: -drop, dy: 5, a: v < 7 ? 'left' : 'right', s: `地面弯 ${one(Math.min(99, -g(v)))} 米`, c: '#5f7d3d' }] : [] }; };
+const arrows = (s, k = U / R0, on = true) => { const r = Math.hypot(s.x, s.y), n = Math.hypot(s.vx, s.vy) || 1; return [...(on ? [{ at: [s.x * k, s.y * k, 0], dir: [-s.x, -s.y, 0], len: 1.7 * (U / k / r) ** 2, c: RED, w: .07, front: true }] : []), { at: [s.x * k, s.y * k, 0], dir: [s.vx, s.vy, 0], len: Math.min(3, n * .24), c: '#5fd08a', w: .07, front: true }]; };
+const shot = (R, { old = [], rate, sat, end = 1e9, extra = {} } = {}) => { const T1 = Math.min(R.T, end); return { t0: 0, T: T1, rate: rate || Math.max(150, T1 / 9), step: T1 / 40, fmt: mins, frame(t) { const s = R.at(t), done = t >= T1 - 1e-6, labels = []; if (done && !sat) labels.push({ x: s.x * U / R.r0, y: s.y * U / R.r0 + .8, z: 0, text: R.hit ? '落地' : R.round ? '一圈，回到炮口' : R.gone ? '飞走了' : '拉长的圈', cls: R.hit || R.gone ? 'bad' : 'good' }); return { view: { world: 'globe', r0: R.r0, cam: box(R), ball: { x: s.x, y: s.y, sat }, path: R.f.filter((q) => q.t <= t).map((q) => [q.x, q.y]).concat([[s.x, s.y]]), old, arrows: arrows(s, U / R.r0), labels, ...extra }, chart: zoom(R.v), read: `出发时每秒 ${R.v} 千米` }; } }; };
 
-kidChrome(26);
-const B = beats();
-const G = kidGuesses({
-  g1: { right: 1, later: true, wait: '记下了。用下面的大炮试试。', text: '够快的话，它就绕着地球转，再也落不到地上。这个速度大约是每秒 8 千米。' },
-  g2: { right: 1, text: '什么都不用。天上几乎没有空气，没有东西拖慢它。重力横着拉它，只改方向，不改快慢。' },
-  g3: { right: 1, text: '拉着它拐弯的力没了，它就照着那一刻的方向直直飞走。和冰面上的车一样。' },
-  g4: { right: 1, text: '月亮也是地球的卫星。地球的重力一直拉着它拐弯。它一直在掉，一直掉不到。' },
-});
+// ---------------------------------------------------------------- 先看：四炮连着放
+const VS = [2, 4, 6, 8], segs = []; { let t = 0; for (const v of VS) { const R = orb(v), T1 = R.T; segs.push({ v, R, a: t, b: t + T1 }); t += T1 + (v < 8 ? 160 : 0); } }
+const pathTo = (R, t) => R.f.filter((q) => q.t <= t).map((q) => [q.x, q.y]), whole = { mode: 'four', c: [0, .4, 0], r: 7.7 };
+const look = { t0: 0, T: segs[3].b, rate: 480, step: 100, fmt: mins, frame(t) { const i = Math.max(0, segs.findLastIndex((s) => t >= s.a)), g = segs[i], u = Math.min(t - g.a, g.R.T), s = g.R.at(u), labels = segs.slice(0, 3).filter((k) => t >= k.b).map((k) => ({ x: k.R.last.x / 1000 * 1.13, y: k.R.last.y / 1000 * 1.13, z: 0, text: `每秒 ${k.v} 千米` })); if (t >= g.b - 1 && i === 3) labels.push({ x: 0, y: 7.6, z: 0, text: '转了一圈，又回来了', cls: 'good' }); return { view: { world: 'globe', cam: whole, ball: { x: s.x, y: s.y }, path: pathTo(g.R, u), old: segs.slice(0, i).map((k) => k.R.f.map((q) => [q.x, q.y])), arrows: arrows(s), labels }, chart: zoom(g.v, Math.min(1, u / 60)), read: `第 ${i + 1} 炮：每秒 ${g.v} 千米` }; } };
+$('go1').addEventListener('click', () => lab.show(look, { play: true }));
+// ---------------------------------------------------------------- 为什么：先放大 4 的那 1 秒，再放大 8 的
+const why = { t0: 0, T: 2400, rate: 300, step: 60, fmt: () => '放大看', frame(t) { const b = t >= 1200, v = b ? 8 : 4, u = Math.min(1, (t % 1200) / 700) || (t >= 2400 ? 1 : 0), R = orb(v), s = R.at(Math.min(R.T, (t >= 2400 ? 1200 : t % 1200) * (b ? .9 : .32))); return { view: { world: 'globe', cam: { mode: 'near', c: [2, 4.6, 0], r: 3.3 }, ball: { x: s.x, y: s.y }, path: pathTo(R, s.t), old: b ? [orb(4).f.map((q) => [q.x, q.y])] : [], arrows: arrows(s), labels: [] }, chart: zoom(v, t >= 2400 ? 1 : u), read: b ? '每秒 8 千米：掉多少，地面就让开多少' : '每秒 4 千米：掉得比地面弯得多' }; } };
+$('go2').addEventListener('click', () => lab.show(why, { play: true }));
 
-// 地球半径当 1，重力按“离得越远越小”算；炮口在 1.3 的高度。正好转圆圈的速度当成每秒 8 千米
-const R0 = 1.3, VC = Math.sqrt(1 / R0);
-function fly(kms) {
-  const pts = []; let x = 0, y = R0, vx = VC * kms / 8, vy = 0, ang = 0, landed = false;
-  const h = .004;
-  for (let i = 0; i < 6000 && ang < Math.PI * 2; i++) {
-    const r3 = Math.pow(x * x + y * y, 1.5); vx -= x / r3 * h; vy -= y / r3 * h;
-    const a0 = Math.atan2(x, y); x += vx * h; y += vy * h; let da = Math.atan2(x, y) - a0; if (da < -3) da += Math.PI * 2; ang += da;
-    if (x * x + y * y < 1) { landed = true; break; }
-    if (i % 4 === 0) pts.push([x, y]);
-  }
-  pts.push([x, y]);
-  return { pts, landed, ang };
-}
-const c1 = new Fig('c1', { ratio: (w) => (w < 500 ? .98 : .5), maxH: 400, minH: 330 });
-const s = { cur: null, n: 0, old: [], run: false, ok: false };
-const sp = ctl('s1', (v) => `${v} 千米`, () => { if (!s.run) $('cap1').textContent = `炮弹的速度是每秒 ${sp.v} 千米。`; });
-$('go1').addEventListener('click', () => { if (s.cur && !s.run) s.old.push(s.cur); s.cur = { ...fly(sp.v), v: sp.v }; s.n = 0; s.run = true; if (s.old.length > 4) s.old.shift(); });
-c1.step = (dt) => {
-  if (!s.run) return false;
-  s.n = Math.min(s.cur.pts.length, s.n + dt * 75);
-  if (s.n >= s.cur.pts.length) {
-    s.run = false;
-    if (s.cur.landed) $('cap1').textContent = `每秒 ${s.cur.v} 千米：落地了，绕过了地球的${s.cur.ang < .9 ? '一小段' : s.cur.ang < 1.8 ? '四分之一左右' : '一大段'}。再快一点呢？`;
-    else { $('cap1').textContent = '每秒 8 千米：绕了一整圈，回到山顶，速度一点没少。它会一直转下去。'; if (!s.ok) { s.ok = true; B.unlock('b2', '找到了：每秒 8 千米左右。'); G.reveal('g1'); G.echo('g1', 'echo1'); } }
-  }
-  return true;
+// ---------------------------------------------------------------- 四种结局
+const END = [['hit', '落地'], ['round', '正圆'], ['long', '拉长的圈'], ['gone', '一去不回']], got = new Set(), old3 = []; let sc3 = null; const s3 = $('s3'), kind = (R) => (R.hit ? 'hit' : R.round ? 'round' : R.gone ? 'gone' : 'long'), chip3 = () => chips('chips3', END.map(([k, s]) => [s, got.has(k)]));
+const SAY = { hit: (v) => `每秒 ${v} 千米，落地了。地面弯得不够快。`, round: () => '正好！绕地球一整圈，离地一直一样高。', long: (v) => `每秒 ${v} 千米，圈被拉长了。越高越慢，又被重力拉回来。`, gone: (v) => `每秒 ${v} 千米，重力拉不回来，一去不回。` };
+const run3 = (v) => { const R = orb(v), k = kind(R); $('say3').textContent = '开炮！'; sc3 = { ...shot(R, { old: old3.filter((p) => p.v !== v).slice(-5).map((p) => p.p) }), onEnd: () => { got.add(k); chip3(); $('say3').textContent = SAY[k](v) + (got.size === 4 ? '四种结局都齐了！' : ''); if (!old3.some((p) => p.v === v)) old3.push({ v, p: R.f.filter((_, i) => i % 4 === 0).map((q) => [q.x, q.y]) }); } }; lab.show(sc3, { play: true }); };
+const ready3 = () => { const v = +s3.value; $('s3o').textContent = `每秒 ${v} 千米`; sc3 = { ...shot(orb(v), { old: old3.slice(-6).map((p) => p.p) }), T: 0 }; sc3.frame = ((f) => () => { const q = f(0); q.view.cam = whole; return q; })(sc3.frame); lab.show(sc3); };
+s3.addEventListener('input', ready3); $('s3o').textContent = '每秒 7 千米'; chip3(); $('go3').addEventListener('click', () => run3(+s3.value));
+
+// ---------------------------------------------------------------- 关掉重力：从那一刻起直直飞
+const R8 = orb(8); let cut = null, sc4 = null;
+const sat = () => ({ t0: 0, T: cut == null ? R8.T : cut + 1500, rate: 420, step: 100, fmt: mins, frame(t) { const off = cut != null && t >= cut, s0 = R8.at(off ? cut : t), d = off ? t - cut : 0, s = { ...s0, x: s0.x + s0.vx * d, y: s0.y + s0.vy * d }; return { view: { world: 'globe', cam: { mode: off ? 'off' : 'four', c: [0, .4, 0], r: off ? 11 : 7.7 }, ball: { x: s.x, y: s.y, sat: true }, path: pathTo(R8, off ? cut : t).concat([[s.x, s.y]]), arrows: arrows(s, U / R0, !off), labels: off ? [{ x: s.x / 1000, y: s.y / 1000 + 1.1, z: 0, text: '没有重力，直直飞走', cls: 'bad' }] : [] }, chart: zoom(8), read: off ? '重力没了' : '重力一直指着地球中心' }; }, onEnd: () => { if (cut != null) $('say4').textContent = '照着那一刻的方向，直直飞走了。和冰面上的车一样。'; } });
+const show4 = (play) => { sc4 = sat(); lab.show(sc4, { play }); };
+$('go4').addEventListener('click', () => { if (cut != null) return; cut = lab.scene === sc4 && lab.t > 100 && lab.t < R8.T - 50 ? lab.t : 900; const at = cut; $('say4').textContent = '重力没了！'; show4(false); lab.t = at; lab.play(); }); $('re4').addEventListener('click', () => { cut = null; $('say4').textContent = '红箭头是重力，一直指着地球中心。'; show4(true); });
+
+// ---------------------------------------------------------------- 练习
+const mark = (x, r = 6.4) => { const a = x / GRID * 2 * Math.PI; return [r * Math.sin(a), r * Math.cos(a)]; };
+const sceneQ = (q, x, J) => {
+  if (q.kind === 'where') { const [mx, my] = mark(x, 6.95), lb = { x: mx * 1.07, y: my * 1.07, z: 0, text: `标记：第 ${x} 格`, cls: 'flag' }, m = { at: [mx * 1.12, my * 1.12, 0], dir: [-mx, -my, 0], len: .75, c: ORANGE, w: .1, front: true }, sc = shot(R8, { sat: true, end: J ? q.t : 0, rate: 420 }); return { ...sc, frame(t) { const f = sc.frame(t); f.view.cam = whole; f.view.arrows.push(m); f.view.labels.push(lb); f.read = J ? `出发 ${Math.round(t)} 秒` : '还没出发'; return f; } }; }
+  const R = J?.rec || runOrbit({ v: x, r0: q.r0, g: q.g, ground: q.r0 * RATIO }), sc = shot(R, { extra: { rock: true } }); return { ...sc, T: J ? sc.T : 0, frame(t) { const f = sc.frame(t); if (!J) f.view.cam = whole; f.chart = zoom(J ? x : x, J ? 1 : 0, q.drop, q.r0); f.read = `每秒 ${x} 千米`; return f; } };
 };
-c1.draw = function (g, w, h) {
-  const R = Math.min(w, h) * .3, cx = w / 2, cy = h / 2 + 12, X = (x) => cx + x * R, Y = (y) => cy - y * R;
-  g.fillStyle = T.x; g.globalAlpha = .16; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill(); g.globalAlpha = 1;
-  g.strokeStyle = T.x; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke();
-  txt(g, '地球', cx, cy + 5, { c: T.ink3, size: 13, a: 'center' });
-  g.fillStyle = T.ink2; g.beginPath(); g.moveTo(cx - 9, Y(1) + 2); g.lineTo(cx, Y(R0) + 2); g.lineTo(cx + 9, Y(1) + 2); g.closePath(); g.fill();
-  const path = (pts, n, c, lw, al) => { g.strokeStyle = c; g.lineWidth = lw; g.globalAlpha = al; g.beginPath(); for (let i = 0; i < n; i++) g.lineTo(X(pts[i][0]), Y(pts[i][1])); g.stroke(); g.globalAlpha = 1; };
-  for (const o of s.old) path(o.pts, o.pts.length, T.ink3, 1.5, .6);
-  if (s.cur) { const n = Math.floor(s.n); path(s.cur.pts, n, T.a, 2.5, 1); const p = s.cur.pts[Math.max(0, n - 1)]; dot(g, X(p[0]), Y(p[1]), T.a, 5); }
-  else dot(g, X(0), Y(R0), T.a, 5);
-  txt(g, '平着开炮 →', cx + 12, Y(R0) - 8, { c: T.ink3, size: 11.5 });
-};
-sp.upd();
-
-kidQuiz(26, KGEN[26]);
-start();
+const prac = practice(26, lab, { TASKS, judge, scene: sceneQ, place: (q, put) => (q.kind === 'where' ? { min: 0, max: 59, set: put, plane: 'z', map: (p) => ((Math.round(Math.atan2(p.x, p.y) / (2 * Math.PI) * GRID)) % GRID + GRID) % GRID } : null), note: '标记可以直接在画面上拖。小行星上的数是编的，算法和地球一样。' });
+sections(lab, { b1: [() => lab.scene === look, () => lab.show(look, { play: true })], b2: [() => lab.scene === why, () => lab.show(why, { play: true })], b3: [() => sc3 && lab.scene === sc3, ready3], b4: [() => sc4 && lab.scene === sc4, () => { cut = null; show4(true); }], b5: [() => false, () => lab.show(shot(R8, { sat: true }), { play: true })], b6: [prac.mine, prac.enter] });
+window.__lab = { lab, prac, run3, orb, sc: { look, why } };

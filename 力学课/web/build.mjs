@@ -23,8 +23,8 @@ const labBody = (K, inner) => `<div class="wrap kid lab">
       <div class="s3d" id="s3d"><span class="hud-l" id="read"></span><span class="hud-r"><span id="rate"></span><button type="button" id="camb">看全程</button></span></div>
       <canvas id="mini" aria-label="全程小地图：车、路障和走过的路"></canvas>
       <div class="bar" id="bar"></div>
-      <canvas id="chart" aria-label="速度图，和上面的画面是同一个时刻；左右拖可以换时间"></canvas>
-      <button type="button" class="ctoggle" id="ctoggle">收起速度图</button>
+      <canvas id="chart" aria-label="和上面的画面是同一个时刻的图；左右拖可以换时间"></canvas>
+      <button type="button" class="ctoggle" id="ctoggle">收起下面的图</button>
       <canvas id="fx" aria-hidden="true"></canvas>
     </div>
     <div class="labtext">
@@ -155,7 +155,7 @@ const parts = PARTS.filter((p) => p.level === '大学').map((p) => `<section cla
     <ul>${LESSONS.filter((l) => l.n >= 6 && l.n <= 19).map((l) => `<li>${l.title}</li>`).join('')}</ul>
   </details>`;
 const kidCard = (k) => {
-  const inner = `<span class="n">${k.n}</span><span class="t">${k.title}</span><span class="h">${k.ask}</span><span class="st">${k.lab ? '新版：三维画面，自己踩刹车' : k.ready ? '可以学了' : '还在做'}</span>`;
+  const inner = `<span class="n">${k.n}</span><span class="t">${k.title}</span><span class="h">${k.ask}</span><span class="st">${k.lab ? '新版：三维画面，自己动手' : k.ready ? '可以学了' : '还在做'}</span>`;
   return `<li data-n="k${k.n}" data-of="4" class="${k.ready ? 'ready' : 'todo'}">${k.ready ? `<a href="lessons/${kidFile(k.n)}">${inner}</a>` : `<div>${inner}</div>`}</li>`;
 };
 // 每一段小课后面跟着这一段的课本对照：第一段是原来的高中第 1～5 课，后面每段一页

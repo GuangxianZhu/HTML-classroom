@@ -25,7 +25,7 @@ export function stepCar(s, inp, h = H) {
 
 /** 把一趟车记下来。暂停、慢放、倒回都是读这份记录 */
 export class Recorder {
-  constructor() { this.f = []; }
+  constructor(keys = ['x', 'v', 'wheel', 'pitch', 'crush']) { this.f = []; this.keys = keys; }
   push(s) { this.f.push({ ...s }); }
   get t0() { return this.f[0].t; }
   get T() { return this.f[this.f.length - 1].t; }
@@ -35,7 +35,7 @@ export class Recorder {
     const f = this.f; if (t <= f[0].t) return f[0]; if (t >= this.T) return this.last;
     let a = 0, b = f.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (f[m].t <= t) a = m; else b = m; }
     const p = f[a], q = f[b], u = (t - p.t) / (q.t - p.t), r = { ...p, t };
-    for (const k of ['x', 'v', 'wheel', 'pitch', 'crush']) r[k] = p[k] + (q[k] - p[k]) * u;
+    for (const k of this.keys) r[k] = p[k] + (q[k] - p[k]) * u;
     return r;
   }
   /** 停住（或撞停）的时刻和位置 */

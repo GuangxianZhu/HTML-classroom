@@ -1,63 +1,37 @@
-// 启 33 · 安全气囊：50 千克的人从每秒 10 米停下，用 5 / 1 / 0.1 / 0.01 秒，力是 100 / 500 / 5000 / 50000 牛 → 力 × 时间 = 动量变了多少 → 同一个气囊，车速越快力越大
-import { $, Fig, T, txt, start, ctl, calc } from '../ui.js';
-import { farrow, beats, kidGuesses, kidQuiz, kidChrome, rr } from '../kid.js';
-import { KGEN } from './problems.js';
+// 启 33 · 安全气囊：硬撞和气囊各一次 → 橡皮泥拉宽就变矮 → 调软硬 → 换车速 → 同一招 → 练习
+import { open, sections, practice, chips, $, press, Moves, T, RED } from './lab.js';
+import { TASKS, judge, softest, sec } from './k33.tasks.js';
+import { L } from './k33.letters.js';
+const lab = open(33, L), { runHit } = Moves, kilo = (F) => `${Math.round(F / 10) * 10} 牛`, ms = (t) => (t < 0 ? '还没撞' : `${t.toFixed(3)} 秒`);
+/** 图：长方形 = 力 × 时间。横轴从气囊（或方向盘）碰到人算起 */
+const chart = ({ T: W, F, u = 1, x1 = .24, y1 = 30000, ghost, peak }) => ({ xy: true, left: 58, x1, xs: x1 / 6, xf: (x) => `${Math.round(x * 1000) / 1000}`, xl: '碰到以后几秒 →', y1, ys: y1 / 5, note: lab.abc ? '↑ F（N）' : '↑ 力（牛）', fills: [...(ghost ? [{ p: [[0, 0], [ghost[0], 0], [ghost[0], ghost[1]], [0, ghost[1]]], c: '#98a3ab', a: .45 }] : []), { p: [[0, 0], [W * u, 0], [W * u, F], [0, F]], c: RED, a: .6 }, ...(peak ? [{ p: [[peak[0], 0], [peak[0] + .01, 0], [peak[0] + .01, peak[1]], [peak[0], peak[1]]], c: '#7a1510', a: .9 }] : [])], texts: [...(u >= 1 && !peak ? [{ x: W, y: Math.min(F, y1 * .92), dx: 7, dy: 5, s: `${kilo(F)} × ${Math.round(W * 1000) / 1000} 秒`, c: T.F }] : []), ...(peak ? [{ x: peak[0] + .01, y: Math.min(peak[1], y1 * .85), dx: 6, dy: 4, s: '撞上方向盘', c: T.F }] : [])] });
+/** 一次撞车的画面 */
+const crash = (R, o = {}) => ({ t0: -.08, T: R.T, rate: .05, step: .005, fmt: ms, frame(t) {
+  const s = R.at(t), W = (R.wheel && R.bag ? R.wheel.t : R.t2) - R.t1, k = Math.max(0, Math.min(1, (t - R.t1) / W)), d = s.xp - s.xc, cx = s.xc - 2.25 - .44 + d + .15, on = s.F > 0, big = R.wheel && t >= R.wheel.t && on, F0 = R.bag ? R.peakBag : R.peak, labels = [], hit = R.wheel && t >= R.wheel.t - 1e-4, seen = R.wheel && R.bag && t >= R.wheel.t ? [W, R.peak] : null;
+  if (hit) labels.push({ x: cx + .25, y: 1.5, z: -.3, text: `撞上方向盘：${kilo(R.peak)}`, cls: 'bad' }); else if (t >= R.t2) labels.push({ x: cx, y: 1.55, z: -.3, text: `气囊接住了：${kilo(R.peak)}`, cls: 'good' }); else if (on) labels.push({ x: cx - .55, y: 1.3, z: -.3, text: kilo(s.F) });
+  return { view: { world: 'cabin', hit: s, bag: R.bag, cam: { mode: 'cab', c: [-1.75, .88, -.3], w: 3.6, h: 1.75 }, arrows: on ? [{ at: [cx + .02, 1.02, .05], dir: [-1, 0, 0], len: Math.max(.12, s.F / 50000 * 1.7), c: RED, w: big || !R.bag ? .035 : .024, front: true }] : [], labels }, chart: chart({ T: W, F: F0, u: k, peak: seen, ...(o.axes || {}), ghost: o.ghost }), read: t < 0 ? `车每秒 ${R.v} 米` : s.vc > 0 ? '车头在压瘪，人还在往前' : s.vp > 0 ? (on ? '正在把人停下' : '车停了，人还在往前') : '人停住了' };
+} });
+// ---------------------------------------------------------------- 先看：先硬撞，再用气囊
+const hard = runHit({ v: 10, bag: false }), soft = runHit({ v: 10, T: .1 }), AX = { x1: .12, y1: 50000 }, a = crash(hard, { axes: AX }), b = crash(soft, { axes: AX, ghost: [.01, 50000] }), SW = hard.T + .08;
+const look = { t0: -.08, T: SW + soft.T, rate: .05, step: .005, fmt: (t) => ms(t < hard.T ? t : t - SW), frame(t) { const two = t >= hard.T + 1e-9, f = two ? b.frame(Math.max(-.08, t - SW)) : a.frame(t); f.read = `${two ? '有气囊' : '没有气囊'}：${f.read}`; return f; } };
+$('go1').addEventListener('click', () => lab.show(look, { play: true }));
+// ---------------------------------------------------------------- 为什么：长方形拉宽就变矮，车里同步换成那种软硬
+const KS = Array.from({ length: 33 }, (_, i) => .02 + i * .0025), RS = KS.map((k) => runHit({ v: 10, T: k, settle: .02 }));
+const why = { t0: 0, T: 5.5, frame(t) { const u = Math.max(0, Math.min(1, (t - .6) / 4)), i = Math.round(u * 32), R = RS[i], f = crash(R).frame(R.t2 - .001); f.view.labels = [{ x: -2.1, y: 1.55, z: -.3, text: kilo(R.peakBag) }]; f.chart = chart({ T: KS[i], F: 500 / KS[i], x1: .12, y1: 30000, ghost: [.02, 25000] }); f.chart.texts.push({ x: .118, y: 28000, a: 'right', s: '面积一直是 500', c: T.p, size: 14 }); f.read = `用 ${Math.round(KS[i] * 100) / 100} 秒停下`; return f; } };
+$('go2').addEventListener('click', () => lab.show(why, { play: true }));
 
-kidChrome(33);
-const B = beats();
-const G = kidGuesses({
-  g1: { right: 1, later: true, wait: '记下了。四种停法都试试。', text: '差好几百倍。轻踩刹车是 100 牛，撞在硬东西上是 50000 牛。' },
-  g2: { right: 1, text: '落地的速度没变，要拿走的动量也没变。屈膝让停下的时间变长，脚受的力就小了。' },
-  g3: { right: 0, text: '毛巾软，鸡蛋陷进去才停，用的时间长了好多倍，力就小了好多倍。动量照样变成 0。' },
-});
-const WAYS = [   // 名字、真的用了几秒、力、屏幕上演几秒、屏幕上滑过画面宽度的几分之几、拦住他的东西
-  { n: '轻踩刹车', t: 5, F: 100, show: 2.4, d: .46, by: '安全带轻轻拉着' },
-  { n: '急刹车', t: 1, F: 500, show: 1.5, d: .3, by: '安全带勒紧了' },
-  { n: '有气囊', t: .1, F: 5000, show: .7, d: .1, by: '脸陷进气囊里' },
-  { n: '硬东西', t: .01, F: 50000, show: .14, d: .012, by: '撞在方向盘上' },
-];
-const c1 = new Fig('c1', { ratio: (w) => (w < 500 ? .5 : .24), maxH: 200, minH: 170 });
-const s = { k: -1, u: 0, run: false, done: new Set() };
-const btn1 = [...$('pick1').querySelectorAll('button')];
-btn1.forEach((b) => b.addEventListener('click', () => { btn1.forEach((x) => x.setAttribute('aria-pressed', x === b)); Object.assign(s, { k: +b.dataset.v, u: -.5, run: true }); }));
-c1.step = (dt) => {
-  if (!s.run) return false;
-  const W = WAYS[s.k];
-  c1.rate = s.u < 0 ? 1 : W.t / W.show;
-  s.u += Math.min(dt, .05) / (s.u < 0 ? 1 : W.show);   // u < 0：还没开始停，匀速滑过来
-  if (s.u >= 1) {
-    s.u = 1; s.run = false; s.done.add(s.k); $(`f${s.k}`).textContent = `${W.F}`;
-    $('cap1').textContent = W.F < 500 ? '100 牛，只有他重力的五分之一。' : W.F === 500 ? '500 牛，和他自己的重力一样大。' : `${W.F} 牛，是他重力的 ${W.F / 500} 倍。`;
-    if (s.done.size === 4) { B.unlock('b2', '100、500、5000、50000 牛。'); G.reveal('g1'); G.echo('g1', 'echo1'); }
-  }
-  return true;
-};
-c1.draw = function (g, w, h) {
-  const y = h - 46, x0 = w * .3;
-  g.strokeStyle = T.ink3; g.lineWidth = 2; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
-  if (s.k < 0) { txt(g, '选一种停法', w / 2, 30, { c: T.ink3, size: 14, a: 'center' }); man(g, x0, y); return; }
-  const W = WAYS[s.k], D = W.d * w, u = Math.max(0, s.u), x = s.u < 0 ? x0 + s.u * 2 * w * .12 : x0 + D * (2 * u - u * u), stop = x0 + D;
-  // 开始停和停住的两条线
-  g.strokeStyle = T.ink3; g.lineWidth = 1; g.setLineDash([3, 4]); for (const xx of [x0, stop]) { g.beginPath(); g.moveTo(xx, y - 70); g.lineTo(xx, y + 6); g.stroke(); } g.setLineDash([]);
-  txt(g, '开始停', x0, y + 20, { c: T.ink3, size: 11.5, a: D < 46 ? 'right' : 'center' }); txt(g, '停住', stop, y + 20, { c: T.ink3, size: 11.5, a: D < 46 ? 'left' : 'center' });
-  man(g, x, y);
-  if (s.u >= 0 && s.u < 1) { const len = 16 + 22 * Math.log10(W.F / 100); farrow(g, x + 14 + len, y - 38, -1, 0, len, ''); txt(g, `${W.F} 牛`, x + 20 + len, y - 34, { c: T.F, size: 13, w: 700 }); }
-  txt(g, s.u < 0 ? '每秒 10 米' : s.u < 1 ? W.by : `${W.n}：${W.t} 秒停住，${W.F} 牛`, w / 2, 24, { c: s.u < 1 ? T.ink2 : T.v, size: 13.5, w: 700, a: 'center' });
-};
-function man(g, x, y) {   // 坐着的人：头、身子、腿
-  g.fillStyle = T.ink2; g.beginPath(); g.arc(x, y - 52, 9, 0, 6.3); g.fill();
-  rr(g, x - 8, y - 42, 16, 26, 5); g.fill(); rr(g, x - 8, y - 20, 24, 9, 4); g.fill(); rr(g, x + 9, y - 20, 8, 20, 3); g.fill();
-}
+// ---------------------------------------------------------------- 调软硬
+const BEST = { 5: softest(5), 10: softest(10), 20: softest(20) }, s3 = $('s3'), s4 = $('s4'), found = new Map(); let sc3 = null, sc4 = null, last3 = null, v4 = 5;
+const axes = (v) => (v === 5 ? { x1: .24, y1: 10000 } : v === 10 ? { x1: .24, y1: 30000 } : { x1: .24, y1: 50000 }), still = (R, o) => ({ ...crash(R, o), T: -.08 });
+const tell = (R, k, v) => (R.wheel ? `太软了，气囊压到底，人又撞上方向盘。那一下有 ${kilo(R.peak)}。` : k === BEST[v] ? `${kilo(R.peak)}，气囊正好用满。再软一点就压到底了。` : `${kilo(R.peak)}。气囊还有余地，再软一点，力还能更小。`);
+const run3 = (k) => { const R = runHit({ v: 10, T: k / 100 }); $('say3').textContent = '放行！'; sc3 = { ...crash(R, { axes: axes(10), ghost: last3 }), onEnd: () => { last3 = [k / 100, R.peakBag]; $('say3').textContent = tell(R, k, 10); } }; lab.show(sc3, { play: true }); };
+const ready3 = () => { $('s3o').textContent = sec(+s3.value); sc3 = still(runHit({ v: 10, T: s3.value / 100 }), { axes: axes(10) }); lab.show(sc3); }; s3.addEventListener('input', ready3); $('s3o').textContent = sec(4); $('go3').addEventListener('click', () => run3(+s3.value));
+const chip4 = () => chips('chips4', [5, 10, 20].map((v) => [`每秒 ${v} 米${found.has(v) ? `：${found.get(v)}` : ' 还没找到'}`, found.has(v)]));
+const run4 = (v, k) => { const R = runHit({ v, T: k / 100 }); $('say4').textContent = '放行！'; sc4 = { ...crash(R, { axes: axes(v) }), onEnd: () => { if (!R.wheel && k === BEST[v]) found.set(v, kilo(R.peak)); chip4(); $('say4').textContent = tell(R, k, v) + (found.size === 3 ? '三种车速都齐了，比比看：车速翻倍，力大约 4 倍。' : ''); } }; lab.show(sc4, { play: true }); };
+const ready4 = () => { $('s4o').textContent = sec(+s4.value); sc4 = still(runHit({ v: v4, T: s4.value / 100 }), { axes: axes(v4) }); lab.show(sc4); }; s4.addEventListener('input', ready4); $('s4o').textContent = sec(10); chip4(); $('go4').addEventListener('click', () => run4(v4, +s4.value));
+$('v4').querySelectorAll('button').forEach((q) => q.addEventListener('click', () => { v4 = +q.dataset.v; press($('v4'), q); ready4(); }));
 
-// ---------------------------------------------------------------- 第 4 步
-const VS = [5, 10, 20, 30];
-let ok2 = false;
-const s2 = ctl('s2', (v) => `${VS[v]} 米`, () => {
-  const v = VS[s2.v], p = 50 * v, F = p * 10;
-  calc('calc2', [`要拿走的动量：50 × ${v} = <b>${p}</b>`, `力 × 0.1 = ${p}`, `力 = <b>${F} 牛</b>`, `是他自己重力的 <b>${F / 500} 倍</b>`]);
-  if (v === 30 && !ok2) { ok2 = true; B.unlock('b4', '每秒 30 米，力是重力的 30 倍。'); }
-});
-s2.upd();
-
-kidQuiz(33, KGEN[33]);
-start();
+const axQ = (q) => ({ x1: .24, y1: q.F > 12000 ? 50000 : 20000 }), recQ = (q, x) => runHit({ v: q.kind === 'speed' ? x : q.v, T: (q.kind === 'speed' ? q.k : x) / 100, m: q.m });
+const prac = practice(33, lab, { TASKS, judge, scene: (q, x, J) => (J ? crash(J.rec, { axes: axQ(q) }) : still(recQ(q, x), { axes: axQ(q) })) });
+sections(lab, { b1: [() => lab.scene === look, () => lab.show(look, { play: true })], b2: [() => lab.scene === why, () => lab.show(why, { play: true })], b3: [() => sc3 && lab.scene === sc3, ready3], b4: [() => sc4 && lab.scene === sc4, ready4], b5: [() => false, () => lab.show(b, { play: true })], b6: [prac.mine, prac.enter] });
+window.__lab = { lab, prac, run3, run4, BEST, sc: { look, why } };

@@ -7,7 +7,7 @@ const [, , out = 'shots', dev = 'pc', flat = '', only = ''] = process.argv; fs.m
 const b = await chromium.launch({ executablePath: process.env.CHROME, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const pg = await b.newPage(dev === 'phone' ? { viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 } : { viewport: { width: 1360, height: 850 } });
 const bad = []; pg.on('pageerror', (e) => bad.push(e.message)); pg.on('console', (m) => { if (m.type() === 'error' && !/fonts|ERR_/.test(m.text())) bad.push(m.text()); });
-await pg.goto(new URL(`../lessons/k12.html?still=1${flat === 'flat' ? '&flat=1' : ''}`, import.meta.url).href, { waitUntil: 'load' }); await pg.waitForFunction('window.__lab', null, { timeout: 60000 });
+await pg.route(/^https?:/, (r) => r.abort()); await pg.goto(new URL(`../lessons/k12.html?still=1${flat === 'flat' ? '&flat=1' : ''}`, import.meta.url).href, { waitUntil: 'load' }); await pg.waitForFunction('window.__lab', null, { timeout: 60000 });
 const shot = async (sec, name, f) => {
   if (only && !only.split(',').includes(name)) return;
   await pg.evaluate((id) => { const e = document.getElementById(id), top = innerWidth <= 960 ? document.getElementById('stagebox').offsetHeight + 12 : 20; scrollTo(0, e.getBoundingClientRect().top + scrollY - top); }, sec); await pg.waitForTimeout(250);

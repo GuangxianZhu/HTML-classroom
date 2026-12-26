@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import carBin from '../assets/car.mesh';
 import { CAR } from '../world/params.js';
+import { Cliff, Curve, Globe, Cabin } from './sets.js';
 
 const LANE = [1.85, -1.85], C3 = (c) => new THREE.Color(c);
 export const STILL = new URLSearchParams(location.search).has('still');
@@ -61,12 +62,25 @@ export class Car3 {
       w.traverse((o) => { if (o.isMesh) o.castShadow = true; }); this.turn.add(w); this.wheels.push(w);
     }
   }
-  /** s 是物理算出来的状态；x 是车头位置 */
-  set(s, lane, braking) {
-    this.g.position.set(s.x + FRONT, 0, LANE[lane]); this.body.rotation.x = -s.pitch; this.u.value = Math.min(s.crush, 1.1);
-    for (const w of this.wheels) w.rotation.x = -s.wheel % (Math.PI * 2);
+  /** s 是物理算出来的状态；x 是车头位置；dir = -1 就是车头朝左 */
+  set(s, lane, braking, dir = 1) { this.place(s.x + FRONT * dir, LANE[lane], dir < 0 ? Math.PI : 0, s, braking); }
+  /** 放在哪、车头朝哪（从天上看，逆时针为正）；roll 往弯外面歪，turn 前轮打了多少 */
+  place(x, z, yaw, s, braking) {
+    this.g.position.set(x, 0, z); this.g.rotation.y = yaw; this.body.rotation.x = -(s.pitch || 0); this.body.rotation.z = -(s.roll || 0); this.u.value = Math.min(s.crush || 0, 1.1);
+    this.wheels.forEach((w, i) => { w.rotation.order = 'YXZ'; w.rotation.x = -s.wheel % (Math.PI * 2); w.rotation.y = i < 2 ? s.turn || 0 : 0; });
     this.lamp.emissiveIntensity = braking ? 2.6 : 0;
   }
+}
+/** 厢式货车：装多少货，车厢就多长。车头朝 +x，原点在车尾那一面 */
+export class Truck3 {
+  constructor(color, len) {
+    this.len = len; const g = this.g = new THREE.Group(), box = M({ color: 0xe9ebea, roughness: .5, metalness: .1 }), cab = new THREE.MeshPhysicalMaterial({ color, roughness: .35, clearcoat: 1 }), add = (w, h, d, x, y, m, z = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; }, L = len - 1.9;
+    add(L, 2.1, 2.1, L / 2, 1.85, box); for (let x = .3; x < L; x += .55) for (const z of [-1.06, 1.06]) add(.05, 2, .02, x, 1.85, M({ color: 0xc9cdcf, roughness: .6 }), z); add(len - .3, .2, .9, len / 2, .66, dark); add(.12, .34, 2.1, .06, .5, M({ color: 0xd23a2a, roughness: .5 }));
+    add(1.75, 1.15, 2, len - .87, 1.12, cab); const top = add(1.35, .85, 1.9, len - 1.05, 2.05, cab), ws = add(.05, .62, 1.7, len - .36, 2.05, glassM); ws.rotation.z = .12; for (const z of [-.96, .96]) add(.8, .5, .03, len - .95, 2.1, glassM, z); for (const z of [-.7, .7]) add(.04, .2, .34, len + .01, .95, M({ color: 0xf6f3e2, emissive: 0x555244 }), z); top.castShadow = true;
+    this.wheels = []; for (const x of [1.1, len - 1.1]) for (const z of [-.86, .86]) { const w = new THREE.Group(); w.position.set(x, .42, z); w.add(new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .26, 36).rotateX(Math.PI / 2), rubber), new THREE.Mesh(new THREE.CylinderGeometry(.24, .24, .28, 10).rotateX(Math.PI / 2), rim)); w.traverse((o) => { o.castShadow = true; }); g.add(w); this.wheels.push(w); }
+  }
+  /** dir = 1：s.x 是车尾，车头朝右；dir = -1：s.x 是车头，车头朝左 */
+  set(s, lane, brake, dir = 1) { this.g.position.set(dir < 0 ? s.x + this.len : s.x, 0, LANE[lane]); this.g.rotation.y = dir < 0 ? Math.PI : 0; for (const w of this.wheels) w.rotation.z = -s.wheel % (Math.PI * 2); }
 }
 const BALL_R = .4;                                      // 大号沙滩球，手机上远处也看得见
 const TAU5 = Math.PI * 2 / 5;
@@ -76,14 +90,14 @@ export class Stage3 {
     this.host = host;
     const r = this.r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: STILL });
     this.phone = matchMedia('(pointer:coarse)').matches; this.pr = Math.min(devicePixelRatio || 1, this.phone ? 2 : 1.75);
-    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .92; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .92; r.localClippingEnabled = true; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     host.prepend(r.domElement);
-    const sc = this.scene = new THREE.Scene(); sc.environment = envOf(r); sc.background = canvasTex(4, 256, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#6fa3d4'); q.addColorStop(.55, '#c4dbea'); q.addColorStop(1, '#eef2f1'); g.fillStyle = q; g.fillRect(0, 0, w, h); });
+    const sc = this.scene = new THREE.Scene(); sc.environment = envOf(r); this.sky = sc.background = canvasTex(4, 256, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#6fa3d4'); q.addColorStop(.55, '#c4dbea'); q.addColorStop(1, '#eef2f1'); g.fillStyle = q; g.fillRect(0, 0, w, h); });
     sc.fog = new THREE.Fog(0xdfe9ee, 90, 420);
     this.cam = new THREE.PerspectiveCamera(30, 1.6, .3, 900);
     const sun = this.sun = new THREE.DirectionalLight(0xfff2dd, 3.1); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .03; sc.add(sun, sun.target);
     sc.add(new THREE.HemisphereLight(0xcfe4f7, 0x6e7560, .55));
-    this.cars = []; this.pool = []; this.labels = []; this.cur = null;
+    this.cars = []; this.arrows = []; this.sets = {}; this.world = 'road'; this.roadG = new THREE.Group(); sc.add(this.roadG); this.labels = []; this.cur = null;
     this.buildRoad(); this.buildScenery(); this.buildProps();
     this.size(); new ResizeObserver(() => { this.size(); this.dirty = true; }).observe(host);
     this.ray = new THREE.Raycaster(); this.slow = 0; this.nf = 0;
@@ -91,7 +105,7 @@ export class Stage3 {
   size() { const w = this.host.clientWidth, h = this.host.clientHeight; if (!w || !h) return; this.w = w; this.h = h; this.r.setPixelRatio(this.pr); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
 
   buildRoad() {
-    const X0 = -200, X1 = 330, L = X1 - X0, cx = (X0 + X1) / 2, sc = this.scene;
+    const X0 = -200, X1 = 330, L = X1 - X0, cx = (X0 + X1) / 2, sc = this.roadG;
     const grain = (base, amp, n = 256) => canvasTex(n, n, (g) => { const im = g.createImageData(n, n); for (let i = 0; i < n * n; i++) { const v = base + (rnd() - .5) * amp + (rnd() < .06 ? amp * .5 : 0); im.data[i * 4] = im.data[i * 4 + 1] = v; im.data[i * 4 + 2] = v + 2; im.data[i * 4 + 3] = 255; } g.putImageData(im, 0, 0); });
     const at = grain(205, 74); at.wrapS = at.wrapT = THREE.RepeatWrapping; at.repeat.set(L / 3, 8.4 / 3);
     this.asphalt = M({ map: at, color: 0x5d6064, roughness: .93 });
@@ -111,7 +125,7 @@ export class Stage3 {
     }
   }
   buildScenery() {
-    const sc = this.scene, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s3 = new THREE.Vector3();
+    const sc = this.roadG, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s3 = new THREE.Vector3();
     const inst = (geo, mat, list, cast = true) => { const o = new THREE.InstancedMesh(geo, mat, list.length); list.forEach(([x, y, z, sx = 1, sy = sx, sz = sx, ry = 0, c], i) => { o.setMatrixAt(i, m4.compose(v.set(x, y, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), s3.set(sx, sy, sz))); if (c) o.setColorAt(i, C3(c)); }); o.castShadow = cast; o.receiveShadow = true; o.frustumCulled = false; sc.add(o); return o; };
     const trunk = [], crown = [], pole = [], head = [], post = [];
     for (let x = -190; x < 320; x += 13) { const z = -10.5 - rnd() * 1.6, k = .85 + rnd() * .5, X = x + rnd() * 4; trunk.push([X, 1.1 * k, z, k]); for (let j = 0; j < 6; j++) { const a = rnd() * 6.3, d = j ? .95 : 0; crown.push([X + Math.cos(a) * d * k, (3 + rnd() * 1.4) * k, z + Math.sin(a) * d * k, k * (.95 + rnd() * .5), k * (.85 + rnd() * .35), k * (.95 + rnd() * .5), rnd() * 6, ['#4f7436', '#5b8140', '#486b32', '#668b48'][j % 4]]); } }
@@ -129,7 +143,7 @@ export class Stage3 {
     let x = -200; while (x < 330) { const w = 13 + rnd() * 13, h = 8 + Math.floor(rnd() * 5) * 3.2, t = win.clone(); t.repeat.set(Math.round(w / 9), Math.round(h / 11) || 1); t.needsUpdate = true; const c = ['#d9cdb8', '#c9b7a4', '#cfd3d2', '#b98f78', '#dcd6c8', '#a9b3b6'][Math.floor(rnd() * 6)], b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 11), [M({ color: c }), M({ color: c }), M({ color: '#8d8a83' }), M({ color: c }), M({ map: t, color: c, roughness: .85 }), M({ color: c })]); b.position.set(x + w / 2, h / 2 - .06, -23 - rnd() * 4); b.castShadow = b.receiveShadow = true; sc.add(b); x += w + 1.5 + rnd() * 5; }
   }
   buildProps() {
-    const sc = this.scene;
+    const sc = this.roadG;
     // 路障：两脚架 + 红白斜纹板
     const w = this.wall = new THREE.Group(), st = canvasTex(512, 64, (g, W, H2) => { g.fillStyle = '#f3f1ea'; g.fillRect(0, 0, W, H2); g.fillStyle = '#c8281c'; for (let i = -1; i < 9; i++) { g.beginPath(); g.moveTo(i * 64, H2); g.lineTo(i * 64 + 32, H2); g.lineTo(i * 64 + 64, 0); g.lineTo(i * 64 + 32, 0); g.fill(); } });
     for (const y of [.45, .85]) { const b = new THREE.Mesh(new THREE.BoxGeometry(.07, .26, 3.1), M({ map: st, roughness: .5 })); const uv = b.geometry; uv.attributes.uv.needsUpdate = true; b.position.set(.035, y, 0); b.castShadow = true; w.add(b); }
@@ -157,17 +171,46 @@ export class Stage3 {
    *          arrow: { x, lane, F } | null, cam: { mode: 'follow' | 'all', x, a, b }, labels: [{ x, y, z?, lane?, text, cls }] }
    */
   render(view, dt = 0) {
+    const W = view.world || 'road'; if (W !== this.world) this.enterWorld(W);
+    this.drawArrows(view.arrows || []);
+    if (W !== 'road') { const S = this.sets[W]; for (let i = 1; i < this.cars.length; i++) if (this.cars[i]) this.cars[i].g.visible = false; S.update(view); this.free(S.cam(view, this.cam.aspect), view.cam.mode, dt, S.sun); this.finish(view, dt); return; }
     this.road(view.road || 'dry');
-    view.cars.forEach((c, i) => { const key = c.color; if (!this.cars[i] || this.cars[i].key !== key) { if (this.cars[i]) this.scene.remove(this.cars[i].g); this.cars[i] = new Car3(key); this.cars[i].key = key; this.scene.add(this.cars[i].g); } this.cars[i].g.visible = true; this.cars[i].set(c.s, c.lane, c.brake); });
+    view.cars.forEach((c, i) => this.car(i, c.color, c.truck).set(c.s, c.lane, c.brake, c.dir));
     for (let i = view.cars.length; i < this.cars.length; i++) if (this.cars[i]) this.cars[i].g.visible = false;
     this.wall.visible = view.wall != null; if (view.wall != null) { const hit = view.cars[0] ? view.cars[0].s.crush : 0; this.wall.position.set(view.wall + Math.min(hit, .12), 0, LANE[0]); this.wall.rotation.z = -Math.min(hit * .22, .2); }
     this.ball.visible = !!view.ball; if (view.ball) { this.ball.position.set(view.ball.x, view.ball.y + BALL_R, view.ball.z); this.ball.rotation.x = view.ball.r; }
     this.flag.visible = view.flag != null; if (view.flag != null) this.flag.position.x = view.flag;
     const A = view.arrow; this.arrow.visible = !!A && A.F > 60; if (this.arrow.visible) { const l = .5 + A.F / 8000 * 3.2; this.arrow.position.set(A.x, .5, LANE[A.lane] + 1.15); this.shaft.scale.x = l; this.shaft.position.x = -l / 2; this.tip.position.x = -l - .2; }
     const S = view.strips || [];
-    S.forEach((s, i) => { let m = this.strips[i]; if (!m) { m = this.strips[i] = new THREE.Mesh(this.planeG, new THREE.MeshStandardMaterial({ transparent: true, roughness: .8, polygonOffset: true, polygonOffsetFactor: -3, depthWrite: false })); m.receiveShadow = true; m.renderOrder = 1; this.scene.add(m); } const L = s.b - s.a; m.visible = L > .01; m.scale.set(Math.max(L, .01), 1, s.w || 1.1); m.position.set((s.a + s.b) / 2, .02 + i * .0008, LANE[s.lane] + (s.dz || 0)); m.material.color.set(s.c); m.material.opacity = s.op ?? .85; });
+    S.forEach((s, i) => { let m = this.strips[i]; if (!m) { m = this.strips[i] = new THREE.Mesh(this.planeG, new THREE.MeshStandardMaterial({ transparent: true, roughness: .8, polygonOffset: true, polygonOffsetFactor: -3, depthWrite: false })); m.receiveShadow = true; m.renderOrder = 1; this.roadG.add(m); } const L = s.b - s.a; m.visible = L > .01; m.scale.set(Math.max(L, .01), 1, s.w || 1.1); m.position.set((s.a + s.b) / 2, .02 + i * .0008, LANE[s.lane] + (s.dz || 0)); m.material.color.set(s.c); m.material.opacity = s.op ?? .85; });
     for (let i = S.length; i < this.strips.length; i++) this.strips[i].visible = false;
-    this.aim(view.cam, dt);
+    this.aim(view.cam, dt); this.finish(view, dt);
+  }
+  /** 第 i 辆车；换了颜色或换成货车（truck = 车长）就重做一辆 */
+  car(i, color, truck = 0) { const key = `${color}${truck}${this.world === 'cabin'}`; let c = this.cars[i]; if (!c || c.key !== key) { if (c) this.scene.remove(c.g); c = this.cars[i] = truck ? new Truck3(color, truck) : new Car3(color); c.key = key; this.scene.add(c.g); } c.g.visible = true; return c; }
+  enterWorld(W) {
+    this.world = W; if (W !== 'road' && !this.sets[W]) { this.sets[W] = new ({ cliff: Cliff, curve: Curve, globe: Globe, cabin: Cabin })[W](this); this.scene.add(this.sets[W].g); }
+    this.roadG.visible = W === 'road'; for (const k in this.sets) this.sets[k].g.visible = k === W; for (const c of this.cars) if (c) c.g.visible = false; this.cur = null; this.fc = null; this.sh = 0; const S = this.sets[W], bg = S?.bg || 'sky';
+    this.scene.background = bg === 'sky' ? this.sky : C3(bg === 'space' ? 0x05080f : 0xbfc6c9); this.scene.fog = bg === 'space' ? null : new THREE.Fog(bg === 'hall' ? 0xbfc6c9 : 0xdfe9ee, ...(S?.fog || [90, 420])); this.scene.environmentIntensity = 1; this.sun.intensity = bg === 'hall' ? 3 : 3.1; this.cam.near = W === 'cabin' ? .1 : .3; this.cam.fov = 30; this.cam.updateProjectionMatrix();
+  }
+  /** 力和速度的箭头：at 起点，dir 方向，len 米，c 颜色，w 粗细 */
+  drawArrows(list) {
+    list.forEach((a, i) => { let o = this.arrows[i]; if (!o) { const m = new THREE.MeshBasicMaterial({ toneMapped: false }); o = this.arrows[i] = { g: new THREE.Group(), s: new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 14).translate(0, .5, 0), m), t: new THREE.Mesh(new THREE.ConeGeometry(2.7, 6.4, 20).translate(0, 3.2, 0), m), m }; o.g.add(o.s, o.t); this.scene.add(o.g); }
+      const w = a.w || .075, h = Math.min(w * 6.4, a.len * .6), k = h / 6.4, L = Math.max(.001, a.len - h); o.g.visible = a.len > .02; o.m.color.set(a.c || '#d63a20'); o.m.depthTest = !a.front; o.g.renderOrder = a.front ? 9 : 0; o.s.renderOrder = o.t.renderOrder = a.front ? 9 : 0; o.g.position.set(...a.at); o.g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...a.dir).normalize()); o.s.scale.set(w, L, w); o.t.position.y = L; o.t.scale.set(Math.min(w, k), k, Math.min(w, k)); });
+    for (let i = list.length; i < this.arrows.length; i++) this.arrows[i].g.visible = false;
+  }
+  /** 新场景的镜头：换角度时从原来的地方慢慢挪过去；rigid = 跟着车走 */
+  free(goal, mode, dt, sun) {
+    const cam = this.cam, still = STILL || matchMedia('(prefers-reduced-motion: reduce)').matches, f = this.fc, fov = goal.fov || 30;
+    if (!f || still) this.fc = { eye: goal.eye.clone(), look: goal.look.clone(), de: new THREE.Vector3(), dl: new THREE.Vector3(), mode, last: goal }; else {
+      const jump = f.mode !== mode || (!goal.rigid && f.last.eye.distanceTo(goal.eye) > .5); if (jump) { f.de.copy(f.eye).sub(goal.eye); f.dl.copy(f.look).sub(goal.look); f.mode = mode; } const k = Math.exp(-dt * 4.2); f.de.multiplyScalar(k); f.dl.multiplyScalar(k); if (f.de.length() < .02) f.de.set(0, 0, 0); if (f.dl.length() < .02) f.dl.set(0, 0, 0); f.eye.copy(goal.eye).add(f.de); f.look.copy(goal.look).add(f.dl); f.last = goal;
+    }
+    const c = this.fc; if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); } cam.position.copy(c.eye); cam.lookAt(c.look); cam.updateMatrixWorld(); this.moving = c.de.lengthSq() + c.dl.lengthSq() > 0;
+    if (this.sh !== sun.s) { this.sh = sun.s; const s = sun.s; Object.assign(this.sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 1, far: sun.far }); this.sun.shadow.camera.updateProjectionMatrix(); } this.sun.target.position.set(...sun.c); this.sun.position.set(sun.c[0] + sun.dir[0], sun.c[1] + sun.dir[1], sun.c[2] + sun.dir[2]); this.sun.target.updateMatrixWorld();
+  }
+  /** 手指点在画面上：落在地面（plane = 'y'）或正对观众的竖直面（'z'）的哪一点 */
+  toPoint(px, py, plane = 'y') { this.ray.setFromCamera(new THREE.Vector2(px / this.w * 2 - 1, 1 - py / this.h * 2), this.cam); const p = new THREE.Vector3(); return this.ray.ray.intersectPlane(new THREE.Plane(plane === 'z' ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0), 0), p) ? p : null; }
+  finish(view, dt) {
     this.r.render(this.scene, this.cam); this.write(view.labels || []);
     // 太卡就自己降一档：先降清晰度，再关影子
     if (dt > 0 && !STILL) { this.nf++; this.slow += dt; if (this.nf >= 40) { if (this.slow / this.nf > .034) { if (this.pr > 1) { this.pr = 1; this.size(); } else if (this.r.shadowMap.enabled) { this.r.shadowMap.enabled = false; this.sun.castShadow = false; } } this.nf = 0; this.slow = 0; } }

@@ -194,6 +194,8 @@ b,strong{font-weight:700}
 .lab-tag.good{background:#17704B;color:#fff}
 .lab-tag.flag{background:#f28a12;color:#201202}
 #mini{display:block;width:100%;height:32px}
+#mini[hidden]{display:none}
+.s3d.placing.free{cursor:grab}
 #chart{display:block;width:100%;height:min(27vh,220px);min-height:150px;touch-action:pan-y;cursor:ew-resize}
 #fx{z-index:3;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .nochart #chart{display:none}

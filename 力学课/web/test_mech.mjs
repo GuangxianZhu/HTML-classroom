@@ -9,6 +9,7 @@ import { GEN } from './src/problems.js';
 import * as P from './src/world/params.js';
 import { runBrake, newCar, stepCar } from './src/world/sim.js';
 import { TASKS, judge } from './src/kids/k12.tasks.js';
+import { runThrow, runTurn, runOrbit, runCrash, runHit, lay, ringPath, newTurn, stepTurn } from './src/world/moves.js';
 
 let pass = 0, fail = 0;
 const ok = (name, c, d = '') => { if (c) pass++; else fail++; console.log(`${c ? '  ok ' : 'FAIL '} ${name}${d ? '  ' + d : ''}`); };
@@ -77,14 +78,14 @@ console.log('— 启蒙篇：页面上的字（读者只有小学数学）');
 // 孩子在页面上看得到的字：正文（去掉标签）+ 脚本里带中文的字符串 + 课表里显示的那几栏。“以后课本上会这样写”那一栏不算。
 const strip = (h) => h.replace(/<details class="later">[\s\S]*?<\/details>/g, '').replace(/<[^>]+>/g, '\n').replace(/&[a-z]+;/g, ' ');
 const jsText = (src) => [...src.matchAll(/(['`])((?:\\.|(?!\1)[^\\])*?)\1/g)].map((m) => m[2]).filter((x) => /[一-鿿]/.test(x) && !/=>| \? |\.join\(|\?\./.test(x)).map((x) => strip(x.replace(/\$\{[^}]*\}/g, '8'))).join('\n');
-const common = jsText(fs.readFileSync('src/kid.js', 'utf8'));
+const common = jsText(fs.readFileSync('src/kid.js', 'utf8')), labText = jsText(fs.readFileSync('src/kids/lab.js', 'utf8'));
 const TERMS = { 位置时间图: /位置-时间图/, 速度时间图: /速度-时间图/, 速度: /(?<!加)速度(?!表|-时间图)/, 加速度: /加速度/, 位移: /位移/, 路程: /路程/, 刹车距离: /刹车距离/, 反应距离: /反应距离/, 质量: /质量/, 合力: /合力/, 重力: /重力/, 摩擦力: /摩擦力/, 动能: /动能/, 能量: /能量/, 功率: /功率/, 动量: /动量/ };
 const named = (n) => new Set(KIDS.filter((k) => k.n <= n).flatMap((k) => k.words || []).map((w) => w.replace('-', '')));
 for (const k of kready) {
   const id = String(k.n).padStart(2, '0');
-  const html = fs.readFileSync(`src/kids/k${id}.html`, 'utf8'), js = fs.readFileSync(`src/kids/k${id}.js`, 'utf8') + (k.lab ? fs.readFileSync(`src/kids/k${id}.tasks.js`, 'utf8') + ['index', 'view3', 'view2', 'acts'].map((f) => fs.readFileSync(`src/stage/${f}.js`, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/ .*/g, '').replace(/\$\{[^}]*\}/g, '')).join('\n') : '');
+  const html = fs.readFileSync(`src/kids/k${id}.html`, 'utf8'), js = fs.readFileSync(`src/kids/k${id}.js`, 'utf8') + (k.lab ? fs.readFileSync(`src/kids/k${id}.tasks.js`, 'utf8') + ['index', 'view3', 'view2', 'acts', 'sets'].map((f) => fs.readFileSync(`src/stage/${f}.js`, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/ .*/g, '').replace(/\$\{[^}]*\}/g, '')).join('\n') : '');
   const prev = KIDS.find((x) => x.n === k.n - 1), next = KIDS.find((x) => x.n === k.n + 1);
-  const body = strip(html), shown = [body, jsText(js), common, k.title, k.ask, k.got, prev?.got, prev?.title, next?.ask, next?.title].filter(Boolean).join('\n');
+  const body = strip(html), shown = [body, jsText(js), common, k.lab ? labText : '', k.title, k.ask, k.got, prev?.got, prev?.title, next?.ask, next?.title].filter(Boolean).join('\n');
   const bad = shown.match(/[A-Za-z]+|Δ|斜率|切线|₀|²|匀加速|坐标|横轴|纵轴/g)?.filter((w) => !/^(px|py)$/.test(w));
   ok(`启 ${k.n}：没有字母和高中记号`, !bad?.length, bad ? [...new Set(bad)].join(' ') : '');
   const used = Object.entries(TERMS).filter(([, re]) => re.test(shown.replace(new RegExp(`${prev?.got ?? '\\0'}`), ''))).map(([w]) => w);
@@ -118,6 +119,25 @@ ok('参数表和还没换舞台的小课一致：启 19 抓地、启 17 货车�
   TASKS.forEach((f, k) => { for (let s = 1; s <= 200 && !bad; s++) { const q = f(M.rng(s * 7919 + k)), step = q.kind === 'speed' ? 5 : 3, all = q.q + q.how.join('') + (q.name || ''); if (!judge(q, q.ans).ok) bad = `第 ${k + 1} 种，答案 ${q.ans} 判成错：${q.q}`; else if ([-step, step].some((d) => q.ans + d > 0 && judge(q, q.ans + d).ok)) bad = `第 ${k + 1} 种，错的判成对：${q.q}`; else if (!Number.isInteger(q.ans) || q.ans < 0 || q.ans > 100 || /[A-Za-z]|NaN/.test(all)) bad = `第 ${k + 1} 种，数不好用（${q.ans}）：${q.q}`; } });
   ok('启 12：4 种摆牌子练习各跑 200 组，答案判对，差一点判错，都能口算', !bad, bad);
 }
+// 第 2 批舞台课：文案里的数都从动画用的那份物理里跑出来
+const eq = (a, b, tol = 1e-6) => Math.abs(a - b) <= tol;
+ok('启 23：45 米高 3 秒落地；横着每秒 5 / 10 / 15 米落在 15 / 30 / 45 米；竖着和直直掉的一样高', [5, 10, 15].every((v) => { const a = runThrow({ v }), b = runThrow({ v: 0 }); return eq(a.land.t, 3) && eq(a.land.x, 3 * v) && [.4, 1, 2, 2.7].every((t) => eq(a.at(t).y, b.at(t).y) && eq(a.at(t).vx, v)); }));
+ok('启 24：圆圈上每秒 10 米，力一直是 4000 牛，车速不变；力一没就直直走，擦着圆圈出去', (() => { const p = ringPath(), a = runTurn({ v: 10, path: p }), c = runTurn({ v: 10, path: p, cut: 25 * Math.PI / 2 }), e = c.last; return a.f.slice(1).every((s) => eq(s.F, 4000, .01) && eq(s.v, 10) && eq(Math.hypot(s.x, s.y - 25), 25, 1e-6)) && Math.abs(e.x - 25) < .1 && e.y > 90; })());
+ok('启 25：半径 100 米，每秒 10 / 20 / 30 米要 1000 / 4000 / 9000 牛；半径 50 米每秒 20 米要 8000 牛', [[10, 100, 1000], [20, 100, 4000], [30, 100, 9000], [20, 50, 8000]].every(([v, r, F]) => eq(runTurn({ v, path: lay({ r }) }).need, F, .01)));
+ok('启 25：半径 100 米，干 / 湿 / 冰最快每秒 25 / 20 / 10 米，再快 5 就冲出去；急弯每秒 25 米过不去', [['dry', 25], ['wet', 20], ['ice', 10]].every(([road, v]) => !runTurn({ v, path: lay({ r: 100 }), road }).out && runTurn({ v: v + 5, path: lay({ r: 100 }), road }).out) && runTurn({ v: 25, path: lay({ r: 50 }) }).out);
+ok('启 25：自己踩油门，从每秒 20.1 到 30 米抓不住以后，车都会在 20 秒内停下或开出去，不会原地转圈', Array.from({ length: 34 }, (_, i) => 20.1 + i * .3).every((v) => { const p = lay({ r: 50, arc: 1.8, lead: 60, out: 20 }), s = newTurn(p, v); while (s.t < 20 && s.v > 0 && !(s.slid && (s.off > 26 || s.ran > 110))) stepTurn(s, p, { grip: 8000 }); return s.t < 20 && s.slid; }));
+ok('启 25：干路每秒 28 米、湿路每秒 20 米过得去半径 100 米的弯', !runTurn({ v: 28, path: lay({ r: 100 }) }).out && !runTurn({ v: 20, path: lay({ r: 100 }), road: 'wet' }).out);
+ok('启 26：每秒 2 / 4 / 6 千米越落越远，8 正好一圈、一样高，9 / 10 拉长，12 飞走；一圈大约 5000 秒', (() => { const R = [2, 4, 6, 7, 8, 9, 10, 12].map((v) => runOrbit({ v })); return R.slice(0, 4).every((k, i) => k.hit && (!i || k.hit.a > R[i - 1].hit.a)) && R[4].round && eq(R[4].lap.t, 5000, 60) && [5, 6].every((i) => R[i].lap && !R[i].round) && R[7].gone; })());
+ok('启 26：能量不漏：转一圈回到原来的高度，误差不到 1 千米', [8, 9, 10].every((v) => eq(runOrbit({ v }).lap.r, 6400, 1)));
+ok('启 32：撞前撞后动量一样；货车 1000 / 4000 / 9000 千克撞完每秒 5 / 2 / 1 米；3000 千克每秒 5 米迎面，蓝车每秒 15 米正好停住；0.025 秒', (() => { const c = (o) => runCrash({ m1: 1000, v1: 10, ...o }), same = (R) => R.f.every((s) => eq(R.m1 * s.va + R.m2 * s.vb, R.m1 * R.v1 + R.m2 * R.v2, 1e-3)); const A = [1000, 4000, 9000].map((m2) => c({ m2 })), B = c({ m2: 3000, v2: -5, v1: 15 }); return A.every((R, i) => eq(R.u, [5, 2, 1][i]) && same(R)) && B.u === 0 && same(B) && eq(A[0].dt, .025, 1e-4); })());
+ok('启 32：少掉的动能 = 推的力 × 压瘪的长度', (() => { const R = runCrash({ m1: 1000, v1: 10, m2: 1000 }); return eq(P.BUMP * R.last.dent, 25000, 50); })());
+ok('启 33：硬撞 0.01 秒 50000 牛，气囊 0.1 秒 5000 牛，力 × 时间都是 500', (() => { const a = runHit({ v: 10, bag: false }), b = runHit({ v: 10, T: .1 }), I = (R) => R.f.reduce((s, q, i) => s + (i ? R.f[i - 1].F * (q.t - R.f[i - 1].t) : 0), 0); return eq(a.peak, 50000, 1) && eq(b.peak, 5000, 1) && !b.wheel && eq(b.t2 - b.t1, .1, .001) && eq(I(a), 500, 30) && eq(I(b), 500, 10); })());
+const LABS = {}; for (const n of [23, 24, 25, 26, 32, 33]) LABS[n] = await import(`./src/kids/k${n}.tasks.js`);
+ok('启 33：每秒 5 / 10 / 20 米，气囊最软能用 0.20 / 0.10 / 0.05 秒，力是 1250 / 5000 / 20000 牛', [[5, 20], [10, 10], [20, 5]].every(([v, k]) => LABS[33].softest(v) === k && eq(runHit({ v, T: k / 100 }).peak, 12.5 * v * v * 4, 5)));
+for (const [n, K] of Object.entries(LABS)) {
+  let bad = ''; K.TASKS.forEach((f, k) => { const seen = new Set(); for (let s = 1; s <= 200 && !bad; s++) { const q = f(M.rng(s * 7919 + k)), key = q.q + q.ans; if (seen.has(key)) continue; seen.add(key); const st = q.step || 1, d = +n === 23 && st === 1 ? 4 : +n === 24 || q.kind === 'where' ? 3 : st, all = q.q + q.how.join('') + q.tag + q.fmt(q.ans) + K.judge(q, q.ans).say, no = (x) => x < q.min || x > q.max || !K.judge(q, x).ok; if (!K.judge(q, q.ans).ok) bad = `第 ${k + 1} 种，答案 ${q.ans} 判成错：${q.q}`; else if (!no(q.ans - d) || !no(q.ans + d) || !no(q.x0)) bad = `第 ${k + 1} 种，错的判成对：${q.q}`; else if (q.ans < q.min || q.ans > q.max || /[A-Za-z]|NaN|undefined/.test(all)) bad = `第 ${k + 1} 种，数不好用：${all}`; } });
+  ok(`启 ${n}：4 种练习各抽 200 次，答案判对，差一点判错，滑块开头不是答案`, !bad && K.TASKS.length === 4, bad);
+}
 ok('启 14：每秒 10 米松油门，每秒掉 5 / 2 / 0.5，滑 10 / 25 / 100 米', [5, 2, 0.5].every((d, i) => 10 * (10 / d) / 2 === [10, 25, 100][i]));
 ok('启 20：重力 10000 牛，走 10 米升高 3 米往下拉 3000 牛；冰面（抓 1000 牛）最陡是升高 1 米', 10000 * 3 / 10 === 3000 && 10000 * 1 / 10 <= 1000 && 10000 * 2 / 10 > 1000);
 ok('启 13：每秒涨 10，3 秒掉 45 米；每秒 20 米往上扔 2 秒到顶', 3 * 30 / 2 === 45 && 20 / 10 === 2 && [1, 2, 3, 4].every((t) => t * 10 * t / 2 === 5 * t * t));
@@ -128,16 +148,12 @@ ok('启 18：每千克 10 牛，1 / 2 / 5 / 10 千克重 10 / 20 / 50 / 100 牛�
 ok('启 19：干 / 湿 / 冰最多抓 8000 / 4000 / 1000 牛，1000 千克每秒最多涨（掉）8 / 4 / 1；冰面刹车距离是干路 8 倍', [8000, 4000, 1000].every((f, i) => f / 1000 === [8, 4, 1][i]) && (20 * 20 / 1 / 2) / (20 * (20 / 8) / 2) === 8);
 ok('启 21：120 牛推 1 秒，30 千克每秒 4 米、60 千克每秒 2 米；两车各 1000 千克每秒涨 2，地面推 4000、绳子 2000', 120 / 30 === 4 && 120 / 60 === 2 && 4000 / 2000 === 2 && 1000 * 2 === 2000 && (4000 - 2000) / 1000 === 2);
 ok('启 22：50 千克每秒涨 2，秤 600 / 500 / 400 牛；往下每秒涨 10 秤是 0；一趟 7 秒走 20 米', 500 + 50 * 2 === 600 && 500 - 50 * 2 === 400 && 500 - 50 * 10 === 0 && 2 * 2 * 2 / 2 + 4 * 3 + 4 * 2 / 2 === 20);
-ok('启 23：45 米高 3 秒落地，横着每秒 5 / 10 / 15 米落在 15 / 30 / 45 米；每秒 20 米的无人机要提前 60 米', 5 * 3 * 3 === 45 && [5, 10, 15].every((v) => v * 3 === v * 3) && 20 * 3 === 60);
-ok('启 25：1000 千克过半径 100 米的弯，每秒 10 / 20 / 30 米要 1000 / 4000 / 9000 牛；半径 50 米每秒 20 米要 8000 牛，每秒 25 米过不去', [10, 20, 30].every((v, i) => 1000 * v * v / 100 === [1000, 4000, 9000][i]) && 1000 * 20 * 20 / 50 === 8000 && 1000 * 25 * 25 / 50 > 8000 && 1000 * 28 * 28 / 100 < 8000);
 ok('启 26：每秒 8 千米飞 1 秒，地面大约弯下去 5 米（地球半径 6400 千米）；绕 40000 千米要 5000 秒', Math.abs(8000 * 8000 / (2 * 6400000) - 5) < 0.1 && 40000 / 8 === 5000);
 ok('启 27：100 千克雪橇，力 × 距离 = 800 时推完是每秒 4 米；500 牛抬 1 米和 50 牛推 10 米都是 500 焦', [[100, 8], [200, 4], [400, 2]].every(([F, d]) => Math.abs(Math.sqrt(2 * F * d / 100) - 4) < 1e-9) && 500 * 1 === 50 * 10);
 ok('启 28：1000 千克车每秒 10 / 20 / 30 米的动能是 5 万 / 20 万 / 45 万焦；2000 牛要推 25 / 100 / 225 米；5000 牛刹车 10 / 40 / 90 米', [10, 20, 30].every((v, i) => 1000 * v * v / 2 === [50000, 200000, 450000][i] && 1000 * v * v / 2 / 2000 === [25, 100, 225][i] && 1000 * v * v / 2 / 5000 === [10, 40, 90][i]));
 ok('启 29：1000 千克从 5 / 20 / 45 米高下来，重力做功 5 万 / 20 万 / 45 万焦，到底是每秒 10 / 20 / 30 米', [[5, 10], [20, 20], [45, 30], [80, 40]].every(([h, v]) => 10000 * h === 1000 * v * v / 2));
 ok('启 30：坡上有摩擦的三档账目对得上', [[0, 20], [72000, 16], [150000, 10]].every(([q, v]) => 200000 - q === 1000 * v * v / 2));
 ok('启 31：从每秒 10 米掐表，到 20 / 30 / 40 米是第 3 / 8 / 15 秒，推力不超过轮胎抓得住的', [[20, 3], [30, 8], [40, 15]].every(([v, t]) => 500 * (v * v - 100) === 50000 * t) && [[10, 5000], [20, 2500], [25, 2000], [50, 1000]].every(([v, f]) => v * f === 50000 && f <= 8000));
-ok('启 32：三次追尾和三次迎面撞，动量前后相等', [[1000, 10], [3000, 5], [9000, 2]].every(([m, v]) => (1000 + m) * v === 20000) && [[10, 5], [20, 0], [30, 5]].every(([u, v]) => Math.abs(20000 - 1000 * u) === 2000 * v));
-ok('启 33：四种停法，力 × 时间都是 500', [[100, 5], [500, 1], [5000, 0.1], [50000, 0.01]].every(([f, t]) => Math.abs(f * t - 500) < 1e-9));
 ok('启 34：一步 5 秒是 40、20、10、5；一步 1 秒、0.1 秒时第 5 秒是 23.6、24.2', (() => { const f = (h) => { let v = 40; for (let i = 0; i < Math.round(5 / h); i++) v -= v * 100 / 1000 * h; return Math.round(v * 10) / 10; }; return f(5) === 20 && f(1) === 23.6 && f(0.1) === 24.2 && Math.abs(40 * Math.exp(-0.5) - 24.3) < 0.05; })());
 ok('启 35：推力和风的力在每秒 50 米碰头；改车以后是 63、63、79', [[10, 5000, 40], [20, 2500, 160], [25, 2000, 250], [40, 1250, 640], [50, 1000, 1000]].every(([v, a, b]) => 50000 / v === a && 0.4 * v * v === b) && [[1e5, 0.4, 63], [5e4, 0.2, 63], [1e5, 0.2, 79]].every(([P, c, v]) => Math.round(Math.cbrt(P / c)) === v));
 ok('启 36：三种减震器的晃法对得上表里的说法', (() => { const peak = (z, t1) => { let y = -6, v = 0, m = 0; const w = 2 * Math.PI, h = 0.001; for (let t = 0; t < 9; t += h) { v += (-w * w * y - 2 * z * w * v) * h; y += v * h; if (t > t1) m = Math.max(m, Math.abs(y)); } return m; }; return peak(0, 8) > 5.5 && peak(0.08, 3) > 1 && peak(0.08, 8) < 0.3 && peak(0.35, 1.5) < 0.3; })());
