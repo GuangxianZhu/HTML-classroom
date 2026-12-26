@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { M, TOOLS, IMP, blade, hub, spanH } from './core.js';
+import { KEYS, SOFT, LEN, SETTER, TOPZ } from './hmi.js';
 
 export const TOP = 1020;           // 毛坯顶面离地高度
 const V = THREE.Vector3;
@@ -12,7 +13,7 @@ export function buildMachine() {
     cast: mat(0x5f7f86, .15, .55), castD: mat(0x46606a, .15, .6), steel: mat(0xc3c9ce, .9, .28), steelD: mat(0x7d868d, .85, .4), ground: mat(0xe2e6e9, .95, .16),
     black: mat(0x23272b, .3, .5), motor: mat(0x2b2f35, .35, .45), red: mat(0xb23a2c, .2, .5), brass: mat(0xc79a45, .9, .3), rubber: mat(0x1b1d1f, 0, .85), orange: mat(0xd9762b, .1, .5),
     paint: mat(0xe6e8e6, .05, .45), paintD: mat(0x3d474e, .1, .5), glass: mat(0x9fc4cf, .1, .08, { transparent: true, opacity: .22, depthWrite: false }), jaw: mat(0x8c949a, .85, .35), carbide: mat(0x4a4d52, .8, .3), gold: mat(0xd2a742, .85, .3),
-    alu: mat(0xd3d8dc, .75, .34), skin: mat(0xc99b7c, 0, .7), cloth: mat(0x2f5f8f, 0, .8), pants: mat(0x30353c, 0, .85), heat: mat(0x5f7f86, .15, .55), heatD: mat(0x46606a, .15, .6),
+    yellow: mat(0xe0b020, 0, .5), alu: mat(0xd3d8dc, .75, .34), skin: mat(0xc99b7c, 0, .7), cloth: mat(0x2f5f8f, 0, .8), pants: mat(0x30353c, 0, .85), heat: mat(0x5f7f86, .15, .55), heatD: mat(0x46606a, .15, .6), led: mat(0x2a7d4f, 0, .4, { emissive: 0x30d070, emissiveIntensity: .7 }),
   };
   const groups = {};
   const G = (name, parent = root, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.name = name; g.position.set(x, y, z); parent.add(g); groups[name] = g; return g; };
@@ -110,8 +111,12 @@ export function buildMachine() {
     add(g, fluted(r, fl, id === 3 ? 2 : 4, id === 3), id === 3 ? m.gold : m.carbide, 0, -T.len, 0, 'tool'); return g;
   };
   const tools = {}; for (const id of [1, 2, 3]) { tools[id] = toolGeo(id); tools[id].visible = false; nose.add(tools[id]); }
-  const ball = new THREE.Group(); nose.add(ball); ball.visible = false; ball.userData.len = 146; holder(ball);
-  cyl(ball, 9, 50, m.steelD, 0, -48, 0, 'y', 'tool', 22); cyl(ball, IMP.toolR, 76, m.gold, 0, -146 + IMP.toolR + 38, 0, 'y', 'tool'); add(ball, new THREE.SphereGeometry(IMP.toolR, 20, 12), m.gold, 0, -146 + IMP.toolR, 0, 'tool');
+  const five = (id) => {      // 五轴用的球头刀和探头
+    const g = new THREE.Group(), L = LEN[id]; g.userData.len = L; holder(g);
+    if (id === 'ball') { cyl(g, 9, 50, m.steelD, 0, -48, 0, 'y', 'tool', 22); cyl(g, IMP.toolR, 76, m.gold, 0, -L + IMP.toolR + 38, 0, 'y', 'tool'); add(g, new THREE.SphereGeometry(IMP.toolR, 20, 12), m.gold, 0, -L + IMP.toolR, 0, 'tool'); return g; }
+    cyl(g, 20, 72, m.black, 0, -60, 0, 'y', 'tool', 22); cyl(g, 20.6, 8, m.led, 0, -82, 0, 'y', 'tool'); cyl(g, 6, 20, m.steel, 0, -106, 0, 'y', 'tool', 20); cyl(g, 1.2, L - 118, m.steel, 0, -116 - (L - 118) / 2, 0, 'y', 'tool'); add(g, new THREE.SphereGeometry(2, 16, 12), m.red, 0, -L + 2, 0, 'tool'); return g;
+  };
+  const ball = five('ball'), probe = five('probe'); for (const g of [ball, probe]) { nose.add(g); g.visible = false; }
   // ---------- 斗笠式刀库 ----------
   const magY = TOP + 330, RM = 230, NP = 12, mag = G('mag', root, 0, magY, 0), carousel = G('carousel', mag, -RM, 0, 0);
   cyl(carousel, 178, 20, m.alu, 0, -12, 0, 'y', 'mag'); cyl(carousel, 66, 90, m.motor, 0, 40, 0, 'y', 'mag'); box(mag, 116, 60, 560, m.castD, -RM, 114, -230, 'mag', 10);
@@ -119,7 +124,7 @@ export function buildMachine() {
   for (let i = 0; i < NP; i++) {
     const a = i / NP * Math.PI * 2, p = new THREE.Group(); p.position.set(RM * Math.cos(a), 0, RM * Math.sin(a)); p.rotation.y = -a; carousel.add(p);
     for (const s of [-1, 1]) box(p, 62, 6, 9, m.black, -24, -12, s * 31, 'mag', 2);
-    const id = [1, 0, 3, 0, 2, 0, 1, 3, 0, 2, 0, 0][i], t = id ? toolGeo(id) : null; if (t) { t.traverse((o) => { o.userData.part = 'mag'; }); p.add(t); } pots.push({ p, id, t });
+    const id = [1, 0, 3, 0, 2, 'ball', 1, 3, 0, 2, 'probe', 0][i], t = !id ? null : id > 0 ? toolGeo(id) : five(id); if (t) { t.traverse((o) => { o.userData.part = 'mag'; }); p.add(t); } pots.push({ p, id, t });
   }
   // ---------- 五轴摇篮 ----------
   const tr = G('trunnion', table), cradle = G('cradle', tr, 0, 1075, 0), rot = G('rot', cradle, 0, -60, 0); tr.visible = false;
@@ -129,7 +134,11 @@ export function buildMachine() {
   }
   box(tr, 640, 26, 240, m.steelD, 0, 909, 0, 'aaxis', 6); box(cradle, 380, 40, 150, m.castD, 0, -106, 0, 'aaxis', 10);
   cyl(rot, 100, 26, m.steel, 0, -13, 0, 'y', 'caxis'); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; box(rot, 26, 2, 9, m.black, 84 * Math.cos(a), .4, -84 * Math.sin(a), 'caxis', .5).rotation.y = a; }
-  G('impeller', rot).add(...impeller(m.alu));
+  const imp = G('impeller', rot); imp.add(...impeller(m.alu));
+  const bolt = G('bolt', imp); cyl(bolt, 8.6, 3, m.steelD, 0, TOPZ - 12, 0, 'y', 'caxis'); cyl(bolt, 6.5, 8, m.black, 0, TOPZ - 6.5, 0, 'y', 'caxis').geometry = new THREE.CylinderGeometry(6.5, 6.5, 8, 6);
+  // ---------- 对刀仪：立在桌子左头 ----------
+  const st = G('setter', table, SETTER.x, 0, -SETTER.y); st.visible = false;
+  box(st, 90, 16, 90, m.steelD, 0, 904, 0, 'setter', 4); cyl(st, 22, 92, m.cast, 0, 958, 0, 'y', 'setter', 18); cyl(st, 26, 34, m.black, 0, 1020, 0, 'y', 'setter'); cyl(st, 27, 5, m.led, 0, 1026, 0, 'y', 'setter'); cyl(st, 12, 23, m.ground, 0, SETTER.top - 11.5, 0, 'y', 'setter');
   // ---------- 外壳 ----------
   const enc = G('shell'), P = m.paint, D = m.paintD, sh = (w, h, d, mt, x, y, z, part = 'shell', b = 8) => box(enc, w, h, d, mt, x, y, z, part, b);
   sh(1980, 460, 40, D, 0, 350, 760); for (const s of [-1, 1]) { sh(40, 460, 1720, D, s * 970, 350, -120); sh(40, 1420, 1720, P, s * 970, 1290, -120); sh(420, 1420, 40, P, s * 780, 1290, 760); }
@@ -140,10 +149,14 @@ export function buildMachine() {
     box(d, 24, 240, 34, m.black, -s * 246, 1200, 26, 'door', 8); return d;
   });
   const pn = G('panel', enc, 1120, 1330, 830); pn.rotation.y = -.35; box(pn, 400, 560, 100, D, 0, 0, 0, 'panel', 14);
-  add(pn, new THREE.PlaneGeometry(300, 210), new THREE.MeshBasicMaterial({ map: screenTex(), toneMapped: false }), 0, 130, 52, 'panel').castShadow = false;
-  const keys = []; for (let r = 0; r < 5; r++) for (let c = 0; c < 9; c++) keys.push([-128 + c * 32, -30 - r * 32, 54]);
-  const km = new THREE.InstancedMesh(new THREE.BoxGeometry(24, 24, 10), m.alu, keys.length), qm = new THREE.Matrix4(); keys.forEach((k, i) => km.setMatrixAt(i, qm.makeTranslation(...k))); pn.add(km);
-  cyl(pn, 26, 26, m.red, -120, -230, 58, 'z', 'panel'); cyl(pn, 34, 20, m.black, 110, -230, 56, 'z', 'panel'); box(enc, 200, 60, 60, D, 1040, 1650, 780, 'panel', 8);
+  const screen = screenTex(); box(pn, 352, 200, 8, m.black, 0, 156, 51, 'panel', 3); const sm = add(pn, new THREE.PlaneGeometry(330, 181.5), new THREE.MeshBasicMaterial({ map: screen.tex, toneMapped: false }), 0, 156, 56, 'panel'); sm.castShadow = false;
+  // 键和网页上的面板一一对应：前 5 个是屏幕下面的软键
+  const keyAt = [...SOFT.map((q, i) => [q[0], q[1], '', 'soft', -132 + i * 66, 31, 60, 28]), ...KEYS.map((k, i) => [...k, -148 + (i % 6) * 59.2, -26 - (i / 6 | 0) * 60, 52, 50])];
+  const km = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 12), mat(0xffffff, .05, .5), keyAt.length); km.userData.part = 'panel'; km.castShadow = false; pn.add(km);
+  const lc = document.createElement('canvas'); lc.width = 1200; lc.height = 1020; const lg = lc.getContext('2d'); lg.textAlign = 'center'; lg.textBaseline = 'middle';
+  for (const [k, cn, en, cls, x, y] of keyAt) { if (k === 'estop') continue; const X = 600 + x * 3, Y = (66 - y) * 3, dark = ['start', 'hold', 'power', 'soft'].includes(cls); lg.fillStyle = dark ? '#fff' : '#16222a'; lg.font = `600 ${cls === 'soft' ? 42 : cn.length > 3 ? 34 : cn.length === 1 ? 64 : 46}px system-ui,"Microsoft YaHei","Noto Sans CJK SC",sans-serif`; lg.fillText(cn, X, Y - (cls === 'soft' || !en ? 0 : 16)); lg.font = '26px system-ui,"Microsoft YaHei","Noto Sans CJK SC",sans-serif'; if (cls !== 'soft') lg.fillText(en, X, Y + 38); }
+  const lt = new THREE.CanvasTexture(lc); lt.colorSpace = THREE.SRGBColorSpace; lt.anisotropy = 4; const lp = add(pn, new THREE.PlaneGeometry(400, 340), new THREE.MeshBasicMaterial({ map: lt, transparent: true, toneMapped: false }), 0, -104, 64.5); lp.castShadow = lp.receiveShadow = false;
+  const es = keyAt.find((k) => k[0] === 'estop'); cyl(pn, 28, 8, m.yellow, es[4], es[5], 54, 'z', 'panel'); const mush = G('estop', pn, es[4], es[5], 0); cyl(mush, 12, 20, m.steelD, 0, 0, 64, 'z', 'panel'); cyl(mush, 24, 16, m.red, 0, 0, 78, 'z', 'panel', 20); box(enc, 200, 60, 60, D, 1040, 1650, 780, 'panel', 8);
   const lamp = G('lamp', enc, 840, 2025, 640); cyl(lamp, 12, 80, m.alu, 0, 40, 0); [0x2fa35b, 0xe0a21b, 0xc93a2c].forEach((c, i) => cyl(lamp, 32, 58, mat(c, 0, .35, { emissive: c, emissiveIntensity: i ? .08 : .9 }), 0, 108 + i * 60, 0));
   box(enc, 460, 170, 320, D, -1200, 300, -300, 'conveyor', 10); box(enc, 300, 460, 260, D, -1350, 560, -300, 'conveyor', 10); box(enc, 700, 1400, 260, D, 0, 1250, -1125, 'cabinet', 10);
   // ---------- 人：约 1.72 m，当尺子用 ----------
@@ -154,7 +167,7 @@ export function buildMachine() {
   cap(150, 330, m.cloth, 0, 1170, 0).scale.set(1.12, 1, .72); cap(48, 60, m.skin, 0, 1450, 0); egg(m.skin, 0, 1600, 8, 82, 116, 98); egg(m.black, 0, 1612, -6, 90, 112, 106, true);
 
   compact(root);
-  return { root, m, groups, tools, ball, pots, doors, magY, RM, NP, spins: { x: groups.xScrewSpin, y: groups.yScrewSpin, z: groups.zScrewSpin } };
+  return { root, m, groups, tools, ball, probe, screen, keys: km, keyAt, pots, doors, magY, RM, NP, spins: { x: groups.xScrewSpin, y: groups.yScrewSpin, z: groups.zScrewSpin } };
 }
 // 同一组里同材质、同零件名的静止件合成一个，少画几百次
 function compact(root) {
@@ -204,8 +217,9 @@ function impeller(mt) {
   const b = new THREE.Mesh(mesh(pos, idx), mt.clone()); b.material.side = THREE.DoubleSide;
   for (const q of [h, b]) { q.castShadow = q.receiveShadow = true; q.userData.part = 'impeller'; } return [h, b];
 }
+// 操作屏：画布，内容由 panel.js 的 drawScreen 画；没进过第 7 步时是一张静止画面
 function screenTex() {
-  const c = document.createElement('canvas'); c.width = 600; c.height = 420; const g = c.getContext('2d'); g.fillStyle = '#0d1a24'; g.fillRect(0, 0, 600, 420); g.fillStyle = '#1d3a4c'; g.fillRect(0, 0, 600, 44); g.fillStyle = '#cfe9f2'; g.font = 'bold 26px monospace'; g.fillText('AUTO', 18, 31);
-  g.font = 'bold 44px monospace'; g.fillStyle = '#8ff0c0'; ['X   -54.000', 'Y   -31.000', 'Z     4.000'].forEach((t, i) => g.fillText(t, 18, 104 + i * 54)); g.font = '24px monospace'; g.fillStyle = '#cfe9f2'; ['G1 Z-22 F350', 'G0 Z4', 'G0 X54 Y-31'].forEach((t, i) => g.fillText((i ? '  ' : '> ') + t, 18, 290 + i * 38)); g.fillText('S 3500', 440, 104); g.fillText('T 3', 440, 144);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  const c = document.createElement('canvas'); c.width = 600; c.height = 330; const g = c.getContext('2d'); g.fillStyle = '#0d1a24'; g.fillRect(0, 0, 600, 330); g.fillStyle = '#1d3a4c'; g.fillRect(0, 0, 600, 40); g.fillStyle = '#cfe9f2'; g.font = 'bold 24px monospace'; g.fillText('AUTO', 14, 28);
+  g.font = 'bold 40px monospace'; g.fillStyle = '#8ff0c0'; ['X   -54.000', 'Y   -31.000', 'Z     4.000'].forEach((t, i) => g.fillText(t, 14, 90 + i * 48)); g.font = '22px monospace'; g.fillStyle = '#cfe9f2'; ['G1 Z-22 F350', 'G0 Z4', 'G0 X54 Y-31'].forEach((t, i) => g.fillText((i ? '  ' : '> ') + t, 14, 236 + i * 32)); g.fillText('S 3500', 440, 90); g.fillText('T 3', 440, 126);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; return { g, tex };
 }

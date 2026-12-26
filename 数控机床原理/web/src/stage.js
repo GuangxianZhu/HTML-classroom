@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildMachine, TOP, v3 } from './machine.js';
-import { M, TOOLS, IMP, five } from './core.js';
+import { M, TOOLS, IMP, five, blade, spanH } from './core.js';
+import { LEN } from './hmi.js';
 
-const TAU = Math.PI * 2, HOME = { 1: 0, 2: 4, 3: 2 };
+const TAU = Math.PI * 2, HOME = { 1: 0, 2: 4, 3: 2, ball: 5, probe: 10 };
 export class Stage {
   constructor(cv, wrap, still, lite) {
     this.lite = lite;
@@ -21,11 +22,11 @@ export class Stage {
     this.ctl.addEventListener('start', () => { this.fly = null; });
     this.mc = buildMachine(); s.add(this.mc.root); this.g = this.mc.groups;
     this.ghostMat = new THREE.MeshStandardMaterial({ color: 0x8fa3ad, transparent: true, opacity: .13, depthWrite: false, roughness: .6 });
-    this._stock(); this._chips(); this._fe(); this._pick();
+    this._stock(); this._filler(); this._chips(); this._fe(); this._pick();
     this.path = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: .95 })); this.path.position.y = TOP; this.g.table.add(this.path); this.path.visible = false;
     this.labels = []; this.lab = document.createElement('div'); this.lab.className = 'labels'; wrap.append(this.lab);
     this.spinA = 0; this.P = { x: 0, y: 0, z: 60, tool: 2 }; this.shellK = 1; this.shellTo = 1; this.doorK = 0; this.doorTo = 0; this.err = { bend: 0, heat: 0, shake: 0 };
-    this.pose(0, 0, 60, 2); this.resize();
+    this.setFive(false); this.pose(0, 0, 60, 2); this.panelKeys(new Set(["auto"])); this.resize();
   }
   // ---------- 毛坯 ----------
   _stock() { const o = this.stockMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .72, roughness: .36, flatShading: true })); o.position.y = TOP; o.castShadow = o.receiveShadow = true; o.userData.part = 'stock'; this.g.table.add(o); }
@@ -50,12 +51,12 @@ export class Stage {
   _chipTick(dt) { const o = this._o || (this._o = new THREE.Object3D()); this.cp.forEach((c, i) => { if (c.life > 0) { c.life -= dt; c.vy -= 2400 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.r += dt * 14; o.position.set(c.x, c.y, c.z); o.rotation.set(c.r, c.r * 1.7, 0); o.scale.setScalar(c.life > 0 ? 1 : 0); } else { o.scale.setScalar(0); o.position.set(0, -50, 0); } o.updateMatrix(); this.chip.setMatrixAt(i, o.matrix); }); this.chip.instanceMatrix.needsUpdate = true; }
   // ---------- 摆位置 ----------
   pose(x, y, z, tool, ch) {     // 刀尖相对工件零点的位置；ch = 换刀状态
-    this.P = { x, y, z, tool }; const g = this.g, mc = this.mc, len = tool === 'ball' ? mc.ball.userData.len : TOOLS[tool].len;
+    this.P = { x, y, z, tool }; const g = this.g, mc = this.mc, len = LEN[tool] || TOOLS[tool].len;
     let ny = TOP + z + len, mag = 0;
     if (ch) { const k = ch.lift; ny = ny + (mc.magY - ny) * k + ch.up * 112; mag = ch.mag; }
     g.table.position.x = -x; g.saddle.position.z = y; this.noseY = ny; g.head.position.y = ny; g.mag.position.x = -330 * (1 - mag);
     const L = M.lead; mc.spins.x.rotation.z = -x / L * TAU; mc.spins.y.rotation.z = y / L * TAU; mc.spins.z.rotation.z = ny / L * TAU;
-    for (const id of [1, 2, 3]) mc.tools[id].visible = tool === id && !(ch && !ch.inSpindle); mc.ball.visible = tool === 'ball';
+    for (const id of [1, 2, 3]) mc.tools[id].visible = tool === id && !(ch && !ch.inSpindle); for (const id of ['ball', 'probe']) mc[id].visible = tool === id && !(ch && !ch.inSpindle);
     if (ch) { const a = HOME[ch.from] / 12 * TAU; let b = HOME[ch.to] / 12 * TAU; g.carousel.rotation.y = a + (b - a) * ch.index; mc.pots.forEach((p, i) => { if (p.t) p.t.visible = i === HOME[ch.from] ? ch.fromIn : i === HOME[ch.to] ? ch.toIn : true; }); }
     else mc.pots.forEach((p, i) => { if (p.t) p.t.visible = HOME[tool] !== i; });
     this._err();
@@ -70,7 +71,34 @@ export class Stage {
     const g = this.g; g.cradle.rotation.x = f.A; g.rot.rotation.y = -C; const q = v3(f.p).applyAxisAngle(new THREE.Vector3(0, 1, 0), -C).add(new THREE.Vector3(0, -60, 0)).applyAxisAngle(new THREE.Vector3(1, 0, 0), f.A);
     this.pose(q.x, -q.z, 1075 + q.y - TOP, 'ball'); return { ...f, C };
   }
-  setFive(on) { this.g.trunnion.visible = on; this.g.vise.visible = this.stockMesh.visible = !on; }
+  setFive(on) { const g = this.g; g.trunnion.visible = on; g.vise.visible = this.stockMesh.visible = !on; g.setter.visible = g.bolt.visible = this.dot.visible = this.fill.visible = false; g.impeller.visible = true; g.impeller.position.y = 0; g.trunnion.position.y = 0; }
+  // ---------- 五轴面板：hmi.js 的状态 → 整台机床 ----------
+  poseHmi(h) {
+    const g = this.g, s = h.s, q = h.pos, L = LEN[h.tool], z = q.n - TOP - L; g.cradle.rotation.x = q.a; g.rot.rotation.y = -q.c;
+    h.ch ? this.poseChange([q.x, q.y, z], h.ch.from, h.ch.to, h.ch.c) : this.pose(q.x, q.y, z, h.tool);
+    g.setter.visible = true; g.impeller.visible = !!s.part; g.bolt.visible = s.partK >= 1; this.dot.visible = !!s.mark; if (s.mark) this.dot.position.copy(v3([s.mark[0], s.mark[1], s.mark[2] - 2.3])); this.fill.visible = !!s.part; const k = 1 - s.partK; g.impeller.position.y = k * k * 170; this.syncFill(h.blank);
+  }
+  // 还没挖掉的料：七条流道各一块网面，按 Blank 的高度沿叶片方向抬起来
+  _filler() { this.fill = new THREE.Group(); this.fill.visible = false; this.g.impeller.add(this.fill); this.dot = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, .5, 24), new THREE.MeshBasicMaterial({ color: 0xff3b20 })); this.dot.visible = false; this.g.impeller.add(this.dot); this.fillMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .72, roughness: .36, side: THREE.DoubleSide }); }
+  syncFill(b) {
+    if (this.fb !== b) {
+      this.fb = b; for (const o of this.fill.children) o.geometry.dispose(); this.fill.clear(); const { ns, nw } = b, W = nw + 1, N = (ns + 1) * W;
+      for (let k = 0; k < IMP.n; k++) {
+        const base = new Float32Array(N * 3), dir = new Float32Array(N * 3), idx = [], n = N + W * 2; for (let i = 0; i <= ns; i++) for (let j = 0; j <= nw; j++) { const q = blade(i / ns, 0, (k + j / nw) / IMP.n * TAU), o = (i * W + j) * 3, a = v3(q.p), d = v3(q.d); base.set([a.x, a.y, a.z], o); dir.set([d.x, d.y, d.z], o); }
+        for (let i = 0; i < ns; i++) for (let j = 0; j < nw; j++) { const p = i * W + j; idx.push(p, p + W, p + 1, p + 1, p + W, p + W + 1); } for (const [e, r] of [[N, 0], [N + W, ns * W]]) for (let j = 0; j < nw; j++) idx.push(e + j, e + j + 1, r + j, r + j, e + j + 1, r + j + 1);
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setIndex(idx); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 40, 0), 110); const o = new THREE.Mesh(g, this.fillMat); o.castShadow = o.receiveShadow = true; o.userData = { part: 'stock', base, dir }; this.fill.add(o);
+      } b.dirty = new Set(b.h.keys());
+    }
+    if (!b.dirty.size) return; const { ns, nw } = b, W = nw + 1, N = (ns + 1) * W;
+    for (const k of b.dirty) { const o = this.fill.children[k], { base, dir } = o.userData, p = o.geometry.attributes.position, c = o.geometry.attributes.color, h = b.h[k]; for (let q = 0; q < N; q++) { const full = spanH((q / W | 0) / ns) + .69, f = h[q] >= full ? .5 : .78; for (let e = 0; e < 3; e++) p.array[q * 3 + e] = base[q * 3 + e] + dir[q * 3 + e] * h[q]; c.array.set([f, f * 1.02, f * 1.05], q * 3); } for (const [e, r] of [[N, 0], [N + W, ns * W]]) for (let j = 0; j < W; j++) { p.array.set(base.subarray((r + j) * 3, (r + j) * 3 + 3), (e + j) * 3); c.array.set([.62, .63, .65], (e + j) * 3); } p.needsUpdate = c.needsUpdate = true; o.geometry.computeVertexNormals(); }
+    b.dirty.clear();
+  }
+  // 三维操作台：键的颜色、按下去的样子、三色灯、急停蘑菇头
+  panelKeys(lit, want, down) {
+    const K = this.mc.keys, m = new THREE.Matrix4(), c = new THREE.Color(), base = { start: 0x2f9e58, hold: 0xc0392b, power: 0x2c7a4b, soft: 0x33454f, estop: 0x3d474e }, on = { start: 0x46d07c, hold: 0xff6a55, power: 0x3fae6c, soft: 0x1f9fb5 };
+    this.mc.keyAt.forEach(([k, , , cls, x, y, w, h], i) => { const e = k === down ? -5 : 0; m.makeScale(w, h, 1).setPosition(x, y, 57 + e); K.setMatrixAt(i, m); c.setHex(k === want ? 0xffb52e : lit.has(k) ? on[cls] ?? 0x9fe3b4 : base[cls] ?? 0xc9d0d4); K.setColorAt(i, c); }); K.instanceMatrix.needsUpdate = K.instanceColor.needsUpdate = true;
+  }
+  lamp(k) { const C = [0x2fa35b, 0xe0a21b, 0xc93a2c]; for (const o of this.g.lamp.children) { const i = C.indexOf(o.material.color.getHex()); if (i >= 0) o.material.emissiveIntensity = i === k ? 1.3 : .05; } }
   // ---------- 夸张变形 ----------
   _err() {
     const e = this.err, g = this.g, sh = e.shake ? Math.sin(performance.now() / 1000 * 95) * e.shake : 0, ph = e.bend / 560, y = this.noseY; g.nose.position.y = -e.heat; g.nose.position.x = sh;
@@ -110,7 +138,7 @@ export class Stage {
   // ---------- 刀路线 ----------
   setPath(run, at) { const p = [], c = []; for (const s of run.segs) { if (!s.len) continue; const n = s.kind === 'arc' ? Math.ceil(Math.abs(s.da) / .15) : 1, q = s.g === 0 ? [1, .62, .1] : [.05, .75, .95]; for (let i = 0; i < n; i++) { for (const u of [i / n, (i + 1) / n]) { const a = at(s, u); p.push(a[0], a[2] + .3, -a[1]); c.push(...q); } } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); this.path.geometry.dispose(); this.path.geometry = g; }
   // ---------- 点零件 ----------
-  _pick() { let d = null; const rc = new THREE.Raycaster(); this.cv.addEventListener('pointerdown', (e) => { d = [e.clientX, e.clientY]; }); this.cv.addEventListener('pointerup', (e) => { if (!d || Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 6) return; const b = this.cv.getBoundingClientRect(); rc.setFromCamera(new THREE.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), this.cam); const h = rc.intersectObject(this.mc.root, true).find((q) => { let o = q.object; while (o) { if (!o.visible) return false; o = o.parent; } return q.object.isMesh && q.object.material !== this.ghostMat && q.object.material !== this.mc.m.glass && q.object.userData.part; }); this.onPick?.(h?.object.userData.part || null); }); }
+  _pick() { let d = null; const rc = new THREE.Raycaster(); this.cv.addEventListener('pointerdown', (e) => { d = [e.clientX, e.clientY]; }); this.cv.addEventListener('pointerup', (e) => { if (!d || Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 6) return; const b = this.cv.getBoundingClientRect(); rc.setFromCamera(new THREE.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), this.cam); const h = rc.intersectObject(this.mc.root, true).find((q) => { let o = q.object; while (o) { if (!o.visible) return false; o = o.parent; } return q.object.isMesh && q.object.material !== this.ghostMat && q.object.material !== this.mc.m.glass && q.object.userData.part; }); if (h?.object === this.mc.keys && this.onKey) return this.onKey(this.mc.keyAt[h.instanceId][0]); this.onPick?.(h?.object.userData.part || null); }); }
   // ---------- 机位、标签 ----------
   view(p, t, now) { const a = this.cam.aspect, k = a < 1.25 ? Math.min(1.75, 1.25 / a) ** .85 : 1, T = new THREE.Vector3(...t), P = new THREE.Vector3(...p).sub(T).multiplyScalar(k).add(T); this.want = [p, t]; if (now) { this.cam.position.copy(P); this.ctl.target.copy(T); this.ctl.update(); this.fly = null; } else this.fly = { p0: this.cam.position.clone(), t0: this.ctl.target.clone(), P, T, u: 0 }; }
   setLabels(L) { this.lab.innerHTML = ''; this.labels = (L || []).map(([t, p, parent]) => { const e = document.createElement('span'); e.textContent = t; this.lab.append(e); return { e, p: new THREE.Vector3(...p), parent: parent ? this.g[parent] : this.mc.root }; }); }

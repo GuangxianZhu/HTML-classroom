@@ -11,7 +11,7 @@
 
 ### [数控机床：拿着刀的大机器人](https://guangxianzhu.github.io/HTML-classroom/%E6%95%B0%E6%8E%A7%E6%9C%BA%E5%BA%8A%E5%8E%9F%E7%90%86/index.html)
 
-没见过真机也能看懂。脱掉外壳看骨架，自己转丝杠，看程序一行行把方料切成零件，再看刀尖为什么会走偏、五轴怎么翻身、三种仿真各算什么 · [源码和说明](%E6%95%B0%E6%8E%A7%E6%9C%BA%E5%BA%8A%E5%8E%9F%E7%90%86/)
+没见过真机也能看懂。脱掉外壳看骨架，自己转丝杠，看程序一行行把方料切成零件，再看刀尖为什么会走偏、五轴怎么翻身。还有一块能按的五轴操作面板，从开机一直按到切出一个叶轮 · [源码和说明](%E6%95%B0%E6%8E%A7%E6%9C%BA%E5%BA%8A%E5%8E%9F%E7%90%86/)
 
 <a href="https://guangxianzhu.github.io/HTML-classroom/%E6%95%B0%E6%8E%A7%E6%9C%BA%E5%BA%8A%E5%8E%9F%E7%90%86/index.html"><img src="docs/previews/cnc.webp" width="360" alt="数控机床：外观、铣零件、五轴切叶轮"></a>
 

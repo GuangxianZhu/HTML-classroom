@@ -1,6 +1,7 @@
-// 八步讲解的文字和界面；三维都在 stage.js，数字都在 core.js
+// 九步讲解的文字和界面；三维都在 stage.js，数字都在 core.js
 import * as C from './core.js';
 import { Stage } from './stage.js';
+import * as Panel from './panel.js';
 import pOut from './photos/outside.webp'; import pIn from './photos/inside.webp'; import pCra from './photos/cradle.webp'; import pShop from './photos/shop.webp';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], qs = new URLSearchParams(location.search), still = qs.has('still');
@@ -17,8 +18,8 @@ const PARTS = {
   bed: ['床身', '最底下那块又大又重的铸铁。它越重越硬，上面的东西越稳。'], column: ['立柱', '竖着的铸铁柱子，主轴箱挂在它前面上下走。'], saddle: ['滑鞍', '夹在床身和桌子中间的一层。它管前后，桌子骑在它上面管左右。'], table: ['工作台', '放工件的桌子。上面几条 T 形槽是用来塞螺栓、压住东西的。'],
   rail: ['直线导轨', '钢轨加滑块，滑块里有滚动体。它只让东西沿一条直线走。'], screw: ['滚珠丝杠', '一根很准的长螺杆。它转，套在上面的螺母就带着桌子走。'], motor: ['电机', '带动丝杠或主轴。尾巴上的小盒子是编码器，随时报告转到了哪。'], head: ['主轴箱', '抱着主轴的箱子，整个上下走。'], spindle: ['主轴', '夹着刀高速转的那根轴。'],
   tool: ['刀和刀柄', '上半截锥形的是刀柄，换刀时连刀柄一起换。'], coolant: ['冷却液管', '加工时对着刀喷液体，降温、冲走切屑。这里没画液体，免得挡视线。'], mag: ['刀库', '一圈备用的刀。换刀时整个盘子横着伸到主轴下面。'], vise: ['虎钳', '夹住工件，防止被刀推跑。'], stock: ['工件', '正在加工的那块料。暗的是原来的表面，亮的是刚切出来的。'],
-  shell: ['外壳', '铁皮罩子，挡飞出来的切屑和冷却液。它不承重。'], door: ['门', '加工时关着，隔着玻璃看。'], panel: ['操作屏', '看坐标、调程序、按启动。左下角红色的是急停。'], conveyor: ['排屑机', '把切下来的铁屑铝屑运出去。'], cabinet: ['电气柜', '驱动电机的电路和控制器都在里面。'], man: ['1.72 米的人', '站在这当尺子用。'],
-  aaxis: ['摇篮（A 轴）', '两头架着，能前后翻，带着工件歪过来。'], caxis: ['转盘（C 轴）', '带着工件自己转圈。'], impeller: ['叶轮', '涡轮、压缩机里那种扭来扭去的零件。'],
+  shell: ['外壳', '铁皮罩子，挡飞出来的切屑和冷却液。它不承重。'], door: ['门', '加工时关着，隔着玻璃看。'], panel: ['操作台', '上面看坐标，下面按键。左下角红色蘑菇头是急停。第 7 步教你怎么按。'], conveyor: ['排屑机', '把切下来的铁屑铝屑运出去。'], cabinet: ['电气柜', '驱动电机的电路和控制器都在里面。'], man: ['1.72 米的人', '站在这当尺子用。'],
+  aaxis: ['摇篮（A 轴）', '两头架着，能前后翻，带着工件歪过来。'], caxis: ['转盘（C 轴）', '带着工件自己转圈。'], setter: ['对刀仪', '刀尖碰一下顶上的小圆柱，机床就知道刀有多长。'], impeller: ['叶轮', '涡轮、压缩机里那种扭来扭去的零件。'],
 };
 S.onPick = (k) => { const t = $('#tip'), p = PARTS[k]; t.hidden = !p; if (p) t.innerHTML = `<b>${p[0]}</b>${p[1]}`; };
 
@@ -93,13 +94,15 @@ ${photo(pShop, '车间里一排数控机床', '<b>车间里</b>：一人看好�
 
   { t: '五轴', h: `<h2>多两个旋转，刀就能歪着头切</h2><p class="lead">三轴的刀永远竖着。碰到叶轮这种扭着的叶片，竖着下去就会切到旁边那片。五轴让工件自己翻身，刀总能顺着叶片伸进去。</p>${seg('tilt', [['5', '五轴：工件翻身'], ['3', '三轴：刀竖着']], '5')}<p class="card" id="tiltT"></p>${slide('sp', '沿叶片走到', 0, 100, .5, 0)}<div class="row"><button id="fp" class="go">暂停</button></div><div class="nums"><div>摇篮翻 A<b id="fa"></b></div><div>转盘转 C<b id="fc"></b></div><div>离叶片<b id="fg"></b></div></div>
 ${photo(pCra, '五轴机床的摇篮式工作台', '<b>真的五轴</b>：两边白色支座架着中间的平台，平台能前后翻，上面的圆盘还能自己转。和模型是同一种结构。', '照片：据 Wikimedia Commons 登记为 ReinoldTomberg，<a href="https://commons.wikimedia.org/wiki/File:Metaalbewerking_frezen.jpg">公有领域</a>')}
-<h3>难在哪</h3><p>五个方向同时动。工件一翻，原来的位置全变了，另外三个方向得同时追过去，刀尖才能留在叶片上。看模型：明明只想沿叶片走一小段，桌子、主轴全在动。也因为都在动，更容易撞。</p><p class="src">五轴有好几种结构，也有让刀头自己歪的。这里只画摇篮式。刀路是演示用的一条线，没有算切削。</p>`,
+<div class="row"><button data-go="7" class="go">真机上怎么开始用？去按面板</button></div><h3>难在哪</h3><p>五个方向同时动。工件一翻，原来的位置全变了，另外三个方向得同时追过去，刀尖才能留在叶片上。看模型：明明只想沿叶片走一小段，桌子、主轴全在动。也因为都在动，更容易撞。</p><p class="src">五轴有好几种结构，也有让刀头自己歪的。这里只画摇篮式。刀路是演示用的一条线，没有算切削。</p>`,
     enter() {
       S.setFive(true); S.view([.4, 1.5, .8], [0, 1.09, 0]); let tilt = true, u = 0, dir = 1, on = !still, C0 = null; const e = $('#sp');
       const show = () => { const s = .15 + u * .85, f = S.poseFive(s, 5, tilt, C0); C0 = f.C; const gap = C.bladeGap(f.p, f.d) - C.IMP.toolR - C.IMP.thick / 2, bad = gap < 0; $('#fa').textContent = (f.A * 57.3).toFixed(0) + '°'; $('#fc').textContent = (((f.C * 57.3) % 360 + 360) % 360).toFixed(0) + '°'; $('#fg').textContent = bad ? '撞上了' : gap.toFixed(1) + ' mm'; $('#spo').textContent = Math.round(u * 100) + '%'; e.value = u * 100; const m = S.g.impeller.children[1].material; m.emissive.setHex(bad ? 0xd02010 : 0); m.emissiveIntensity = .75; const t = $('#tiltT'); t.className = 'card ' + (bad ? 'bad' : 'good'); t.textContent = bad ? '刀杆穿过了旁边的叶片。真机上这片就废了，刀也断了。' : tilt ? '刀顺着两片叶子中间伸进去，两边都没碰到。' : '这一小段碰巧没碰到，再往前就不行了。'; };
       pick('tilt', (k) => { tilt = k === '5'; C0 = null; show(); })(sub === '3' ? '3' : '5'); $$('#tilt button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.k === (tilt ? '5' : '3'))); e.oninput = () => { on = false; $('#fp').textContent = '播放'; u = +e.value / 100; show(); }; $('#fp').onclick = () => { on = !on; $('#fp').textContent = on ? '暂停' : '播放'; }; if (still) $('#fp').textContent = '播放';
       tick = (dt) => { if (on) { u += dir * dt * .16; if (u > 1 || u < 0) { u = Math.max(0, Math.min(1, u)); dir = -dir; } show(); } return 38; };
     } },
+
+  { t: '五轴上手', h: Panel.html, enter() { this.panel = Panel.enter({ S, $, $$, sub, still, setTick: (f) => { tick = f; } }); } },
 
   { t: '仿真算什么', h: `<h2>在电脑里先把机床用坏，真的就不用坏了</h2><p>机床仿真常见三种，算的东西完全不同。</p>${seg('sim', [['a', '算机器'], ['b', '算加工'], ['c', '算程序']], 'a')}<div id="simB"></div>`,
     enter() {
@@ -124,16 +127,17 @@ ${photo(pCra, '五轴机床的摇篮式工作台', '<b>真的五轴</b>：两边
 
   { t: '听到的词', h: `<h2>听到这些词，脑子里要有画面</h2><p class="lead">忘了就点一下，回去看那个画面。</p><dl>${[
     ['加工中心', '带刀库、能自己换刀的数控铣床。这页讲的就是它。', 1], ['主轴', '夹着刀转的那根轴。', 2, 'spindle'], ['导轨、丝杠', '一个管直，一个管准。', 2, 'rail'], ['进给', '边切边走的速度，程序里的 F。', 4], ['G 代码', '写给机床的动作清单。', 4], ['刀路', '刀尖走的路线，点“显示刀路”能看到。', 4], ['后处理', '把通用的刀路翻译成某一台机床听得懂的程序。同一个零件，换台机床就要重新翻译。'], ['试切', '第一次真的切，常拿便宜材料，速度放慢，手放在急停旁边。'],
-    ['刚度', '用多大力推，才会让开 1 微米。越大越硬。', 5, 'force'], ['热变形、热机', '热了会变长，所以开工前先空转一会。', 5, 'heat'], ['颤振、振纹', '越切越抖，表面留下一道道纹。', 5, 'shake'], ['五轴、摇篮', '多两个旋转，工件能翻身。', 6], ['有限元', '切成很多小块，逐块算再拼起来。', 7, 'a'], ['模态、固有频率', '机器天生爱按什么节奏晃。', 7, 'a'], ['结合面', '零件贴着零件的接缝，最难算。', 7, 'a'], ['过切、撞刀', '切多了；碰到不该碰的。', 7, 'b'], ['虚拟调试', '拿假机床调真程序。', 7, 'c'], ['数字孪生', '跟真机对应的电脑模型。这个词用得很宽，具体指什么要看上下文。']].map(([a, b, s, k]) => `<dt>${a}</dt><dd>${b}${s ? ` <button data-go="${s}" data-sub="${k || ''}">去看</button>` : ''}</dd>`).join('')}</dl>
+    ['刚度', '用多大力推，才会让开 1 微米。越大越硬。', 5, 'force'], ['热变形、热机', '热了会变长，所以开工前先空转一会。', 5, 'heat'], ['颤振、振纹', '越切越抖，表面留下一道道纹。', 5, 'shake'], ['五轴、摇篮', '多两个旋转，工件能翻身。', 6], ['刀尖跟随、RTCP', '工件歪了，刀尖自动追着原来那一点。', 7, 's8'], ['回零、对刀、找零点', '让机床知道自己、刀、料各在哪。', 7], ['有限元', '切成很多小块，逐块算再拼起来。', 8, 'a'], ['模态、固有频率', '机器天生爱按什么节奏晃。', 8, 'a'], ['结合面', '零件贴着零件的接缝，最难算。', 8, 'a'], ['过切、撞刀', '切多了；碰到不该碰的。', 8, 'b'], ['虚拟调试', '拿假机床调真程序。', 8, 'c'], ['数字孪生', '跟真机对应的电脑模型。这个词用得很宽，具体指什么要看上下文。']].map(([a, b, s, k]) => `<dt>${a}</dt><dd>${b}${s ? ` <button data-go="${s}" data-sub="${k || ''}">去看</button>` : ''}</dd>`).join('')}</dl>
 <h3>哪些是真的，哪些是示意</h3><p>结构、动作顺序、G 代码的写法是行业通用的。机床外形是原创的，尺寸、转速、时间是示意值。引用的数字来自：</p><ul class="src"><li>主轴端刚度、结合面误差：<a href="https://search.napstic.cn/literature/periodical/010jdgc202404019">考虑结合面特性影响的机床整机有限元静力学分析模型（《机电工程》2024）</a></li><li>发热误差最多占 75%：<a href="https://www.research-collection.ethz.ch/server/api/core/bitstreams/7a83c00d-c8b4-43e6-8645-5c0e29b512ae/content">苏黎世联邦理工的会议论文，转引 Mayr 等人的综述</a></li></ul>`,
-    enter() { S.shell(false); V('all'); if (!done) { done = new C.Stock(.5); const r = C.interpret(C.program()); C.advance(r, done, 0, r.total); } S.setStock(done); S.pose(0, 0, 60, 3); tick = () => 5; $$('[data-go]').forEach((b) => { b.onclick = () => go(+b.dataset.go, b.dataset.sub || null); }); } },
+    enter() { S.shell(false); V('all'); if (!done) { done = new C.Stock(.5); const r = C.interpret(C.program()); C.advance(r, done, 0, r.total); } S.setStock(done); S.pose(0, 0, 60, 3); tick = () => 5; } },
 ];
 
 const nav = $('#nav'); nav.innerHTML = STEPS.map((s, i) => `<button data-i="${i + 1}">${i + 1} ${s.t}</button>`).join(''); $$('button', nav).forEach((b) => { b.onclick = () => go(+b.dataset.i); });
 let base, done; // 没切过的毛坯、切好的成品，都只算一次
 function go(n, k = null, now) {
-  n = Math.max(1, Math.min(STEPS.length, n)); cur = n; sub = k; tick = () => 0; S.setLabels(); S.setFE(false); S.setFive(false); S.setErr({ bend: 0, heat: 0, shake: 0 }); S.focus(null); S.man(false); S.path.visible = false; S.shell(false); $('#tip').hidden = true;
+  n = Math.max(1, Math.min(STEPS.length, n)); cur = n; sub = k; tick = () => 0; S.setLabels(); S.setFE(false); S.setFive(false); S.lamp(0); S.onKey = null; $('main').classList.toggle('panelmode', n === 7); S.setErr({ bend: 0, heat: 0, shake: 0 }); S.focus(null); S.man(false); S.path.visible = false; S.shell(false); $('#tip').hidden = true;
   if (!base) { base = new C.Stock(.5); } S.setStock(base); base.dirty = [0, base.ny - 1]; S.pose(0, 0, 60, 2); body.innerHTML = STEPS[n - 1].h; body.scrollTop = 0; const h2 = $('h2', body); h2.innerHTML = h2.textContent.split(/(?<=[，：])/).map((q) => `<span>${q}</span>`).join(''); STEPS[n - 1].enter();
+  $$('[data-go]').forEach((b) => { b.onclick = () => go(+b.dataset.go, b.dataset.sub || null); });
   $$('button', nav).forEach((b) => { const on = +b.dataset.i === n; b.setAttribute('aria-current', on); if (on) nav.scrollTo({ left: b.offsetLeft - nav.offsetLeft - nav.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' }); });
   $('#prev').disabled = n === 1; $('#next').textContent = n === STEPS.length ? '从头再看' : '下一步：' + STEPS[n].t; history.replaceState(null, '', '#' + n + (k || ''));
   if (now) { S.shell(S.shellTo > .5, S.doorTo, true); if (S.want) S.view(...S.want, true); }
