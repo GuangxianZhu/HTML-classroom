@@ -11,10 +11,18 @@ const G = kidGuesses({
   g3: { right: 1, text: '掉得越快，空气顶得越厉害。顶的力追上往下拉的力，合力变成 0，速度就不变了。' },
 });
 const M = 1000, one = (x) => (Math.round(x * 10) / 10).toString();
+/** 厢式货车的侧影：又高又方的货厢，前面一个驾驶室。cx 是中心，y 是地面 */
+function vanAt(g, cx, y, L) {
+  const x = cx - L / 2, H = L * .5;
+  g.fillStyle = T.panel2; g.strokeStyle = T.ink2; g.lineWidth = 1.5; g.fillRect(x, y - H, L * .7, H * .8); g.strokeRect(x, y - H, L * .7, H * .8);
+  g.fillStyle = T.ink2; g.beginPath(); g.moveTo(x + L * .72, y - H * .2); g.lineTo(x + L * .72, y - H * .78); g.lineTo(x + L * .86, y - H * .78); g.lineTo(x + L * .96, y - H * .48); g.lineTo(x + L, y - H * .44); g.lineTo(x + L, y - H * .2); g.closePath(); g.fill();
+  g.fillStyle = T.panel2; g.beginPath(); g.moveTo(x + L * .78, y - H * .48); g.lineTo(x + L * .78, y - H * .7); g.lineTo(x + L * .85, y - H * .7); g.lineTo(x + L * .92, y - H * .48); g.closePath(); g.fill();
+  for (const u of [.18, .84]) { g.fillStyle = '#20262c'; g.beginPath(); g.arc(x + L * u, y - L * .075, L * .075, 0, 6.3); g.fill(); g.fillStyle = '#9aa4ad'; g.beginPath(); g.arc(x + L * u, y - L * .075, L * .038, 0, 6.3); g.fill(); }
+}
 /** 车 + 往前推、往后拖两个红箭头 + 下面一个深色的“剩下的”箭头；unit = 每 1000 牛画多长 */
-function forces(g, w, y, off, push, drag, label) {
-  const px = 7, L = CAR_L * px * 1.2, cx = w / 2, unit = Math.min(26, (w / 2 - L / 2 - 16) / 5), net = push - drag;
-  rollRoad(g, w, y, off, px); carAt(g, cx, y - L * .2, L, {});
+function forces(g, w, y, off, push, drag, label, truck = false) {
+  const px = 7, L = CAR_L * px * (truck ? 1.7 : 1.2), cx = w / 2, unit = Math.min(26, (w / 2 - L / 2 - 16) / 5), net = push - drag;
+  rollRoad(g, w, y, off, px); if (truck) vanAt(g, cx, y, L); else carAt(g, cx, y - L * .2, L, {});
   farrow(g, cx + L / 2 + 2, y - 16, 1, 0, push / 1000 * unit, ''); if (push) txt(g, `推 ${push}`, cx + L / 2 + 6, y - 28, { c: T.F, size: 12.5, w: 700 });
   farrow(g, cx - L / 2 - 2, y - 16, -1, 0, drag / 1000 * unit, ''); if (drag) txt(g, `拖 ${Math.round(drag)}`, cx - L / 2 - 6, y - 28, { c: T.F, size: 12.5, w: 700, a: 'right' });
   const ny = y + 34, len = Math.abs(net) / 1000 * unit;
@@ -56,15 +64,16 @@ tip1();
 // ---------------------------------------------------------------- 第 5 步：拖的力随车速变
 const TAB = [[0, 0], [10, 500], [20, 1000], [30, 2000], [40, 3500], [50, 5500]];
 const dragAt = (v) => { for (let i = 1; i < TAB.length; i++) if (v <= TAB[i][0]) { const [v0, d0] = TAB[i - 1], [v1, d1] = TAB[i]; return d0 + (d1 - d0) * (v - v0) / (v1 - v0); } return 5500; };
-const END = { 500: 10, 1000: 20, 2000: 30, 3500: 40 }, T2 = 80;
+const END = { 500: 10, 1000: 20, 2000: 30, 3500: 40 }, T2 = 300, MT = 3000;   // 货车 3000 千克；要好几分钟才稳得住
 const c2 = new Fig('c2', { ratio: (w) => (w < 500 ? 1.12 : .6), maxH: 450, minH: 370 });
 const r = { t: 0, v: 0, off: 0, run: false, pts: [{ t: 0, v: 0 }], p: 0, ok: false };
 const show2 = () => { const d = Math.round(dragAt(r.v) / 10) * 10; kpis('k2', [['往前推', `${r.p}`, '牛', 'F'], ['往后拖', `${r.p && Math.abs(r.p - d) < 30 ? r.p : d}`, '牛', 'F'], ['车速：每秒', one(r.v), '米', 'v']]); };
 const pick = seg('pick2', (v) => { Object.assign(r, { t: 0, v: 0, off: 0, run: true, pts: [{ t: 0, v: 0 }], p: +v }); $('cap2').textContent = '开着呢……'; });
 [...$('pick2').querySelectorAll('button')].forEach((b) => b.setAttribute('aria-pressed', 'false'));
+c2.rate = 40;
 c2.step = (dt) => {
   if (!r.run) return false;
-  for (let k = 0; k < 10; k++) { const h = Math.min(dt, .05); r.v += (r.p - dragAt(r.v)) / M * h; r.off += r.v * h * .12; r.t += h; }
+  for (let k = 0; k < c2.rate; k++) { const h = Math.min(dt, .05); r.v += (r.p - dragAt(r.v)) / MT * h; r.off += r.v * h * .03; r.t += h; }
   r.pts.push({ t: r.t, v: r.v });
   if (r.t >= T2) {
     r.run = false; r.v = END[r.p]; r.pts.push({ t: T2, v: r.v });
@@ -75,9 +84,9 @@ c2.step = (dt) => {
 };
 c2.draw = function (g, w, h) {
   const d = dragAt(r.v), net = r.p - d;
-  forces(g, w, 70, r.off, r.p, r.p && Math.abs(net) < 30 ? r.p : Math.round(d / 10) * 10, !r.p ? '选一个推力开始' : Math.abs(net) < 30 ? '合力 0，车速不再变' : `合力 ${Math.round(net / 10) * 10} 牛，还在变快`);
-  const box = { x: 44, y: 166, w: w - 62, h: h - 166 - 44 };
-  const { X, Y } = vtGrid(g, box, { t1: T2, v1: 40, vs: 10, ts: 10, tl: 2, note: '↑ 越往上越快（每秒几米）' });
+  forces(g, w, 70, r.off, r.p, r.p && Math.abs(net) < 30 ? r.p : Math.round(d / 10) * 10, !r.p ? '选一个推力开始' : Math.abs(net) < 30 ? '合力 0，车速不再变' : `合力 ${Math.round(net / 10) * 10} 牛，还在变快`, true);
+  const box = { x: 44, y: 166, w: w - 68, h: h - 166 - 44 };
+  const { X, Y } = vtGrid(g, box, { t1: T2, v1: 40, vs: 10, ts: 50, note: '↑ 越往上越快（每秒几米）' });
   vline(g, r.pts, X, Y, T.v, 3.5); const q = r.pts[r.pts.length - 1]; dot(g, X(q.t), Y(q.v), T.v, 5);
 };
 show2(); $('cap2').textContent = '点一个推力开始。';

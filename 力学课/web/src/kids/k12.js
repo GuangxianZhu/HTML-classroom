@@ -1,118 +1,202 @@
-// 启 12 · 刹车要留多远：三种车速各刹一次（10、40、90 米）→ 起名字“刹车距离”，大三角形切成 4 个小的 → 反应距离是长方形 → 60 米外有路障
-import { $, Fig, T, txt, start, kpis, ctl, seg } from '../ui.js';
-import { CAR_L, carAt, vtGrid, vline, beats, kidGuesses, kidQuiz, kidChrome, dot } from '../kid.js';
-import { KGEN } from './problems.js';
+// 启 12 · 刹车要留多远（舞台版样板课）：两车并排刹 → 大三角形切成 4 块铺到路上 → 70 米外有路障 → 自己踩刹车 → 起名字 → 摆牌子练习
+// 数字和画面都来自 world/（经 lessons/stage.js），这里只写摆什么、目标是什么、说什么。
+import { KIDS, loadProgress, saveProgress } from '../course.js';
+import { rng } from '../mech.js';
+import { kidChrome } from '../kid.js';
+import { TASKS, LINE, judge } from './k12.tasks.js';
+import { L } from './k12.letters.js';
 
+const { Lab, follow, hold, slider, COL, P, Sim, STILL } = window.MechStage, { runBrake, newCar, stepCar, Recorder, H } = Sim;
+const $ = (id) => document.getElementById(id), one = (x) => (Math.round(x * 10) / 10).toString(), press = (box, b) => box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
 kidChrome(12);
-const B = beats();
-const G = kidGuesses({
-  g1: { right: 2, later: true, wait: '记下了。三种车速都刹一次，答案就出来了。', text: '每秒 10 米冲出 10 米，每秒 20 米冲出 40 米。是 4 倍，不是 2 倍。' },
-  g2: { right: 1, text: '反应距离是长方形：高翻倍，宽还是 1 秒，面积 2 倍。刹车距离是三角形，才是 4 倍。' },
-});
-const one = (x) => (Math.round(x * 10) / 10).toString();
-const poly = (g, pts, c, alpha) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fillStyle = c; g.globalAlpha = alpha; g.fill(); g.globalAlpha = 1; };
-
-/**
- * 一趟刹车：上面是路（车头到哪算哪），下面是速度图。react 秒的反应（长方形）+ 每秒掉 dec（三角形）。
- * wall 是路障在第几米（没有就不画）；撞上就停在路障那儿。
- */
-function stopFig(id, { len, t1, react = 0, wall = 0, ghosts = false, onDone }) {
-  const f = new Fig(id, { ratio: (w) => (w < 500 ? 1.1 : .6), maxH: 450, minH: 350 });
-  const s = { v0: 0, dec: 5, t: 0, run: false, done: false, hit: false, old: [] };
-  const tb = () => s.v0 / s.dec;                                              // 刹几秒
-  const vAt = (t) => (t < react ? s.v0 : Math.max(0, s.v0 - s.dec * (t - react)));
-  const xAt = (t) => { const k = Math.min(Math.max(t - react, 0), tb()); return s.v0 * Math.min(t, react) + s.v0 * k - s.dec * k * k / 2; };
-  f.step = (dt) => {
-    if (!s.run) return false;
-    s.t += dt;
-    const end = react + tb();
-    if (wall && xAt(s.t) >= wall && vAt(s.t) > 0 && xAt(end) > wall + 1e-9) { s.hit = true; s.run = false; s.done = true; onDone?.(api); return true; }
-    if (s.t >= end) { s.t = end; s.run = false; s.done = true; if (ghosts && !s.old.some((o) => o === s.v0)) s.old.push(s.v0); onDone?.(api); }
-    return true;
-  };
-  f.draw = function (g, w, h) {
-    const y = 60, px = (w - 44) / len, sx = (m) => 22 + m * px, x = xAt(s.t);
-    g.fillStyle = T.road; g.globalAlpha = .15; g.fillRect(0, y - 30, w, 32); g.globalAlpha = 1;
-    g.strokeStyle = T.ink3; g.lineWidth = 2; g.beginPath(); g.moveTo(0, y + 1); g.lineTo(w, y + 1); g.stroke();
-    const lab = px * 10 < 44 ? 20 : 10;
-    for (let m = 0; m <= len; m += 10) { g.lineWidth = 1.5; g.beginPath(); g.moveTo(sx(m), y + 1); g.lineTo(sx(m), y + 7); g.stroke(); if (m % lab === 0) txt(g, `${m} 米`, sx(m), y + 21, { c: T.ink3, size: 11.5, a: 'center' }); }
-    const xr = Math.min(x, s.v0 * react);
-    if (xr > 0) { g.fillStyle = T.E; g.globalAlpha = .7; g.fillRect(sx(0), y - 8, sx(xr) - sx(0), 7); g.globalAlpha = 1; }
-    if (x > xr) { g.fillStyle = T.F; g.globalAlpha = .65; g.fillRect(sx(xr), y - 8, sx(x) - sx(xr), 7); g.globalAlpha = 1; }
-    if (wall) { g.fillStyle = T.F; g.fillRect(sx(wall), y - 30, 5, 31); g.fillStyle = T.panel; for (let k = 0; k < 3; k++) g.fillRect(sx(wall), y - 26 + k * 10, 5, 4); txt(g, '路障', sx(wall) + 9, y - 18, { c: T.F, size: 12, w: 700 }); }
-    const L = Math.max(30, CAR_L * px);
-    carAt(g, sx(x) - L / 2, y - 9 - L * .2, L, {});
-    const box = { x: 44, y: 120, w: w - 62, h: h - 120 - 44 };
-    const { X, Y } = vtGrid(g, box, { t1, v1: 30, vs: 5, note: '↑ 越往上越快（每秒几米）' });
-    for (const v of s.old) if (v !== s.v0) { vline(g, [{ t: 0, v }, { t: v / 5, v: 0 }], X, Y, T.ink3, 2, .5); if (v > s.v0) txt(g, `${v * v / 10} 米`, X(v / 10) + 6, Y(v / 2) - 6, { c: T.ink3, size: 11.5 }); }
-    if (!s.v0) { txt(g, '点下面的按钮开始', box.x + box.w / 2, box.y + box.h / 2, { c: T.ink3, size: 14, a: 'center' }); return; }
-    const tr = Math.min(s.t, react), v = vAt(s.t);
-    if (tr > 0) poly(g, [[X(0), Y(0)], [X(tr), Y(0)], [X(tr), Y(s.v0)], [X(0), Y(s.v0)]], T.E, .3);
-    if (s.t > react) poly(g, [[X(react), Y(0)], [X(s.t), Y(0)], [X(s.t), Y(v)], [X(react), Y(s.v0)]], T.F, .28);
-    const pts = [{ t: 0, v: s.v0 }]; if (s.t > react) pts.push({ t: react, v: s.v0 }); pts.push({ t: s.t, v });
-    vline(g, pts, X, Y, T.v, 3.5); dot(g, X(s.t), Y(v), T.v, 5);
-    if (s.done) {
-      if (react) txt(g, `${one(s.v0 * react)} 米`, X(react / 2), Y(s.v0 / 2) + 5, { c: T.ink, size: 14, w: 700, a: 'center' });
-      if (!s.hit) txt(g, `${one(s.v0 * tb() / 2)} 米`, X(react + tb() / 3), Y(s.v0 / 3) + 5, { c: T.ink, size: 14, w: 700, a: 'center' });
-    }
-  };
-  const api = {
-    f, s, react,
-    go(v0, dec = 5) { Object.assign(s, { v0, dec, t: 0, run: true, done: false, hit: false }); },
-    set(v0, dec) { Object.assign(s, { v0, dec, t: 0, run: false, done: false, hit: false }); f.dirty = true; },
-    brake: () => s.v0 * tb() / 2, reactD: () => s.v0 * react, total: () => s.v0 * react + s.v0 * tb() / 2, secs: tb, vNow: () => vAt(s.t),
-  };
-  return api;
+const lab = new Lab(); let abc = false;
+const AX = .95;                          // 前轮在车头后面 0.95 米
+/** 冲出去的两段路：反应（浅蓝）、刹车（深蓝），踩死时再加两条胎印 */
+function trail(R, s, { lane = 0, off = 0, skid = true } = {}) {
+  const x = s.x + off, b = R.xBrake + off, out = [{ a: off, b: Math.min(x, b), lane, c: COL.react, dz: 1.28, w: .5 }, { a: b, b: x, lane, c: COL.brake, dz: 1.28, w: .5 }].filter((k) => k.b > k.a + .01);
+  if (skid && R.brakeN > P.ROADS[R.road].grip && s.x > R.xBrake) for (const dz of [-.72, .72]) out.push({ a: b - AX, b: x - AX, lane, c: COL.skid, dz, w: .17, op: R.road === 'ice' ? .15 : R.road === 'wet' ? .35 : .6, thin: true });
+  return out;
 }
+/** 速度图：反应是长方形，刹车是三角形，画到 t 为止 */
+function vt(R, t, { v0 = R.v0, d = R.dec, names = false } = {}) {
+  const k = Math.min(Math.max(t, 0), R.stop.t), r = R.react, tr = Math.min(k, r), vk = R.at(k).v, fills = [], lines = [], texts = [], T1 = Math.max(8, Math.ceil(R.stop.t + 1));
+  if (tr > 0) fills.push({ p: [[0, 0], [tr, 0], [tr, v0], [0, v0]], c: COL.react, a: .75 });
+  if (k > r) fills.push({ p: [[r, 0], [k, 0], [k, vk], [r, v0]], c: COL.brake, a: .6 });
+  lines.push({ p: [{ t: 0, v: v0 }, ...(k > r ? [{ t: r, v: v0 }] : []), { t: k, v: vk }] });
+  if (t >= R.stop.t && !R.hit) {
+    if (r > 0) texts.push({ t: r / 2, v: v0 / 2, s: `${one(R.xBrake)}`, size: 14 });
+    texts.push({ t: r + (R.stop.t - r) / 3, v: v0 / 3.2, s: `${one(R.stop.x - R.xBrake)}`, size: 14 });
+    if (names) { texts.push({ t: r + (R.stop.t - r) * .42, v: v0 * .82, s: abc ? L.brake(v0, d, one(R.stop.x - R.xBrake)) : '刹车距离', a: 'left', c: '#5b93ff' }, { t: .1, v: v0 * 1.22, s: abc ? L.react(v0, one(R.xBrake)) : '反应距离', a: 'left', c: COL.react }); }
+  }
+  return { t1: T1, v1: 40, vs: 10, ts: T1 > 16 ? 5 : 1, fills, lines, dots: [{ t: k, v: vk }], texts, note: abc ? L.note : undefined };
+}
+const go = (o) => { const R = runBrake({ settle: 1.7, ...o }); R.brakeN = o.brake; R.dec = Math.min(o.brake, P.ROADS[o.road || 'dry'].grip) / P.CAR.m; return R; };
 
-// ---------------------------------------------------------------- 第 2 步：三种车速各刹一次
-const tried = new Set();
-const f1 = stopFig('c1', { len: 100, t1: 7, ghosts: true, onDone: (a) => {
-  const v = a.s.v0; tried.add(v);
-  $(`t${v}`).textContent = `${a.secs()} 秒`; $(`d${v}`).textContent = `${a.brake()} 米`;
-  if (tried.size === 3) { B.unlock('b2', '三种都试过了：10 米、40 米、90 米。'); G.reveal('g1'); G.echo('g1', 'echo1'); }
-} });
-$('sp1').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { f1.go(+b.dataset.v); $('sp1').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); }));
-
-// ---------------------------------------------------------------- 第 3 步：大三角形切成 4 个小的
-const c2 = new Fig('c2', { ratio: (w) => (w < 500 ? .8 : .44), maxH: 340, minH: 250 });
-c2.draw = function (g, w, h) {
-  const box = { x: 44, y: 28, w: w - 62, h: h - 28 - 44 };
-  const { X, Y } = vtGrid(g, box, { t1: 5, v1: 25, vs: 5, note: '↑ 越往上越快（每秒几米）' });
-  const P = (t, v) => [X(t), Y(v)];
-  const parts = [[P(0, 20), P(0, 10), P(2, 10)], [P(0, 10), P(0, 0), P(2, 0)], [P(0, 10), P(2, 10), P(2, 0)], [P(2, 10), P(2, 0), P(4, 0)]];
-  parts.forEach((p, i) => { poly(g, p, T.F, [.42, .26, .14, .34][i]); g.strokeStyle = T.panel; g.lineWidth = 2; g.beginPath(); p.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.stroke(); });
-  for (const [t, v] of [[.6, 13.5], [.6, 3.5], [1.4, 6.5], [2.6, 3.5]]) txt(g, '10', X(t), Y(v) + 5, { c: T.ink, size: 14, w: 700, a: 'center' });
-  vline(g, [{ t: 0, v: 20 }, { t: 4, v: 0 }], X, Y, T.v, 3.5);
-  g.strokeStyle = T.F; g.lineWidth = 2.5; g.beginPath(); parts[3].forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.stroke();
+// ---------------------------------------------------------------- 先看：两辆车并排刹
+const A = go({ v: 10, brake: P.SOFT_BRAKE, lead: 1.2, settle: 4 }), Bq = go({ v: 20, brake: P.SOFT_BRAKE, lead: 1.2, settle: 1.8 });
+const look = {
+  t0: -1.2, T: Bq.stop.t + 1.8,
+  frame(t) {
+    const a = A.at(t), b = Bq.at(t), end = t > Bq.stop.t + .5, on = t >= 0, tri = (R, c, al) => { const k = Math.min(Math.max(t, 0), R.stop.t); return { p: [[0, 0], [k, 0], [k, R.at(k).v], [0, R.v0]], c, a: al }; };
+    const labels = [], gap = Math.min(b.x - a.x, 15);   // 两辆车拉开以后，镜头先退一点，再跟着蓝车走
+    if (t >= A.stop.t) labels.push({ x: 5, lane: 0, z: 3.2, text: `${one(A.stop.x)} 米`, cls: 'big' });
+    if (t >= Bq.stop.t) labels.push({ x: 20, lane: 1, z: -.6, text: `${one(Bq.stop.x)} 米`, cls: 'big' });
+    if (t > -1 && !end) labels.push({ x: a.x - 2.2, lane: 0, y: 1.75, text: `每秒 ${Math.round(a.v)} 米` }, { x: b.x - 2.2, lane: 1, y: 1.75, text: `每秒 ${Math.round(b.v)} 米`, cls: 'blue' });
+    return {
+      view: { cars: [{ s: a, lane: 0, color: COL.slow, brake: on }, { s: b, lane: 1, color: COL.fast, brake: on }], strips: [...trail(A, a), ...trail(Bq, b, { lane: 1 })], cam: { mode: end ? 'all' : 'follow', x: b.x - gap / 2 - .9, w: Math.max(13.5, 9.5 + Math.abs(gap)), a: -7, b: 44 }, labels },
+      chart: { t1: 5, v1: 25, vs: 5, fills: [tri(Bq, COL.brake, .5), tri(A, COL.react, .95)], lines: [{ p: [{ t: 0, v: 20 }, { t: Math.min(Math.max(t, 0), 4), v: Bq.at(Math.max(t, 0)).v }] }, { p: [{ t: 0, v: 10 }, { t: Math.min(Math.max(t, 0), 2), v: A.at(Math.max(t, 0)).v }], w: 2.5 }], dots: [{ t: Math.min(Math.max(t, 0), 4), v: b.v }, { t: Math.min(Math.max(t, 0), 2), v: a.v }] },
+      mini: { a: -10, b: 50 }, read: t < 0 ? '还没踩' : t < Bq.stop.t ? '刹车中' : '都停住了',
+    };
+  },
 };
 
-// ---------------------------------------------------------------- 第 4 步：反应的那 1 秒
-const show3 = (a) => kpis('k3', [['反应距离（长方形）', a ? `${a.reactD()}` : '？', '米', 'E'], ['刹车距离（三角形）', a ? `${a.brake()}` : '？', '米', 'F'], ['一共', a ? `${a.total()}` : '？', '米', 'x']]);
-const f3 = stopFig('c3', { len: 130, t1: 8, react: 1, onDone: (a) => { show3(a); B.unlock('b4', '看完了。'); } });
-$('sp3').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { show3(null); f3.go(+b.dataset.v); $('sp3').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); }));
-show3(null);
+// ---------------------------------------------------------------- 为什么：切成 4 块，一块一块铺到路上
+const CUT = [[[0, 20], [0, 20], [2, 10], [0, 10]], [[0, 10], [2, 10], [2, 0], [2, 0]], [[0, 10], [0, 10], [2, 0], [0, 0]], [[2, 10], [2, 10], [4, 0], [2, 0]]];
+const TF = Bq.stop.t + .6, FLY = 1.1;
+const why = {
+  t0: 0, T: TF + 4 * FLY + 1,
+  frame(t) {
+    const b = Bq.at(Math.min(t, Bq.T)), k = Math.min(t, 4), cut = t >= TF - .3, u = CUT.map((_, i) => Math.max(0, Math.min(1, (t - TF - i * FLY) / (FLY * .92))));
+    const down = u.filter((q) => q >= 1).length, z = [2.88, 3.4], lane = 0;
+    return {
+      view: { cars: [{ s: b, lane, color: COL.fast, brake: true }], strips: u.map((q, i) => ({ a: i * 10 + .12, b: i * 10 + 9.88, lane, c: i % 2 ? '#4a86f0' : COL.brake, dz: 1.28, w: .9, on: q >= 1 })).filter((s) => s.on), cam: { mode: t > 3.4 ? 'all' : 'follow', x: b.x, a: -6, b: 44 },
+        labels: u.map((q, i) => ({ x: i * 10 + 5, z: 3.2, text: '10 米', cls: 'big', on: q >= 1 })).filter((s) => s.on) },
+      chart: { t1: 5, v1: 25, vs: 5, fills: cut ? CUT.map((p, i) => ({ p, c: i % 2 ? '#4a86f0' : COL.brake, a: u[i] > 0 ? .12 : .8, edge: true })) : [{ p: [[0, 0], [k, 0], [k, 20 - 5 * k], [0, 20]], c: COL.brake, a: .6 }], lines: [{ p: [{ t: 0, v: 20 }, { t: k, v: 20 - 5 * k }] }], dots: cut ? [] : [{ t: k, v: 20 - 5 * k }], texts: cut ? [[.6, 13.2], [1.4, 6.6], [.6, 3], [2.6, 3]].map(([a, v], i) => ({ t: a, v, s: '10', a: 'center', c: u[i] > 0 ? '#8a97a2' : '#fff' })) : [] },
+      mini: { a: -10, b: 50 }, read: down ? `铺了 ${down} 块，${down * 10} 米` : `每秒 ${Math.round(b.v)} 米`,
+      fx: CUT.map((p, i) => ({ from: p, to: [[i * 10, z[0]], [i * 10 + 10, z[0]], [i * 10 + 10, z[1]], [i * 10, z[1]]], u: u[i], c: i % 2 ? '#4a86f0' : COL.brake, s: '10 米' })),
+    };
+  },
+};
 
-// ---------------------------------------------------------------- 第 5 步：60 米外有路障
-const WALL = 60, ROADS = { 10: '干路', 5: '湿路', 2: '冰面' };
-let ok4 = false;
-const f4 = stopFig('c4', { len: 80, t1: 8, react: 1, wall: WALL, onDone: (a) => {
-  const { v0, dec, hit } = a.s, tot = a.total(), name = ROADS[dec];
-  let m;
-  if (hit) m = `撞上了！到路障的时候，速度还有每秒 ${one(a.vNow())} 米。要停住得有 ${one(tot)} 米。`;
-  else if (tot === WALL) m = `刚好停在路障前：反应 ${a.reactD()} 米 + 刹车 ${a.brake()} 米 = 60 米。`;
-  else m = `停住了：${one(a.reactD())} + ${one(a.brake())} = ${one(tot)} 米，还剩 ${one(WALL - tot)} 米。`;
-  if (dec === 5 && !hit && v0 === 20) { m += '湿路上最快就是每秒 20 米，也就是表上的 72。'; if (!ok4) { ok4 = true; B.unlock('b5', '找到了。'); } }
-  else if (dec === 5 && !hit) m += '还能再快一点吗？';
-  else if (dec === 5) m += '太快了，慢一点。';
-  else m += `这是${name}。换成湿路，找最快的车速。`;
-  $('cap4').textContent = m;
-} });
-const tip4 = () => { $('cap4').textContent = `${ROADS[rd.v]}，车速每秒 ${s4.v} 米（表上 ${Math.round(s4.v * 3.6)}）。按“刹车”试试。`; f4.set(s4.v, +rd.v); };
-const rd = seg('road4', () => tip4());
-const s4 = ctl('s4', (v) => `每秒 ${v} 米`, () => tip4());
-$('go4').addEventListener('click', () => f4.go(s4.v, +rd.v));
-tip4();
+// ---------------------------------------------------------------- 第一关：70 米外有路障
+const WALL = 70, best = (road) => { for (let v = 35; v >= 5; v -= 5) if (!go({ v, react: P.REACT, brake: P.FULL_BRAKE, road, wall: WALL }).hit) return v; return 0; };
+const TOP = { dry: best('dry'), wet: best('wet'), ice: best('ice') }, got = new Set(); let road = 'wet';
+const wallScene = (R, { names = false, onEnd } = {}) => ({
+  t0: R.t0, T: R.T, onEnd,
+  frame(t) {
+    const s = R.at(t), stop = R.stop.t, end = t > stop + .5 && !R.hit, labels = [], b = R.xBrake;
+    if (t >= stop && !R.hit) { labels.push({ x: b / 2, z: 3.2, text: names ? `反应距离 ${one(b)} 米` : `反应 ${one(b)} 米` }, { x: (b + R.stop.x) / 2, z: 3.2, text: names ? `刹车距离 ${one(R.stop.x - b)} 米` : `刹车 ${one(R.stop.x - b)} 米`, cls: 'big' }); }
+    if (R.hit && t >= stop) labels.push({ x: WALL, lane: 0, y: 1.9, text: `撞上时每秒 ${one(R.hit)} 米`, cls: 'bad' });
+    return { view: { road: R.road, wall: WALL, cars: [{ s, lane: 0, color: COL.fast, brake: t >= R.react }], strips: trail(R, s), cam: { mode: end ? 'all' : 'follow', x: Math.min(s.x, WALL), a: -7, b: 76 }, labels },
+      chart: vt(R, t, { names }), mini: { a: -10, b: 80 }, read: t < 0 ? `每秒 ${R.v0} 米` : t < R.react ? '看见了，脚还没踩下' : t < stop ? `刹车中，每秒 ${Math.round(s.v)} 米` : R.hit ? '撞上了' : '停住了' };
+  },
+});
+const s3 = slider('s3', (v) => `每秒 ${v} 米`, () => ready3());
+let sc3;
+const run3 = (v, r) => go({ v, react: P.REACT, brake: P.FULL_BRAKE, road: r, wall: WALL, lead: 1 });
+const chips = () => { $('chips3').innerHTML = Object.keys(TOP).map((k) => `<span class="chip${got.has(k) ? ' on' : ''}">${P.ROADS[k].name}${got.has(k) ? ` 每秒 ${TOP[k]} 米` : ' 还没找到'}</span>`).join(''); };
+function ready3() { sc3 = wallScene(run3(s3.v, road)); lab.show(sc3); $('say3').textContent = `${P.ROADS[road].name}，每秒 ${s3.v} 米，也就是表上的 ${Math.round(s3.v * 3.6)}。定好了就放行。`; }
+function say3(R) {
+  const b = R.xBrake, d = R.v0 * R.v0 / (2 * R.dec), all = b + d;
+  if (R.hit) return `撞上了，撞的时候还有每秒 ${one(R.hit)} 米。要停住得有 ${one(all)} 米，差 ${one(all - WALL)} 米。拖时间轴倒回去看看。`;
+  const left = WALL - all, tail = R.v0 === TOP[R.road] ? '再快一档就停不住了，这就是最快。' : '还有余地，加一档车速再来。';
+  return `停住了：${one(b)} + ${one(d)} = ${one(all)} 米，${left < .05 ? '正好贴着路障' : `离路障还有 ${one(left)} 米`}。${tail}`;
+}
+$('road3').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { road = b.dataset.v; press($('road3'), b); ready3(); }));
+$('go3').addEventListener('click', () => {
+  const R = run3(s3.v, road);
+  sc3 = wallScene(R, { onEnd: () => { $('say3').textContent = say3(R); if (!R.hit && R.v0 === TOP[R.road]) got.add(R.road); chips(); if (got.size === 3) $('say3').textContent = '三种路都找到了！路越滑，能开的车速越低。'; } });
+  $('say3').textContent = '放行！'; lab.show(sc3, { play: true });
+});
+chips();
 
-kidQuiz(12, KGEN[12]);
-start();
+// ---------------------------------------------------------------- 第二关：自己踩
+const V4 = 20, BALL = 45, tries = []; let run4 = null;
+const ballAt = (t) => (t < 0 ? null : { x: BALL, z: Math.min(4.9, -5.6 + 3.3 * t), y: Math.abs(Math.sin(t * 5)) * .5 * Math.exp(-t * .8), r: 3.3 * Math.min(t, 3.2) / .4 });
+const kp = (r) => { $('k4').innerHTML = [['你的反应', r ? one2(r.tr) : '？', '秒'], ['反应距离', r ? one(r.dr) : '？', '米'], ['刹车距离', r ? one(r.db) : '？', '米']].map(([a, b, c]) => `<div class="kpi"><span>${a}</span><b class="qx">${b}</b><small>${c}</small></div>`).join(''); };
+const one2 = (x) => (Math.round(x * 100) / 100).toString();
+const force = (d) => (d > .95 ? P.FULL_BRAKE : d * P.ROADS.dry.grip);
+const ped = hold('pedal', () => { const r = run4; if (r && r.s.t < 0) { run4 = null; $('say4').textContent = '踩早了，球还没出来。再开一次。'; $('go4').hidden = false; lab.show(drive0); } });
+ped.armed = () => !!run4;
+const drive = (R, live) => ({
+  t0: Math.max(R.t0, -1.5), T: R.f.length ? R.T : 0, live,
+  frame(t) {
+    const s = live ? run4?.s || R.last : R.at(t), tt = s.t, stop = s.v <= 0, tb = R.react ?? 99;
+    const done = !live, strips = done ? trail(R, s) : [], labels = [];
+    if (done && stop) labels.push({ x: R.xBrake / 2, z: 3.2, text: `反应 ${one(R.xBrake)} 米` }, { x: (R.xBrake + s.x) / 2, z: 3.2, text: `刹车 ${one(s.x - R.xBrake)} 米`, cls: 'big' });
+    return { view: { cars: [{ s, lane: 0, color: COL.fast, brake: live ? ped.depth > 0 : tt >= tb }], ball: ballAt(tt), strips, cam: { mode: done && stop ? 'all' : 'drive', x: s.x, tilt: s.pitch, a: -7, b: Math.max(52, s.x + 6) }, labels },
+      chart: done ? vt(R, Math.max(0, tt)) : { t1: 8, v1: 40, vs: 10, lines: tt > 0 ? [{ p: R.f.filter((q) => q.t >= 0).concat(s).map((q) => ({ t: q.t, v: q.v })) }] : [], dots: [{ t: Math.max(0, tt), v: s.v }] },
+      mini: { a: -10, b: 80 }, read: `每秒 ${Math.round(s.v)} 米` };
+  },
+});
+const idle = new Recorder(); idle.push(newCar({ x: -40, v: V4, t: -2 })); idle.v0 = V4; idle.road = 'dry'; idle.xBrake = 0; idle.react = 0;
+const drive0 = { t0: 0, T: 0, frame: () => { const f = drive(idle, () => {}).frame(0); f.read = '等你开车'; return f; } };
+$('go4').addEventListener('click', () => {
+  const w = 1.6 + Math.random() * 2.6, n = Math.round(w / H), s = newCar({ t: -n * H, x: -V4 * n * H, v: V4 }), R = new Recorder(); R.push(s); R.v0 = V4; R.road = 'dry';
+  let acc = 0, i = 0, hitB = false; run4 = { s, R }; const me = run4; $('go4').hidden = true; $('say4').textContent = '开着呢，盯住路边……'; kp(null);
+  const sc = drive(R, (dt) => {
+    if (run4 !== me) return; acc += dt;
+    while (acc >= H && s.v > 0) {
+      acc -= H; if (s.t >= -1e-9 && ped.depth > 0 && R.react == null) { R.react = s.t; R.xBrake = s.x; }
+      stepCar(s, { brake: s.t >= -1e-9 ? force(ped.depth) : 0, road: 'dry' }); if (s.slip) R.brakeN = P.FULL_BRAKE; if (++i % 4 === 0) R.push(s); if (s.x > BALL) hitB = true;
+      if (R.react == null && s.x > 100) break;
+    }
+    if (s.v <= 0 || (R.react == null && s.x > 100)) finish(me, hitB);
+  });
+  lab.show(sc);
+});
+function finish({ s, R }, hitB) {
+  run4 = null; $('go4').hidden = false; $('go4').textContent = '再开一次';
+  if (R.react == null) { $('say4').textContent = '一直没踩，车从球那里冲过去了。再来一次。'; lab.show(drive0); return; }
+  R.push(s); for (let k = 0; k < 240 * 1.6; k++) { stepCar(s, {}); if (k % 4 === 0) R.push(s); }
+  const r = { tr: R.react, dr: R.xBrake, db: s.x - R.xBrake }; R.dec = V4 * V4 / 2 / r.db; tries.push(r); kp(r);
+  const avg = tries.reduce((a, b) => a + b.tr, 0) / tries.length;
+  $('say4').textContent = `${hitB ? '冲过了球滚出来的地方。' : `停在球前面 ${one(BALL - s.x)} 米。`}你反应用了 ${one2(r.tr)} 秒，车已经走了 ${one(r.dr)} 米。${tries.length > 1 ? `${tries.length} 次平均 ${one2(avg)} 秒。` : ''}`;
+  lab.show(drive(R), { end: true });
+}
+kp(null);
+
+// ---------------------------------------------------------------- 课本叫法
+const nameR = run3(20, 'wet'), named = wallScene(nameR, { names: true });
+$('abc').addEventListener('click', () => { abc = !abc; $('abc').setAttribute('aria-pressed', abc); $('abct').hidden = !abc; $('abct').textContent = L.text; lab.dirty = true; if (STILL) lab.draw(0); });
+
+// ---------------------------------------------------------------- 练习：摆牌子
+let qs = [], qi = 0, good = 0, tried = false, cur = null, x6 = 50, sc6 = null;
+const s6 = slider('s6', (v) => (cur?.kind === 'speed' ? `每秒 ${v} 米` : `第 ${v} 米`), (v) => put(v));
+const pracView = (t, J) => {
+  const q = cur, sp = q.kind === 'speed', v = sp ? x6 : q.v, off = q.from ?? x6, s = J ? J.rec.at(t) : newCar({ v, x: 0 }), car = { ...s, x: s.x + off }, done = J && t >= J.rec.stop.t, labels = [], pre = q.name === '会停在这';
+  if (!sp) labels.push({ x: x6, z: 3.35, y: 3.4, text: `${q.name}：第 ${x6} 米`, cls: 'flag' });
+  if (!pre) labels.push({ x: LINE, z: -3, text: '停车线' });
+  if (done) labels.push({ x: J.stop, lane: 0, y: 1.9, text: `停在第 ${one(J.stop)} 米`, cls: J.ok ? 'good' : 'bad' });
+  const strips = J ? trail(J.rec, s, { off, skid: false }) : []; if (!pre) strips.push({ a: LINE, b: LINE + .35, lane: 0, c: '#ffffff', w: 3.4, op: 1, thin: true });
+  return { view: { cars: [{ s: car, lane: 0, color: COL.fast, brake: !!J && t >= q.react }], strips, flag: sp ? null : x6, cam: { mode: !J || done ? 'all' : 'follow', x: car.x, a: -6, b: 104 }, labels },
+    chart: J ? vt(J.rec, t) : { t1: 8, v1: 40, vs: 10, lines: [{ p: [{ t: 0, v }, { t: .001, v }] }], dots: [{ t: 0, v }] }, mini: { a: -10, b: 105 }, read: `每秒 ${Math.round(s.v)} 米` };
+};
+function put(v) { x6 = v; s6.set(v); if (sc6?.J || lab.scene !== sc6) { ready6(); } lab.dirty = true; if (STILL) lab.draw(0); }
+function ready6() { sc6 = { t0: 0, T: 0, frame: (t) => pracView(t, null) }; lab.show(sc6); lab.placing(cur.kind === 'flag' ? { min: 0, max: 100, set: put } : null); }
+function ask() {
+  cur = qs[qi]; tried = false; x6 = cur.kind === 'speed' ? 15 : 50; const e = s6.el; e.min = cur.kind === 'speed' ? 5 : 0; e.max = cur.kind === 'speed' ? 35 : 100; e.step = cur.kind === 'speed' ? 5 : 1; s6.set(x6);
+  $('s6l').textContent = cur.kind === 'speed' ? '车速' : cur.name; $('pno').textContent = `第 ${qi + 1} 题，共 ${qs.length} 题`; $('pgood').textContent = `一次停准 ${good} 题`; $('pq').textContent = cur.q; $('say6').textContent = '想好了再放行。';
+  $('next6').hidden = true; $('how6').open = false; $('howt').innerHTML = cur.how.map((s) => `<div>${s}</div>`).join(''); $('go6').hidden = false; if (sec.now === 'b6') ready6(); else sc6 = null;
+}
+function fresh() { const r = rng(); qs = TASKS.map((f) => f(r)); qi = 0; good = 0; ask(); }
+$('go6').addEventListener('click', () => {
+  const J = judge(cur, x6); J.rec.dec = cur.d; $('say6').textContent = '放行！';
+  sc6 = { J, t0: J.rec.t0, T: J.rec.T, frame: (t) => pracView(t, J), onEnd: () => {
+    const far = one(Math.abs(J.miss)), pre = cur.name === '会停在这';
+    $('say6').textContent = J.ok ? '停准了！' : pre ? `车停在第 ${one(J.stop)} 米，和牌子差 ${far} 米。改一改再放行。` : J.miss > 0 ? `冲过线 ${far} 米。改一改再放行。` : `离线还差 ${far} 米就停了。改一改再放行。`;
+    if (J.ok) { if (!tried) good++; $('go6').hidden = true; $('next6').hidden = false; $('next6').textContent = qi + 1 < qs.length ? '下一题' : '再来一组，数字会变'; $('how6').open = true; $('pgood').textContent = `一次停准 ${good} 题`;
+      if (qi + 1 === qs.length) { const b = Math.max(good, loadProgress().k12?.best || 0); saveProgress('k12', { done: true, best: b }); $('say6').textContent = `停准了！4 题做完，一次停准 ${good} 题，最好成绩 ${b} 题。`; } }
+    tried = true;
+  } };
+  lab.show(sc6, { play: true }); lab.placing(cur.kind === 'flag' ? { min: 0, max: 100, set: put } : null);
+});
+$('next6').addEventListener('click', () => { if (++qi < qs.length) ask(); else fresh(); });
+
+// ---------------------------------------------------------------- 讲到哪一段，画面换到哪一段
+$('go1').addEventListener('click', () => lab.show(look, { play: true }));
+$('go2').addEventListener('click', () => lab.show(why, { play: true }));
+// 提前点了那一段的按钮、画面已经是它的了，就不打断
+const enter = (mine, f) => () => {
+  if (mine()) return;
+  if (run4) { run4 = null; $('go4').hidden = false; $('say4').textContent = '刚才那趟没开完。按“开车”再来。'; }
+  lab.host.classList.remove('placing'); f();
+};
+const sec = follow({
+  b1: enter(() => lab.scene === look, () => lab.show(look, { play: true })), b2: enter(() => lab.scene === why, () => lab.show(why, { play: true })),
+  b3: enter(() => sc3 && lab.scene === sc3, () => ready3()), b4: enter(() => !!run4, () => lab.show(drive0)),
+  b5: enter(() => false, () => lab.show(named, { play: true })), b6: enter(() => sc6 && lab.scene === sc6, () => { if (cur) ready6(); }),
+});
+fresh();
+// 截图和自检用
+window.__lab = { lab, look, why, named, wallScene, run3, judge, TOP, go, drive, drive0, get q() { return cur; }, put, KIDS };

@@ -3,5 +3,5 @@
   "private": true,
   "type": "module",
   "scripts": { "build": "node build.mjs", "test": "node test_mech.mjs" },
-  "dependencies": { "esbuild": "^0.24.0" }
+  "dependencies": { "esbuild": "^0.24.0", "three": "^0.160.0" }
 }

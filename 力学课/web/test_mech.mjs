@@ -6,6 +6,9 @@ import { LESSONS, known, KIDS, BOOKS } from './src/course.js';
 import { BGEN } from './src/books/problems.js';
 import { KGEN } from './src/kids/problems.js';
 import { GEN } from './src/problems.js';
+import * as P from './src/world/params.js';
+import { runBrake, newCar, stepCar } from './src/world/sim.js';
+import { TASKS, judge } from './src/kids/k12.tasks.js';
 
 let pass = 0, fail = 0;
 const ok = (name, c, d = '') => { if (c) pass++; else fail++; console.log(`${c ? '  ok ' : 'FAIL '} ${name}${d ? '  ' + d : ''}`); };
@@ -79,7 +82,7 @@ const TERMS = { 位置时间图: /位置-时间图/, 速度时间图: /速度-�
 const named = (n) => new Set(KIDS.filter((k) => k.n <= n).flatMap((k) => k.words || []).map((w) => w.replace('-', '')));
 for (const k of kready) {
   const id = String(k.n).padStart(2, '0');
-  const html = fs.readFileSync(`src/kids/k${id}.html`, 'utf8'), js = fs.readFileSync(`src/kids/k${id}.js`, 'utf8');
+  const html = fs.readFileSync(`src/kids/k${id}.html`, 'utf8'), js = fs.readFileSync(`src/kids/k${id}.js`, 'utf8') + (k.lab ? fs.readFileSync(`src/kids/k${id}.tasks.js`, 'utf8') + ['index', 'view3', 'view2', 'acts'].map((f) => fs.readFileSync(`src/stage/${f}.js`, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/ .*/g, '').replace(/\$\{[^}]*\}/g, '')).join('\n') : '');
   const prev = KIDS.find((x) => x.n === k.n - 1), next = KIDS.find((x) => x.n === k.n + 1);
   const body = strip(html), shown = [body, jsText(js), common, k.title, k.ask, k.got, prev?.got, prev?.title, next?.ask, next?.title].filter(Boolean).join('\n');
   const bad = shown.match(/[A-Za-z]+|Δ|斜率|切线|₀|²|匀加速|坐标|横轴|纵轴/g)?.filter((w) => !/^(px|py)$/.test(w));
@@ -90,6 +93,7 @@ for (const k of kready) {
   const sents = (body + '\n' + jsText(js)).split(/[。！？；\n]/).map((x) => x.replace(/\s/g, '')).filter((x) => x.length);
   const long = sents.filter((x) => x.length > 30);
   ok(`启 ${k.n}：每句不超过 30 个字`, !long.length, long.slice(0, 3).join(' | '));
+  if (k.lab) ok(`启 ${k.n}：舞台课里没有选择题和猜题`, !/guess|kidQuiz|KGEN/.test(html + js));
   const paras = [...html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map((m) => strip(m[1]).split(/[。！？]/).filter((x) => x.trim()).length);
   ok(`启 ${k.n}：每段不超过 3 句`, paras.every((c) => c <= 3), `最多 ${Math.max(...paras)} 句`);
 }
@@ -100,8 +104,20 @@ ok('启 6：滑块默认值不是答案（第 4 秒追上，不是第 3 秒）',
 ok('启 7：36 千米每小时是每秒 10 米，表上的数 = 每秒几米 × 3.6', 36000 / 3600 === 10 && [18, 36, 72, 108].every((v, i) => v * 5 / 18 === [5, 10, 20, 30][i]));
 ok('启 9：三种踩法 5 秒后是每秒 5、10、15 米；每秒 20 米轻刹 4 秒停、急刹 2 秒停', [1, 2, 3].every((x) => x * 5 === [5, 10, 15][x - 1]) && 20 / 5 === 4 && 20 / 10 === 2);
 ok('启 11：每秒涨 2 开 4 秒，1 + 3 + 5 + 7 = 16 = 4 × 8 ÷ 2；8 秒是 64，4 倍', 1 + 3 + 5 + 7 === 16 && 4 * 8 / 2 === 16 && 8 * 16 / 2 === 64);
-ok('启 12：每秒掉 5，车速 10 / 20 / 30 的刹车距离是 10 / 40 / 90 米', [10, 20, 30].every((v) => v * (v / 5) / 2 === v * v / 10) && 10 * 10 / 10 === 10 && 20 * 20 / 10 === 40 && 30 * 30 / 10 === 90);
-ok('启 12：湿路每秒 20 米正好 60 米停住，每秒 25 米停不住', 20 + 20 * 4 / 2 === 60 && 25 + 25 * 5 / 2 > 60);
+// 舞台课（启 12）直接跑动画用的那份物理，不另写公式
+const full = (v, road, wall = 70) => runBrake({ v, react: P.REACT, brake: P.FULL_BRAKE, road, wall }), soft = (v) => runBrake({ v, brake: P.SOFT_BRAKE });
+ok('启 12：没踩死每秒掉 5，10 / 20 / 30 的刹车距离是 10 / 40 / 90 米，2 / 4 / 6 秒停住', [10, 20, 30].every((v, i) => { const R = soft(v); return Math.abs(R.stop.x - [10, 40, 90][i]) < 1e-6 && Math.abs(R.stop.t - [2, 4, 6][i]) < .01; }));
+ok('启 12：路障 70 米，干 / 湿 / 冰最快每秒 25 / 20 / 10 米，再快 5 就撞', [['dry', 25], ['wet', 20], ['ice', 10]].every(([r, v]) => !full(v, r).hit && full(v + 5, r).hit > 0));
+ok('启 12：湿路每秒 20 米，反应 20 + 刹车 50，正好 70', (() => { const R = full(20, 'wet'); return Math.abs(R.xBrake - 20) < 1e-6 && Math.abs(R.stop.x - 70) < 1e-6; })());
+ok('启 12：车带着的劲 = 轮胎拖掉的功（逐步累加，误差不到千分之一）', ['dry', 'wet', 'ice'].every((road) => { const s = newCar({ v: 20 }); let W = 0; while (s.v > 0) { const x = s.x; stepCar(s, { brake: P.FULL_BRAKE, road }); W += P.ROADS[road].grip * (s.x - x); } return Math.abs(W / (1000 * 400 / 2) - 1) < 1e-3; }));
+ok('启 12：记录能倒回，任一时刻的位置和算式一致', (() => { const R = soft(20); return [0.3, 1, 2.77, 3.9].every((t) => Math.abs(R.at(t).x - (20 * t - 2.5 * t * t)) < .001); })());
+ok('舞台：点头往前低（刹车时 pitch 为正，不超过 4 度），停稳后回到平的', (() => { const R = runBrake({ v: 20, brake: P.FULL_BRAKE, settle: 3 }); return R.at(1.5).pitch > .02 && Math.max(...R.f.map((q) => q.pitch)) < .07 && Math.abs(R.last.pitch) < .002; })());
+ok('参数表和还没换舞台的小课一致：启 19 抓地、启 17 货车、启 34 减速伞、启 35 风、启 31 功率', (() => { const src = (n) => fs.readFileSync(`src/kids/k${n}.js`, 'utf8'); return ['8000', '4000', '1000'].every((x) => (src(19) + fs.readFileSync('src/kids/k19.html', 'utf8')).includes(x)) && src(17).replace(/\s/g, '').includes(JSON.stringify(P.VAN.drag)) && src(17).includes(`MT = ${P.VAN.m}`) && src(34).includes(`v * ${P.CHUTE}`) && src(35).includes(`C0 = ${String(P.WIND).slice(1)}`) && src(31).includes(`P = ${P.POWER}`); })());
+{
+  let bad = '';
+  TASKS.forEach((f, k) => { for (let s = 1; s <= 200 && !bad; s++) { const q = f(M.rng(s * 7919 + k)), step = q.kind === 'speed' ? 5 : 3, all = q.q + q.how.join('') + (q.name || ''); if (!judge(q, q.ans).ok) bad = `第 ${k + 1} 种，答案 ${q.ans} 判成错：${q.q}`; else if ([-step, step].some((d) => q.ans + d > 0 && judge(q, q.ans + d).ok)) bad = `第 ${k + 1} 种，错的判成对：${q.q}`; else if (!Number.isInteger(q.ans) || q.ans < 0 || q.ans > 100 || /[A-Za-z]|NaN/.test(all)) bad = `第 ${k + 1} 种，数不好用（${q.ans}）：${q.q}`; } });
+  ok('启 12：4 种摆牌子练习各跑 200 组，答案判对，差一点判错，都能口算', !bad, bad);
+}
 ok('启 14：每秒 10 米松油门，每秒掉 5 / 2 / 0.5，滑 10 / 25 / 100 米', [5, 2, 0.5].every((d, i) => 10 * (10 / d) / 2 === [10, 25, 100][i]));
 ok('启 20：重力 10000 牛，走 10 米升高 3 米往下拉 3000 牛；冰面（抓 1000 牛）最陡是升高 1 米', 10000 * 3 / 10 === 3000 && 10000 * 1 / 10 <= 1000 && 10000 * 2 / 10 > 1000);
 ok('启 13：每秒涨 10，3 秒掉 45 米；每秒 20 米往上扔 2 秒到顶', 3 * 30 / 2 === 45 && 20 / 10 === 2 && [1, 2, 3, 4].every((t) => t * 10 * t / 2 === 5 * t * t));
@@ -119,7 +135,7 @@ ok('启 27：100 千克雪橇，力 × 距离 = 800 时推完是每秒 4 米；5
 ok('启 28：1000 千克车每秒 10 / 20 / 30 米的动能是 5 万 / 20 万 / 45 万焦；2000 牛要推 25 / 100 / 225 米；5000 牛刹车 10 / 40 / 90 米', [10, 20, 30].every((v, i) => 1000 * v * v / 2 === [50000, 200000, 450000][i] && 1000 * v * v / 2 / 2000 === [25, 100, 225][i] && 1000 * v * v / 2 / 5000 === [10, 40, 90][i]));
 ok('启 29：1000 千克从 5 / 20 / 45 米高下来，重力做功 5 万 / 20 万 / 45 万焦，到底是每秒 10 / 20 / 30 米', [[5, 10], [20, 20], [45, 30], [80, 40]].every(([h, v]) => 10000 * h === 1000 * v * v / 2));
 ok('启 30：坡上有摩擦的三档账目对得上', [[0, 20], [72000, 16], [150000, 10]].every(([q, v]) => 200000 - q === 1000 * v * v / 2));
-ok('启 31：到每秒 10 / 20 / 30 米是第 1 / 4 / 9 秒，推力表对得上', [[10, 1], [20, 4], [30, 9]].every(([v, t]) => 500 * v * v === 50000 * t) && [[5, 10000], [10, 5000], [25, 2000], [50, 1000]].every(([v, f]) => v * f === 50000));
+ok('启 31：从每秒 10 米掐表，到 20 / 30 / 40 米是第 3 / 8 / 15 秒，推力不超过轮胎抓得住的', [[20, 3], [30, 8], [40, 15]].every(([v, t]) => 500 * (v * v - 100) === 50000 * t) && [[10, 5000], [20, 2500], [25, 2000], [50, 1000]].every(([v, f]) => v * f === 50000 && f <= 8000));
 ok('启 32：三次追尾和三次迎面撞，动量前后相等', [[1000, 10], [3000, 5], [9000, 2]].every(([m, v]) => (1000 + m) * v === 20000) && [[10, 5], [20, 0], [30, 5]].every(([u, v]) => Math.abs(20000 - 1000 * u) === 2000 * v));
 ok('启 33：四种停法，力 × 时间都是 500', [[100, 5], [500, 1], [5000, 0.1], [50000, 0.01]].every(([f, t]) => Math.abs(f * t - 500) < 1e-9));
 ok('启 34：一步 5 秒是 40、20、10、5；一步 1 秒、0.1 秒时第 5 秒是 23.6、24.2', (() => { const f = (h) => { let v = 40; for (let i = 0; i < Math.round(5 / h); i++) v -= v * 100 / 1000 * h; return Math.round(v * 10) / 10; }; return f(5) === 20 && f(1) === 23.6 && f(0.1) === 24.2 && Math.abs(40 * Math.exp(-0.5) - 24.3) < 0.05; })());
@@ -127,7 +143,7 @@ ok('启 35：推力和风的力在每秒 50 米碰头；改车以后是 63、63�
 ok('启 36：三种减震器的晃法对得上表里的说法', (() => { const peak = (z, t1) => { let y = -6, v = 0, m = 0; const w = 2 * Math.PI, h = 0.001; for (let t = 0; t < 9; t += h) { v += (-w * w * y - 2 * z * w * v) * h; y += v * h; if (t > t1) m = Math.max(m, Math.abs(y)); } return m; }; return peak(0, 8) > 5.5 && peak(0.08, 3) > 1 && peak(0.08, 8) < 0.3 && peak(0.35, 1.5) < 0.3; })());
 
 console.log('— 启蒙篇：练习题（每个跑 400 遍，数字要能口算）');
-for (const k of kready) {
+for (const k of kready.filter((x) => !x.lab)) {        // 舞台课没有选择题，练习在上面单独查
   const gens = KGEN[k.n];
   ok(`启 ${k.n} 有 4 个出题函数`, gens?.length === 4);
   gens.forEach((gen, j) => {

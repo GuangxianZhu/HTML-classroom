@@ -45,9 +45,10 @@ const s2 = { t: 0, run: false, tried: new Set(), ok: false };
 const show2 = () => calc('calc2', ['左边重力：1 × 10 = 10 牛', '每秒涨：10 ÷ 1 = <b>10</b>', `右边重力：${mm.v} × 10 = ${mm.v * 10} 牛`, `每秒涨：${mm.v * 10} ÷ ${mm.v} = <b>10</b>`]);
 const mm = ctl('s2', (v) => `${v} 千克`, () => { if (!s2.run) s2.t = 0; show2(); c2.dirty = true; });
 $('go2').addEventListener('click', () => { s2.t = 0; s2.run = true; });
+c2.rate = .6;
 c2.step = (dt) => {
   if (!s2.run) return false;
-  s2.t = Math.min(2, s2.t + dt * .6);
+  s2.t = Math.min(2, s2.t + dt * c2.rate);
   if (s2.t >= 2) { s2.run = false; s2.tried.add(mm.v); if (s2.tried.size >= 3 && !s2.ok) { s2.ok = true; B.unlock('b4', '每次都同时落地。'); } }
   return true;
 };

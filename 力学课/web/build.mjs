@@ -10,6 +10,35 @@ const bundle = async (entry) => {
   const out = await build({ entryPoints: [entry], bundle: true, minify: true, format: 'iife', write: false, target: 'es2020', legalComments: 'none' });
   return out.outputFiles[0].text.replace(/<\/script/g, '<\\/script');
 };
+// 换上舞台的课（course.js 里 lab: true）：左边钉住一个大画面，右边文字往下走，讲到哪画面换到哪
+const labBody = (K, inner) => `<div class="wrap kid lab">
+  <nav class="top" id="top" aria-label="课程导航"></nav>
+  <header class="hero">
+    <div class="eyebrow">启蒙 · 第 ${K.n} 小课</div>
+    <h1>${K.title}</h1>
+    <div class="hero-grid"><div class="recap" id="recap"></div><div class="ask"><span class="tag">这一课回答</span><p id="ask"></p></div></div>
+  </header>
+  <div class="labgrid">
+    <div class="stagebox" id="stagebox">
+      <div class="s3d" id="s3d"><span class="hud-l" id="read"></span><span class="hud-r"><span id="rate"></span><button type="button" id="camb">看全程</button></span></div>
+      <canvas id="mini" aria-label="全程小地图：车、路障和走过的路"></canvas>
+      <div class="bar" id="bar"></div>
+      <canvas id="chart" aria-label="速度图，和上面的画面是同一个时刻；左右拖可以换时间"></canvas>
+      <button type="button" class="ctoggle" id="ctoggle">收起速度图</button>
+      <canvas id="fx" aria-hidden="true"></canvas>
+    </div>
+    <div class="labtext">
+${inner}
+  <section class="end" id="end">
+    <div class="remember"><span class="tag">这一课记住一句话</span><p id="got"></p></div>
+    <details class="later"><summary>以后课本上会这样写（可以先不看）</summary><p>${K.later || ''}</p><p>想看的话：<span id="backlink"></span>。</p></details>
+    <div class="next" id="next"></div>
+  </section>
+    </div>
+  </div>
+</div>
+<!--offline-inline stage.js-->
+<script src="stage.js"></script>`;
 const doc = (title, body, js) => `<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${title}</title>
@@ -57,13 +86,19 @@ ${inner}
   n++;
 }
 
+// 舞台：三维库 + 车 + 物理 + 时间轴，换上舞台的课共用这一份
+if (KIDS.some((k) => k.lab)) {
+  const out = await build({ entryPoints: ['src/stage/index.js'], bundle: true, minify: true, format: 'iife', globalName: 'MechStage', write: false, target: 'es2020', legalComments: 'none', charset: 'utf8', loader: { '.mesh': 'binary' }, banner: { js: '/* 力学课舞台 · three.js r160 (MIT) inlined */' }, footer: { js: 'window.MechStage=MechStage;' } });
+  fs.writeFileSync('../lessons/stage.js', out.outputFiles[0].text.replace(/<\/script/g, '<\\/script'));
+}
+
 // 启蒙篇：一步一步展开的小课，页面外壳和高中课不一样（没有量表，结尾多一栏“以后课本上会这样写”）
 let nk = 0;
 for (const K of KIDS.filter((k) => k.ready)) {
   const id = String(K.n).padStart(2, '0');
   if (!fs.existsSync(`src/kids/k${id}.html`)) { console.warn(`启 ${K.n} 标了 ready，但 src/kids/k${id}.html 还没有`); process.exitCode = 1; continue; }
   const inner = fs.readFileSync(`src/kids/k${id}.html`, 'utf8');
-  const body = `<div class="wrap kid">
+  const body = K.lab ? labBody(K, inner) : `<div class="wrap kid">
   <nav class="top" id="top" aria-label="课程导航"></nav>
   <header class="hero">
     <div class="eyebrow">启蒙 · 第 ${K.n} 小课</div>
@@ -120,7 +155,7 @@ const parts = PARTS.filter((p) => p.level === '大学').map((p) => `<section cla
     <ul>${LESSONS.filter((l) => l.n >= 6 && l.n <= 19).map((l) => `<li>${l.title}</li>`).join('')}</ul>
   </details>`;
 const kidCard = (k) => {
-  const inner = `<span class="n">${k.n}</span><span class="t">${k.title}</span><span class="h">${k.ask}</span><span class="st">${k.ready ? '可以学了' : '还在做'}</span>`;
+  const inner = `<span class="n">${k.n}</span><span class="t">${k.title}</span><span class="h">${k.ask}</span><span class="st">${k.lab ? '新版：三维画面，自己踩刹车' : k.ready ? '可以学了' : '还在做'}</span>`;
   return `<li data-n="k${k.n}" data-of="4" class="${k.ready ? 'ready' : 'todo'}">${k.ready ? `<a href="lessons/${kidFile(k.n)}">${inner}</a>` : `<div>${inner}</div>`}</li>`;
 };
 // 每一段小课后面跟着这一段的课本对照：第一段是原来的高中第 1～5 课，后面每段一页

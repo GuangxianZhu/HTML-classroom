@@ -1,6 +1,6 @@
 // 启 36 · 过减速带：车的一个角（车轮、弹簧、车身），压低 6 厘米松开；只有弹簧就一直晃（弹簧里存着的劲 ↔ 动能），装上减震器把晃的劲变成热
 import { $, Fig, T, txt, start } from '../ui.js';
-import { beats, kidGuesses, kidQuiz, kidChrome, rr } from '../kid.js';
+import { beats, energyBar, kidGuesses, kidQuiz, kidChrome, rr } from '../kid.js';
 import { KGEN } from './problems.js';
 
 kidChrome(36);
@@ -45,9 +45,8 @@ function corner(id, onTick) {
     txt(g, '时间往右走 →', bx + bw, gy - 22, { c: T.ink3, size: 11.5, a: 'right' });
     // 一根条：弹簧里存着的、动能、热
     const E0 = W0 * W0 * 36, sp = W0 * W0 * s.y * s.y / E0, ke = s.v * s.v / E0, on = s.pts.length > 0, P = on ? [sp, ke, Math.max(0, 1 - sp - ke)] : [0, 0, 0];
-    const ax = 14, aw = w - 28, ay = h - 34, C = [T.x, T.E, T.F], N = ['弹簧存着', '动能', '热'];
-    g.fillStyle = T.line; rr(g, ax, ay, aw, 20, 4); g.fill();
-    let x = ax; P.forEach((v, i) => { const ww = aw * v; if (ww > .5) { g.fillStyle = C[i]; g.fillRect(x, ay, ww, 20); if (ww > 56) txt(g, N[i], x + ww / 2, ay + 14, { c: T.panel, size: 11.5, w: 700, a: 'center' }); } x += ww; });
+    const ax = 14, aw = w - 28, ay = h - 34;
+    energyBar(g, ax, ay, aw, 20, P, ['弹簧存着', '动能', '热'], 56);
     txt(g, '整根条：压那一下给的能量', ax, ay - 7, { c: T.ink2, size: 12, w: 700 });
   };
   return fig;

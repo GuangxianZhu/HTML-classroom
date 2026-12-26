@@ -7,7 +7,7 @@
    每个量全课程只用一种颜色：位置蓝、速度青、加速度橙、力红、质量灰、能量金、动量紫。页面强调色借用速度的青色。 */
 :root{
   --bg:#ECEFF1; --panel:#F9FAFB; --panel2:#E2E7EA; --ink:#141B21; --ink2:#3B4650; --ink3:#5E6A74; --line:#C9D1D7;
-  --x:#1F5DCB; --v:#0B7A69; --a:#C25E06; --F:#C23B22; --m:#56616B; --E:#9C6206; --p:#6A3FC2;
+  --x:#1F5DCB; --v:#0B7A69; --a:#C25E06; --F:#C23B22; --m:#56616B; --E:#9C6206; --Es:#D39A3C; --Eh:#6A3C12; --p:#6A3FC2;
   --acc:#0B7A69; --acc-soft:#D6EEE9; --ok:#17704B; --ok-bg:#DCEFE6; --no:#A8352A; --no-bg:#F6E0DD; --road:#59636C;
   --f-cn:"Noto Sans SC","PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,sans-serif;
   --f-num:"Barlow Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
@@ -15,12 +15,12 @@
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0E1317; --panel:#161D23; --panel2:#1F2830; --ink:#E6ECF0; --ink2:#B4C0C9; --ink3:#8A97A2; --line:#2C3741;
-  --x:#73A6FF; --v:#3FCBB2; --a:#FF9F45; --F:#FF7B5E; --m:#A5B0BA; --E:#F1B23F; --p:#B79BFF;
+  --x:#73A6FF; --v:#3FCBB2; --a:#FF9F45; --F:#FF7B5E; --m:#A5B0BA; --E:#F1B23F; --Es:#A97A2A; --Eh:#D88B55; --p:#B79BFF;
   --acc:#3FCBB2; --acc-soft:#14322D; --ok:#57C799; --ok-bg:#16322A; --no:#EE8B7F; --no-bg:#3A1F1C; --road:#8A96A0; color-scheme:dark;
 }}
 :root[data-theme="dark"]{
   --bg:#0E1317; --panel:#161D23; --panel2:#1F2830; --ink:#E6ECF0; --ink2:#B4C0C9; --ink3:#8A97A2; --line:#2C3741;
-  --x:#73A6FF; --v:#3FCBB2; --a:#FF9F45; --F:#FF7B5E; --m:#A5B0BA; --E:#F1B23F; --p:#B79BFF;
+  --x:#73A6FF; --v:#3FCBB2; --a:#FF9F45; --F:#FF7B5E; --m:#A5B0BA; --E:#F1B23F; --Es:#A97A2A; --Eh:#D88B55; --p:#B79BFF;
   --acc:#3FCBB2; --acc-soft:#14322D; --ok:#57C799; --ok-bg:#16322A; --no:#EE8B7F; --no-bg:#3A1F1C; --road:#8A96A0; color-scheme:dark;
 }
 [hidden]{display:none!important}
@@ -75,6 +75,10 @@ b,strong{font-weight:700}
 
 .fig{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:9px;min-width:0}
 .fig canvas{display:block;width:100%;border-radius:3px;touch-action:pan-y}
+/* 动画快慢（由程序按真实倍率写） */
+.rate{margin:-4px 0 0;font-size:12px;line-height:1.4;color:var(--ink3);text-align:right;max-width:none}
+.kid .beat p.rate{font-size:12px}
+.qEs{color:var(--Es)} .qEh{color:var(--Eh)}
 .cap{font-size:13.5px;line-height:1.6;color:var(--ink2);margin:0;max-width:none}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .btn{font:500 14px/1.25 var(--f-cn);padding:8px 11px;border:1px solid var(--line);border-radius:5px;background:var(--panel2);cursor:pointer;color:var(--ink);text-decoration:none;display:inline-block}
@@ -173,6 +177,67 @@ b,strong{font-weight:700}
 .bridge table.tb{border-collapse:collapse;font-size:15px}
 .bridge table.tb td,.bridge table.tb th{border:1px solid var(--line);padding:5px 12px;text-align:left}
 .bridge table.tb th{background:var(--panel2);font-weight:700}
+
+/* 舞台版的课：左边画面钉住，右边文字往下走；手机上画面钉在最上面 */
+.lab.kid{max-width:1320px}
+.labgrid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(340px,1fr);gap:26px;align-items:start}
+.labtext{display:flex;flex-direction:column;gap:34px;min-width:0}
+.kid .labtext .beat{border-top:0;padding:4px 0 0 16px;border-left:3px solid var(--line);transition:border-color .25s}
+.kid .labtext .beat.now{border-left-color:var(--acc)}
+.stagebox{isolation:isolate;position:sticky;top:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);overflow:hidden;min-width:0}
+.s3d{position:relative;height:min(54vh,520px);min-height:260px;overflow:hidden;background:#c9dbe6;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.s3d.placing{touch-action:none;cursor:ew-resize}
+.s3d>canvas{display:block;width:100%;height:100%}
+.hud-l,.hud-r>span{position:absolute;top:8px;left:8px;background:rgba(18,26,32,.78);color:#fff;font-size:13.5px;line-height:1.4;padding:3px 9px;border-radius:4px;font-weight:500;font-variant-numeric:tabular-nums}
+.hud-r{position:absolute;top:8px;right:8px;display:flex;gap:6px;align-items:center;z-index:2}
+.hud-r>span{position:static;background:#F2C14E;color:#26200c}
+.hud-r button,.ctoggle{font:500 12.5px/1.4 var(--f-cn);border:0;border-radius:4px;background:rgba(18,26,32,.78);color:#fff;padding:5px 10px;cursor:pointer}
+.lab-tag{position:absolute;left:0;top:0;white-space:nowrap;background:rgba(249,250,251,.93);color:#141B21;font-size:12.5px;line-height:1.35;font-weight:700;padding:2px 7px;border-radius:4px;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.lab-tag.big{background:#2261d8;color:#fff;font-size:14px}
+.lab-tag.blue{background:#1c4f9e;color:#fff}
+.lab-tag.bad{background:#A8352A;color:#fff}
+.lab-tag.good{background:#17704B;color:#fff}
+.lab-tag.flag{background:#f28a12;color:#201202}
+#mini{display:block;width:100%;height:32px}
+#chart{display:block;width:100%;height:min(27vh,220px);min-height:150px;touch-action:pan-y;cursor:ew-resize}
+#fx{z-index:3;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.nochart #chart{display:none}
+.ctoggle{display:none}
+.bar{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--line)}
+.bar.off{opacity:.4}
+.bar button{font:500 13px/1 var(--f-cn);border:1px solid var(--line);border-radius:4px;background:var(--panel2);color:var(--ink);min-width:36px;height:32px;padding:0 7px;cursor:pointer;white-space:nowrap}
+.bar #tplay{background:var(--acc);border-color:var(--acc);color:var(--panel)}
+.bar input{flex:1;min-width:40px;accent-color:var(--acc)}
+.bar output{font:500 12.5px var(--f-mono);min-width:4.4em;text-align:right;white-space:nowrap}
+.rates{display:flex;gap:3px}
+.rates button{min-width:30px}
+.rates button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--panel)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.kid .beat .say{font-size:15.5px;font-weight:500;min-height:3.4em}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font-size:12.5px;line-height:1.4;padding:3px 8px;border:1px dashed var(--ink3);border-radius:4px;color:var(--ink3)}
+.chip.on{border:1px solid var(--ok);background:var(--ok-bg);color:var(--ok);font-weight:700}
+.pedalrow{display:grid;grid-template-columns:116px minmax(0,1fr);gap:16px;align-items:center}
+.pedalrow>div{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.pedal{position:relative;height:150px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;perspective:320px;padding:0}
+.pedal i{position:absolute;left:18px;right:18px;top:16px;height:88px;border-radius:9px;background:repeating-linear-gradient(0deg,#22272b 0 9px,#3d454b 9px 14px);border:3px solid #868f96;box-shadow:0 7px 9px rgba(0,0,0,.35);transform-origin:50% -30px;transform:rotateX(calc(var(--d,0)*-38deg)) translateY(calc(var(--d,0)*14px));transition:transform .06s}
+.pedal span{position:absolute;left:0;right:0;bottom:8px;font-weight:700;font-size:15px}
+.pedal.held{border-color:var(--acc);background:var(--acc-soft)}
+.abc{font-size:15.5px;background:var(--panel2);border-radius:5px;padding:9px 12px}
+#how6 summary{cursor:pointer;font-size:14.5px;color:var(--ink2)}
+#how6 .calc{margin-top:8px}
+@media (max-width:960px){
+  .labgrid{grid-template-columns:minmax(0,1fr);gap:18px}
+  .stagebox{top:0;z-index:5;margin:0 -10px;box-shadow:0 5px 14px rgba(0,0,0,.18)}
+  .s3d{height:27vh;min-height:176px}
+  #chart{height:118px;min-height:0}
+  #mini{height:27px}
+  .ctoggle{display:block;position:absolute;right:6px;bottom:94px;font-size:11.5px;padding:2px 8px}
+  .nochart .ctoggle{position:static;width:100%;border-radius:0}
+  .kid .labtext .beat{scroll-margin-top:62vh}
+  #tback{display:none}
+  .bar{padding:4px 6px}
+}
 </style></head>
 <body><style>
 .cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
@@ -222,7 +287,7 @@ b,strong{font-weight:700}
 <section class="part kidpart">
     <h2><span class="lv">启蒙</span>先玩明白</h2><p class="pnote">只要会小学数学。先玩、再画图、最后才起名字。全程不用字母和公式，课本上的写法放在每课最后。</p>
     <h3 class="seg">第一段 · 车怎么动<small>车在哪、多快、速度怎么变、走了多远</small></h3>
-    <ol class="cards"><li data-n="k1" data-of="4" class="ready"><a href="lessons/k01.html"><span class="n">1</span><span class="t">车停在哪</span><span class="h">怎么在电话里说清楚车停在哪？</span><span class="st">可以学了</span></a></li><li data-n="k2" data-of="4" class="ready"><a href="lessons/k02.html"><span class="n">2</span><span class="t">家西边怎么编号</span><span class="h">家西边的路牌怎么编号？</span><span class="st">可以学了</span></a></li><li data-n="k3" data-of="4" class="ready"><a href="lessons/k03.html"><span class="n">3</span><span class="t">走了多远</span><span class="h">开出去 40 米又倒回 10 米，算走了多远？</span><span class="st">可以学了</span></a></li><li data-n="k4" data-of="4" class="ready"><a href="lessons/k04.html"><span class="n">4</span><span class="t">把一趟车拍成连环画</span><span class="h">怎么把一整趟车记在一张纸上？</span><span class="st">可以学了</span></a></li><li data-n="k5" data-of="4" class="ready"><a href="lessons/k05.html"><span class="n">5</span><span class="t">照着线开车</span><span class="h">反过来，只给你一条线，你能把车开出来吗？</span><span class="st">可以学了</span></a></li><li data-n="k6" data-of="4" class="ready"><a href="lessons/k06.html"><span class="n">6</span><span class="t">谁更快</span><span class="h">两辆车，怎么看出谁快？</span><span class="st">可以学了</span></a></li><li data-n="k7" data-of="4" class="ready"><a href="lessons/k07.html"><span class="n">7</span><span class="t">速度表上的 60</span><span class="h">速度表上的 60 是什么意思？</span><span class="st">可以学了</span></a></li><li data-n="k8" data-of="4" class="ready"><a href="lessons/k08.html"><span class="n">8</span><span class="t">把速度表也拍成照片</span><span class="h">能不能把速度表也拍成一排照片？</span><span class="st">可以学了</span></a></li><li data-n="k9" data-of="4" class="ready"><a href="lessons/k09.html"><span class="n">9</span><span class="t">轻踩和重踩</span><span class="h">轻踩和重踩油门，差在哪？</span><span class="st">可以学了</span></a></li><li data-n="k10" data-of="4" class="ready"><a href="lessons/k10.html"><span class="n">10</span><span class="t">数格子算路程</span><span class="h">只看速度图，能算出走了多远吗？</span><span class="st">可以学了</span></a></li><li data-n="k11" data-of="4" class="ready"><a href="lessons/k11.html"><span class="n">11</span><span class="t">越开越快走了多远</span><span class="h">越开越快的时候，走了多远？</span><span class="st">可以学了</span></a></li><li data-n="k12" data-of="4" class="ready"><a href="lessons/k12.html"><span class="n">12</span><span class="t">刹车要留多远</span><span class="h">车速快一倍，刹车要多留多远？</span><span class="st">可以学了</span></a></li></ol>
+    <ol class="cards"><li data-n="k1" data-of="4" class="ready"><a href="lessons/k01.html"><span class="n">1</span><span class="t">车停在哪</span><span class="h">怎么在电话里说清楚车停在哪？</span><span class="st">可以学了</span></a></li><li data-n="k2" data-of="4" class="ready"><a href="lessons/k02.html"><span class="n">2</span><span class="t">家西边怎么编号</span><span class="h">家西边的路牌怎么编号？</span><span class="st">可以学了</span></a></li><li data-n="k3" data-of="4" class="ready"><a href="lessons/k03.html"><span class="n">3</span><span class="t">走了多远</span><span class="h">开出去 40 米又倒回 10 米，算走了多远？</span><span class="st">可以学了</span></a></li><li data-n="k4" data-of="4" class="ready"><a href="lessons/k04.html"><span class="n">4</span><span class="t">把一趟车拍成连环画</span><span class="h">怎么把一整趟车记在一张纸上？</span><span class="st">可以学了</span></a></li><li data-n="k5" data-of="4" class="ready"><a href="lessons/k05.html"><span class="n">5</span><span class="t">照着线开车</span><span class="h">反过来，只给你一条线，你能把车开出来吗？</span><span class="st">可以学了</span></a></li><li data-n="k6" data-of="4" class="ready"><a href="lessons/k06.html"><span class="n">6</span><span class="t">谁更快</span><span class="h">两辆车，怎么看出谁快？</span><span class="st">可以学了</span></a></li><li data-n="k7" data-of="4" class="ready"><a href="lessons/k07.html"><span class="n">7</span><span class="t">速度表上的 60</span><span class="h">速度表上的 60 是什么意思？</span><span class="st">可以学了</span></a></li><li data-n="k8" data-of="4" class="ready"><a href="lessons/k08.html"><span class="n">8</span><span class="t">把速度表也拍成照片</span><span class="h">能不能把速度表也拍成一排照片？</span><span class="st">可以学了</span></a></li><li data-n="k9" data-of="4" class="ready"><a href="lessons/k09.html"><span class="n">9</span><span class="t">轻踩和重踩</span><span class="h">轻踩和重踩油门，差在哪？</span><span class="st">可以学了</span></a></li><li data-n="k10" data-of="4" class="ready"><a href="lessons/k10.html"><span class="n">10</span><span class="t">数格子算路程</span><span class="h">只看速度图，能算出走了多远吗？</span><span class="st">可以学了</span></a></li><li data-n="k11" data-of="4" class="ready"><a href="lessons/k11.html"><span class="n">11</span><span class="t">越开越快走了多远</span><span class="h">越开越快的时候，走了多远？</span><span class="st">可以学了</span></a></li><li data-n="k12" data-of="4" class="ready"><a href="lessons/k12.html"><span class="n">12</span><span class="t">刹车要留多远</span><span class="h">车速快一倍，刹车要多留多远？</span><span class="st">新版：三维画面，自己踩刹车</span></a></li></ol>
     <p class="booknote">课本对照（学完这一段再看：同样的事，课本上怎么写）</p>
     <ol class="cards bookcards"><li data-n="1" class="ready"><a href="lessons/01.html"><span class="n">对照 1</span><span class="t">车在哪：位置、位移、路程</span><span class="h">往前开 40 m、又倒回 10 m，车到底“走了多远”？</span><span class="st">可以学了</span></a></li><li data-n="2" class="ready"><a href="lessons/02.html"><span class="n">对照 2</span><span class="t">多快：速度</span><span class="h">x-t 图上的线有的地方陡、有的地方平，陡代表什么？</span><span class="st">可以学了</span></a></li><li data-n="3" class="ready"><a href="lessons/03.html"><span class="n">对照 3</span><span class="t">速度怎么变：加速度</span><span class="h">速度表的指针一直在动，“变得有多快”怎么描述？</span><span class="st">可以学了</span></a></li><li data-n="4" class="ready"><a href="lessons/04.html"><span class="n">对照 4</span><span class="t">反过来：从速度算距离</span><span class="h">知道速度怎么变，能不能反过来算出车走了多远？</span><span class="st">可以学了</span></a></li><li data-n="5" class="ready"><a href="lessons/05.html"><span class="n">对照 5</span><span class="t">停下来：刹车距离和反应时间</span><span class="h">只知道车速和刹车的减速度，不知道刹了多久，停车要多远？</span><span class="st">可以学了</span></a></li></ol>
     <h3 class="seg">第二段 · 为什么会这样动<small>力从哪来，力怎么让速度变</small></h3>

@@ -18,9 +18,10 @@ const s = { goal: 0, t: 0, x: 0, v: 0, run: false, done: new Set() };
 const btn1 = [...$('pick1').querySelectorAll('button')];
 const show = () => kpis('k1', [['车速：每秒', `${Math.round(s.v)}`, '米', 'v'], ['推了', `${Math.round(s.x)}`, '米', 'x'], ['做的功', `${Math.round(F * s.x)}`, '焦', 'E']]);
 btn1.forEach((b) => b.addEventListener('click', () => { Object.assign(s, { goal: +b.dataset.v, t: 0, x: 0, v: 0, run: true }); btn1.forEach((x) => x.setAttribute('aria-pressed', x === b)); }));
+c1.rate = 3;
 c1.step = (dt) => {
   if (!s.run) return false;
-  const a = F / M; s.t += dt * 3; s.v = Math.min(s.goal, a * s.t); s.x = s.v * s.v / (2 * a);
+  const a = F / M; s.t += dt * c1.rate; s.v = Math.min(s.goal, a * s.t); s.x = s.v * s.v / (2 * a);
   if (s.v >= s.goal) {
     s.run = false; s.done.add(s.goal); $(`d${s.goal}`).textContent = `${s.x}`; $(`w${s.goal}`).textContent = `${F * s.x}`;
     if (s.done.size === 3) { B.unlock('b2', '5 万、20 万、45 万焦。'); G.reveal('g1'); G.echo('g1', 'echo1'); }

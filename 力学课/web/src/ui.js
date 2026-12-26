@@ -5,7 +5,7 @@ import { rng } from './mech.js';
 export const $ = (id) => document.getElementById(id);
 export const TAU = Math.PI * 2;
 export const T = {};
-const NAMES = ['panel', 'panel2', 'ink', 'ink2', 'ink3', 'line', 'x', 'v', 'a', 'F', 'm', 'E', 'p', 'ok', 'no', 'road'];
+const NAMES = ['panel', 'panel2', 'ink', 'ink2', 'ink3', 'line', 'x', 'v', 'a', 'F', 'm', 'E', 'Es', 'Eh', 'p', 'ok', 'no', 'road'];
 export const FONT = '"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif';
 export const NUM = '"Barlow Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif';
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -24,6 +24,10 @@ export class Fig {
   constructor(id, { ratio = .62, maxH = 420, minH = 200 } = {}) {
     this.c = $(id); this.g = this.c.getContext('2d'); this.ratio = ratio; this.maxH = maxH; this.minH = minH;
     this.visible = true; this.dirty = true; this.c._fig = this;
+    this.rate = 1;                                   // 动画比真实快几倍；不是 1 就在图下面写出来（start 里更新）
+    this.touch = false; this.wait = 0;               // 手指按在图上时每帧都画，“减少动画”时也一样
+    this.c.addEventListener('pointerdown', () => { this.touch = true; });
+    for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => { this.touch = false; });
     if (io) io.observe(this.c);
     if (window.ResizeObserver) new ResizeObserver(() => { this.dirty = true; }).observe(this.c.parentElement);
     figs.push(this);
@@ -46,6 +50,19 @@ export class Fig {
     this.draw(g, this.w, this.h);
   }
   step() { return false; }
+  /** 图下面那行“动画慢放到 …”，按 rate 生成 */
+  tag() {
+    if (this.shown === this.rate) return;
+    this.shown = this.rate;
+    if (!this.note) { this.note = document.createElement('p'); this.note.className = 'rate'; this.c.after(this.note); }
+    this.note.textContent = rateText(this.rate); this.note.hidden = !this.note.textContent;
+  }
+}
+/** 1 = 和真的一样快，不用写 */
+export function rateText(r) {
+  if (Math.abs(r - 1) < .02) return '';
+  const n = r < .2 ? `${1 / Math.round(1 / r) === 1 ? 1 : `1/${Math.round(1 / r)}`}` : `${Math.round(r * (r < 10 ? 10 : 1)) / (r < 10 ? 10 : 1)} 倍`;
+  return r < 1 ? `动画慢放到 ${n}` : `动画放快到 ${n}`;
 }
 
 /** 每帧：屏幕里的图要么在动、要么有改动才重画 */
@@ -64,8 +81,13 @@ export function start() {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     for (const f of figs) {
       if (!f.visible) continue;
-      const moving = !REDUCED && f.step(dt);
-      if (moving || f.dirty) { f.render(); f.dirty = false; }
+      const moving = f.step(dt);
+      f.tag();
+      if (moving) f.dirty = true;
+      // 系统开了“减少动画”：算还是照算（不然过不了关），画面改成 0.4 秒换一张的连环画
+      f.wait = Math.max(0, f.wait - dt);
+      if (REDUCED && !f.touch && f.wait > 0) continue;
+      if (f.dirty) { f.render(); f.dirty = false; f.wait = REDUCED ? .4 : 0; }
     }
     requestAnimationFrame(loop);
   };

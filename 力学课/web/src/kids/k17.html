@@ -56,7 +56,8 @@
 <section class="beat" id="b5" data-gate="找出让车最后稳在每秒 20 米的推力。">
   <span class="num">第 5 步 · 挑战</span>
   <h2>油门踩住不动，车会一直变快吗？</h2>
-  <p>车开得越快，空气往后顶得越厉害。往后拖的力跟着车速变。</p>
+  <p>换一辆 3000 千克的厢式货车。它的货厢又高又方，迎面的空气顶得厉害。</p>
+  <p>开得越快，空气往后顶得越厉害。往后拖的力跟着车速变。</p>
   <p>下面表里，车速是每秒几米，往后拖的力是几牛。</p>
   <table class="tb">
     <tr><th style="white-space:nowrap">车速</th><td>10</td><td>20</td><td>30</td><td>40</td></tr>
@@ -65,12 +66,12 @@
   <p>选一个推力，一直不变，从停着开始开。看车速最后停在哪。</p>
   <p>任务：找出让车最后稳在每秒 20 米的推力。</p>
   <div class="fig">
-    <canvas id="c2" aria-label="上面是车和两个红色箭头，往后拖的箭头随车速变长；下面是速度-时间图，线先往上，后来变平"></canvas>
+    <canvas id="c2" aria-label="上面是厢式货车和两个红色箭头，往后拖的箭头随车速变长；下面是速度-时间图，线先往上，后来变平"></canvas>
     <div class="row" id="pick2" role="group" aria-label="往前推的力"><span class="cap">往前推：</span><button class="btn" type="button" data-v="500">500 牛</button><button class="btn" type="button" data-v="1000">1000 牛</button><button class="btn" type="button" data-v="2000">2000 牛</button><button class="btn" type="button" data-v="3500">3500 牛</button></div>
     <div class="kpis" id="k2"></div>
     <p class="cap" id="cap2"></p>
   </div>
-  <p class="cap">时间很长，动画放快了 10 倍。表里的数是取整的。</p>
+  <p class="cap">时间很长，所以动画放得很快。表里的数是取整的，地面拖的那一点也算在里面。</p>
 </section>
 
 <section class="beat" id="b6">

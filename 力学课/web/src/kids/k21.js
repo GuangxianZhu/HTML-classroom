@@ -18,9 +18,10 @@ const s1 = { how: -1, t: 0, run: false, done: new Set() };
 const btn1 = [...$('pick1').querySelectorAll('button')];
 btn1.forEach((b) => b.addEventListener('click', () => { Object.assign(s1, { how: +b.dataset.v, t: 0, run: true }); btn1.forEach((x) => x.setAttribute('aria-pressed', x === b)); ['f0', 'f1', 'u0', 'u1'].forEach((id) => { $(id).textContent = '？'; }); $('cap1').textContent = ''; }));
 const dist = (a, t) => (t < PUSH_T ? a * t * t / 2 : a * PUSH_T * PUSH_T / 2 + a * PUSH_T * (t - PUSH_T));   // 推 1 秒，然后一直滑
+c1.rate = .8;
 c1.step = (dt) => {
   if (!s1.run) return false;
-  s1.t = Math.min(3, s1.t + dt * .8);
+  s1.t = Math.min(3, s1.t + dt * c1.rate);
   if (s1.t >= PUSH_T && $('f0').textContent === '？') { $('f0').textContent = `${F} 牛，往左`; $('f1').textContent = `${F} 牛，往右`; }
   if (s1.t >= 3) {
     s1.run = false; s1.done.add(s1.how); $('u0').textContent = '往左，每秒 4 米'; $('u1').textContent = '往右，每秒 2 米';

@@ -1,6 +1,6 @@
 // 启 30 · 劲去哪了：车从 20 米高的坡顶滑到平地再刹停，一根条分三段（高处存着的劲 → 动能 → 热），总长一直是 200000 焦 → 起名字“能量” → 坡上有摩擦：记账
 import { $, Fig, T, txt, start, kpis, ctl, calc } from '../ui.js';
-import { carAt, beats, kidGuesses, kidQuiz, kidChrome, rr } from '../kid.js';
+import { carAt, beats, energyBar, kidGuesses, kidQuiz, kidChrome, rr } from '../kid.js';
 import { KGEN } from './problems.js';
 
 kidChrome(30);
@@ -15,19 +15,19 @@ const c1 = new Fig('c1', { ratio: (w) => (w < 500 ? .62 : .34), maxH: 300, minH:
 const s = { ph: 0, x: 0, v: 0, heat: 0, auto: false };   // ph：0 坡顶 1 下坡 2 平地滑 3 刹车 4 停住
 const yAt = (x) => Math.max(0, H * (1 - x / SL));
 const parts = () => { const hi = 10000 * yAt(s.x), heat = s.heat; return [hi, Math.max(0, TOT - hi - heat), heat]; };
-const show = () => { const [a, b, c] = parts().map((x) => Math.round(x / 1000) * 1000); kpis('k1', [['高处存着', `${a}`, '焦', 'x'], ['动能', `${TOT - a - c}`, '焦', 'E'], ['热', `${c}`, '焦', 'F'], ['加起来', `${TOT}`, '焦']]); void b; };
+const show = () => { const [a, b, c] = parts().map((x) => Math.round(x / 1000) * 1000); kpis('k1', [['高处存着', `${a}`, '焦', 'Es'], ['动能', `${TOT - a - c}`, '焦', 'E'], ['热', `${c}`, '焦', 'Eh'], ['加起来', `${TOT}`, '焦']]); void b; };
 const reset = () => { Object.assign(s, { ph: 0, x: 0, v: 0, heat: 0, auto: false }); $('go1').disabled = false; $('br1').disabled = true; $('cap1').textContent = '车停在坡顶，20 米高。'; show(); c1.dirty = true; };
 $('go1').addEventListener('click', () => { if (s.ph === 0) { s.ph = 1; $('go1').disabled = true; $('cap1').textContent = '高度在降，动能在涨。'; } });
 $('br1').addEventListener('click', () => { if (s.ph === 2) { s.ph = 3; $('br1').disabled = true; $('cap1').textContent = '刹车在把动能变成热。'; } });
 $('re1').addEventListener('click', reset);
 c1.step = (dt) => {
   if (s.ph === 0 || s.ph === 4) return false;
-  dt = Math.min(dt, .05);
+  dt = Math.min(dt, .05); c1.rate = s.ph === 2 ? .35 : 1;
   if (s.ph === 1) {
     s.v = Math.max(1.5, Math.sqrt(20 * (H - yAt(s.x)))); s.x += s.v * dt * (SL / Math.hypot(SL, H));
     if (s.x >= SL) { s.x = SL; s.v = 20; s.ph = 2; $('br1').disabled = false; $('cap1').textContent = '到平地了，每秒 20 米。踩刹车吧。'; }
   } else if (s.ph === 2) {
-    s.x += s.v * dt * .35;   // 平地上画慢一点，留出点按钮的时间
+    s.x += s.v * dt * c1.rate;   // 平地上画慢一点，留出点按钮的时间
     if (s.x > 68) { s.ph = 3; s.auto = true; $('br1').disabled = true; $('cap1').textContent = '路快到头了，替你踩了刹车。'; }
   } else {
     const d = s.v * dt; s.x += d; s.heat = Math.min(TOT, s.heat + BRK * d); s.v = Math.sqrt(Math.max(0, 2 * (TOT - s.heat) / 1000));
@@ -42,12 +42,10 @@ c1.draw = function (g, w, h) {
   txt(g, '20 米高', X(0) + 2, Y(H) - 22, { c: T.ink3, size: 11.5 });
   const on = s.x < SL, ang = on ? Math.atan2(H, SL) : 0, L = 34;
   carAt(g, X(s.x) + (on ? 4 : 0), Y(yAt(s.x)) - 8, L, { rot: ang });
-  if (s.ph === 3) { g.fillStyle = T.F; g.globalAlpha = .7; for (const dx of [-10, 10]) { g.beginPath(); g.arc(X(s.x) + dx, Y(0) - 3, 4, 0, 6.3); g.fill(); } g.globalAlpha = 1; txt(g, '刹车发热', X(s.x), Y(0) + 16, { c: T.F, size: 11.5, w: 700, a: 'center' }); }
+  if (s.ph === 3) { g.fillStyle = T.Eh; g.globalAlpha = .8; for (const dx of [-10, 10]) { g.beginPath(); g.arc(X(s.x) + dx, Y(0) - 3, 4, 0, 6.3); g.fill(); } g.globalAlpha = 1; txt(g, '刹车发热', X(s.x), Y(0) + 16, { c: T.Eh, size: 11.5, w: 700, a: 'center' }); }
   // 一根条，三段
-  const bx = 14, bw = w - 28, by = h - 40, P = parts(), C = [T.x, T.E, T.F], N = ['高处存着', '动能', '热'];
-  g.fillStyle = T.line; rr(g, bx, by, bw, 20, 4); g.fill();
-  let x = bx;
-  P.forEach((v, i) => { const ww = bw * v / TOT; if (ww > .5) { g.fillStyle = C[i]; g.fillRect(x, by, ww, 20); if (ww > 46) txt(g, N[i], x + ww / 2, by + 14, { c: T.panel, size: 11.5, w: 700, a: 'center' }); } x += ww; });
+  const bx = 14, bw = w - 28, by = h - 40;
+  energyBar(g, bx, by, bw, 20, parts().map((v) => v / TOT), ['高处存着', '动能', '热']);
   txt(g, '整根条：200000 焦', bx, by - 7, { c: T.ink2, size: 12, w: 700 });
   txt(g, `每秒 ${Math.round(s.v)} 米`, w - 10, 20, { c: T.v, size: 13, w: 700, a: 'right' });
 };

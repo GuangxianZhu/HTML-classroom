@@ -18,12 +18,12 @@ const NAMES = { 5: '沙地', 2: '柏油路', 0.5: '冰面' };
 const c1 = new Fig('c1', { ratio: (w) => (w < 500 ? 1.1 : .6), maxH: 450, minH: 350 });
 const s1 = { dec: 0, t: 0, run: false, done: new Set() };
 const btn1 = [...$('pick1').querySelectorAll('button')];
-btn1.forEach((b) => b.addEventListener('click', () => { Object.assign(s1, { dec: +b.dataset.v, t: 0, run: true }); btn1.forEach((x) => x.setAttribute('aria-pressed', x === b)); }));
+btn1.forEach((b) => b.addEventListener('click', () => { Object.assign(s1, { dec: +b.dataset.v, t: 0, run: true }); c1.rate = s1.dec < 1 ? 4 : 1; btn1.forEach((x) => x.setAttribute('aria-pressed', x === b)); }));
 const vAt = (dec, t) => Math.max(0, V0 - dec * t), xAt = (dec, t) => { const k = Math.min(t, V0 / dec); return V0 * k - dec * k * k / 2; };
 c1.step = (dt) => {
   if (!s1.run) return false;
   const end = V0 / s1.dec;
-  s1.t = Math.min(end, s1.t + dt * (s1.dec < 1 ? 4 : 1));
+  s1.t = Math.min(end, s1.t + dt * c1.rate);
   if (s1.t >= end) {
     s1.run = false; s1.done.add(s1.dec);
     $(`a${s1.dec}`).textContent = `${s1.dec}`; $(`d${s1.dec}`).textContent = `${xAt(s1.dec, end)} 米`;
@@ -34,7 +34,7 @@ c1.step = (dt) => {
 // 线的名字：冰面那条写在线中间，另外两条写在线落到 0 的地方，免得挤在一起
 const lab1 = (g, X, Y, d, c, w) => (d < 1 ? txt(g, NAMES[d], X(V0 / d / 2) + 6, Y(V0 / 2) - 5, { c, size: 12, w }) : txt(g, NAMES[d], X(V0 / d) + 5, Y(0) - 8, { c, size: 12, w }));
 c1.draw = function (g, w, h) {
-  const y = 64, len = 112, px = (w - 44) / len, sx = (m) => 22 + m * px;
+  const y = 64, len = 112, x0 = 74, px = (w - x0 - 22) / len, sx = (m) => x0 + m * px;   // 左边留出画“往后拖”箭头的地方
   g.fillStyle = T.road; g.globalAlpha = .15; g.fillRect(0, y - 30, w, 32); g.globalAlpha = 1;
   g.strokeStyle = T.ink3; g.lineWidth = 2; g.beginPath(); g.moveTo(0, y + 1); g.lineTo(w, y + 1); g.stroke();
   const lab = px * 10 < 44 ? 20 : 10;
@@ -42,7 +42,7 @@ c1.draw = function (g, w, h) {
   for (const d of s1.done) if (d !== s1.dec) { const x = sx(xAt(d, 99)); g.strokeStyle = T.ink3; g.setLineDash([3, 3]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y - 30); g.lineTo(x, y); g.stroke(); g.setLineDash([]); txt(g, NAMES[d], x - 3, y - 34, { c: T.ink3, size: 11.5, a: 'right' }); }
   const L = Math.max(30, CAR_L * px), x = s1.dec ? xAt(s1.dec, s1.t) : 0, cx = sx(x) - L / 2;
   carAt(g, cx, y - 6 - L * .2, L, {});
-  if (s1.dec && vAt(s1.dec, s1.t) > 0) farrow(g, cx - L / 2 - 2, y - 14, -1, 0, 10 + s1.dec * 9, s1.dec >= 2 ? '地面往后拖' : '', { side: 1 });
+  if (s1.dec && vAt(s1.dec, s1.t) > 0) { const len = 10 + s1.dec * 6; farrow(g, cx - L / 2 - 2, y - 14, -1, 0, len, ''); if (s1.dec >= 2) txt(g, '地面往后拖', Math.max(4, cx - L / 2 - len / 2 - 33), y - 34, { c: T.F, size: 12.5, w: 700 }); }
   const box = { x: 44, y: 124, w: w - 62, h: h - 124 - 44 };
   const { X, Y } = vtGrid(g, box, { t1: 20, v1: 12, vs: 2, ts: 2, note: '↑ 越往上越快（每秒几米）' });
   for (const d of s1.done) if (d !== s1.dec) { vline(g, [{ t: 0, v: V0 }, { t: V0 / d, v: 0 }], X, Y, T.ink3, 2.5, .5); lab1(g, X, Y, d, T.ink3, 500); }

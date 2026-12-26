@@ -17,9 +17,10 @@ const c1 = new Fig('c1', { ratio: (w) => (w < 500 ? .95 : .5), maxH: 400, minH: 
 const s1 = { v: 0, t: 0, run: false, done: new Set() };
 const btn1 = [...$('pick1').querySelectorAll('button')];
 btn1.forEach((b) => b.addEventListener('click', () => { Object.assign(s1, { v: +b.dataset.v, t: 0, run: true }); btn1.forEach((x) => x.setAttribute('aria-pressed', x === b)); }));
+c1.rate = .7;
 c1.step = (dt) => {
   if (!s1.run) return false;
-  s1.t = Math.min(TF, s1.t + dt * .7);
+  s1.t = Math.min(TF, s1.t + dt * c1.rate);
   if (s1.t >= TF) {
     s1.run = false; s1.done.add(s1.v); $(`t${s1.v}`).textContent = '3'; $(`x${s1.v}`).textContent = `${s1.v * 3}`;
     if (s1.done.size === 3) { B.unlock('b2', '三次都是 3 秒落地，和蓝球一起。'); G.reveal('g1'); G.echo('g1', 'echo1'); }
@@ -50,9 +51,10 @@ const s2 = { t: 0, run: false, d: 0, hit: null, ok: false };
 const lead = ctl('s2', (v) => `${v} 米`, () => { if (!s2.run) { s2.t = 0; s2.hit = null; s2.d = lead.v; $('cap2').textContent = `离靶子还有 ${lead.v} 米的时候松手。`; } c2.dirty = true; });
 $('go2').addEventListener('click', () => { Object.assign(s2, { t: 0, run: true, d: lead.v, hit: null }); });
 const relT = () => (TG - s2.d - X0) / VD;                          // 飞到松手的地方要几秒
+c2.rate = .9;
 c2.step = (dt) => {
   if (!s2.run) return false;
-  s2.t += dt * .9;
+  s2.t += dt * c2.rate;
   if (s2.t >= relT() + TF && s2.hit === null) {
     s2.hit = TG - s2.d + VD * TF; const off = s2.hit - TG;
     $('cap2').textContent = off === 0 ? '正中靶子！包裹掉 3 秒，这 3 秒它还往前飞了 20 × 3 = 60 米。' : `落在靶子前面 ${off} 米的地方，飞过头了。包裹松手以后还在往前飞。`;
@@ -66,10 +68,11 @@ c2.draw = function (g, w, h) {
   g.strokeStyle = T.ink3; g.lineWidth = 2; g.beginPath(); g.moveTo(0, bot); g.lineTo(w, bot); g.stroke();
   g.fillStyle = T.F; rr(g, X(TG) - 14, bot - 4, 28, 8, 2); g.fill(); txt(g, '靶子', X(TG), bot + 22, { c: T.F, size: 12, w: 700, a: 'center' });
   const xr = TG - s2.d; g.strokeStyle = T.ink3; g.setLineDash([4, 4]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(xr), top - 12); g.lineTo(X(xr), bot); g.stroke(); g.setLineDash([]);
-  txt(g, '在这里松手', X(xr), bot + 22, { c: T.ink3, size: 11.5, a: s2.d < 30 ? 'right' : 'center' });
+  if (s2.d < 30) txt(g, '在这里松手', X(xr) - 6, (top + bot) / 2, { c: T.ink3, size: 11.5, a: 'right' });   // 离靶子太近就写到虚线中间，免得两行字叠住
+  else txt(g, '在这里松手', X(xr), bot + 22, { c: T.ink3, size: 11.5, a: 'center' });
   const xd = Math.min(X0 + VD * s2.t, 85), tr = relT(), tt = Math.max(0, Math.min(TF, s2.t - tr));
   g.fillStyle = T.ink2; rr(g, X(xd) - 15, top - 9, 30, 9, 3); g.fill(); g.fillRect(X(xd) - 22, top - 12, 14, 3); g.fillRect(X(xd) + 8, top - 12, 14, 3);
-  txt(g, '每秒 20 米 →', X(xd), top - 20, { c: T.ink3, size: 11.5, a: 'center' });
+  txt(g, '每秒 20 米 →', Math.max(40, X(xd)), top - 20, { c: T.ink3, size: 11.5, a: 'center' });
   const px = s2.t < tr ? xd : xr + VD * tt, py = s2.t < tr ? 2 : 5 * tt * tt;
   if (s2.t >= tr) { g.strokeStyle = T.a; g.lineWidth = 2; g.globalAlpha = .5; g.beginPath(); for (let u = 0; u <= tt; u += .1) g.lineTo(X(xr + VD * u), Y(5 * u * u) + 4); g.stroke(); g.globalAlpha = 1; }
   g.fillStyle = T.a; rr(g, X(px) - 6, Y(py) + 1, 12, 10, 2); g.fill();

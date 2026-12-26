@@ -13,6 +13,7 @@ const G = kidGuesses({
 const M = 1000, ROADS = { 8000: '干路', 4000: '湿路', 1000: '冰面' };
 const need = (v, r) => M * v * v / r;
 
+const pace = (v) => .16 + v / 60;                                 // 动画里每秒转过这个半圆的几分之几
 /** 一个半圆形弯道（从上往下看）。o = { n, radius, grip()，speed()，onRun(v, ok) } */
 function bend(o) {
   const f = new Fig(`c${o.n}`, { ratio: (w) => (w < 500 ? .78 : .4), maxH: 330, minH: 270 });
@@ -22,10 +23,10 @@ function bend(o) {
     kpis(`k${o.n}`, [['拐弯要的力', `${need(v, o.radius)}`, '牛', 'F'], ['轮胎最多能抓', `${gp}`, '牛', 'F'], ['弯的半径', `${o.radius}`, '米']]);
   };
   const reset = () => { Object.assign(s, { u: 0, run: false, out: false, d: 0 }); show(); f.dirty = true; };
-  $(`go${o.n}`).addEventListener('click', () => { Object.assign(s, { u: 0, run: true, out: false, d: 0, v: o.speed(), grip: o.grip() }); show(); });
+  $(`go${o.n}`).addEventListener('click', () => { Object.assign(s, { u: 0, run: true, out: false, d: 0, v: o.speed(), grip: o.grip() }); f.rate = pace(s.v) * Math.PI * o.radius / s.v; show(); });
   f.step = (dt) => {
     if (!s.run) return false;
-    const fail = need(s.v, o.radius) > s.grip, rate = .16 + s.v / 60;
+    const fail = need(s.v, o.radius) > s.grip, rate = pace(s.v);
     if (s.out) { s.d += dt * rate * 3; if (s.d > 1.3) { s.run = false; o.onRun(s.v, false, s.grip); } return true; }
     s.u += dt * rate;
     if (fail && s.u >= .3) { s.out = true; return true; }

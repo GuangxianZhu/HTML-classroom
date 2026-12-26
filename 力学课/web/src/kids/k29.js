@@ -27,9 +27,10 @@ const c1 = new Fig('c1', { ratio: (w) => (w < 500 ? .62 : .34), maxH: 300, minH:
 const s = { k: -1, t: 0, run: false, done: new Set() };
 const btn1 = [...$('pick1').querySelectorAll('button')];
 btn1.forEach((b) => b.addEventListener('click', () => { Object.assign(s, { k: +b.dataset.v, t: 0, run: true }); btn1.forEach((x) => x.setAttribute('aria-pressed', x === b)); }));
+c1.rate = 1.5;
 c1.step = (dt) => {
   if (!s.run) return false;
-  s.t += dt * 1.5;
+  s.t += dt * c1.rate;
   if (s.t >= RUN[s.k].T) {
     s.t = RUN[s.k].T; s.run = false; s.done.add(s.k); $(`v${s.k}`).textContent = '每秒 20 米'; $(`t${s.k}`).textContent = `${Math.round(RUN[s.k].T * 10) / 10}`;
     if (s.done.size === 3) { B.unlock('b2', '三个坡，到底都是每秒 20 米。'); G.reveal('g1'); G.echo('g1', 'echo1'); }

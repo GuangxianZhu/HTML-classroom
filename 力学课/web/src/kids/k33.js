@@ -23,6 +23,7 @@ btn1.forEach((b) => b.addEventListener('click', () => { btn1.forEach((x) => x.se
 c1.step = (dt) => {
   if (!s.run) return false;
   const W = WAYS[s.k];
+  c1.rate = s.u < 0 ? 1 : W.t / W.show;
   s.u += Math.min(dt, .05) / (s.u < 0 ? 1 : W.show);   // u < 0：还没开始停，匀速滑过来
   if (s.u >= 1) {
     s.u = 1; s.run = false; s.done.add(s.k); $(`f${s.k}`).textContent = `${W.F}`;
@@ -42,7 +43,6 @@ c1.draw = function (g, w, h) {
   man(g, x, y);
   if (s.u >= 0 && s.u < 1) { const len = 16 + 22 * Math.log10(W.F / 100); farrow(g, x + 14 + len, y - 38, -1, 0, len, ''); txt(g, `${W.F} 牛`, x + 20 + len, y - 34, { c: T.F, size: 13, w: 700 }); }
   txt(g, s.u < 0 ? '每秒 10 米' : s.u < 1 ? W.by : `${W.n}：${W.t} 秒停住，${W.F} 牛`, w / 2, 24, { c: s.u < 1 ? T.ink2 : T.v, size: 13.5, w: 700, a: 'center' });
-  txt(g, W.t > 1 ? '动画放快了' : W.t < 1 ? '动画放慢了很多' : '', w - 8, h - 8, { c: T.ink3, size: 11.5, a: 'right' });
 };
 function man(g, x, y) {   // 坐着的人：头、身子、腿
   g.fillStyle = T.ink2; g.beginPath(); g.arc(x, y - 52, 9, 0, 6.3); g.fill();

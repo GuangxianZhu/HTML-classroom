@@ -179,7 +179,7 @@ export function vtGrid(g, box, { t1, v1, vs = 5, ts = 1, vfmt = (v) => `${v}`, n
   g.stroke();
   g.strokeStyle = T.ink3; g.beginPath(); g.moveTo(box.x, Y(0)); g.lineTo(box.x + box.w, Y(0)); g.stroke();
   for (let t = 0; t <= t1 + 1e-9; t += ts * tl) txt(g, `${t}`, X(t), box.y + box.h + 14, { c: T.ink3, size: 11, a: 'center', f: NUM });
-  txt(g, '秒', box.x + box.w + 4, box.y + box.h + 14, { c: T.ink3, size: 11 });
+  txt(g, '秒', box.x + box.w + (t1 >= 100 ? 10 : t1 >= 10 ? 7 : 4), box.y + box.h + 14, { c: T.ink3, size: 11 });
   const every = (box.h / (v1 / vs)) < 15 ? 2 : 1;
   for (let v = 0, k = 0; v <= v1 + 1e-9; v += vs, k++) if (k % every === 0) txt(g, vfmt(v), box.x - 5, Y(v) + 4, { c: T.ink3, size: 11, a: 'right', f: NUM });
   txt(g, '时间往右走 →', box.x + box.w, box.y + box.h + 30, { c: T.ink3, size: 11.5, a: 'right' });
@@ -260,6 +260,18 @@ export function line(g, pts, X, Y, c, lw = 3, alpha = 1) {
   if (pts.length < 2) return;
   g.save(); g.globalAlpha = alpha; g.strokeStyle = c; g.lineWidth = lw; g.lineJoin = 'round'; g.lineCap = 'round';
   g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(X(p.t), Y(p.x)) : g.moveTo(X(p.t), Y(p.x)))); g.stroke(); g.restore();
+}
+/** 能量条：一根条分三段，存着的 / 动能 / 热。同一个棕色系的深浅，热加斜纹 */
+export function energyBar(g, x, y, w, h, parts, names, minText = 46) {
+  const C = [T.Es, T.E, T.Eh];
+  g.fillStyle = T.line; rr(g, x, y, w, h, 4); g.fill();
+  parts.forEach((v, i) => {
+    const ww = w * v; if (ww <= .5) return;
+    g.fillStyle = C[i]; g.fillRect(x, y, ww, h);
+    if (i === 2) { g.save(); g.beginPath(); g.rect(x, y, ww, h); g.clip(); g.strokeStyle = T.panel; g.globalAlpha = .28; g.lineWidth = 2; g.beginPath(); for (let k = -h; k < ww; k += 8) { g.moveTo(x + k, y + h); g.lineTo(x + k + h, y); } g.stroke(); g.restore(); }
+    if (ww > minText) txt(g, names[i], x + ww / 2, y + h * .7, { c: T.panel, size: 11.5, w: 700, a: 'center' });
+    x += ww;
+  });
 }
 /** 照相的闪光 */
 export function flash(g, w, h, a) { if (a <= 0) return; g.fillStyle = '#fff'; g.globalAlpha = a * .45; g.fillRect(0, 0, w, h); g.globalAlpha = 1; }

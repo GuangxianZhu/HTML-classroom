@@ -15,9 +15,10 @@ const G = kidGuesses({
 const c1 = new Fig('c1', { ratio: (w) => (w < 500 ? 1.05 : .52), maxH: 420, minH: 360 });
 const s1 = { t: 0, run: false, n: 0 };
 $('go1').addEventListener('click', () => { Object.assign(s1, { t: 0, run: true, n: 0 }); [1, 2, 3].forEach((k) => { $(`v${k}`).textContent = '？'; $(`d${k}`).textContent = '？'; }); });
+c1.rate = .5;
 c1.step = (dt) => {
   if (!s1.run) return false;
-  s1.t = Math.min(3, s1.t + dt * .5);
+  s1.t = Math.min(3, s1.t + dt * c1.rate);
   while (s1.n < Math.floor(s1.t + 1e-6)) { s1.n++; $(`v${s1.n}`).textContent = `${10 * s1.n}`; $(`d${s1.n}`).textContent = `${5 * s1.n * s1.n}`; }
   if (s1.t >= 3) { s1.run = false; B.unlock('b2', '3 秒掉了 45 米，差不多 15 层楼。'); G.reveal('g1'); G.echo('g1', 'echo1'); }
   return true;

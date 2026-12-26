@@ -34,9 +34,10 @@ const read = (dir, st) => W + dir * [100, 0, -100][st];
 const go = (dir) => { if (s1.run || (dir > 0 && s1.pos > 0) || (dir < 0 && s1.pos === 0)) return; Object.assign(s1, { dir, t: 0, run: true }); };
 $('up1').addEventListener('click', () => go(1)); $('dn1').addEventListener('click', () => go(-1));
 const btns = () => { $('up1').disabled = s1.run || s1.pos > 0; $('dn1').disabled = s1.run || s1.pos === 0; };
+c1.rate = .8;
 c1.step = (dt) => {
   if (!s1.run) return false;
-  const st0 = stage(s1.t); s1.t = Math.min(7, s1.t + dt * .8);
+  const st0 = stage(s1.t); s1.t = Math.min(7, s1.t + dt * c1.rate);
   $(`${s1.dir > 0 ? 'u' : 'd'}${st0}`).textContent = `${read(s1.dir, st0)} 牛`;
   if (s1.t >= 7) { s1.run = false; s1.pos = s1.dir > 0 ? 20 : 0; s1.done.add(s1.dir); if (s1.done.size === 2) { B.unlock('b2', '上下都坐过了。'); G.reveal('g1'); G.echo('g1', 'echo1'); } }
   btns(); return true;

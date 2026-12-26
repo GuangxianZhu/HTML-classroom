@@ -17,9 +17,10 @@ function crash(id, { W, onEnd }) {
   const fig = new Fig(id, { ratio: (w) => (w < 500 ? .4 : .2), maxH: 170, minH: 140 });
   const s = { on: false, hit: false, after: 0, xa: 6, xb: 34, va: 20, vb: 0, mb: 1000 };
   fig.go = (o) => Object.assign(s, { on: true, hit: false, after: 0, xa: 6, va: 20 }, o);
+  fig.rate = .5;
   fig.step = (dt) => {
     if (!s.on) return false;
-    dt = Math.min(dt, .05) * .5;
+    dt = Math.min(dt, .05) * fig.rate;
     const px = fig.w / W, gap = (SIZE[1000] + SIZE[s.mb]) / 2 * zoom(fig.w) / px;
     s.xa += s.va * dt; s.xb += s.vb * dt;
     if (!s.hit && s.xb - s.xa <= gap) { s.hit = true; const v = (1000 * s.va + s.mb * s.vb) / (1000 + s.mb); s.va = s.vb = v; s.xb = s.xa + gap; }

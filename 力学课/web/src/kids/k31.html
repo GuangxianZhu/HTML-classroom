@@ -1,28 +1,29 @@
 <section class="beat" id="b1">
   <span class="num">第 1 步 · 问题</span>
   <h2>为什么越快，越难再快？</h2>
-  <p>车停着，油门踩到底，一直不松。车速从 0 涨到每秒 10 米，再涨到 20，再涨到 30。</p>
+  <p>车已经每秒 10 米了，油门踩到底，一直不松。车速涨到 20，再涨到 30，再涨到 40。</p>
   <p>每一段都是快了每秒 10 米。</p>
   <div class="guess" data-guess="g1">
     <p class="q">哪一段用的时间最长？</p>
-    <div class="row"><button class="btn" type="button">一样长，油门没变</button><button class="btn" type="button">第一段，起步最费劲</button><button class="btn" type="button">最后一段，从 20 到 30</button></div>
+    <div class="row"><button class="btn" type="button">一样长，油门没变</button><button class="btn" type="button">第一段，从 10 到 20</button><button class="btn" type="button">最后一段，从 30 到 40</button></div>
     <p class="r" hidden></p>
   </div>
 </section>
 
-<section class="beat" id="b2" data-gate="让车一直加速到每秒 30 米。">
+<section class="beat" id="b2" data-gate="让车一直加速到每秒 40 米。">
   <span class="num">第 2 步 · 动手</span>
   <h2>油门到底，掐表</h2>
   <p>这台发动机油门到底时，每 1 秒能做 50000 焦的功。不多也不少。</p>
-  <p>路很滑，不算摩擦和风。做的功全变成车的动能。</p>
+  <p>不算风。做的功全变成车的动能。</p>
+  <p>起步那一下，要看轮胎抓不抓得住（第 19 小课）。所以从每秒 10 米开始掐表。</p>
   <div class="fig">
-    <canvas id="c1" aria-label="车在路上加速；下面的条表示动能，上面标着每秒 10、20、30 米对应的位置"></canvas>
+    <canvas id="c1" aria-label="车在路上加速；下面的条表示动能，上面标着每秒 10、20、30、40 米对应的位置"></canvas>
     <div class="row"><button class="btn primary" type="button" id="go1">油门踩到底</button></div>
     <div class="kpis" id="k1"></div>
     <table class="tb">
-      <tr><th>车速到了</th><td>10</td><td>20</td><td>30</td></tr>
-      <tr><th>表上几秒</th><td id="t10">？</td><td id="t20">？</td><td id="t30">？</td></tr>
-      <tr><th>这段用了</th><td id="d10">？</td><td id="d20">？</td><td id="d30">？</td></tr>
+      <tr><th>车速到了</th><td>20</td><td>30</td><td>40</td></tr>
+      <tr><th>表上几秒</th><td id="t20">？</td><td id="t30">？</td><td id="t40">？</td></tr>
+      <tr><th>这段用了</th><td id="d20">？</td><td id="d30">？</td><td id="d40">？</td></tr>
     </table>
   </div>
 </section>
@@ -32,7 +33,7 @@
   <h2>每秒做多少功，叫“功率”</h2>
   <p>每 1 秒能做多少功，叫<b class="qE">功率</b>。1 秒做 1 焦，就是 1 瓦。</p>
   <p>这台发动机的功率是 50000 瓦。它给劲的快慢是有数的。</p>
-  <div class="calc"><div>0 到 10：动能要多 50000 焦，用 <b>1 秒</b></div><div>10 到 20：要多 150000 焦，用 <b>3 秒</b></div><div>20 到 30：要多 250000 焦，用 <b>5 秒</b></div></div>
+  <div class="calc"><div>10 到 20：动能要多 150000 焦，用 <b>3 秒</b></div><div>20 到 30：要多 250000 焦，用 <b>5 秒</b></div><div>30 到 40：要多 350000 焦，用 <b>7 秒</b></div></div>
   <p>同样是快每秒 10 米，越往后要添的动能越多。发动机每秒只给这么多，只好多等几秒。</p>
   <p class="key">功率 = 做的功 ÷ 用了几秒。它说的是干活有多快。</p>
   <p class="cap" id="echo1"></p>
@@ -47,8 +48,8 @@
     <div class="calc" id="calc2"></div>
   </div>
   <table class="tb">
-    <tr><th>每秒几米</th><td>5</td><td>10</td><td>25</td><td>50</td></tr>
-    <tr><th>推力几牛</th><td>10000</td><td>5000</td><td>2000</td><td>1000</td></tr>
+    <tr><th>每秒几米</th><td>10</td><td>20</td><td>25</td><td>50</td></tr>
+    <tr><th>推力几牛</th><td>5000</td><td>2500</td><td>2000</td><td>1000</td></tr>
   </table>
   <p class="key">功率不变，车越快，往前的推力越小。</p>
   <p>所以上陡坡要挂低挡慢慢爬：车速慢，推力才大。</p>
