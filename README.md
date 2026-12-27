@@ -65,11 +65,11 @@
 
 用本机 Ollama 把中文描述变成可编辑的 3D 装配。网页可直接调参数、搭零件、播放机构运动。自动生成请用 [Windows x64 版](https://github.com/GuangxianZhu/HTML-classroom/raw/refs/heads/main/MechLab/MechLab-Windows-x64.zip) · [源码和说明](MechLab/)
 
-### [AI 服务器拆解：8 块 GPU 怎么一起干活，显存为什么分两种](https://guangxianzhu.github.io/HTML-classroom/AI%E6%9C%8D%E5%8A%A1%E5%99%A8%E7%88%86%E7%82%B8%E5%9B%BE/index.html)
+### [AI 服务器拆解：跟着一道填空题，看 AI 是怎么学会的](https://guangxianzhu.github.io/HTML-classroom/AI%E6%9C%8D%E5%8A%A1%E5%99%A8%E7%88%86%E7%82%B8%E5%9B%BE/index.html)
 
-8U 八卡训练服务器（H200）一件件拆开，跟着数据走完训练一步。新增显存对比：左边 RTX 5090 的 16 颗 GDDR7，右边 H200 的 6 栋 HBM3E，能拆散热器、剖开叠层，看两边同时搬数据，弄懂 2.7 倍带宽从哪来 · [源码和说明](AI%E6%9C%8D%E5%8A%A1%E5%99%A8%E7%88%86%E7%82%B8%E5%9B%BE/)
+零基础八步课：教 AI 填“今天天气真＿”，题目卡片沿着真实走线从硬盘走到 8 块 GPU，猜错、对答案、商量、拧旋钮，卡片上的数字是网页当场训练算出来的。再让 RTX 5090 和 H200 比赛读显存，剖开 HBM 看 2.7 倍从哪来。八卡服务器也能一件件拆开 · [源码和说明](AI%E6%9C%8D%E5%8A%A1%E5%99%A8%E7%88%86%E7%82%B8%E5%9B%BE/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/AI%E6%9C%8D%E5%8A%A1%E5%99%A8%E7%88%86%E7%82%B8%E5%9B%BE/index.html"><img src="docs/previews/ai-server.webp" width="360" alt="AI 服务器拆解：GDDR7 和 HBM3E 对比，剖开 HBM 叠层"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/AI%E6%9C%8D%E5%8A%A1%E5%99%A8%E7%88%86%E7%82%B8%E5%9B%BE/index.html"><img src="docs/previews/ai-server.webp" width="360" alt="AI 服务器拆解：题目卡片沿着走线送到 8 块 GPU，建议在 NVSwitch 汇合取平均"></a>
 
 ### [H200 显卡拆解：从散热器剖到 TSV](https://guangxianzhu.github.io/HTML-classroom/H200%E6%98%BE%E5%8D%A1%E6%8B%86%E8%A7%A3/index.html)
 

@@ -2,7 +2,7 @@
   "name": "ai-server-viewer-tools",
   "private": true,
   "type": "module",
-  "scripts": { "build": "node make_template.mjs && node make_index.mjs", "test": "node test_viewer.mjs" },
+  "scripts": { "build": "node make_template.mjs && node make_index.mjs", "test": "node test_train.mjs && node test_viewer.mjs" },
   "dependencies": {
     "@gltf-transform/core": "4.1.0",
     "@gltf-transform/extensions": "4.1.0",

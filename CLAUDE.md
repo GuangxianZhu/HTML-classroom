@@ -13,7 +13,7 @@
 | `干法刻蚀机/` | 原创 ICP 刻蚀机教学：离线网页里操作机台跑完一次工艺 |
 | `迷你车床爆炸图/` | 8 合 1 迷你桌面车床：Blender 脚本建模 + 爆炸图 |
 | `万用表爆炸图/` | 数字万用表：Blender 脚本建模 + 原理爆炸图 |
-| `AI服务器爆炸图/` | 8U 八卡 HGX H200 训练服务器：Blender 脚本建模 + 结构 / 原理 / 模型 / 显存对比四种模式（单文件 `index.html`，由 `tools/` 生成，不要手改）：`build_ai_server.py` 建服务器，`build_memory.py` 建显存对比（RTX 5090 的 GDDR7 和 H200 的 HBM3E，`sect` / `cut` 是剖开前后二选一，`lay` 是叠层第几层）；给虚幻 VR 用的 `ai_server.glb` 几何不能变，印字由 `VR_MARK` / `WEB_MARK` 分开；网页源码只有 `viewer_src.html`，对比部分是 `CMP`，数字在 `MEM`，六步文案在 `CSTEPS`，结论标签分估算 / 厂家 / 推断，改文案时保持；改完跑 `启动.bat` → `cd tools && npm run build`，`npm test` 自检；`#compare/步号` 直达，截图用 `?still=1&lite=1` + `window.__viewer.draw()` |
+| `AI服务器爆炸图/` | 8U 八卡 HGX H200 训练服务器：Blender 脚本建模 + 结构 / 原理 / 模型 / 显存对比四种模式（单文件 `index.html`，由 `tools/` 生成，不要手改）：`build_ai_server.py` 建服务器，`build_memory.py` 建显存对比（RTX 5090 的 GDDR7 和 H200 的 HBM3E，`sect` / `cut` 是剖开前后二选一，`lay` 是叠层第几层）；给虚幻 VR 用的 `ai_server.glb` 几何不能变，印字由 `VR_MARK` / `WEB_MARK` 分开；网页源码只有 `viewer_src.html`：「原理」是零基础八步课，`TRAIN` 是网页里真的在训练的小模型（卡片数字都从它算，不要写死），`ROUTES` 是贴着零件走的数据路线（改了建模坐标要同步，自检打射线查穿模），`STEPS` 是文字 + 镜头 + 每段搬什么，`LS` 负责播放（画面只由步号和秒数决定），`Cards` 是不重叠的卡片；对比部分是 `CMP`，数字在 `MEM`，七步文案在 `CSTEPS`，结论标签分估算 / 厂家 / 推断，改文案时保持；改完跑 `启动.bat` → `cd tools && npm run build`，`npm test` 自检；`#learn/步号`、`#compare/步号` 直达，截图用 `?still=1&lite=1` + `window.__viewer.draw()` |
 | `四缸发动机爆炸图/` | 2.0L DOHC 16V 直列四缸：Blender 脚本建模 + 原理爆炸图 |
 | `电流怎么转动磁场/` | 零基础电机课：指南针 → 线圈 → 三相 → 扭矩转速 → 逆变器，九步互动，纯 2D 单文件 |
 | `电动车电机调速/` | 三合一电驱：Blender 脚本建模 + dq 仿真，十章讲扭矩和转速控制；页面并进了 `汽车模拟器/` 的「学」，这里的 `index.html` 只负责跳转，`web/src/` 是课文、三维和仿真的源码，改完到 `汽车模拟器/web` 跑 `node build.mjs` |
