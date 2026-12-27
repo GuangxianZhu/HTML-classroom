@@ -1,69 +1,39 @@
-// 启 29 · 坡顶到坡底：三个一样高（20 米）的坡，到底都是每秒 20 米 → 重力做的功 = 重力 × 落下的高度 = 动能 → 高度 5 / 20 / 45 米对应每秒 10 / 20 / 30 米
-import { $, Fig, T, txt, start, ctl, calc } from '../ui.js';
-import { carAt, beats, kidGuesses, kidQuiz, kidChrome } from '../kid.js';
-import { KGEN } from './problems.js';
+// 启 29 · 坡顶到坡底：三个坡 → 力 × 路一样大 → 自己画坡 → 从多高放手 → 练习
+import { open, practice, chips, $, one, T, RED, COL } from './lab.js';
+import { still, fa, trace } from './push.js';
+import { word, trial, wire, choose, ease, field, onHill, bar, Work } from './work.js';
+import { TASKS, judge, slide, DOWN, UP, sAtH } from './k29.tasks.js';
+import { L } from './k29.letters.js';
+const lab = open(29, L), { makeTrack, runTrack } = Work, X7 = [0, 10, 20, 30, 40, 50, 60], pts = (h) => h.map((y, i) => [i * 10, y]), COLS = ['#a5552e', COL.fast, '#17704b'], NAMES = ['陡坡', '缓坡', '波浪坡'];
+const speed = (runs, t, o = {}) => ({ t1: 8, ts: 1, v1: 32, vs: 10, ...o, lines: runs.map((r) => ({ p: trace(r.R, t), c: r.c })), dots: runs.map((r) => { const k = Math.min(t, r.R.T); return { t: k, v: Math.abs(r.R.at(k).v), c: r.c }; }), texts: [...(o.texts || []), ...runs.filter((r) => r.s && t > 1).map((r, i) => { const k = Math.min(t, r.R.T); return { t: k, v: Math.abs(r.R.at(k).v), dx: r.dx ?? 8, dy: r.dy ?? (i ? 16 : -6), a: r.a || 'left', s: r.s, c: r.c }; })] });
+// ---------------------------------------------------------------- 三个坡
+const SH = [[20, 5, .6, 0, 0, 0, 0], [20, 16.7, 13.3, 10, 6.7, 3.3, 0], [20, 7, 12, 5, 9, 2, 0]], ZS = [9, 0, -9], RUN = SH.map((h) => { const tr = makeTrack(pts(h)); return { tr, R: runTrack({ track: tr, len: tr.L + 14 }) }; }), TM = Math.max(...RUN.map((r) => r.R.T));
+const look = { t0: 0, T: TM + .6, frame(t) {
+  const q = RUN.map((r) => r.R.at(Math.min(t, r.R.T))); return { view: field([...RUN.map((r, i) => ({ k: 'hill', pts: r.tr.pts, z: ZS[i], thin: true, w: 5.4, tail: 24, lead: 8 })), ...RUN.map((r, i) => onHill(r.tr, q[i], { z: ZS[i], color: COLS[i], sc: 1.9 }))], [42, 9.5, 98, 38], { yaw: .3, el: .24, labels: q.map((s, i) => ({ x: s.x + (s.s > RUN[i].tr.L ? 0 : 3), y: s.y + 5.2, z: ZS[i], text: s.s > RUN[i].tr.L ? `${NAMES[i]}：每秒 ${one(s.v)} 米` : NAMES[i], cls: s.s > RUN[i].tr.L ? 'good' : '' })) }), chart: speed(RUN.map((r, i) => ({ R: r.R, c: COLS[i], s: NAMES[i], dy: [-8, 18, -8][i] })), t, { t1: 9 }), read: `最快的那辆每秒 ${one(Math.max(...q.map((s) => s.v)))} 米` };
+} };
+// ---------------------------------------------------------------- 力 × 路：陡坡 25 米长，缓坡 50 米长，同一时刻一样高
+const S1 = makeTrack([[0, 20], [15, 0]]), S2 = makeTrack([[0, 20], [Math.sqrt(2100), 0]]), why = { t0: 0, T: 6, frame(t) {
+  const u = Math.max(0, Math.min(1, (t - .5) / 4.5)), y = 20 * (1 - u), n = Math.min(4, u * 4), put = (S, dx, c, F) => { const e = S.at(S.L * u); return { car: { k: 'car', x: e.x + dx, y: e.y + .06, z: 0, tilt: e.a, sc: 1.7, color: c, s: { wheel: S.L * u * 2 } }, ar: fa([e.x + dx + Math.cos(e.a) * 4.2, e.y + 1.5 + Math.sin(e.a) * 4.2, 2.8], [Math.cos(e.a), Math.sin(e.a), 0], F, 900, { w: .22 }), lb: { x: e.x + dx + 2.5, y: e.y + 6, z: 0, text: `往下拉 ${F} 牛` } }; }, a = put(S1, -8, COLS[0], 8000), b = put(S2, 22, COLS[1], 4000);
+  return { view: field([{ k: 'hill', pts: S1.pts.map(([x, q]) => [x - 8, q]), lead: 10, tail: 9 }, { k: 'hill', pts: S2.pts.map(([x, q]) => [x + 22, q]), lead: 5, tail: 14 }, a.car, b.car], [29, 9.5, 96, 34], { yaw: .06, arrows: u < 1 ? [a.ar, b.ar] : [], labels: u < 1 ? [a.lb, b.lb, { x: 13, y, z: 3, text: `还有 ${one(y)} 米高`, cls: 'flag' }] : [{ x: 10, y: 5, z: 0, text: '每秒 20 米', cls: 'good' }, { x: 70, y: 5, z: 0, text: '每秒 20 米', cls: 'good' }] }), chart: { draw(g, w, h) {
+    const kx = Math.min((w - 60) / 80, 6), ky = (h - 66) / 8.6, y0 = h - 28, x1 = 16, x2 = x1 + 25 * kx + 26; [[x1, 25, 8, COLS[0]], [x2, 50, 4, COLS[1]]].forEach(([x, l, f, c]) => { g.fillStyle = c; g.globalAlpha = .75; g.fillRect(x, y0 - f * ky, l * kx * u, f * ky); g.globalAlpha = 1; g.strokeStyle = T.ink3; g.strokeRect(x, y0 - f * ky, l * kx, f * ky); }); word(g, '8000 × 25', x1, y0 + 17); word(g, '4000 × 50', x2, y0 + 17); word(g, '↑ 沿坡拉的力　→ 沿坡走多远', x1, 15, T.ink3, 'left', 12); word(g, u >= 1 ? '一样大：200000 焦' : `各做了 ${Math.round(u * 20)} 万焦`, x2, y0 - 4 * ky - 12, '#17704b');
+  } }, read: u < 1 ? '两辆车总在同一个高度' : '到底一样快' };
+} };
 
-kidChrome(29);
-const B = beats();
-const G = kidGuesses({
-  g1: { right: 2, later: true, wait: '记下了。三个坡都滑一次看看。', text: '一样快，都是每秒 20 米。只是用的时间不一样。' },
-  g2: { right: 0, text: '20 米，和坡陡不陡没关系。它带着 200000 焦的动能，正好够把自己送高 20 米。' },
-  g3: { right: 1, text: '不能。它的劲是在第一个坡顶存下的。路上还有摩擦拿走一些，所以后面的坡只会越来越矮。' },
-});
-const H = 20, NAMES = ['陡坡', '缓坡', '弯坡'];
-// 三条路：x 是横着走了多少米，返回高度（米）
-const PATHS = [(x) => Math.max(0, H - x), (x) => Math.max(0, H - x / 3), (x) => (x >= 60 ? 0 : H * Math.pow(1 - x / 60, 3))], ENDX = [20, 60, 60];
-// 先算好每条路：沿路每一小段用“落下多少就有多快”算时间
-const RUN = PATHS.map((f, k) => {
-  const pts = [[0, H, 0]]; let t = 0;
-  const N = 600;
-  for (let i = 1; i <= N; i++) {
-    const x0 = ENDX[k] * (i - 1) / N, x1 = ENDX[k] * i / N, y0 = f(x0), y1 = f(x1), ds = Math.hypot(x1 - x0, y1 - y0);
-    const va = Math.sqrt(20 * (H - y0)), vb = Math.sqrt(20 * (H - y1)); t += ds / Math.max(.4, (va + vb) / 2); pts.push([x1, y1, t]);
-  }
-  return { pts, T: t };
-});
-const c1 = new Fig('c1', { ratio: (w) => (w < 500 ? .62 : .34), maxH: 300, minH: 220 });
-const s = { k: -1, t: 0, run: false, done: new Set() };
-const btn1 = [...$('pick1').querySelectorAll('button')];
-btn1.forEach((b) => b.addEventListener('click', () => { Object.assign(s, { k: +b.dataset.v, t: 0, run: true }); btn1.forEach((x) => x.setAttribute('aria-pressed', x === b)); }));
-c1.rate = 1.5;
-c1.step = (dt) => {
-  if (!s.run) return false;
-  s.t += dt * c1.rate;
-  if (s.t >= RUN[s.k].T) {
-    s.t = RUN[s.k].T; s.run = false; s.done.add(s.k); $(`v${s.k}`).textContent = '每秒 20 米'; $(`t${s.k}`).textContent = `${Math.round(RUN[s.k].T * 10) / 10}`;
-    if (s.done.size === 3) { B.unlock('b2', '三个坡，到底都是每秒 20 米。'); G.reveal('g1'); G.echo('g1', 'echo1'); }
-  }
-  return true;
-};
-c1.draw = function (g, w, h) {
-  const k = Math.min((w - 60) / 66, (h - 70) / H), x0 = 30, yb = h - 30, X = (x) => x0 + x * k, Y = (y) => yb - y * k;
-  g.strokeStyle = T.ink3; g.lineWidth = 2; g.beginPath(); g.moveTo(0, yb); g.lineTo(w, yb); g.stroke();
-  g.setLineDash([3, 4]); g.lineWidth = 1; g.beginPath(); g.moveTo(X(0), Y(H)); g.lineTo(X(62), Y(H)); g.stroke(); g.setLineDash([]);
-  txt(g, '20 米高', X(62) + 4, Y(H) + 4, { c: T.ink3, size: 11.5 });
-  PATHS.forEach((f, i) => {
-    g.strokeStyle = i === s.k ? T.ink : T.ink3; g.lineWidth = i === s.k ? 3 : 1.5; g.globalAlpha = i === s.k || s.k < 0 ? 1 : .5; g.beginPath();
-    for (let x = 0; x <= ENDX[i]; x += .5) g.lineTo(X(x), Y(f(x)));
-    g.stroke(); g.globalAlpha = 1;
-  });
-  txt(g, '陡坡', X(1), Y(3), { c: T.ink3, size: 11.5 }); txt(g, '缓坡', X(34), Y(12), { c: T.ink3, size: 11.5 }); txt(g, '弯坡', X(24), Y(1.5), { c: T.ink3, size: 11.5 });
-  if (s.k < 0) { txt(g, '点一个坡开始', w / 2, 22, { c: T.ink3, size: 14, a: 'center' }); return; }
-  const P = RUN[s.k].pts; let i = 1; while (i < P.length - 1 && P[i][2] < s.t) i++;
-  const [x, y] = P[i], [xp, yp] = P[i - 1], ang = Math.atan2(-(y - yp) * k, (x - xp) * k), v = Math.sqrt(20 * (H - y));
-  carAt(g, X(x) + Math.sin(ang) * -6, Y(y) - Math.cos(ang) * 6 - 2, 34, { rot: ang });
-  txt(g, `${NAMES[s.k]}：每秒 ${Math.round(v)} 米，${(Math.round(s.t * 10) / 10).toFixed(1)} 秒`, w - 10, 22, { c: T.v, size: 13, w: 700, a: 'right' });
-};
+// ---------------------------------------------------------------- 自己画坡
+let shape = [20, 14, 9, 10, 8, 3, 0]; const PRE = { a: [20, 6, 1, 0, 0, 0, 0], b: [20, 8, 15, 6, 12, 3, 0], c: [20, 10, 14, 24, 12, 4, 0] }, done = new Set(); let over = false;
+const chip3 = () => chips('chips3', [[done.size ? '第一条到底了' : '第一条坡', done.size > 0], [done.size > 1 ? '第二条也到底了' : '另一条坡', done.size > 1], ['冲不过去的坡', over]]);
+const go3 = (h, go, KN = true) => { const tr = makeTrack(pts(h)), R = runTrack({ track: tr, len: tr.L + 14, T: 30, settle: .5, back: false }); return { R, sc: { t0: 0, T: R.T, frame(t) { const q = R.at(t), end = go && t >= R.T - 1e-6; return { view: field([{ k: 'hill', pts: tr.pts, knots: go ? [] : X7.slice(1, 6).map((x, i) => [x, h[i + 1]]), tail: 24, lead: 8 }, onHill(tr, q), bar(q.x, q.y + 6.6, q, 2e5)], [34, 11.5, 90, 38], { labels: [{ x: 0, y: 23, z: 3, text: '20 米高', cls: 'flag' }, ...(end ? [{ x: q.x, y: q.y + 11.5, z: 0, text: R.done ? `每秒 ${one(q.v)} 米` : '冲不过去', cls: R.done ? 'good' : 'bad' }] : [])] }), chart: speed([{ R, c: T.v }], t, { t1: Math.max(8, Math.ceil(R.T)), ts: R.T > 14 ? 2 : 1, texts: [{ t: .2, v: 20, dy: -7, a: 'left', s: '每秒 20 米', c: '#b35f00' }] }), read: `高 ${one(q.y)} 米，每秒 ${one(Math.abs(q.v))} 米` }; } } }; };
+const place3 = { min: 0, max: 6000, map: (p) => (p.x < 5 || p.x > 55 ? null : Math.round(p.x / 10) * 1000 + Math.max(0, Math.min(26, Math.round(p.y))) * 10), plane: 'z', set: (c) => { const i = Math.floor(c / 1000), y = (c - i * 1000) / 10; if (i < 1 || i > 5) return; shape = shape.map((v, j) => (j === i ? (i === 1 ? Math.min(18, y) : y) : v)); if (i === 3) t3.s.set(y); draw3(); } };
+const draw3 = () => { t3.sc = { ...go3(shape, false).sc, T: 0 }; lab.show(t3.sc); lab.placing(place3); };
+const t3 = trial(lab, 3, { fmt: (v) => `${v} 米`, scene: (v, go) => { shape = shape.map((y, i) => (i === 3 ? v : y)); const r = go3(shape, go); t3x = r.R; return r.sc; }, place: () => place3, wait: '松手！', say: () => { const key = shape.map((y) => Math.round(y / 3)).join(); if (t3x.done) done.add(key); else over = true; chip3(); return over && done.size > 1 ? '都齐了！能到底的都是每秒 20 米。比 20 米高的山头，谁也过不去。' : t3x.done ? `到底是每秒 ${one(t3x.last.v)} 米。${done.size > 1 ? '样子变了，车速没变。再画一条冲不过去的。' : '换个样子再试一次。'}` : '山头比 20 米高，存着的劲不够，冲不过去。'; } }); let t3x = null; chip3();
+choose('shape3', (k) => { shape = [...PRE[k]]; t3.s.set(shape[3]); draw3(); });
 
-// ---------------------------------------------------------------- 第 4 步
-const HS = [5, 20, 45];
-let ok2 = false;
-const hs = ctl('s2', (v) => `${HS[v]} 米`, () => {
-  const hh = HS[hs.v], W = 10000 * hh, v = Math.sqrt(2 * W / 1000);
-  calc('calc2', [`重力做的功 = 10000 × ${hh} = <b>${W} 焦</b>`, `动能是 ${W} 焦的时候，车速是每秒 <b>${v} 米</b>`, `验算：1000 × ${v} × ${v} ÷ 2 = ${W}`]);
-  if (hh === 45 && !ok2) { ok2 = true; B.unlock('b4', '45 米高，到底是每秒 30 米。'); }
-});
-hs.upd();
-
-kidQuiz(29, KGEN[29]);
-start();
+// ---------------------------------------------------------------- 从多高放手
+const got = new Set(), G4 = { 5: 10, 20: 20, 45: 30 }, chip4 = () => chips('chips4', Object.entries(G4).map(([h, v]) => [got.has(+h) ? `${h} 米高 → ${v}` : `每秒 ${v} 米`, got.has(+h)]));
+const drop = (h, go, o = {}) => { const low = o.low || 0, tr = DOWN(low), R = o.rec || slide(h, low); return { t0: 0, T: go ? R.T : 0, frame(t) { const q = R.at(t), end = go && t >= R.T - 1e-6; return { view: field([{ k: 'hill', pts: tr.pts, lead: 6, tail: 24 }, onHill(tr, q, { sc: 2.2 }), ...(go ? [bar(q.x + 2, q.y + 8, { Ep: q.Ep - R.f[0].Ep / h * low, Ek: q.Ek, Q: 0 }, R.f[0].Ep / h * (h - low) || 1, { w: 14, h: 2 })] : [])], [50, 21, 126, 58], { labels: [{ x: q.x + 8, y: q.y + (go ? 13 : 7), z: 0, text: end ? `每秒 ${one(q.v)} 米` : `${one(q.y)} 米高`, cls: end ? (o.want == null || Math.abs(q.v - o.want) < .1 ? 'good' : 'bad') : 'flag' }, ...(low ? [{ x: tr.X + 10, y: low - 4, z: 4, text: `平台 ${low} 米高`, cls: 'flag' }] : [])] }), chart: speed([{ R, c: T.v }], go ? t : 0, { t1: Math.max(8, Math.ceil(R.T)), v1: 36, texts: o.want ? [{ t: .2, v: o.want, dy: -7, a: 'left', s: `目标每秒 ${o.want} 米`, c: '#b35f00' }] : [] }), read: `每秒 ${one(q.v)} 米` }; } }; };
+const onSlope = (put, min, max) => ({ min, max, plane: 'z', map: (p) => p.y, set: (y) => put(Math.max(min, Math.min(max, Math.round(y / 5) * 5))) });
+const t4 = trial(lab, 4, { fmt: (v) => `${v} 米高`, scene: (h, go) => drop(h, go), place: (put) => onSlope(put, 5, 50), wait: '放手！', say: (h) => { if (G4[h]) got.add(h); chip4(); return got.size === 3 && G4[h] ? '三个都对！高度 5、20、45 米，正好是 1、4、9 份。' : G4[h] ? `从 ${h} 米高放手，正好每秒 ${G4[h]} 米。再找下一个。` : `到底是每秒 ${one(Math.sqrt(20 * h))} 米。换个高度。`; } }); chip4();
+const up = (q, x, J) => { const R = J?.rec || judge(q, x).rec; return { t0: 0, T: J ? R.T : 0, frame(t) { const s = R.at(t), k = UP.at(sAtUp(x)), end = J && t >= R.T - 1e-6; return { view: field([{ k: 'hill', pts: UP.pts, lead: 16, tail: 6 }, onHill(UP, s, { sc: 2.2 }), { k: 'pin', x: k.x, y: k.y, z: 2.8, sc: 1.3 }], [32, 21, 104, 56], { labels: [{ x: k.x - 7, y: k.y + 9, z: 2.8, text: `${x} 米高`, cls: 'flag' }, ...(end ? [{ x: s.x + 9, y: s.y + 4, z: 0, text: `冲到 ${one(s.y)} 米`, cls: J.ok ? 'good' : 'bad' }] : [])] }), chart: speed([{ R, c: T.v }], J ? t : 0, { v1: 36 }), read: `每秒 ${one(s.v)} 米` }; } }; }, sAtUp = (h) => { let a = 0, b = UP.L; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (UP.at(m).y < h) a = m; else b = m; } return a; };
+const prac = practice(29, lab, { TASKS, judge, scene: (q, x, J) => (q.kind === 'up' ? up(q, x, J) : drop(x, !!J, { low: q.low, rec: J?.rec, want: q.v })), place: (q, put) => onSlope(put, q.min, 50) });
+wire(lab, { look, why, t3, t4, prac });
+window.__lab = { lab, prac, place3, sc: { look, why } };

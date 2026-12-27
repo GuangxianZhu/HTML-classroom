@@ -36,3 +36,8 @@ export const SLOPE_L = 10;                             // 坡长 10 米
 export const ROPE = 3000;                              // 拖车绳最多拉 3000 牛
 export const SKATE = { kid: 30, man: 60, F: 240, T: .25 };   // 冰上互推：推 240 牛，推 0.25 秒
 export const LIFT = { m: 50, a: 2, run: 2, cruise: 3, floor: 4 };   // 人 50 千克；起步 2 秒、稳稳走 3 秒、快停 2 秒，一共 20 米；一层 4 米
+// 第 4 批：能量和选做（启 27～31、34～36）
+export const SLED = 100;                               // 雪橇连货 100 千克，冰面不算摩擦
+export const TILE = 50000;                             // 图上一块 = 50000 焦
+export const ROUGH = 5000;                             // 粗糙的坡面、沙地往后拖的力；示意值
+export const CORNER = { m: 250, k: 10000, wide: .9, high: .08, v: 3 };   // 车的一个角：250 千克，压 1 厘米要 100 牛（取软，好看清）；减速带宽 0.9 米、高 8 厘米

@@ -9,6 +9,7 @@ import * as P from '../world/params.js';
 import * as Sim from '../world/sim.js';
 import * as Moves from '../world/moves.js';
 import * as Push from '../world/push.js';
+import * as Work from '../world/work.js';
 
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** 距离一律蓝色：反应那段浅，刹车那段深。印子是深灰 */
@@ -80,7 +81,7 @@ export class Lab {
     g.strokeStyle = T.ink3; g.beginPath(); g.moveTo(box.x, Y(0)); g.lineTo(box.x + box.w, Y(0)); g.stroke(); txt(g, q.xl || '时间往右走 →', box.x + box.w, box.y + box.h + 30, { c: T.ink3, size: 11.5, a: 'right' }); if (q.note) txt(g, q.note, box.x - 4, box.y - 8, { c: q.nc || T.F, size: 11.5, w: 700 });
     g.save(); g.beginPath(); g.rect(box.x, box.y - 8, box.w + 8, box.h + 10); g.clip();
     for (const f of q.fills || []) { poly(g, f.p.map(([a, b]) => [X(a), Y(b)]), f.c, f.a ?? .5); if (f.edge) { g.strokeStyle = f.edge; g.lineWidth = 2; g.stroke(); } }
-    for (const b of q.bands || []) { g.setLineDash([6, 4]); g.strokeStyle = b.c; g.lineWidth = 2; g.beginPath(); g.moveTo(box.x, Y(b.y)); g.lineTo(box.x + box.w, Y(b.y)); g.stroke(); g.setLineDash([]); txt(g, b.s, b.right ? box.x + box.w - 4 : box.x + 6, Y(b.y) - 5, { c: b.c, size: 11.5, w: 700, a: b.right ? 'right' : 'left' }); }
+    for (const b of q.bands || []) { g.setLineDash([6, 4]); g.strokeStyle = b.c; g.lineWidth = 2; g.beginPath(); g.moveTo(box.x, Y(b.y)); g.lineTo(box.x + box.w, Y(b.y)); g.stroke(); g.setLineDash([]); txt(g, b.s, b.right ? box.x + box.w - 4 : box.x + 6, Y(b.y) - 5 + (b.dy || 0), { c: b.c, size: 11.5, w: 700, a: b.right ? 'right' : 'left' }); }
     for (const l of q.lines || []) vline(g, l.p.map(([t, v]) => ({ t, v })), X, Y, l.c || T.v, l.w || 3, l.a ?? 1); for (const d of q.dots || []) dot(g, X(d.x), Y(d.y), d.c || T.v, d.r || 5); g.restore();
     for (const e of q.texts || []) txt(g, e.s, Math.max(box.x, Math.min(box.x + box.w, X(e.x) + (e.dx || 0))), Y(e.y) + (e.dy || 0), { c: e.c || T.ink, size: e.size || 12.5, w: 700, a: e.a || 'left' });
     if (q.time) this.cx = { X, Y, box, inv: (x) => x0 + (x - box.x) / box.w * (q.x1 - x0) };
@@ -142,4 +143,4 @@ export function follow(secs) {
   };
   addEventListener('scroll', look, { passive: true }); addEventListener('resize', look); look(); return { get now() { return now; } };
 }
-export { P, Sim, Moves, Push, T, txt, hold, slider, STILL, REDUCED };
+export { P, Sim, Moves, Push, Work, T, txt, hold, slider, STILL, REDUCED };

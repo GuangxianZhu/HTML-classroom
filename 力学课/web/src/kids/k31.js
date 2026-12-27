@@ -1,51 +1,27 @@
-// 启 31 · 每秒能给多少劲：发动机每秒做 50000 焦的功，从每秒 10 米起掐表，到 20 / 30 / 40 米分别是第 3 / 8 / 15 秒（三段用 3 / 5 / 7 秒）；不从 0 起步，免得推力超过轮胎抓得住的→ 起名字“功率”，单位瓦 → 推力 = 功率 ÷ 车速
-import { $, Fig, T, txt, start, kpis, ctl, calc } from '../ui.js';
-import { CAR_L, rollRoad, carAt, beats, kidGuesses, kidQuiz, kidChrome, rr } from '../kid.js';
-import { KGEN } from './problems.js';
+// 启 31 · 每秒能给多少劲：3、5、7 秒 → 一秒递一块 → 爬坡挑车速 → 给电梯挑电机 → 练习
+import { open, practice, chips, $, one, T, RED, COL } from './lab.js';
+import { drive, fa, still, trace } from './push.js';
+import { fit, word, cells, trial, wire, choose, ease, field, Work, P } from './work.js';
+import { TASKS, judge } from './k31.tasks.js';
+import { L } from './k31.letters.js';
+const lab = open(31, L), { runPower, runHillPower, makeTrack } = Work, W = P.POWER, R0 = fit(runPower({ v: 10, T: 30, to: 40 })), MARK = [[3, 20, '3 秒'], [8, 30, '5 秒'], [15, 40, '7 秒']];
+const run = (o) => drive([{ R: R0, lane: 0, color: COL.fast, unit: (F) => `推 ${Math.round(F / 100) * 100} 牛` }], { w: 15, dx: 1, b: 440, per: 1400, mini: false, rate: 1.5, T: R0.T, ...o });
+const look = run({ vt: { t1: 16, ts: 1, v1: 45, vs: 10, fills: [[0, 3], [3, 8], [8, 15]].map(([a, b], i) => ({ p: [[a, 0], [a, 10 * i + 20], [b, 10 * i + 20], [b, 0]], c: ['#d39a3c', '#9c6206', '#5a2408'][i], a: .16 })), texts: [[1.5, '3 秒'], [5.5, '5 秒'], [11.5, '7 秒']].map(([t, s]) => ({ t, v: 3, s, c: T.ink2 })) }, read: (t, c) => `第 ${one(t)} 秒，每秒 ${one(c[0].s.v)} 米` });
+const why = run({ chart: (t) => ({ draw(g, w, h) { const s = Math.min(34, (w - 116) / 7, (h - 40) / 3 - 6); word(g, `已经递出 ${Math.floor(t + 1e-6)} 块，一秒一块`, 14, 17, T.ink2); [['10 → 20', 3, 0], ['20 → 30', 5, 3], ['30 → 40', 7, 8]].forEach(([q, n, a], i) => { const y = 32 + i * (s + 7); word(g, q, 14, y + s * .62, t >= a + n - 1e-6 ? '#17704b' : T.ink); cells(g, 92, y, Math.max(0, Math.min(n, t - a)), s, ['#D39A3C', '#9C6206', '#7a3a10'][i], { max: n }); }); } }), read: (t, c) => `每秒 ${one(c[0].s.v)} 米` });
 
-kidChrome(31);
-const B = beats();
-const G = kidGuesses({
-  g1: { right: 2, later: true, wait: '记下了。踩到底，掐表看看。', text: '最后一段。三段分别用了 3 秒、5 秒、7 秒。' },
-  g2: { right: 1, text: '书一样重，楼一样高，做的功一样。小东用的时间是三分之一，功率是 3 倍。' },
-  g3: { right: 2, text: '1500 瓦是 10 瓦的 150 倍。水壶 1 分钟用掉的能量，台灯要用 150 分钟。' },
-});
-const P = 50000, M = 1000, ke = (v) => M * v * v / 2;
+// ---------------------------------------------------------------- 爬坡
+const climb = (rise, v, power, go, rec) => { const R = rec || runHillPower({ rise, v, power, T: 4 }), a = Math.asin(rise / 10), F0 = (s) => Work.pushAt(s.v, power), LEN = Math.max(60, R.last.x + 30), X = Math.cos(a) * LEN, tr = { pts: [[-20 * Math.cos(a), -20 * Math.sin(a) + 0], [X, Math.sin(a) * LEN]] }, up = 20 * Math.sin(a); return { t0: 0, T: go ? R.T : 0, frame(t) {
+  const s = R.at(t), x = Math.cos(a) * s.x, y = Math.sin(a) * s.x + up, F = F0(s), D = rise * 1000, c = Math.cos(a), i = Math.sin(a), end = go && t >= R.T - 1e-6, dv = R.last.v - v, ok = Math.abs(dv) < .02, at = (d, h) => [x + c * d - i * h, y + i * d + c * h, 1.2], sum = (q) => { const e = at(...q); return { x: e[0], y: e[1], z: 1.2 }; };
+  return { view: field([{ k: 'hill', pts: tr.pts.map(([p, q]) => [p, q + up]), lead: 1, tail: 1 }, { k: 'car', x, y: y + .06, z: 0, tilt: a, color: COL.fast, s: { wheel: s.x / .298 } }], [x, y + 1.6, 19, 10], { yaw: -.12, el: .1, arrows: [fa(at(2.4, .8), [c, i, 0], F, 1100), fa(at(-2.4, .8), [-c, -i, 0], D, 1100)], labels: [{ ...sum([2.6 + F / 2200, 2]), text: `推 ${Math.round(F / 10) * 10} 牛` }, { ...sum([-2.6 - D / 2200, 2]), text: `往下拉 ${D} 牛` }, ...(end ? [{ ...sum([0, 3.6]), text: ok ? '稳稳上去了' : dv > 0 ? '还能更快' : '越爬越慢', cls: ok ? 'good' : 'bad' }] : [])] }), chart: { xy: true, left: 54, x1: 45, xs: 5, xl: '车速（每秒几米）→', y1: 9000, ys: 1000, note: '↑ 推力（牛）', lines: [{ p: Array.from({ length: 80 }, (_, k) => 2 + k * .55).map((q) => [q, Work.pushAt(q, power)]), c: RED }], bands: [{ y: D, c: '#5b6b78', s: `坡往下拉 ${D} 牛`, right: true }], dots: [{ x: s.v, y: F, c: T.v, r: 7 }], texts: [{ x: 1, y: 400, s: '车越快，推力越小', c: RED }] }, read: `每秒 ${one(s.v)} 米` };
+} }; };
+let r3 = 5; const got = new Set(), V3 = { 5: 10, 2: 25 }, chip3 = () => chips('chips3', [[5, '陡坡'], [2, '缓坡']].map(([k, s]) => [got.has(k) ? `${s}每秒 ${V3[k]} 米` : `${s}还没有`, got.has(k)])), calc3 = () => { const v = t3.s.v; $('calc3').innerHTML = `<div>50000 ÷ ${v} = <b class="qF">${Math.round(W / v)} 牛</b>${W / v > 8000 ? '，轮胎最多抓 8000' : ''}</div>`; };
+const t3 = trial(lab, 3, { fmt: (v) => `${v} 米`, scene: (v, go) => climb(r3, v, W, go), say: (v) => { const F = Math.min(8000, Math.round(W / v)), ok = v === V3[r3]; if (ok) got.add(r3); chip3(); return ok && got.size === 2 ? '两个坡都上去了！陡坡要慢，缓坡可以快，发动机都在使全力。' : ok ? `推力 ${F} 牛，正好顶住。换一个坡。` : F > r3 * 1000 ? `推力有 ${F} 牛，比往下拉的大，还能更快。` : `推力只剩 ${F} 牛，顶不住，越爬越慢。`; } }); chip3(); calc3(); $('s3').addEventListener('input', calc3); choose('hill3', (v) => { r3 = +v; t3.ready(); });
 
-const c1 = new Fig('c1', { ratio: (w) => (w < 500 ? .52 : .24), maxH: 200, minH: 180 });
-const V0 = 10, END = 15, TOP = ke(40);
-const s = { t: 0, v: V0, x: 0, run: false, hit: 0 };
-const show = () => kpis('k1', [['表上', (Math.round(s.t * 10) / 10).toFixed(1), '秒'], ['车速：每秒', `${Math.round(s.v)}`, '米', 'v'], ['动能', `${Math.round((ke(V0) + P * s.t) / 1000) * 1000}`, '焦', 'E']]);
-$('go1').addEventListener('click', () => { Object.assign(s, { t: 0, v: V0, x: 0, run: true, hit: 0 }); for (const v of [20, 30, 40]) { $(`t${v}`).textContent = '？'; $(`d${v}`).textContent = '？'; } });
-c1.rate = 1.5;
-c1.step = (dt) => {
-  if (!s.run) return false;
-  s.t = Math.min(END, s.t + Math.min(dt, .05) * c1.rate); s.v = V0 * Math.sqrt(1 + s.t); s.x = 20 / 3 * (Math.pow(1 + s.t, 1.5) - 1);
-  [[20, 3, 3], [30, 8, 5], [40, 15, 7]].forEach(([v, t, d], i) => { if (s.hit === i && s.t >= t) { s.hit = i + 1; $(`t${v}`).textContent = `${t} 秒`; $(`d${v}`).textContent = `${d} 秒`; } });
-  if (s.t >= END) { s.run = false; B.unlock('b2', '三段：3 秒、5 秒、7 秒。'); G.reveal('g1'); G.echo('g1', 'echo1'); }
-  show(); return true;
-};
-c1.draw = function (g, w, h) {
-  const px = 7, L = CAR_L * px * 1.2, cx = w * .4, y = 70;
-  rollRoad(g, w, y, s.x, px); carAt(g, cx, y - L * .2, L, {});
-  const bx = 14, bw = w - 28, by = y + 34;
-  g.fillStyle = T.line; rr(g, bx, by, bw, 18, 4); g.fill();
-  g.fillStyle = T.E; rr(g, bx, by, Math.max(2, bw * (ke(V0) + P * s.t) / TOP), 18, 4); g.fill();
-  for (const v of [10, 20, 30, 40]) { const x = bx + bw * ke(v) / TOP; g.strokeStyle = T.ink2; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, by - 4); g.lineTo(x, by + 22); g.stroke(); txt(g, `${v}`, v === 40 ? x - 8 : x, by + 38, { c: T.ink3, size: 12, w: 700, a: 'center' }); }
-  txt(g, '动能：每秒多 50000 焦', bx, by - 8, { c: T.E, size: 12, w: 700 });
-  txt(g, '下面的数：车速每秒几米', bx + bw, by + 56, { c: T.ink3, size: 11.5, a: 'right' });
-};
-show();
-
-// ---------------------------------------------------------------- 第 4 步
-const VS = [10, 20, 25, 50];
-let ok2 = false;
-const s2 = ctl('s2', (v) => `${VS[v]} 米`, () => {
-  const v = VS[s2.v], F = P / v;
-  calc('calc2', [`1 秒里车走了 ${v} 米`, `这 1 秒做的功：推力 × ${v} = 50000 焦`, `推力 = 50000 ÷ ${v} = <b>${F} 牛</b>`]);
-  if (v === 50 && !ok2) { ok2 = true; B.unlock('b4', '每秒 50 米时，推力只剩 1000 牛。'); }
-});
-s2.upd();
-
-kidQuiz(31, KGEN[31]);
-start();
+// ---------------------------------------------------------------- 电梯
+const G4 = { 5000: 20, 10000: 10, 20000: 5 }, got4 = new Set(), chip4 = () => chips('chips4', Object.entries(G4).map(([p, t]) => [got4.has(+p) ? `${t} 秒：${p} 瓦` : `${t} 秒`, got4.has(+p)]));
+const lift = (power, go, o = {}) => { const G = o.G || 5000, h = o.h || 20, v = power / G, Tm = h / v; return { t0: 0, T: go ? Tm + .5 : 0, rate: Tm > 12 ? 3 : Tm > 6 ? 2 : 1, frame(t) { const y = Math.min(h, v * t), k = Math.min(t, Tm), end = go && t > Tm; return { view: { world: 'bench', floor: 'tile', props: [{ k: 'lift', y }, { k: 'person', x: -.3, y, z: -.4, h: 1.72 }, ...(G > 5000 ? [{ k: 'block', m: 100, name: '货', x: .65, y, z: -.5, size: .95 }] : [])], arrows: [fa([2.2, y + 1.6, .2], [0, 1, 0], G, 3000)], labels: [{ x: 3.4, y: y + 2, z: .2, text: `往上拉 ${G} 牛` }, { x: 2.7, y: y - .1, z: .2, text: end ? `${one(Tm)} 秒升了 ${h} 米` : `${one(y)} 米高`, cls: end ? (o.t == null || o.ok ? 'good' : 'bad') : 'flag' }], cam: { c: [1, y * .55 + 5, 0], w: 12, h: 12.5, yaw: -.12, el: .04 } }, chart: { xy: true, left: 58, x1: Math.max(12, Math.ceil(Tm)), xs: Tm > 12 ? 2 : 1, xl: '时间（秒）→', y1: G * h * 1.2, ys: G * h / 5, yf: (e) => `${Math.round(e / 1000) / 10} 万`, note: '↑ 做了多少功（焦）', nc: T.E, bands: [{ y: G * h, c: '#5b6b78', s: `升到顶要 ${G * h} 焦` }], lines: [{ p: [[0, 0], [k, power * k]], c: T.E }], dots: [{ x: k, y: power * k, c: T.E, r: 6 }], texts: [{ x: k, y: power * k, dx: 9, dy: 14, s: `每秒 ${power} 焦`, c: T.E }] }, read: `第 ${one(k)} 秒` }; } }; };
+const t4 = trial(lab, 4, { fmt: (v) => `${v} 焦`, scene: (p, go) => lift(p, go), wait: '启动！', say: (p) => { if (G4[p]) got4.add(p); chip4(); return got4.size === 3 && G4[p] ? '三台都挑对了。功都是 100000 焦，时间减半，每秒要做的就翻倍。' : G4[p] ? `100000 ÷ ${p} = ${G4[p]} 秒，正好。再挑下一台。` : `用了 ${one(100000 / p)} 秒，不在要求里。换一台。`; } }); chip4();
+const accel = (q, power, J) => { const R = fit(J?.rec || runPower({ power, v: q.a, T: 90, to: q.b })), sc = drive([{ R, lane: 0, color: COL.fast, tag: (s, t) => (J && t >= R.T - 1e-6 ? { text: `用了 ${one(R.T)} 秒`, cls: J.ok ? 'good' : 'bad' } : null) }], { w: 15, dx: 1, per: 2400, mini: false, rate: R.T > 12 ? 4 : 1.5, T: R.T, vt: { t1: Math.max(12, Math.ceil(R.T) + 1), ts: R.T > 14 ? 5 : 1, v1: 45, vs: 10, goal: { t: q.t, v: q.b, s: '目标' } } }); return J ? sc : { ...sc, T: 0 }; };
+const prac = practice(31, lab, { TASKS, judge, scene: (q, x, J) => { if (q.kind === 'lift') return lift(x, !!J, { G: q.G, h: q.h, t: q.t, ok: J?.ok }); if (q.kind === 'hill') { const sc = climb(q.rise, x, q.p, !!J, J?.rec); if (J) return sc; const f = sc.frame(0); f.view.labels.shift(); f.view.arrows.shift(); f.chart.dots = []; return { t0: 0, T: 0, frame: () => f }; } return accel(q, x, J); } });
+wire(lab, { look, why, t3, t4, prac });
+window.__lab = { lab, prac, sc: { look, why } };

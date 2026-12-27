@@ -1,70 +1,27 @@
-// 启 36 · 过减速带：车的一个角（车轮、弹簧、车身），压低 6 厘米松开；只有弹簧就一直晃（弹簧里存着的劲 ↔ 动能），装上减震器把晃的劲变成热
-import { $, Fig, T, txt, start } from '../ui.js';
-import { beats, energyBar, kidGuesses, kidQuiz, kidChrome, rr } from '../kid.js';
-import { KGEN } from './problems.js';
+// 启 36 · 过减速带：两辆车比 → 只有弹簧 → 减震器调多强 → 一排减速带开多快最颠 → 练习
+import { open, practice, chips, $, one, T, RED, COL, BLUE } from './lab.js';
+import { fa, still, Z } from './push.js';
+import { trial, wire, Work, P } from './work.js';
+import { TASKS, judge, washboard, WORN } from './k36.tasks.js';
+import { L } from './k36.letters.js';
+const lab = open(36, L), { runCorner, swing } = Work, GOOD = 1500, WB = P.CAR.wheelbase, cm = (y) => one(Math.abs(y) * 100), hl = (y) => (Math.abs(y) < .003 ? '在平时的高度' : `比平时${y > 0 ? '高' : '低'} ${cm(y)} 厘米`);
+/** 图：车身比平时高几厘米。中线是平时的高度 */
+const wave = (runs, t, o = {}) => ({ xy: true, left: 58, time: true, x1: o.x1 || 6, xs: 1, xl: '时间（秒）→', y0: -(o.y || 8), y1: o.y || 8, ys: o.ys || 4, yf: (v) => (Math.abs(v) < 1e-9 ? '平时' : `${v > 0 ? '高' : '低'} ${Math.abs(v)}`), note: '车身高低（厘米）', nc: BLUE, bands: o.bands || [], lines: runs.map((r) => ({ p: [...r.R.f.filter((s, i) => s.t < t && i % 2 === 0), r.R.at(t)].map((s) => [s.t, s.y * 100]), c: r.c, w: r.w || 3, a: r.a })), dots: runs.filter((r) => !r.a).map((r) => ({ x: t, y: r.R.at(t).y * 100, c: r.c })), texts: runs.filter((r) => r.s).map((r) => ({ x: o.x1 || 6, y: r.at, a: 'right', s: r.s, c: r.c })) });
+// ---------------------------------------------------------------- 整辆车：前后轮各算一个角
+const pair = (c, bumps, v, Tm) => ({ f: runCorner({ c, bumps, v, T: Tm, x: WB }), r: runCorner({ c, bumps, v, T: Tm }) }), whole = (q, t, z, color) => { const f = q.f.at(t), r = q.r.at(t); return { k: 'car', x: r.x + WB / 2, z, color, s: { wheel: r.wheel }, yf: f.w, yr: r.w, heave: (f.y + r.y) / 2, nose: (r.y - f.y) / WB }; };
+const BP = [4.5], A = pair(GOOD, BP, 3, 6), B = pair(0, BP, 3, 6), RUST = '#a5552e';
+const look = { t0: 0, T: 6, frame(t) { const a = whole(A, t, Z[1], COL.fast), b = whole(B, t, Z[0], RUST), x = a.x; return { view: { road: 'dry', cars: [], props: [a, b, { k: 'bump', x: 4.5, z: Z[0] }, { k: 'bump', x: 4.5, z: Z[1] }], arrows: [], labels: [{ x: x + .2, y: 1.95, z: Z[1], text: '有减震器', cls: t > 4 ? 'good' : '' }, { x: x - .2, y: 1.75, z: Z[0], text: '没有减震器', cls: t > 4 ? 'bad' : '' }], cam: { mode: 'follow', x: x + 1.6, w: 9, a: -8, b: 60, el: .16, cz: 1 } }, mini: null, chart: wave([{ R: A.f, c: COL.fast, s: '有减震器', at: 4.2 }, { R: B.f, c: RUST, s: '没有减震器', at: -7.4 }], t), read: `没有减震器的，${hl(B.f.at(t).y)}` }; } };
+// ---------------------------------------------------------------- 车的一个角
+const rig = (R, c, t, o = {}) => { const s = R.at(t), E = o.E, ex = (s.y - s.w), F = (o.k || P.CORNER.k) * Math.abs(ex), near = o.near ?? 2.9, x = s.x; return { view: { world: 'bench', floor: 'tile', props: [{ k: 'corner', x, z: 0, y: s.y, w: s.w, damper: c > 0, wheel: s.wheel }, ...(o.bumps || []).filter((b) => Math.abs(b - x) < 9).map((b) => ({ k: 'bump', x: b, z: 0 })), ...(E ? [{ k: 'ebar', x: x + .1, y: 2.12, z: .3, w: 2.2, h: .16, parts: [s.Es / E, s.Ek / E, o.heat ? Math.max(0, 1 - (s.Es + s.Ek) / E) : 0] }] : [])], arrows: F > 40 && o.arrow !== false ? [fa([x + .9, 1.4 + s.y, .3], [0, ex < 0 ? 1 : -1, 0], F, 1500, { w: .028 })] : [], labels: [{ x: x - 1.25, y: 1.45 + s.y, z: .3, text: hl(s.y), cls: 'flag' }, ...(F > 40 && o.arrow !== false ? [{ x: x + 1.35, y: 1.42 + (ex < 0 ? .25 : -.25), z: .3, text: `弹簧往${ex < 0 ? '上推' : '下拉'}` }] : []), ...(E ? [{ x: x + .1, y: 1.9, z: .3, text: o.heat ? '弹簧存着、动能、热' : '弹簧存着、动能' }] : []), ...(o.tag ? [{ x: x + .2, y: 2, z: .3, ...o.tag }] : [])], cam: { c: [x, 1.18, 0], w: 4.6, h: near, yaw: -.22, el: .08, rigid: true } }, mini: null, read: o.read || `车身${hl(s.y)}` }; };
+const R2 = runCorner({ c: 0, y: -.06, v: 0, bumps: [], T: 4 }), E2 = P.CORNER.k * .06 * .06 / 2, why = { t0: 0, T: 4, rate: .5, frame(t) { return { ...rig(R2, 0, t, { E: E2 }), chart: wave([{ R: R2, c: BLUE }], t, { x1: 4, bands: [] }) }; } };
 
-kidChrome(36);
-const B = beats();
-const G = kidGuesses({
-  g1: { right: 2, later: true, wait: '记下了。过一次减速带看看。', text: '一直晃。只有弹簧的话，没有谁把晃的劲拿走。' },
-  g2: { right: 1, text: '像坐船。弹簧还在，减震器不干活了。晃的劲没人拿走，只能靠一点点摩擦慢慢磨掉。' },
-  g3: { right: 1, text: '空气和轴上的摩擦。它们一点一点把秋千的能量变成热。没有它们，秋千能一直荡下去。' },
-});
-const W0 = 2 * Math.PI, ZETA = [0, .08, .35], LAST = [9, 9, 4];   // 一秒晃一个来回；三种减震器
-/** 车的一个角。state：y 是车身比平时高几厘米（低了就是负的，页面上只说高了低了） */
-function corner(id, onTick) {
-  const fig = new Fig(id, { ratio: (w) => (w < 500 ? .8 : .4), maxH: 330, minH: 280 });
-  const s = { z: 0, y: 0, v: 0, t: 0, run: false, heat: 0, pts: [], damper: false };
-  fig.go = (z, damper) => Object.assign(s, { z, damper, y: -6, v: 0, t: 0, run: true, pts: [{ t: 0, v: -6 }] });
-  fig.s = s;
-  fig.step = (dt) => {
-    if (!s.run) return false;
-    const h = Math.min(dt, .05) / 8;
-    for (let i = 0; i < 8; i++) { s.v += (-W0 * W0 * s.y - 2 * ZETA[s.z] * W0 * s.v) * h; s.y += s.v * h; s.t += h; }
-    s.pts.push({ t: s.t, v: s.y });
-    if (s.t >= LAST[s.z]) s.run = false;
-    onTick(s); return true;
-  };
-  fig.draw = function (g, w, h) {
-    const gx = Math.min(86, w * .2), gy = h - 78, sc = 3.2, top = gy - 120 - s.y * sc;   // top：车身底边
-    // 车轮、地面
-    g.strokeStyle = T.ink3; g.lineWidth = 2; g.beginPath(); g.moveTo(8, gy); g.lineTo(gx * 2 - 8, gy); g.stroke();
-    g.fillStyle = '#20262c'; g.beginPath(); g.arc(gx, gy - 22, 22, 0, 6.3); g.fill(); g.fillStyle = '#9aa4ad'; g.beginPath(); g.arc(gx, gy - 22, 11, 0, 6.3); g.fill();
-    // 弹簧：锯齿线，从轮轴到车身
-    const y0 = gy - 44, n = 7; g.strokeStyle = T.ink2; g.lineWidth = 2.5; g.lineJoin = 'round'; g.beginPath(); g.moveTo(gx - (s.damper ? 12 : 0), y0);
-    for (let i = 1; i < n * 2; i++) g.lineTo(gx - (s.damper ? 12 : 0) + (i % 2 ? 9 : -9), y0 + (top - y0) * i / (n * 2));
-    g.lineTo(gx - (s.damper ? 12 : 0), top); g.stroke();
-    if (s.damper) { g.strokeStyle = T.E; g.lineWidth = 3; g.beginPath(); g.moveTo(gx + 16, y0); g.lineTo(gx + 16, top); g.stroke(); g.fillStyle = T.E; rr(g, gx + 10, y0 - 30, 12, 26, 3); g.fill(); }
-    g.fillStyle = T.ink2; rr(g, gx - 40, top - 30, 80, 30, 6); g.fill(); txt(g, '车身', gx, top - 10, { c: T.panel, size: 12.5, w: 700, a: 'center' });
-    // 右边：车身高低记下来
-    const bx = gx * 2 + 16, bw = w - bx - 30, mid = gy - 120 - 15, X = (t) => bx + bw * t / 9, Y = (y) => mid - y * 6.5;
-    g.strokeStyle = T.line; g.lineWidth = 1; g.beginPath(); for (const yy of [-6, 6]) { g.moveTo(bx, Y(yy)); g.lineTo(bx + bw, Y(yy)); } g.stroke();
-    g.strokeStyle = T.ink3; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(bx, Y(0)); g.lineTo(bx + bw, Y(0)); g.stroke(); g.setLineDash([]);
-    txt(g, '高 6 厘米', bx + bw, Y(6) - 4, { c: T.ink3, size: 11, a: 'right' }); txt(g, '平时', bx + bw + 3, Y(0) + 4, { c: T.ink3, size: 11 }); txt(g, '低 6 厘米', bx + bw, Y(-6) + 14, { c: T.ink3, size: 11, a: 'right' });
-    if (s.pts.length > 1) { g.strokeStyle = T.x; g.lineWidth = 2.5; g.beginPath(); s.pts.forEach((p, i) => (i ? g.lineTo(X(p.t), Y(p.v)) : g.moveTo(X(p.t), Y(p.v)))); g.stroke(); }
-    txt(g, '时间往右走 →', bx + bw, gy - 22, { c: T.ink3, size: 11.5, a: 'right' });
-    // 一根条：弹簧里存着的、动能、热
-    const E0 = W0 * W0 * 36, sp = W0 * W0 * s.y * s.y / E0, ke = s.v * s.v / E0, on = s.pts.length > 0, P = on ? [sp, ke, Math.max(0, 1 - sp - ke)] : [0, 0, 0];
-    const ax = 14, aw = w - 28, ay = h - 34;
-    energyBar(g, ax, ay, aw, 20, P, ['弹簧存着', '动能', '热'], 56);
-    txt(g, '整根条：压那一下给的能量', ax, ay - 7, { c: T.ink2, size: 12, w: 700 });
-  };
-  return fig;
-}
-
-// ---------------------------------------------------------------- 第 2 步
-let ok1 = false;
-const c1 = corner('c1', (s) => {
-  $('cap1').textContent = s.run ? '压低了，弹簧往上推。冲高了，弹簧往下拉。' : '9 秒过去了，它还是晃得一样高。';
-  if (s.t > 4 && !ok1) { ok1 = true; B.unlock('b2', '晃了好几秒，一点没变小。'); G.reveal('g1'); G.echo('g1', 'echo1'); }
-});
-$('go1').addEventListener('click', () => c1.go(0, false));
-
-// ---------------------------------------------------------------- 第 4 步
-const seen = new Set(), SAY = ['不停', '好几下', '一下'];
-const c2 = corner('c2', (s) => { if (!s.run) { seen.add(s.z); $(`n${s.z}`).textContent = SAY[s.z]; if (seen.size === 3) B.unlock('b4', '好的减震器，一下就稳住。'); } });
-const btn2 = [...$('pick2').querySelectorAll('button')];
-btn2.forEach((b) => b.addEventListener('click', () => { btn2.forEach((x) => x.setAttribute('aria-pressed', x === b)); c2.go(+b.dataset.v, +b.dataset.v > 0); }));
-
-kidQuiz(36, KGEN[36]);
-start();
+// ---------------------------------------------------------------- 减震器调多强
+const got = new Set(), NAME = { soft: '太弱', ok: '正好', hard: '太强' }, chip3 = () => chips('chips3', Object.entries(NAME).map(([k, s]) => [s, got.has(k)])), jolt = (R) => Math.max(...R.f.slice(1).map((s, i) => Math.abs(s.vy - R.f[i].vy) / (s.t - R.f[i].t))), kind3 = (R) => (swing(R, 1.3) >= 1 ? 'soft' : jolt(R) > 8 ? 'hard' : 'ok'), old = new Map();
+const t3 = trial(lab, 3, { fmt: (v) => (v ? `${v} 档` : '没装'), scene: (v, go) => { const c = v * 500, R = runCorner({ c, bumps: [1.2], v: 3, T: 4 }), k = kind3(R); return { t0: 0, T: 4, rate: .6, frame(t) { const end = go && t >= 4 - 1e-6; return { ...rig(R, c, t, { bumps: [1.2], arrow: false, tag: end ? { text: k === 'soft' ? '还在晃' : k === 'hard' ? '把人顶起来了' : '又软又稳', cls: k === 'ok' ? 'good' : 'bad' } : null }), chart: wave([...[...old].map(([, r]) => ({ R: { f: r.f, at: () => r.last }, c: '#8a99a6', w: 1.5, a: .4 })), { R, c: BLUE }], go ? t : 0, { x1: 4, bands: [{ y: 1, c: '#17704b', s: '1.3 秒以后要在两条线中间', right: true }, { y: -1, c: '#17704b', s: '' }] }) }; } }; }, wait: '开过去！', say: (v) => { const R = runCorner({ c: v * 500, bumps: [1.2], v: 3, T: 4 }), k = kind3(R); got.add(k); old.set(v, R); if (old.size > 3) old.delete(old.keys().next().value); chip3(); return got.size === 3 ? `三种都试出来了。${k === 'ok' ? '这一档正好。' : ''}好的减震器在中间：两三档，又软又稳。` : k === 'soft' ? `过了 1.3 秒，还晃 ${one(swing(R, 1.3))} 厘米。能量走得太慢，调强一点。` : k === 'hard' ? '稳是稳了，可是那一下太猛，人被顶起来。调弱一点。' : '一下就稳，也不顶人。再试试太弱和太强是什么样。'; } }); chip3();
+// ---------------------------------------------------------------- 一排减速带
+const row = (gap, v, go, R = washboard(gap, v), o = {}) => { const bumps = Array.from({ length: 30 }, (_, i) => 4 + gap * i), top = swing(R); return { t0: 0, T: go ? R.T : 0, rate: 1, frame(t) { const end = go && t >= R.T - 1e-6; return { ...rig(R, WORN, t, { bumps, arrow: false, near: 3.1, tag: end ? { text: `最远晃到 ${one(top)} 厘米`, cls: o.ok ? 'good' : 'bad' } : null }), chart: wave([{ R, c: BLUE }], t, { x1: Math.max(5, Math.ceil(R.T)), y: 16, ys: 8 }) }; } }; };
+const seen = new Map(), t4 = trial(lab, 4, { fmt: (v) => `${v} 米`, scene: (v, go) => row(5, v, go, undefined, { ok: v === 5 }), wait: '开过去！', say: (v) => { const a = one(swing(washboard(5, v))); seen.set(v, a); return v === 5 ? `找到了！晃到 ${a} 厘米。5 米走 1 秒，正好晃一个来回，每次都撞在点子上。` : `晃到 ${a} 厘米。${seen.size > 1 ? `试过 ${seen.size} 种了，` : ''}想一想：隔 5 米一条，几秒撞一次？`; } });
+const load = (q, x, J) => { const R = J?.rec || judge(q, x).rec, cs = q.kg * 10 / q.per / 100; return { t0: 0, T: J ? R.T : 0, frame(t) { const s = R.at(t), y = s.y - cs, f = rig({ at: () => ({ ...s, y: J ? y : 0, w: 0 }) }, 2500, 0, { arrow: false, tag: J && t >= R.T - 1e-6 ? { text: `沉了 ${J.cm} 厘米`, cls: J.ok ? 'good' : 'bad' } : null }); f.view.props.push({ k: 'block', m: q.kg, size: .42, x: 0, z: -.2, y: 1.56 + (J ? y : .35) }); return { ...f, chart: { xy: true, left: 58, x1: 3, xs: .5, xl: '时间（秒）→', y0: -10, y1: 0, ys: 2, yf: (v) => (v ? `低 ${-v}` : '平时'), note: '车身高低（厘米）', nc: BLUE, bands: [{ y: -x, c: '#f28a12', s: `你定的 ${x} 厘米`, right: true, dy: x < 5 ? 19 : 0 }], lines: J ? [{ p: [...R.f.filter((e) => e.t < t), s].map((e) => [e.t, (e.y - cs) * 100]), c: BLUE }] : [], dots: [{ x: J ? t : 0, y: J ? y * 100 : 0, c: BLUE }] } }; } }; };
+const prac = practice(36, lab, { TASKS, judge, scene: (q, x, J) => (q.kind === 'sink' ? load(q, x, J) : row(q.kind === 'speed' ? q.gap : x, q.kind === 'speed' ? x : q.v, !!J, J?.rec, { ok: J?.ok })) });
+wire(lab, { look, why, t3, t4, prac });
+window.__lab = { lab, prac, sc: { look, why } };

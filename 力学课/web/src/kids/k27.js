@@ -1,54 +1,33 @@
-// 启 27 · 推了多远：100 千克雪橇，选力和推多远，找 3 种推完都是每秒 4 米的推法 → 力 × 距离叫功（焦）→ 推不动是 0 → 斜坡省力不省功
-import { $, Fig, T, txt, start, seg } from '../ui.js';
-import { farrow, beats, kidGuesses, kidQuiz, kidChrome, rr } from '../kid.js';
-import { KGEN } from './problems.js';
+// 启 27 · 推了多远：两架雪橇 → 方块换个摆法 → 三种推法 → 木板推箱子 → 练习
+import { open, practice, chips, slider, $, one, T, RED, COL } from './lab.js';
+import { fa, vt } from './push.js';
+import { Work, word, cells, trial, wire, ease, P } from './work.js';
+import { TASKS, judge } from './k27.tasks.js';
+import { L } from './k27.letters.js';
+const lab = open(27, L), { runSled } = Work, HAND = .95, PER = 260;
+/** 一架雪橇和推它的人。x 从推的起点算起；松手以后人停在原地 */
+const team = (R, t, { F, d, z = 0, dir = 1 }) => { const s = R.at(t), on = t < R.t1 - 1e-6, p = Math.min(s.x, d); return { s, on, props: [{ k: 'sled', x: s.x, z }, { k: 'person', x: p - .62 - HAND * .52, z, h: 1.7, arm: on ? .95 : .15, lean: on ? .3 : 0, c: z < 0 ? '#8a4b2a' : '#2f6f9e' }, { k: 'mark', x: d, z, w: .1 }], arrows: on ? [fa([s.x + .75, .5, z + .05], [1, 0, 0], F, PER)] : [], labels: on ? [{ x: s.x + 1.1 + F / PER / 2, y: .95, z, text: `${F} 牛` }] : [] }; };
+/** 图：横着是推过几米，竖着是力。长方形的大小就是乘出来的数 */
+const area = (list, o = {}) => ({ xy: true, left: 50, x1: 9, xs: 1, xl: '推过的距离（米）→', y1: o.y1 || 500, ys: 100, note: '↑ 力（牛）', fills: list.map(({ F, x, c, a }) => ({ p: [[0, 0], [0, F], [x, F], [x, 0]], c, a: a ?? .55 })), lines: list.map(({ F, d, c }) => ({ p: [[0, F], [d, F], [d, 0]], c, w: 2 })), texts: list.map(({ F, x, d, c, s, dy }) => ({ x: d, y: F, dx: d > 6 ? -5 : 7, a: d > 6 ? 'right' : 'left', dy: d > 6 ? -6 : dy ?? 14, s: s || (x < .05 ? `${F} 牛` : `${F} × ${one(x)} = ${Math.round(F * x)}`), c })) });
+const A = { F: 100, d: 8, z: 1 }, B = { F: 400, d: 2, z: -1.1 }, Ra = runSled({ ...A, after: .8 }), Rb = runSled({ ...B, after: 3.8 }), both = (t) => { const a = team(Ra, t, A), b = team(Rb, t, B), x = Math.max(a.s.x, 1), end = t > 4; return { a, b, view: { world: 'bench', floor: 'ice', props: [...a.props, ...b.props], arrows: [...a.arrows, ...b.arrows], labels: [...a.labels, ...b.labels, ...(a.on ? [] : [{ x: a.s.x, y: 1.5, z: 1, text: '每秒 4 米', cls: 'good' }]), ...(b.on || b.s.x > 13.5 ? [] : [{ x: b.s.x, y: 1.6, z: -1.1, text: '每秒 4 米', cls: 'good' }])], cam: { c: [5, 1.1, 0], w: 15.5, h: 5, yaw: -.12, el: .2 } } }; };
+const look = { t0: 0, T: 4.8, frame(t) { const f = both(t); return { view: f.view, chart: { ...area([{ ...A, x: Math.min(8, f.a.s.x), c: '#2261d8', dy: -6 }, { ...B, x: Math.min(2, f.b.s.x), c: '#a5552e', dy: 4 }].map((q) => ({ ...q, s: q.x >= q.d - .01 ? `${q.F} × ${q.d} = 800` : `${q.F} 牛` }))), x1: 11 }, read: `小力推了 ${one(Math.min(8, f.a.s.x))} 米，大力推了 ${one(Math.min(2, f.b.s.x))} 米` }; } };
+const why = { t0: 0, T: 6, frame(t) {
+  const f = both(Math.min(4.8, t * 1.3)), u = (i) => ease((t - 2.4 - i * .3) / .8); return { view: f.view, read: t < 2.4 ? '一块是 100 牛推 1 米' : '同样 8 块，换个摆法', chart: { draw(g, w, h) {
+    const s = Math.min((w - 40) / 13.2, (h - 58) / 4.2), x0 = 18, y0 = h - 30, X = x0 + 9.6 * s; g.fillStyle = '#2261d8'; for (let i = 0; i < 8; i++) { const k = u(i), ax = x0 + i * s, bx = X + Math.floor(i / 4) * s, by = y0 - s - (i % 4) * s; g.globalAlpha = .25; g.fillRect(ax + 1, y0 - s + 1, s - 2, s - 2); g.globalAlpha = .9; g.fillStyle = k > .5 ? '#a5552e' : '#2261d8'; g.fillRect(ax + (bx - ax) * k + 1, y0 - s + (by - y0 + s) * k - Math.sin(k * 3.14) * s * .6 + 1, s - 2, s - 2); g.fillStyle = '#2261d8'; } g.globalAlpha = 1;
+    word(g, '100 牛 × 8 米', x0, y0 + 18); word(g, '400 牛 × 2 米', X - 6, y0 + 18); word(g, '↑ 力　→ 推过的距离', x0, 16, T.ink3); if (t > 5.4) word(g, '都是 8 块', x0, y0 - s - 14, '#17704b'); } } };
+} };
 
-kidChrome(27);
-const B = beats();
-const G = kidGuesses({
-  g1: { right: 2, later: true, text: '一样快。100 × 8 和 400 × 2 都是 800。力和距离乘起来一样，结果就一样。' },
-  g2: { right: 2, text: '墙没动，距离是 0，功就是 0。你累，是因为肌肉一直绷着在消耗。' },
-  g3: { right: 1, text: '直接抬：500 × 1 = 500 焦。沿坡推：50 × 10 = 500 焦。一样多。' },
-  g4: { right: 2, text: '手的力朝上，书包是横着走的。顺着力的方向一点没动，功是 0。提高那 1 米才做了 50 焦。' },
-});
-const M = 100;
-const one = (x) => (Math.round(x * 10) / 10).toString();
+// ---------------------------------------------------------------- 三种推法
+const got = new Map(), chip3 = () => chips('chips3', [0, 1, 2].map((i) => { const k = [...got.keys()][i]; return [k ? `${k} 牛推 ${got.get(k)} 米` : '还没找到', !!k]; })), GOAL = 4;
+const push = (F, d, goal, R = runSled({ F, d, after: 1.1 })) => ({ t0: 0, T: R.T, frame(t) { const q = team(R, t, { F, d }), end = t >= R.T - 1e-6, ok = Math.abs(R.v1 - goal) < 1e-6; if (!q.on) q.labels.push({ x: q.s.x, y: 1.5, text: `每秒 ${one(R.v1)} 米`, z: 0, cls: ok ? 'good' : 'bad' }); return { view: { world: 'bench', floor: 'ice', props: q.props, arrows: q.arrows, labels: [...q.labels, { x: d, y: .1, z: 1.7, text: `${d} 米松手`, cls: 'flag' }], cam: { c: [Math.max(4.6, q.s.x - 3), 1.15, 0], w: 13.5, h: 4.4, yaw: -.12, el: .16 } }, chart: { ...area([...[...got].map(([f, e]) => ({ F: f, d: e, x: e, c: '#8a99a6', a: .15, s: ' ' })), { F, d, x: Math.min(d, q.s.x), c: '#2261d8', dy: F > 700 ? 14 : -6 }], { y1: 900 }), x1: 11 }, read: `每秒 ${one(q.s.v)} 米` }; } });
+const f3 = slider('f3', (v) => `${v} 牛`, () => t3.ready()), t3 = trial(lab, 3, { fmt: (v) => `${v} 米`, scene: (d) => push(f3.v, d, GOAL), place: (put) => ({ min: 1, max: 8, map: (p) => p.x, set: put }), say: (d) => { const F = f3.v, W = F * d; if (W === 800) got.set(F, d); chip3(); return got.size >= 3 && W === 800 ? '3 种都对！乘起来都是 800，推完都是每秒 4 米。' : W === 800 ? `${F} × ${d} = 800，正好每秒 4 米。换一种推法。` : `${F} × ${d} = ${W}，${W > 800 ? '太快了' : '不够快'}。乘起来要多一点还是少一点？`; } }); chip3();
 
-const c1 = new Fig('c1', { ratio: (w) => (w < 500 ? .52 : .26), maxH: 215, minH: 185 });
-const s = { t: 0, run: false, F: 100, d: 2, x: 0, v: 0 };
-const ways = new Set(), log = [];
-const fs = seg('f1', () => reset()), ds = seg('d1', () => reset());
-function reset() { Object.assign(s, { t: 0, run: false, F: +fs.v, d: +ds.v, x: 0, v: 0 }); $('cap1').textContent = `用 ${fs.v} 牛推 ${ds.v} 米。`; c1.dirty = true; }
-$('go1').addEventListener('click', () => { Object.assign(s, { t: 0, run: true, F: +fs.v, d: +ds.v, x: 0, v: 0 }); });
-c1.step = (dt) => {
-  if (!s.run) return false;
-  const a = s.F / M, tp = Math.sqrt(2 * s.d / a), vEnd = a * tp;
-  s.t += dt;
-  if (s.t < tp) { s.x = a * s.t * s.t / 2; s.v = a * s.t; } else { s.x = s.d + vEnd * (s.t - tp); s.v = vEnd; }
-  if (s.x >= 11.5) {
-    s.run = false; const work = s.F * s.d, exact = Number.isInteger(vEnd), sp = `每秒${exact ? '' : '大约'} ${one(vEnd)} 米`;
-    $('cap1').textContent = `${s.F} 牛推 ${s.d} 米，推完是${sp}。`;
-    const line = `${s.F} 牛 × ${s.d} 米：${sp}`; if (!log.includes(line)) log.push(line);
-    $('log1').textContent = `试过的：${log.slice(-5).join('；')}。`;
-    if (work === 800) ways.add(`${s.F}-${s.d}`);
-    if (ways.size >= 3) { B.unlock('b2', '3 种都找到了。'); G.reveal('g1'); G.echo('g1', 'echo1'); }
-  }
-  return true;
-};
-c1.draw = function (g, w, h) {
-  const y = h - 54, px = (w - 70) / 12, X = (m) => 46 + m * px, pushing = s.run && s.x < s.d, d = s.run || s.x > 0 ? s.d : +ds.v, F = s.run || s.x > 0 ? s.F : +fs.v;
-  g.fillStyle = T.x; g.globalAlpha = .1; g.fillRect(0, y, w, 10); g.globalAlpha = 1;
-  g.strokeStyle = T.ink3; g.lineWidth = 2; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
-  for (let m = 0; m <= 12; m += 2) { g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(m), y); g.lineTo(X(m), y + 6); g.stroke(); txt(g, `${m}`, X(m), y + 20, { c: T.ink3, size: 11, a: 'center' }); }
-  txt(g, '米', X(12) + 10, y + 20, { c: T.ink3, size: 11 });
-  g.fillStyle = T.F; g.globalAlpha = .18; g.fillRect(X(0), y + 26, X(d) - X(0), 8); g.globalAlpha = 1;
-  txt(g, `手推这一段：${d} 米`, X(0), y + 48, { c: T.F, size: 12, w: 700 });
-  const x = X(Math.min(s.x, 12.4));
-  g.fillStyle = T.m; rr(g, x - 30, y - 24, 34, 20, 4); g.fill(); g.strokeStyle = T.ink2; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x - 34, y - 2); g.lineTo(x + 8, y - 2); g.stroke();
-  if (pushing || !s.run && s.x === 0) { const U = 16 + F / 400 * Math.min(60, w * .14); farrow(g, x - 34 - U, y - 14, 1, 0, U, ''); txt(g, `${F} 牛`, x - 36 - U / 2, y - 26, { c: T.F, size: 12.5, w: 700, a: 'center' }); }
-  txt(g, `速度：每秒 ${one(s.v)} 米`, w - 10, 20, { c: T.v, size: 13, w: 700, a: 'right' });
-};
-reset();
-
-kidQuiz(27, KGEN[27]);
-start();
+// ---------------------------------------------------------------- 木板
+const board = (G, l, max, go) => { const need = G / l, can = need <= max + 1e-6, a = Math.asin(1 / l), w = Math.cos(a) * l, T1 = go ? (can ? 1.2 + l * .32 : 1.4) : 0; return { t0: 0, T: T1, frame(t) {
+  const d = can ? .35 + (l + .3) * ease(t / Math.max(.1, T1 - .4)) : .35 + .05 * Math.sin(t * 22) * (t > 0 && t < T1 ? 1 : 0), e = Math.min(d, l), over = Math.max(0, d - l), x = Math.cos(a) * e + over, y = Math.sin(a) * e, q = Math.min(l, d), hx = x - .75 * Math.cos(a), hd = Math.max(0, (x - 1.05) / Math.cos(a)), F = Math.min(max, Math.round(need)), done = go && t >= T1 - 1e-6;
+  return { view: { world: 'bench', floor: 'tile', props: [{ k: 'slope', rise: 1, len: l, top: true }, { k: 'block', m: G / 10, name: `${G} 牛`, wood: true, size: .62, x, y: y + .01 }, { k: 'person', x: hx - .15, y: Math.min(1, Math.sin(a) * hd), h: 1.7, arm: .95, lean: .3 }], arrows: go && !done ? [fa([x + .4, y + .35, .35], [Math.cos(a), Math.sin(a), 0], F, 110)] : [], labels: [{ x: x + .4, y: y + 1.25, z: 0, text: can ? `推 ${Math.round(need)} 牛` : `要 ${Math.round(need)} 牛，只有 ${max} 牛`, cls: done ? (can ? 'good' : 'bad') : '' }, { x: w / 2, y: -.3, z: 1.6, text: `木板 ${l} 米`, cls: 'flag' }, { x: w + 1.6, y: .55, z: 1.7, text: '高 1 米', cls: 'flag' }], cam: { c: [w / 2 + .6, 1.15, 0], w: Math.max(8.5, l + 5), h: 4.2, yaw: -.12, el: .12 } }, chart: { xy: true, left: 50, x1: 11, xs: 1, xl: '沿木板走的距离（米）→', y1: 500, ys: 100, note: '↑ 力（牛）', bands: [{ y: max, c: RED, s: `最多推 ${max} 牛`, right: true }], fills: [{ p: [[0, 0], [0, need], [can ? q : 0, need], [can ? q : 0, 0]], c: '#2261d8', a: .55 }], lines: [{ p: [[0, need], [l, need], [l, 0]], c: '#2261d8', w: 2 }], texts: [{ x: l, y: need, dx: 6, dy: need > 400 ? 14 : -5, s: `${Math.round(need)} × ${l} = ${G}`, c: '#2261d8' }] }, read: can ? `走了 ${one(q)} 米` : '推不动' };
+} }; };
+const t4 = trial(lab, 4, { fmt: (v) => `${v} 米`, scene: (l, go) => board(500, l, 100, go), say: (l) => (l < 5 ? `这块板要推 ${Math.round(500 / l)} 牛，推不动。换长一点的。` : l === 5 ? '正好 100 牛，推上去了！再短就推不动了。力省到五分之一，路长到 5 倍。' : `推上去了，只用 ${Math.round(500 / l)} 牛。还能再短一点。`) });
+const prac = practice(27, lab, { TASKS, judge, scene: (q, x, J) => { if (q.kind === 'board') { const sc = board(q.G, x, q.F, !!J); if (J) return sc; const f = sc.frame(0); f.view.labels.shift(); f.chart.texts = []; return { t0: 0, T: 0, frame: () => f }; } const F = q.kind === 'far' ? q.F : x, d = q.kind === 'far' ? x : q.d, sc = push(F, d, q.v, J?.rec); if (J) return sc; return { ...sc, T: 0 }; }, place: (q, put) => (q.kind === 'far' ? { min: 1, max: 10, map: (p) => p.x, set: put } : null) });
+wire(lab, { look, why, t3, t4, prac });
+window.__lab = { lab, prac, sc: { look, why } };

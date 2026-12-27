@@ -55,7 +55,7 @@ export class Stage2 {
     if (v.flag != null) { g.fillStyle = '#f28a12'; g.fillRect(X(v.flag) - 1.5, this.y(1) - 46, 3, 52); g.beginPath(); g.arc(X(v.flag), this.y(1) - 46, 8, 0, 7); g.fill(); }
     if (v.ball) { g.fillStyle = '#e0402a'; g.beginPath(); g.arc(X(v.ball.x), this.y(1) - 6 - v.ball.y * this.k, Math.max(4, .4 * this.k), 0, 7); g.fill(); }
     for (const o of v.cars) if (o.truck) { const k = this.k, x = X(o.s.x), y = this.y(LANE[o.lane]); const b = o.dir < 0; g.fillStyle = '#e9ebea'; g.fillRect(x + (b ? 1.9 * k : 0), y - 2.9 * k, (o.truck - 1.9) * k, 2.3 * k); g.fillStyle = o.color; g.fillRect(x + (b ? 0 : (o.truck - 1.8) * k), y - 2.4 * k, 1.8 * k, 1.8 * k); for (const a of [1.1, o.truck - 1.1]) { g.fillStyle = '#17181a'; g.beginPath(); g.arc(x + a * k, y - .42 * k, .42 * k, 0, 7); g.fill(); } } else drawCar(g, X(Math.min(o.s.x, v.wall ?? 1e9) - CAR.len / 2 * (o.dir || 1)), this.y(LANE[o.lane]), CAR.len * this.k, { color: o.color, wheel: o.s.wheel, dir: o.dir || 1 });
-    drawProps(g, v.props, (x, y) => this.project(x, LANE[0], y), this.k);
+    drawProps(g, v.props, (x, y, z) => this.project(x, z < -1 ? z : LANE[0], y), this.k);
     this.arrows(v); placeLabels(this, v.labels || []);
   }
 }

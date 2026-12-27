@@ -46,6 +46,22 @@ const run = async (b, n) => {
     const a = await drive(17); ok('踩到每秒 17 米左右松开，过得去', /过去了|漂亮/.test(a), a); const c = await drive(24); ok('一直踩会抓不住', /抓不住/.test(c), c);
   } else if (n === 'k26') {
     await to('b3'); for (const v of [6, 8, 9, 12]) { await set('s3', v); await click('#go3'); await jump(); } ok('四种结局', /四种结局都齐了/.test(await tx('say3'))); await to('b4'); await p.waitForTimeout(700); await click('#go4'); await jump(); ok('关掉重力直直飞', /直直飞走/.test(await tx('say4'))); await click('#re4');
+  } else if (n === 'k27') {
+    await to('b3'); for (const [F, d] of [[300, 4], [100, 8], [200, 4], [800, 1]]) { await set('f3', F); await pull('s3', d, '#go3'); } ok('三种推法', /3 种都对/.test(await tx('say3')), await tx('say3')); await to('b4'); ok('4 米推不动', /推不动/.test(await pull('s4', 4, '#go4', 'say4'))); ok('5 米正好', /正好 100 牛/.test(await pull('s4', 5, '#go4', 'say4')));
+  } else if (n === 'k28') {
+    await to('b3'); for (const [v, d] of [[10, 25], [10, 10], [20, 40], [30, 90]]) { await click(`#v3 [data-v="${v}"]`); await pull('s3', d, '#go3'); } ok('三个都停准', /三个都停准/.test(await tx('say3')), await tx('say3')); await to('b4'); ok('快 4 倍太多', /太多了/.test(await pull('s4', 40, '#go4', 'say4'))); ok('快 2 倍一样', /停在一起/.test(await pull('s4', 20, '#go4', 'say4')));
+  } else if (n === 'k29') {
+    await to('b3'); for (const k of ['a', 'b', 'c']) { await click(`#shape3 [data-v=${k}]`); await click('#go3'); await jump(); } ok('画坡三条', /都齐了/.test(await tx('say3')), await tx('say3')); ok('手指能画坡', await p.evaluate(() => { document.querySelector('#shape3 [data-v=a]').click(); __lab.place3.set(__lab.place3.map({ x: 41, y: 12.2 })); return __lab.lab.scene.frame(0).view.props[0].pts[4][1] === 12; })); await to('b4'); for (const h of [10, 5, 20, 45]) await pull('s4', h, '#go4'); ok('三个高度', /三个都对/.test(await tx('say4')), await tx('say4'));
+  } else if (n === 'k30') {
+    await to('b3'); ok('铺 20 米还太快', /还太快/.test(await pull('s3', 20, '#go3', 'say3')), await tx('say3')); await pull('s3', 30, '#go3'); ok('30、40 米都做到', /两次都做到/.test(await pull('s3', 40, '#go3', 'say3')), await tx('say3')); await to('b4'); ok('2 米冲出去', /冲出车道/.test(await pull('s4', 2, '#go4', 'say4'))); ok('3 米停住', /停住了/.test(await pull('s4', 3, '#go4', 'say4')));
+  } else if (n === 'k31') {
+    await to('b3'); ok('30 米顶不住', /顶不住/.test(await pull('s3', 30, '#go3', 'say3')), await tx('say3')); await pull('s3', 10, '#go3'); await click('#hill3 [data-v="2"]'); ok('两个坡', /两个坡都上去/.test(await pull('s3', 25, '#go3', 'say3')), await tx('say3')); await to('b4'); for (const x of [15000, 5000, 10000, 20000]) await pull('s4', x, '#go4'); ok('三台电机', /三台都挑对/.test(await tx('say4')), await tx('say4'));
+  } else if (n === 'k34') {
+    await to('b3'); await set('s3', 25); await click('#go3'); ok('掉多了会说', /掉多了/.test(await tx('say3'))); for (const d of [20, 10, 5]) { await set('s3', d); await click('#go3'); } ok('三步走完', /3 步走完/.test(await tx('say3')), await tx('chips3')); await jump(); await click('#re3'); await to('b4'); ok('5 步不够', /差了/.test(await pull('s4', 2, '#go4', 'say4')), await tx('say4')); ok('10 步就够', /10 步就够/.test(await pull('s4', 3, '#go4', 'say4')));
+  } else if (n === 'k35') {
+    await to('b3'); ok('2 倍只到 63', /每秒 63 米/.test(await pull('s3', 2, '#go3', 'say3')), await tx('say3')); await pull('s3', 8, '#go3'); await set('w3', 8); ok('两个办法', /两个办法都行/.test(await pull('s3', 1, '#go3', 'say3')), await tx('say3')); await to('b4'); for (const x of [8000, 3200, 10800]) await pull('s4', x, '#go4'); ok('两个车速都稳住', /两个都稳住/.test(await tx('say4')), await tx('say4'));
+  } else if (n === 'k36') {
+    await to('b3'); for (const x of [1, 10, 3]) await pull('s3', x, '#go3'); ok('减震器三种', /三种都试出来/.test(await tx('say3')), await tx('say3')); await to('b4'); await pull('s4', 9, '#go4'); ok('5 米最颠', /找到了/.test(await pull('s4', 5, '#go4', 'say4')), await tx('say4'));
   } else if (n === 'k32') {
     await to('b3'); for (const m of [1000, 4000, 9000]) { await set('s3', m); await click('#go3'); await jump(); } ok('装货三档', /三个都撞出来/.test(await tx('say3'))); await to('b4'); await set('s4', 10); await click('#go4'); await jump(); const w = await tx('say4'); await set('s4', 15); await click('#go4'); await jump(); ok('迎面撞停在白线', /往左/.test(w) && /停在白线/.test(await tx('say4')), w);
   } else if (n === 'k33') {

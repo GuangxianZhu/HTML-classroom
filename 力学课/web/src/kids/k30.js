@@ -1,65 +1,26 @@
-// 启 30 · 劲去哪了：车从 20 米高的坡顶滑到平地再刹停，一根条分三段（高处存着的劲 → 动能 → 热），总长一直是 200000 焦 → 起名字“能量” → 坡上有摩擦：记账
-import { $, Fig, T, txt, start, kpis, ctl, calc } from '../ui.js';
-import { carAt, beats, energyBar, kidGuesses, kidQuiz, kidChrome, rr } from '../kid.js';
-import { KGEN } from './problems.js';
+// 启 30 · 劲去哪了：滑下来再刹停 → 刹车盘发热 → 铺粗糙路面 → 避险车道 → 练习
+import { open, practice, chips, $, one, T, RED, COL } from './lab.js';
+import { still, fa } from './push.js';
+import { word, trial, wire, ease, field, onHill, bar, ledger, Work, P } from './work.js';
+import { TASKS, judge, roll, hill, LEN } from './k30.tasks.js';
+import { L } from './k30.letters.js';
+const lab = open(30, L), { makeTrack, runTrack } = Work, E0 = 2e5;
+const near = (v) => (Math.abs(v - Math.round(v)) < .1 ? Math.round(v) : one(v)), R0 = roll({ h: 20, flat: 5000, settle: 1.2 }), TR = R0.tr;
+/** 条上三段写什么：太短的不写 */
+const names = (q, E, x, y, w = 13) => { let a = x - w / 2; return [['高处存着', q.Ep], ['动能', q.Ek], ['热', q.Q]].map(([s, e]) => { const l = e / E * w, c = a + l / 2; a += l; return l > 3.2 ? { x: c, y: y + 2.4, z: 0, text: s } : null; }).filter(Boolean); };
+const look = { t0: 0, T: R0.T, rate: 1, frame(t) { const q = R0.at(t), x = Math.max(20, Math.min(q.x, 84)), y = q.y + 7.2, on = q.s > TR.L && q.v > .05; return { view: field([{ k: 'hill', pts: TR.pts, lead: 14, tail: 70 }, onHill(TR, q, { glow: ease(q.Q / E0 * 1.2), sc: 1.8 }), bar(q.x, y, q, E0, { w: 15, h: 2 })], [x, 12.6, 62, 33], { yaw: .12, arrows: on ? [fa([q.x - 4.6, 1.4, 2.2], [-1, 0, 0], 5000, 1100, { w: .2 })] : [], labels: [...names(q, E0, q.x, y, 15), ...(on ? [{ x: q.x - 8, y: 3.6, z: 2, text: '刹车拖 5000 牛' }] : [])] }), chart: ledger(R0, t, E0), read: q.v < .01 && t > 1 ? '停住了，刹车烫了' : `高 ${one(q.y)} 米，每秒 ${one(q.v)} 米` }; } };
+// ---------------------------------------------------------------- 刹车盘：和 look 里刹车那 4 秒是同一份记录
+const tB = R0.f.find((q) => q.s >= TR.L).t, why = { t0: 0, T: 5.4, frame(t) { const k = Math.max(0, t - .7), q = R0.at(tB + k), q0 = R0.at(tB), hot = q.Q / E0, ang = ((t < .7 ? (t - .7) * q0.v : 0) + q.s - q0.s) / .298 * .12; return { view: { world: 'bench', floor: 'tile', props: [{ k: 'disc', x: 0, y: 1.35, hot, ang, grip: t > .7 }, { k: 'ebar', x: 0, y: 2.95, z: .5, w: 3.2, h: .3, parts: [0, q.Ek / E0, hot] }], arrows: [], labels: [{ x: 1.65, y: 2.15, z: .5, text: t > .7 ? '刹车片夹紧了' : '刹车片还松着' }, { x: -1.5, y: 1.2, z: .4, text: `热：${one(q.Q / 10000)} 万焦`, cls: hot > .98 ? 'bad' : '' }, { x: 1.75, y: 2.66, z: .5, text: hot > .98 ? '动能全变成了热' : '动能 → 热' }], cam: { c: [0, 1.75, 0], w: 5.6, h: 3.7, yaw: -.3, el: .06 } }, chart: { xy: true, left: 52, x1: 45, xs: 5, xl: '刹车以后走了几米 →', y1: 20, ys: 5, yf: (v) => `${v} 万`, note: '↑ 能有多少焦', nc: T.E, lines: [{ p: [[0, 20], [q.s - q0.s, q.Ek / 10000]], c: '#9C6206' }, { p: [[0, 0], [q.s - q0.s, q.Q / 10000]], c: T.Eh }], dots: [{ x: q.s - q0.s, y: q.Ek / 10000, c: '#9C6206' }, { x: q.s - q0.s, y: q.Q / 10000, c: T.Eh }], texts: [{ x: q.s - q0.s, y: q.Ek / 10000, dx: 9, dy: 0, s: '动能', c: '#9C6206' }, { x: q.s - q0.s, y: q.Q / 10000, dx: 9, dy: 12, s: '热', c: T.Eh }] }, read: `车每秒 ${one(q.v)} 米` }; } };
 
-kidChrome(30);
-const B = beats();
-const G = kidGuesses({
-  g1: { right: 1, later: true, wait: '记下了。滑一次，盯着那根条看。', text: '变成了热。刹车片、刹车盘、轮胎和路面都热了一点。加起来正好 200000 焦。' },
-  g2: { right: 1, text: '每次落地，球被压扁再弹开，有一部分动能变成热。还有“砰”的一声，也带走一点。球和地面都热了一点点。' },
-  g3: { right: 1, text: '不信。机器一转就有摩擦，能量一点点变成热。没人往里补，它迟早停下，更不会多出电来。' },
-});
-const H = 20, SL = 40, TOT = 200000, BRK = 10000;   // 坡高 20 米、横着 40 米；刹车时往后拖 10000 牛
-const c1 = new Fig('c1', { ratio: (w) => (w < 500 ? .62 : .34), maxH: 300, minH: 220 });
-const s = { ph: 0, x: 0, v: 0, heat: 0, auto: false };   // ph：0 坡顶 1 下坡 2 平地滑 3 刹车 4 停住
-const yAt = (x) => Math.max(0, H * (1 - x / SL));
-const parts = () => { const hi = 10000 * yAt(s.x), heat = s.heat; return [hi, Math.max(0, TOT - hi - heat), heat]; };
-const show = () => { const [a, b, c] = parts().map((x) => Math.round(x / 1000) * 1000); kpis('k1', [['高处存着', `${a}`, '焦', 'Es'], ['动能', `${TOT - a - c}`, '焦', 'E'], ['热', `${c}`, '焦', 'Eh'], ['加起来', `${TOT}`, '焦']]); void b; };
-const reset = () => { Object.assign(s, { ph: 0, x: 0, v: 0, heat: 0, auto: false }); $('go1').disabled = false; $('br1').disabled = true; $('cap1').textContent = '车停在坡顶，20 米高。'; show(); c1.dirty = true; };
-$('go1').addEventListener('click', () => { if (s.ph === 0) { s.ph = 1; $('go1').disabled = true; $('cap1').textContent = '高度在降，动能在涨。'; } });
-$('br1').addEventListener('click', () => { if (s.ph === 2) { s.ph = 3; $('br1').disabled = true; $('cap1').textContent = '刹车在把动能变成热。'; } });
-$('re1').addEventListener('click', reset);
-c1.step = (dt) => {
-  if (s.ph === 0 || s.ph === 4) return false;
-  dt = Math.min(dt, .05); c1.rate = s.ph === 2 ? .35 : 1;
-  if (s.ph === 1) {
-    s.v = Math.max(1.5, Math.sqrt(20 * (H - yAt(s.x)))); s.x += s.v * dt * (SL / Math.hypot(SL, H));
-    if (s.x >= SL) { s.x = SL; s.v = 20; s.ph = 2; $('br1').disabled = false; $('cap1').textContent = '到平地了，每秒 20 米。踩刹车吧。'; }
-  } else if (s.ph === 2) {
-    s.x += s.v * dt * c1.rate;   // 平地上画慢一点，留出点按钮的时间
-    if (s.x > 68) { s.ph = 3; s.auto = true; $('br1').disabled = true; $('cap1').textContent = '路快到头了，替你踩了刹车。'; }
-  } else {
-    const d = s.v * dt; s.x += d; s.heat = Math.min(TOT, s.heat + BRK * d); s.v = Math.sqrt(Math.max(0, 2 * (TOT - s.heat) / 1000));
-    if (s.heat >= TOT - 1) { s.heat = TOT; s.v = 0; s.ph = 4; $('cap1').textContent = '车停住了。200000 焦全变成了热。'; B.unlock('b2', '整根条一直一样长。'); G.reveal('g1'); G.echo('g1', 'echo1'); }
-  }
-  show(); return true;
-};
-c1.draw = function (g, w, h) {
-  const k = Math.min((w - 40) / 112, (h - 110) / H), x0 = 20, yb = 36 + H * k, X = (x) => x0 + x * k, Y = (y) => yb - y * k;
-  g.fillStyle = T.road; g.globalAlpha = .15; g.beginPath(); g.moveTo(X(0), Y(H)); g.lineTo(X(SL), Y(0)); g.lineTo(X(0), Y(0)); g.fill(); g.globalAlpha = 1;
-  g.strokeStyle = T.ink3; g.lineWidth = 2; g.beginPath(); g.moveTo(X(0), Y(H)); g.lineTo(X(SL), Y(0)); g.lineTo(w, Y(0)); g.stroke();
-  txt(g, '20 米高', X(0) + 2, Y(H) - 22, { c: T.ink3, size: 11.5 });
-  const on = s.x < SL, ang = on ? Math.atan2(H, SL) : 0, L = 34;
-  carAt(g, X(s.x) + (on ? 4 : 0), Y(yAt(s.x)) - 8, L, { rot: ang });
-  if (s.ph === 3) { g.fillStyle = T.Eh; g.globalAlpha = .8; for (const dx of [-10, 10]) { g.beginPath(); g.arc(X(s.x) + dx, Y(0) - 3, 4, 0, 6.3); g.fill(); } g.globalAlpha = 1; txt(g, '刹车发热', X(s.x), Y(0) + 16, { c: T.Eh, size: 11.5, w: 700, a: 'center' }); }
-  // 一根条，三段
-  const bx = 14, bw = w - 28, by = h - 40;
-  energyBar(g, bx, by, bw, 20, parts().map((v) => v / TOT), ['高处存着', '动能', '热']);
-  txt(g, '整根条：200000 焦', bx, by - 7, { c: T.ink2, size: 12, w: 700 });
-  txt(g, `每秒 ${Math.round(s.v)} 米`, w - 10, 20, { c: T.v, size: 13, w: 700, a: 'right' });
-};
-show();
+// ---------------------------------------------------------------- 铺粗糙路面
+const got = new Set(), chip3 = () => chips('chips3', [['到底每秒 10 米', got.has(10)], ['正好停在坡底', got.has(0)]]);
+const slope = (R, go, o = {}) => { const E = R.h * 1e4, tr = R.tr, big = R.h > 25; return { t0: 0, T: go ? R.T : 0, frame(t) { const q = R.at(t), end = go && t >= R.T - 1e-6, m = R.rough ? tr.at(tr.L - R.rough / 2) : null, on = go && R.rough && q.s > tr.L - R.rough && q.s < tr.L && q.v > .05, e = tr.at(q.s); return { view: field([{ k: 'hill', pts: tr.pts, rough: R.rough ? [tr.L - R.rough, tr.L] : null, lead: 8, tail: o.tail || 28 }, onHill(tr, q, { sc: big ? 2.2 : 1.8 }), ...(go ? [bar(q.x, q.y + (big ? 9 : 7), q, E, { w: 14, h: big ? 2.2 : 1.8 })] : []), ...(o.pin != null ? [{ k: 'pin', x: tr.X + o.pin, y: 0, z: 2.8 }] : [])], o.cam || (R.h > 35 ? [30, 27, 104, 76] : big ? [30, 21, 92, 58] : [34, 11.5, 84, 36]), { yaw: .1, arrows: on ? [fa([q.x - Math.cos(e.a) * 5, q.y + 1.6 - Math.sin(e.a) * 5, 2.4], [-Math.cos(e.a), -Math.sin(e.a), 0], R.F, 1100, { w: .2 })] : [], labels: [{ x: 0, y: R.h - 4, z: 3, text: `${R.h} 米高`, cls: 'flag' }, ...(m && !end ? [{ x: m.x + 2, y: Math.max(-2, m.y - 4), z: 3, text: `粗糙的 ${R.rough} 米`, cls: 'flag' }] : []), ...(o.pin != null ? [{ x: tr.X + o.pin, y: 9, z: 2.8, text: `第 ${o.pin} 米`, cls: 'flag' }] : []), ...(end ? [{ x: q.x, y: q.y + (big ? 13 : 11), z: 0, text: q.v < .6 ? '停住了' : `每秒 ${near(q.v)} 米`, cls: o.ok ? 'good' : 'bad' }] : [])] }), chart: ledger(R, go ? t : 0, E), read: `每秒 ${near(q.v)} 米` }; } }; };
+const ok3 = (d) => d === 30 || d === 40, t3 = trial(lab, 3, { fmt: (v) => `${v} 米`, scene: (d, go) => slope(roll({ h: 20, rough: d }), go, { ok: ok3(d) }), place: (put) => ({ min: 0, max: 50, map: (p) => (LEN * (1 - p.x / hill(20).X)), set: (d) => put(Math.max(0, Math.min(50, Math.round(d / 5) * 5))) }), wait: '松手！', say: (d) => { if (d === 30) got.add(10); if (d === 40) got.add(0); chip3(); const Q = d * 5000; return got.size === 2 && ok3(d) ? '两次都做到了！多铺 10 米，就多 50000 焦变成热。' : d === 30 ? '150000 变成热，剩 50000 焦，正好每秒 10 米。' : d === 40 ? '200000 焦全变成热，一点不剩，停在坡底。' : d > 40 ? '热要得太多，半路就停下了。' : `变成热 ${Q}，剩 ${2e5 - Q} 焦动能。${d > 30 ? '比每秒 10 米慢，又停不下来。' : '还太快。'}`; } }); chip3();
 
-// ---------------------------------------------------------------- 第 4 步
-const NM = ['很滑，没有摩擦', '有一点摩擦', '摩擦很大'], HT = [0, 72000, 150000], VV = [20, 16, 10];
-let ok2 = false;
-const s2 = ctl('s2', (v) => NM[v], () => {
-  const i = s2.v, K = TOT - HT[i];
-  calc('calc2', [`坡顶存着：200000 焦`, `路上变成热：<b>${HT[i]} 焦</b>`, `到底的动能 = 200000 − ${HT[i]} = <b>${K} 焦</b>`, `车速：每秒 <b>${VV[i]} 米</b>`, `验算：1000 × ${VV[i]} × ${VV[i]} ÷ 2 = ${K}`]);
-  if (i === 2 && !ok2) { ok2 = true; B.unlock('b4', '150000 焦变成了热，到底只有每秒 10 米。'); }
-});
-s2.upd();
-
-kidQuiz(30, KGEN[30]);
-start();
+// ---------------------------------------------------------------- 避险车道
+const ROAD = 60, lane = (r) => { const w = Math.sqrt(ROAD * ROAD - (6 * r) ** 2), tr = makeTrack([[0, 0], [w, 6 * r + 1e-3]]); return Object.assign(runTrack({ track: tr, s: -24, v: 30, drag: (q) => (q.s >= 0 ? 5000 : 0), len: ROAD, settle: .8 }), { tr, r }); };
+const esc = (R, go) => { const E = 45e4, tr = R.tr; return { t0: 0, T: go ? R.T : 0, frame(t) { const q = R.at(t), end = go && t >= R.T - 1e-6, e = tr.at(q.s), tip = tr.at(ROAD); return { view: field([{ k: 'hill', pts: tr.pts, rough: [0, ROAD], lead: 34, tail: .5 }, onHill(tr, q, { sc: 1.8 }), ...(go ? [bar(q.x, q.y + 7, q, E, { w: 14, h: 1.8 })] : [])], [20, 12, 92, 38], { yaw: .08, arrows: go && q.s > 0 && q.v > .1 ? [fa([q.x - Math.cos(e.a) * 5, q.y + 1.6 - Math.sin(e.a) * 5, 2.4], [-Math.cos(e.a), -Math.sin(e.a), 0], 5000, 1100, { w: .2 })] : [], labels: [{ x: tip.x, y: tip.y + 3, z: 3, text: '车道到头', cls: 'flag' }, { x: 12, y: -2, z: 4, text: '沙子', cls: 'flag' }, ...(end ? [{ x: q.x - 2, y: q.y + 11, z: 0, text: R.done ? '冲出去了' : `停在第 ${one(R.halt.s)} 米`, cls: R.done ? 'bad' : 'good' }] : [])] }), chart: ledger(R, go ? t : 0, E), read: `每秒 ${one(q.v)} 米` }; } }; };
+const t4 = trial(lab, 4, { fmt: (v) => `${v} 米`, scene: (r, go) => esc(lane(r), go), wait: '冲进去！', say: (r) => (r < 3 ? '沙子拿不走这么多，冲出车道了。再抬高一点。' : r === 3 ? '停住了！沙子变出一部分热，剩下的存到了高处。再低 1 米就冲出去了。' : '停住了，路还剩不少。能不能再矮一点？') });
+const prac = practice(30, lab, { TASKS, judge, scene: (q, x, J) => { const o = { ok: J?.ok, tail: 72 }, go = !!J; if (q.kind === 'stop') return slope(J?.rec || roll({ h: q.h, flat: q.F }), go, { ...o, pin: x, cam: [60, 12, 142, 50] }); return slope(J?.rec || roll(q.kind === 'high' ? { h: x, rough: q.d } : { h: q.h, rough: x, F: q.F }), go, o); }, place: (q, put) => { const snap = (v) => put(Math.max(q.min, Math.min(q.max, Math.round(v / 5) * 5))); return q.kind === 'stop' ? { min: 0, max: 60, map: (p) => p.x - hill(q.h).X, set: snap } : q.kind === 'high' ? { min: 5, max: 45, plane: 'z', map: (p) => p.y, set: snap } : { min: 0, max: 60, map: (p) => LEN * (1 - p.x / hill(q.h).X), set: snap }; } });
+wire(lab, { look, why, t3, t4, prac });
+window.__lab = { lab, prac, sc: { look, why } };

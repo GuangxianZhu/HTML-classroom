@@ -1,62 +1,32 @@
-// 启 34 · 一小步一小步算：1000 千克的车每秒 40 米松油门，车尾拉开减速伞，伞拖的力 = 车速 × 100 牛；一步 5 秒算出 40 → 20 → 10 → 5；一步 1 秒、0.1 秒，第 5 秒是 23.6、24.2
-import { $, Fig, T, txt, start, calc } from '../ui.js';
-import { CAR_L, rollRoad, carAt, farrow, vtGrid, vline, beats, kidGuesses, kidQuiz, kidChrome } from '../kid.js';
-import { KGEN } from './problems.js';
+// 启 34 · 一小步一小步算：拉开伞 → 算的和真的并排开 → 自己当电脑 → 切多小才准 → 练习
+import { open, practice, chips, slider, $, one, T, RED, COL, STILL } from './lab.js';
+import { drive, fa, still, trace, Z } from './push.js';
+import { trial, wire, Work, P } from './work.js';
+import { TASKS, judge } from './k34.tasks.js';
+import { L } from './k34.letters.js';
+const lab = open(34, L), { runChute, stepChute } = Work, R0 = runChute({ T: 15 }), V5 = R0.at(5).v, CALC = '#a5552e';
+/** 按折线走的车：每一步里速度匀匀地变 */
+const walk = (p) => { const x = [0]; p.forEach(([t, v], i) => { if (i) x.push(x[i - 1] + (v + p[i - 1][1]) / 2 * (t - p[i - 1][0])); }); return (t) => { let i = 1; while (i < p.length - 1 && t > p[i][0]) i++; if (p.length < 2) return { x: 0, v: p[0][1], F0: p[0][1] }; const [a, v] = p[i - 1], [b, w] = p[i], u = Math.max(0, Math.min(1, (t - a) / (b - a))), d = (b - a) * u, V = v + (w - v) * u; return { x: x[i - 1] + (v + V) / 2 * d, v: V, F0: v, wheel: (x[i - 1] + (v + V) / 2 * d) / .298 }; }; };
+const line = (p, t) => { const w = walk(p); return [...p.filter(([a]) => a < t), [t, w(t).v]].map(([a, v]) => ({ t: a, v })); }, car = (x, z, v, open = 1) => ({ k: 'chute', x: x - 4.5, y: .95, z, open: Math.min(1, .3 + v / 30) * open });
+const grid = (o) => ({ t1: 16, ts: 1, v1: 45, vs: 10, ...o });
+const look = drive([{ R: R0, lane: 0, color: COL.fast }], { rate: 1.5, w: 20, dx: -2, per: 1300, forces: false, b: 330, T: 12, props: (t, c) => [car(c[0].s.x, Z[0], c[0].s.v)], labels: (t, c) => [{ x: c[0].s.x - 6.5, y: 3.1, z: Z[0], text: `伞拖 ${Math.round(c[0].s.v) * 100} 牛` }], vt: grid({ ghost: [{ p: [{ t: 0, v: 40 }, { t: 10, v: 0 }], c: '#8a99a6', w: 2, a: .7 }], texts: [{ t: 7.4, v: 6, dx: -6, a: 'right', s: '要是力不变，就是直线', c: '#5b6b78' }] }) });
+{ const f = look.frame; look.frame = (t) => { const q = f(t), x = q.view.cars[0].s.x, F = q.view.cars[0].s.v * 100; q.view.arrows = [fa([x - 4.7, 1.9, Z[0]], [-1, 0, 0], F, 1000)]; return q; }; }
+/** 上面一辆是真的，下面一辆是按大步子算的 */
+const race = (p, Tm, o = {}) => { const w = walk(p); return { t0: 0, T: Tm, rate: o.rate || 1.5, frame(t) { const o0 = Tm > 11 ? 60 : 0, a = { ...R0.at(t) }, b = w(t); a.x -= o0; b.x -= o0; const lead = Math.max(a.x, b.x), back = Math.min(a.x, b.x); return { view: { road: 'dry', cars: [{ s: { ...b, pitch: 0, crush: 0 }, lane: 0, color: CALC }, { s: a, lane: 1, color: COL.fast }], props: [car(b.x, Z[0], b.v), car(a.x, Z[1], a.v)], arrows: [], labels: [{ x: b.x - 2.2, y: 2, z: Z[0], text: `算的：每秒 ${one(b.v)} 米` }, { x: a.x - 2.2, y: 2.1, z: Z[1], text: `真的：每秒 ${one(a.v)} 米`, cls: 'good' }], cam: { mode: 'follow', x: (lead + back) / 2 - 2, w: Math.max(20, (lead - back) * 1.2 + 14), a: -8, b: 330 } }, mini: { a: -8, b: 330 }, chart: grid({ t1: Math.max(6, Tm + 1), lines: [{ p: trace(R0, t), c: COL.fast }, { p: line(p, t), c: CALC }], dots: [...p.filter(([k]) => k <= t + 1e-6 && p.length < 20).map(([k, v]) => ({ t: k, v, c: CALC })), { t, v: a.v, c: COL.fast }], texts: [{ t, v: a.v, dx: 8, dy: -4, a: 'left', s: '真的', c: COL.fast }, { t, v: b.v, dx: 8, dy: 14, a: 'left', s: '算的', c: CALC }] }), read: `第 ${one(t)} 秒，差 ${one(a.v - b.v)}` }; } }; };
+const why = race(stepChute({ h: 5 }), 10);
 
-kidChrome(34);
-const B = beats();
-const G = kidGuesses({
-  g1: { right: 1, later: true, wait: '记下了。先用笨办法算一遍。', text: '比每秒 20 米快。按一开始的 4000 牛算到底，才是 20。可伞的力一路在变小，拖不了那么多。' },
-  g2: { right: 1, text: '几乎不变。步子已经够小了，再切，答案只在小数点后面动一动。' },
-  g3: { right: 1, text: '每一步只是几次乘除和一次减法，一点都不难，就是步数多。电脑一秒能算上亿步，不嫌烦。' },
-});
-/** 从每秒 40 米开始，一步 h 秒，算到 t1 秒；返回 {t, v} 一串 */
-const run = (h, t1) => { const out = [{ t: 0, v: 40 }]; let v = 40; const n = Math.round(t1 / h); for (let i = 1; i <= n; i++) { v -= v * 100 / 1000 * h; out.push({ t: i * h, v }); } return out; };
-const r1 = (x) => Math.round(x * 10) / 10;
+// ---------------------------------------------------------------- 自己当电脑：一步 5 秒，三步
+let pts = [[0, 40]]; const now = () => pts[pts.length - 1], chip3 = () => chips('chips3', [1, 2, 3].map((i) => [pts[i] ? `第 ${i * 5} 秒：${pts[i][1]}` : `第 ${i} 步`, !!pts[i]]));
+const calc3 = () => { const v = now()[1]; $('calc3').innerHTML = pts.length > 3 ? '<div>三步都走完了：40、20、10、5</div>' : `<div>现在每秒 <b class="qv">${v} 米</b>，伞拖 ${v} × 100 = <b class="qF">${v * 100} 牛</b></div><div>一步 5 秒</div>`; };
+let sc3 = null; const s3 = slider('s3', (v) => `${v}`, () => ready3()), hold3 = (extra) => { const p = extra ? [...pts, extra] : pts, Tm = p[p.length - 1][0], w = walk(p); return { t0: Tm, T: Tm, frame: () => { const s = w(Tm), x = pts.length > 1 ? walk(pts)(now()[0]).x : 0; return { view: { road: 'dry', cars: [{ s: { ...s, x, wheel: x / .298, pitch: 0, crush: 0 }, lane: 0, color: CALC }], props: [car(x, Z[0], now()[1])], arrows: [fa([x - 4.7, 1.9, Z[0]], [-1, 0, 0], now()[1] * 100, 1000)], labels: [{ x: x - 6.5, y: 3.1, z: Z[0], text: `伞拖 ${now()[1] * 100} 牛` }], cam: { mode: 'follow', x: x - 2, w: 20, a: -8, b: 330 } }, mini: { a: -8, b: 330 }, chart: grid({ lines: [{ p: pts.map(([t, v]) => ({ t, v })), c: CALC }, ...(extra ? [{ p: [now(), extra].map(([t, v]) => ({ t, v })), c: '#f28a12', w: 2, a: .8 }] : [])], dots: [...pts.map(([t, v]) => ({ t, v, c: CALC })), ...(extra ? [{ t: extra[0], v: extra[1], c: '#f28a12' }] : [])], texts: extra ? [{ t: extra[0], v: extra[1], dx: 9, a: 'left', s: `变成 ${extra[1]}`, c: '#b35f00' }] : [] }), read: `第 ${Tm} 秒` }; } }; };
+const ready3 = () => { const [t, v] = now(); sc3 = pts.length > 3 ? { ...race(pts, 15, { rate: 2 }), t0: 0 } : hold3([t + 5, Math.max(0, v - s3.v)]); lab.show(sc3, { end: pts.length > 3 }); };
+$('go3').addEventListener('click', () => { if (pts.length > 3) return; const [t, v] = now(), want = v * .5; if (s3.v !== want) { $('say3').textContent = s3.v > want ? `掉多了。每秒掉 ${one(v / 10)}，5 秒掉多少？` : `掉少了。每秒掉 ${one(v / 10)}，5 秒掉多少？`; return; } pts.push([t + 5, v - want]); s3.set(0); chip3(); calc3(); $('say3').textContent = pts.length > 3 ? '3 步走完了！和真的比一比：都偏低一点，因为大步子把力算多了。' : `对，变成每秒 ${v - want} 米。车慢了，伞也拖得轻了，重新算力。`; ready3(); if (pts.length > 3) lab.show(sc3, { play: true }); });
+$('re3').addEventListener('click', () => { pts = [[0, 40]]; s3.set(0); chip3(); calc3(); $('say3').textContent = '从每秒 40 米重新开始。'; ready3(); }); chip3(); calc3();
+const t3 = { mine: () => sc3 && lab.scene === sc3, ready: ready3 };
 
-// ---------------------------------------------------------------- 第 2 步
-let k1 = 0;
-const c1 = new Fig('c1', { ratio: (w) => (w < 500 ? .3 : .16), maxH: 130, minH: 104 });
-const run1 = { v: 40, off: 0 };                                    // 车按这一步算出来的车速往前开
-c1.step = (dt) => { run1.v += (40 / 2 ** k1 - run1.v) * Math.min(1, dt * 3); run1.off += run1.v * dt; return true; };
-c1.draw = function (g, w, h) {
-  const px = 7, L = CAR_L * px * 1.2, y = h - 24, cx = w - L / 2 - 18, tail = cx - L / 2, ux = tail - 46, F = 40 / 2 ** k1 * 100, r = 20;
-  rollRoad(g, w, y, run1.off, px); carAt(g, cx, y - L * .2, L, {});
-  g.strokeStyle = T.ink3; g.lineWidth = 1; g.beginPath(); for (const d of [-1, -.4, .4, 1]) { g.moveTo(tail, y - 14); g.lineTo(ux, y - 24 + d * r); } g.stroke();
-  g.fillStyle = T.a; g.beginPath(); g.moveTo(ux, y - 24 - r); g.bezierCurveTo(ux - 26, y - 24 - r, ux - 26, y - 24 + r, ux, y - 24 + r); g.quadraticCurveTo(ux + 5, y - 24, ux, y - 24 - r); g.fill();
-  farrow(g, ux - 24, y - 24, -1, 0, Math.min(w * .3, 120) * F / 4000, ''); txt(g, `伞往后拖 ${F} 牛`, ux - 24, y - 24 - r - 8, { c: T.F, size: 12.5, w: 700, a: 'right' });
-  txt(g, `每秒 ${40 / 2 ** k1} 米`, w - 8, 16, { c: T.v, size: 13, w: 700, a: 'right' });
-};
-$('go1').addEventListener('click', () => {
-  if (k1 >= 3) return;
-  const v = 40 / 2 ** k1, F = v * 100, a = F / 1000, nv = v - a * 5; k1++;
-  calc('calc1', [`第 ${k1} 步，开头的车速：每秒 ${v} 米`, `伞拖的力 = ${v} × 100 = <b>${F} 牛</b>`, `每秒慢 ${F} ÷ 1000 = ${a} 米`, `5 秒慢 ${a} × 5 = ${a * 5} 米`, `这一步末的车速：${v} − ${a * 5} = <b>${nv}</b>`]);
-  $(`v${k1}`).textContent = `${nv}`;
-  if (k1 === 3) { $('go1').disabled = true; B.unlock('b2', '40、20、10、5。'); G.reveal('g1'); G.echo('g1', 'echo1'); }
-});
-
-// ---------------------------------------------------------------- 第 4 步
-const c2 = new Fig('c2', { ratio: (w) => (w < 500 ? .66 : .36), maxH: 300, minH: 230 });
-const STEPS = [5, 1, 0.1], seen = new Set(); let cur = null;
-const btn2 = [...$('pick2').querySelectorAll('button')];
-btn2.forEach((b) => b.addEventListener('click', () => {
-  btn2.forEach((x) => x.setAttribute('aria-pressed', x === b)); cur = +b.dataset.v; seen.add(cur); c2.dirty = true;
-  $(`r${cur}`).textContent = `${r1(run(cur, 5).at(-1).v)}`;
-  if (seen.size === 3) B.unlock('b4', '20、23.6、24.2，越来越稳。');
-}));
-c2.draw = function (g, w, h) {
-  const box = { x: 34, y: 26, w: w - 60, h: h - 76 };
-  const { X, Y } = vtGrid(g, box, { t1: 15, v1: 40, vs: 10, ts: 5, note: '↑ 车速，每秒几米' });
-  for (const st of STEPS) if (seen.has(st)) {
-    const pts = run(st, 15), on = st === cur;
-    vline(g, pts, X, Y, on ? T.v : T.ink3, on ? 3 : 1.5, on ? 1 : .6);
-    if (st >= 1) for (const p of pts) { g.beginPath(); g.arc(X(p.t), Y(p.v), on ? 3.5 : 2, 0, 6.3); g.fillStyle = on ? T.v : T.ink3; g.fill(); }
-  }
-  if (cur == null) { txt(g, '选一种步子', box.x + box.w / 2, box.y + box.h / 2, { c: T.ink3, size: 14, a: 'center' }); return; }
-  const v5 = run(cur, 5).at(-1).v;
-  g.strokeStyle = T.ink3; g.lineWidth = 1; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(X(5), box.y); g.lineTo(X(5), box.y + box.h); g.stroke(); g.setLineDash([]);
-  txt(g, `第 5 秒：每秒 ${r1(v5)} 米`, X(5) + 8, Y(v5) - 10, { c: T.v, size: 13, w: 700 });
-};
-
-kidQuiz(34, KGEN[34]);
-start();
+// ---------------------------------------------------------------- 切多小
+const N4 = [1, 2, 5, 10, 25, 50], tried = new Map();
+const t4 = trial(lab, 4, { fmt: (i) => `${N4[i]} 步`, scene: (i) => { const p = stepChute({ h: 5 / N4[i], T: 5 }), sc = race(p, 5, { rate: 1.5 }), f = sc.frame; sc.frame = (t) => { const q = f(t); q.chart.v1 = 45; q.chart.lines.unshift(...[...tried].map(([n, e]) => ({ p: e.map(([a, v]) => ({ t: a, v })), c: '#8a99a6', w: 1.5, a: .5 }))); return q; }; return sc; }, wait: '开始算！', say: (i) => { const n = N4[i], p = stepChute({ h: 5 / n, T: 5 }), v = p[p.length - 1][1], d = V5 - v; tried.set(n, p); return n === 10 ? `算出 ${one(v)}，真的是 ${one(V5)}，差不到 0.5。10 步就够了！` : d < .5 ? `算出 ${one(v)}，够准了，可是走了 ${n} 步。能不能少几步？` : `算出 ${one(v)}，真的是 ${one(V5)}，差了 ${one(d)}。步子再切小一点。`; } });
+const prac = practice(34, lab, { TASKS, judge, scene: (q, x, J) => { const Tm = q.h * q.n, p = J?.p || [[0, q.v]], w = walk(p), T2 = Math.max(Tm, 1); return { t0: 0, T: J ? Tm : 0, frame(t) { const s = J ? w(t) : { x: 0, v: q.v, wheel: 0, F0: q.v }, end = J && t >= Tm - 1e-6; return { view: { road: 'dry', cars: [{ s: { ...s, pitch: 0, crush: 0 }, lane: 0, color: CALC }], props: [car(s.x, Z[0], s.v)], arrows: [fa([s.x - 4.7, 1.9, Z[0]], [-1, 0, 0], s.F0 * q.k, 1600)], labels: [{ x: s.x - 6.5, y: 3.1, z: Z[0], text: `这一步按 ${Math.round(s.F0 * q.k)} 牛算` }, ...(end ? [{ x: s.x + 1.2, y: 2.4, z: Z[0], text: `每秒 ${Math.round(s.v)} 米`, cls: J.ok ? 'good' : 'bad' }] : [])], cam: { mode: 'follow', x: s.x - 2, w: 20, a: -8, b: 420 } }, mini: null, chart: { t1: T2 * 1.25, ts: Tm > 5 ? 2 : Tm > 2 ? 1 : .5, v1: 65, vs: 10, lines: J ? [{ p: line(p, t), c: CALC }] : [], dots: [{ t: Tm, v: x, c: '#f28a12' }, ...p.filter(([k]) => k <= t + 1e-6).map(([k, v]) => ({ t: k, v, c: CALC }))], texts: [{ t: Tm, v: x, dy: -10, s: `你定的 ${x}`, c: '#b35f00' }] }, read: `每秒 ${one(s.v)} 米` }; } }; } });
+wire(lab, { look, why, t3, t4, prac });
+window.__lab = { lab, prac, sc: { look, why } };
