@@ -30,7 +30,7 @@
 [hidden]{display:none!important}
 html{height:100%;box-sizing:border-box}
 *,*::before,*::after{box-sizing:inherit}
-body{height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:var(--f-cn);-webkit-font-smoothing:antialiased}
+body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:var(--f-cn);-webkit-font-smoothing:antialiased}
 #app{position:relative;height:100%;overflow:hidden;background:radial-gradient(120% 90% at 50% 38%,var(--bg2),var(--bg) 72%)}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 #leaders,#tags{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity .2s}
@@ -141,8 +141,10 @@ select.btn{padding:7px 8px}
   #info{position:fixed;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:calc(var(--ctrl-h) + 8px + env(safe-area-inset-bottom,0px));width:auto;max-height:40%;overflow:auto;z-index:3}
   .side{left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));width:auto;top:auto;max-height:56%;bottom:calc(var(--ctrl-h) + 8px)}
   #pPanel{max-height:44%}
-  #app.mode-principle .left{display:none}
-  #app.mode-principle #cap{display:none}
+  #app.mode-principle .left,#app.mode-compare .tb{display:none}
+  #app.mode-principle #cap,#app.mode-compare #cap{display:none}
+  #cPanel{max-height:46%}
+  .tab{padding:7px 9px!important}
   .pp{gap:8px;padding:10px 12px}
   .expl{font-size:12.5px;line-height:1.6}
   .slider{flex-basis:100%}
@@ -157,6 +159,32 @@ select.btn{padding:7px 8px}
 .steps li.cur{background:color-mix(in srgb,var(--hl) 20%,transparent);color:var(--fg)}
 .steps li.cur i{background:var(--hl);border-color:var(--hl);color:var(--hl-ink)}
 .steps li:hover{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+/* 显存对比 */
+#app.mode-compare #hint{display:none}
+.cstep{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.cstep button{font:600 12px/1.2 var(--f-cn);padding:7px 2px;border:1px solid var(--line);border-radius:5px;background:transparent;color:var(--muted);cursor:pointer}
+.cstep button[aria-current="step"]{background:var(--hl);border-color:var(--hl);color:var(--hl-ink)}
+.cstep button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pp h4{margin:0;font-size:15px;line-height:1.35}
+table.vs{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.4}
+table.vs th{font-weight:600;text-align:left;padding:5px 6px;border-bottom:1.5px solid var(--line)}
+table.vs td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top;font-variant-numeric:tabular-nums}
+table.vs td:first-child{color:var(--muted);white-space:nowrap;padding-left:0}
+table.vs th:nth-child(2),.ka{color:var(--c1)} table.vs th:nth-child(3),.kb{color:var(--c3)}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.big div{border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:12px;color:var(--muted);line-height:1.45}
+.big b{display:block;font:600 24px/1.1 var(--f-num)}
+#lanes{width:100%;height:166px;display:block}
+.race{display:grid;grid-template-columns:58px 1fr 62px;gap:6px 8px;align-items:center;font-size:12px}
+.race .rb{height:12px;background:var(--line);border-radius:3px;overflow:hidden}
+.race .rb i{display:block;height:100%;width:0}
+.race span:nth-child(3n){font:500 12px var(--f-mono);text-align:right}
+.src{display:inline-block;font:500 10.5px/1 var(--f-cn);padding:2px 4px;border-radius:3px;border:1px solid var(--line);color:var(--muted);vertical-align:1px;margin-left:3px}
+.why{margin:0;padding-left:1.3em;font-size:13px;line-height:1.6;display:flex;flex-direction:column;gap:7px}
+.cnav{display:flex;gap:8px}
+.cnav .btn{flex:1;justify-content:center}
+.tag.a{background:#a87400;color:#fff}.tag.b{background:#2358b8;color:#fff}
+html.lite *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important}
 </style>
 
 <div id="app">
@@ -166,9 +194,14 @@ select.btn{padding:7px 8px}
   <div class="loading" id="loading"><div><span id="ld-t">正在加载模型…</span><div class="barl"><i id="ld-b"></i></div></div></div>
 
   <div class="hud left">
-    <div class="tb" role="group" aria-label="图纸标题栏">
+    <div class="tb" id="tb-cmp" role="group" aria-label="对比标题栏" hidden>
+      <div class="name"><h1>GDDR7 和 HBM3E</h1><span class="en">RTX 5090 · H200 SXM5</span></div>
+      <div><span class="k">左：RTX 5090</span><span class="v">32 GB · 1.79 TB/s</span></div>
+      <div><span class="k">右：服务器里的 H200</span><span class="v">141 GB · 4.8 TB/s</span></div>
+    </div>
+    <div class="tb" id="tb-main" role="group" aria-label="图纸标题栏">
       <div class="name"><h1>八卡 AI 训练服务器</h1><span class="en">8U · HGX 8-GPU · air cooled</span></div>
-      <div><span class="k">GPU</span><span class="v">8 × SXM5 · 700 W</span></div>
+      <div><span class="k">GPU</span><span class="v">8 × H200 · 700 W</span></div>
       <div><span class="k">互连</span><span class="v">4 × NVSwitch · 900 GB/s</span></div>
       <div class="hidemob"><span class="k">CPU / 内存</span><span class="v">2 路 · 32 × DDR5</span></div>
       <div class="hidemob"><span class="k">网络 / 电源</span><span class="v">8 × 400G · 6 × 3 kW</span></div>
@@ -179,7 +212,7 @@ select.btn{padding:7px 8px}
         <div><h2 id="i-cn">—</h2><div class="jp" id="i-en">—</div></div>
         <button class="x" id="i-close" aria-label="关闭说明">×</button>
       </div>
-      <dl><dt>材料</dt><dd id="i-mat">—</dd><dt>数量</dt><dd id="i-qty">—</dd></dl>
+      <dl id="i-dl"><dt>材料</dt><dd id="i-mat">—</dd><dt>数量</dt><dd id="i-qty">—</dd></dl>
       <p id="i-desc"></p>
     </div>
     <div class="hint" id="hint">拖动旋转，滚轮或双指缩放。点零件或编号看说明。</div>
@@ -197,7 +230,16 @@ select.btn{padding:7px 8px}
       <p class="expl" id="expl"></p>
       <dl class="kv" id="kv"></dl>
       <div class="legend"><span><i style="background:var(--c3)"></i>数据（PCIe）</span><span><i style="background:var(--c1)"></i>计算</span><span><i style="background:var(--c2)"></i>NVLink</span><span><i style="background:var(--c5)"></i>网络</span><span><i style="background:var(--c4)"></i>供电</span></div>
-      <p class="note">顶盖隐藏，机箱和 GPU 散热器画成半透明；讲到下层主板的几步，GPU 托盘也变半透明。连线是按拓扑画的示意，不是真实走线；带宽、功耗是 H100 这一级服务器的公开典型值。</p>
+      <p class="note">顶盖隐藏，机箱和 GPU 散热器画成半透明；讲到下层主板的几步，GPU 托盘也变半透明。连线是按拓扑画的示意，不是真实走线；带宽、功耗是 H200 这一级服务器的公开典型值。</p>
+    </div></div>
+  </section>
+
+  <section class="hud side" id="cPanel" hidden aria-label="显存对比">
+    <div class="side-head"><h3>显存对比<small id="cp-step">1 / 6</small></h3></div>
+    <div class="scroll" id="cp-scroll"><div class="pp">
+      <div class="cstep" id="cstep"></div>
+      <div class="pp" id="cbody" style="padding:0"></div>
+      <div class="cnav"><button class="btn" id="c-prev">上一步</button><button class="btn primary" id="c-next">下一步</button></div>
     </div></div>
   </section>
 
@@ -208,6 +250,7 @@ select.btn{padding:7px 8px}
           <button class="tab" role="tab" data-mode="struct" aria-selected="true">结构</button>
           <button class="tab" role="tab" data-mode="principle" aria-selected="false">原理</button>
           <button class="tab" role="tab" data-mode="model" aria-selected="false">模型</button>
+          <button class="tab" role="tab" data-mode="compare" aria-selected="false">显存对比</button>
         </div>
         <span class="spacer"></span>
         <button class="btn" id="b-view">复位</button>
@@ -229,12 +272,20 @@ select.btn{padding:7px 8px}
         <button class="btn" id="b-cut" aria-pressed="false">剖切</button>
 
       </div>
+      <div class="bar-row grp-compare" hidden>
+        <button class="btn" id="c-flow" aria-pressed="false">搬数据</button>
+        <button class="btn" id="c-cut" aria-pressed="false">剖开</button>
+        <select class="btn" id="c-view" aria-label="看哪里"><option value="all">全景</option><option value="boards">两块板</option><option value="gddr">GDDR7 特写</option><option value="hbm">HBM 特写</option></select>
+        <div class="slider"><label for="r-cool">拆散热器</label><input id="r-cool" type="range" min="0" max="100" value="0"></div>
+        <div class="slider"><label for="r-lay">拉开叠层</label><input id="r-lay" type="range" min="0" max="100" value="0"></div>
+      </div>
       <div class="cap" id="cap"></div>
     </div>
   </div>
 </div>
 
 <script>window.__GLB_B64="__GLB_BASE64__";</script>
+<script>window.__MEM_B64="__MEM_BASE64__";</script>
 <script type="importmap">
 {"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -246,6 +297,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 /* ═══════════════════════ shared viewer core ═══════════════════════
    The glb comes from the Blender build script. Every top-level node is one part with extras:
@@ -255,6 +307,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const $ = id => document.getElementById(id);
 const D2R = Math.PI/180, MM = 0.001;
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const QS = new URLSearchParams(location.search), STILL = QS.has('still'), LITE = QS.has('lite'); if(LITE) document.documentElement.classList.add('lite');   // 截图用：不自动刷新 / 不画阴影
 const prefersReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const ease = x => x<.5 ? 4*x*x*x : 1-Math.pow(-2*x+2,3)/2;
@@ -263,11 +316,11 @@ const prog = (t,s) => ease(clamp((t - s*.6)/.4, 0, 1));
 
 /* ───────── renderer / scene ───────── */
 const canvas = $('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:!LITE, alpha:true });
+renderer.setPixelRatio(LITE ? .8 : Math.min(window.devicePixelRatio || 1, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NeutralToneMapping;
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = !LITE; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.setClearColor(0x000000, 0);
 renderer.localClippingEnabled = true;
 
@@ -297,13 +350,12 @@ let parts = [], items = [], meshes = [], model = null;
 const itemByName = new Map(), partByNo = new Map();
 
 /* ───────── load ───────── */
-async function load(){
-  const loader = new GLTFLoader();
-  let b64 = window.__GLB_B64;
+async function load(b64, file){
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   if(!b64 || b64.length < 100){
     // published page: the model ships next to it as base64 text (PROJ.glbFile, e.g. lathe_glb.txt)
-    const res = await fetch(PROJ.glbFile);
-    if(!res.ok) throw new Error(PROJ.glbFile + ' ' + res.status);
+    const res = await fetch(file);
+    if(!res.ok) throw new Error(file + ' ' + res.status);
     const total = +res.headers.get('content-length') || 0, reader = res.body.getReader(), chunks = [];
     let got = 0;
     for(;;){ const { done, value } = await reader.read(); if(done) break; chunks.push(value); got += value.length;
@@ -400,12 +452,12 @@ function orientRoot(){
 /* ───────── camera fit ───────── */
 const ctrlEl = $('ctrl'), leftEl = document.querySelector('.left'), app = $('app');
 const view = { top:0, bottom:0, right:0, left:0 };
-function sidePanel(){ return st.mode === 'principle' ? $('pPanel') : $('bom'); }
+function sidePanel(){ return st.mode === 'principle' ? $('pPanel') : st.mode === 'compare' ? $('cPanel') : $('bom'); }
 function measure(){
   const W = canvas.clientWidth, narrow = W < 760, ar = app.getBoundingClientRect();
   const ch = Math.max(0, ar.bottom - ctrlEl.getBoundingClientRect().top);
   document.documentElement.style.setProperty('--ctrl-h', ch + 'px');
-  const tb = document.querySelector('.tb').getBoundingClientRect();
+  const tb = document.querySelector('.tb:not([hidden])').getBoundingClientRect();
   view.bottom = ch; view.top = narrow ? Math.max(0, tb.bottom - ar.top) + 6 : 0;
   const sp = sidePanel();
   if(narrow){
@@ -414,7 +466,8 @@ function measure(){
     view.right = 0; view.left = 0;
   } else {
     view.right = !sp.hidden ? sp.offsetWidth + 16 : 0;
-    view.left = W >= 900 ? Math.min(W*.3, leftEl.getBoundingClientRect().right - ar.left + 8) : 0;
+    if(st.mode === 'compare'){ view.top = tb.bottom - ar.top + 4; view.left = 0; }   // 对比：标题下面整块都给模型
+    else view.left = W >= 900 ? Math.min(W*.3, leftEl.getBoundingClientRect().right - ar.left + 8) : 0;
   }
 }
 function setOffset(){
@@ -425,8 +478,6 @@ function project(p3){ const v = p3.clone().project(camera); return [ (v.x+1)/2*c
 function fitMeshes(){ return PROJ.fitMeshes ? PROJ.fitMeshes(st.mode) : meshes; }
 function computeFit(tv, dir, margin){
   const tSave = st.t; st.t = tv; applyPose(); root.updateMatrixWorld(true); st.t = tSave;
-  const W = canvas.clientWidth, H = canvas.clientHeight;
-  const ax0 = view.left + margin, ax1 = W - view.right - margin, ay0 = view.top + margin, ay1 = H - view.bottom - margin;
   const corners = [], bb = new THREE.Box3(), all = new THREE.Box3();
   for(const me of fitMeshes()){
     if(!visibleMesh(me)) continue;
@@ -435,6 +486,12 @@ function computeFit(tv, dir, margin){
     for(const x of [bb.min.x,bb.max.x]) for(const y of [bb.min.y,bb.max.y]) for(const z of [bb.min.z,bb.max.z]) corners.push(new THREE.Vector3(x,y,z));
   }
   applyPose(); root.updateMatrixWorld(true);
+  return fitCorners(corners, all, dir, margin);
+}
+/** camera target + distance that puts all corner points inside the free part of the screen */
+function fitCorners(corners, all, dir, margin){
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  const ax0 = view.left + margin, ax1 = W - view.right - margin, ay0 = view.top + margin, ay1 = H - view.bottom - margin;
   const target = all.getCenter(new THREE.Vector3());
   let dist = all.getSize(new THREE.Vector3()).length() * 1.6;
   const right = new THREE.Vector3(), up = new THREE.Vector3();
@@ -454,6 +511,7 @@ function computeFit(tv, dir, margin){
 let F0 = null, F1 = null, FDIR = null;
 function fit(){
   orientRoot(); measure(); setOffset();
+  if(st.mode === 'compare') return CMP.fit(true);
   FDIR = PROJ.dirs[st.mode].clone().normalize();
   const W = canvas.clientWidth;
   if(st.mode === 'struct'){ F0 = computeFit(0, FDIR, Math.min(64, W*.08)); F1 = computeFit(1, FDIR, st.labels ? 46 : 22); }
@@ -467,6 +525,7 @@ function fit(){
 }
 const _t = new THREE.Vector3();
 function autoFrame(force){
+  if(st.mode === 'compare') return CMP.frameCamera();
   if(!F0 || (st.moved && !force)) return;
   const k = st.mode === 'struct' ? ease(Math.min(1, st.t/.82)) : 0;
   _t.lerpVectors(F0.target, F1.target, k);
@@ -557,8 +616,9 @@ function tag(text, style){
 }
 function placeTags(){
   for(const T of tagList){
-    const show = st.mode === 'principle' && T.on; T.el.hidden = !show; if(!show) continue;
+    const show = st.mode === (T.mode || 'principle') && T.on; T.el.hidden = !show; if(!show) continue;
     const [x, y] = project(T.pos.clone().applyMatrix4(root.matrixWorld));
+    if(T.mode && (x < view.left || x > canvas.clientWidth - view.right || y < view.top || y > canvas.clientHeight - view.bottom)) { T.el.hidden = true; continue; }
     T.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
   }
 }
@@ -567,7 +627,7 @@ function placeTags(){
 const hl = new THREE.Color();
 function paint(){
   hl.set(css('--hl') || '#d6860b');
-  for(const m of meshes){
+  for(const m of st.mode === 'compare' ? CMP.meshes : meshes){
     const p = m.userData.part;
     const on = p === st.sel ? .5 : p === st.hover ? .2 : 0;
     for(const mt of [].concat(m.material)){
@@ -584,6 +644,7 @@ function select(p){
   const info = $('info'), was = info.hidden;
   if(!p){ info.hidden = true; $('hint').hidden = st.mode === 'principle'; if(!was && canvas.clientWidth < 760) relayout(); return; }
   $('i-no').textContent = p.no; $('i-cn').textContent = p.cn; $('i-en').textContent = p.en;
+  $('i-dl').hidden = !!p.cmp;
   $('i-mat').textContent = p.m; $('i-qty').textContent = p.qty + ' 件'; $('i-desc').textContent = p.desc;
   info.hidden = false; $('hint').hidden = true;
   if(canvas.clientWidth < 760){ if(!$('bom').hidden) toggleBom(false); else relayout(); }
@@ -594,7 +655,7 @@ function pick(e){
   const r = canvas.getBoundingClientRect();
   ndc.set(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1);
   ray.setFromCamera(ndc, camera);
-  const hits = ray.intersectObjects(meshes.filter(visibleMesh), false);
+  const hits = ray.intersectObjects((st.mode === 'compare' ? CMP.meshes : meshes).filter(visibleMesh), false);
   for(const h of hits){
     const mt = [].concat(h.object.material)[0];
     if(mt.clippingPlanes && mt.clippingPlanes.some(pl => pl.distanceToPoint(h.point) < 0)) continue;
@@ -624,6 +685,7 @@ function applyClip(){
 }
 function setMode(m, first){
   const prev = st.mode;
+  if(!first && (prev === 'compare') !== (m === 'compare')) select(null), st.hover = null;
   if(!first && prev === 'principle' && m !== 'principle') PROJ.leave && PROJ.leave();
   st.mode = m;
   app.className = 'mode-' + m;
@@ -631,12 +693,17 @@ function setMode(m, first){
   document.querySelector('.grp-struct').hidden = m !== 'struct';
   document.querySelector('.grp-principle').hidden = m !== 'principle';
   document.querySelector('.grp-model').hidden = m !== 'model';
+  const cmp = m === 'compare';
+  document.querySelector('.grp-compare').hidden = !cmp;
+  $('cPanel').hidden = !cmp; $('tb-cmp').hidden = !cmp; $('tb-main').hidden = cmp;
+  model.visible = !cmp;
   $('cap').innerHTML = PROJ.caps[m];
   $('pPanel').hidden = m !== 'principle';
   if(m !== 'struct') $('bom').hidden = true, $('b-bom').setAttribute('aria-pressed','false');
   for(const it of items) it.obj.visible = !(m === 'principle' && PROJ.hide && PROJ.hide.has(it.part.no));
   if(m === 'principle'){ select(null); $('hint').hidden = true; if(prev !== 'principle' || first) PROJ.enter && PROJ.enter(); }
   else { if(st.sel && !st.sel.items[0].obj.visible) select(null); $('hint').hidden = !$('info').hidden; }
+  if(cmp) CMP.enter(); else CMP.leave();
   applyClip();
   ground.visible = m !== 'principle' || !!PROJ.groundInPrinciple;
   st.moved = false;
@@ -663,7 +730,7 @@ $('b-cut').addEventListener('click', e=>{
 });
 
 /* theme */
-function themeSync(){ st.shadowA = parseFloat(css('--shadow-a')) || .22; if(model){ PROJ.theme && PROJ.theme(); paint(); } }
+function themeSync(){ st.shadowA = parseFloat(css('--shadow-a')) || .22; if(model){ CMP.theme(); PROJ.theme && PROJ.theme(); paint(); } }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeSync);
 new MutationObserver(themeSync).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
 
@@ -696,7 +763,7 @@ const STEPS = [
   { t:'前向 + 反向计算', col:'--c1', parts:['P11_GPU_1','P11_GPU_2','P11_GPU_3','P11_GPU_4','P11_GPU_5','P11_GPU_6','P11_GPU_7','P11_GPU_8'], heat:1,
     arcs:() => [],
     x:'每块 GPU 用自己那份数据跑一遍模型（前向），算出误差，再反过来算每个参数该怎么改（反向，得到梯度）。90% 以上是矩阵乘法，交给 Tensor Core。数据和参数都在紧贴芯片的 HBM 里，搬得够快芯片才不会闲着。',
-    kv:[['HBM3 带宽', '约 3.35 TB/s（每块）'], ['每块功耗', '约 700 W'], ['8 块合计', '约 5.6 kW']] },
+    kv:[['HBM3E 带宽', '4.8 TB/s（每块，约为 RTX 5090 的 2.7 倍）'], ['每块功耗', '约 700 W'], ['8 块合计', '约 5.6 kW']] },
   { t:'NVLink 同步梯度', col:'--c2', parts:['P09_GpuTray','P11_GPU_1','P11_GPU_2','P11_GPU_3','P11_GPU_4','P11_GPU_5','P11_GPU_6','P11_GPU_7','P11_GPU_8'],
     arcs:() => PT.gpu.flatMap(g => PT.nvs.map(n => [g, n])), both:true,
     x:'8 块 GPU 各自算出的梯度不一样，要加起来取平均（All-Reduce），大家才能用同一份结果更新参数。每块 GPU 拉 18 条 NVLink 到 4 颗 NVSwitch，任意两块之间都能满速互传，比走 PCIe 快十几倍。',
@@ -722,6 +789,7 @@ PROJ = {
   caps: {
     struct: '<b>结构</b>：滑杆按维修顺序拆开：掀顶盖 → 拔风扇和硬盘 → 抽电源 → GPU 托盘往前抽、8 块 GPU 排成两层看台 → 主板托盘往后抽。点部件看它在整台机器里干什么。',
     principle: '<b>原理</b>：训练一步，数据在机器里怎么走：读数据 → 送进 GPU → 计算 → NVLink 同步 → 跨机同步 → 更新。“风道”看风怎么把 10 kW 的热带走。',
+    compare: '<b>显存对比</b>：左右两块卡是同一个比例，GPU 芯片差不多大，差别在显存怎么接。拖动旋转，点零件看说明。',
     model: '<b>模型</b>：装配状态自由旋转。“剖切”竖着切掉一半（沿前后方向），看上下两层托盘、风扇墙和电源的位置。',
   },
   init(){
@@ -810,10 +878,256 @@ function go(k, force){
   paint();
 }
 
+/* ═══════════════════════ 显存对比 ═══════════════════════
+   模型来自 build_memory.py（memory.glb），第一次进这个模式才解码。坐标用 Blender 毫米（B(x, y, z) 换成 three）。
+   节点 extras：side A/B、grp、sect / cut（剖开前后二选一）、lay（叠层里第几层）。
+   数据流是按数字画的：一条线 = 32 根数据线，光点间距两边相同，速度按每根线的速率，
+   所以 16 条 × 28 : 192 条 × 6.25 ≈ 1 : 2.7，画面上流过的点数比就是带宽比。 */
+const MEM = {
+  a: { cap:32, bits:512, rate:28 },                 // RTX 5090，GDDR7
+  b: { cap:141, bits:6144, rate:6.25 },             // H200，HBM3E（4.8 TB/s ÷ 6144 位）
+};
+for(const m of Object.values(MEM)) m.bw = m.bits * m.rate / 8;       // GB/s
+const RATIO = MEM.b.bw / MEM.a.bw;
+const VS = rows => `<table class="vs"><tr><th></th><th>GDDR7<br>RTX 5090</th><th>HBM3E<br>H200</th></tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+const SRC = t => `<span class="src">${t}</span>`;
+const CSTEPS = [
+  { s:'一样大', h:'两块卡放在一起，比例相同', set:{ cool:0, cut:false, lay:0, view:'all', flow:false },
+    html:() => `<p class="expl">左边是游戏显卡 RTX 5090，右边是从这台服务器里取出来的一块 GPU（H200）。两边 GPU 芯片差不多大：约 750 和 814 mm²。<b>H200 的显存带宽是 5090 的 ${RATIO.toFixed(1)} 倍</b>，差别全在显存怎么接。</p>` +
+      VS([['容量', '32 GB', '141 GB'], ['带宽', '1.79 TB/s', '4.8 TB/s'], ['位宽', '512 位', '6144 位'], ['每根线', '28 Gb/s', '约 6.25 Gb/s'], ['显存', '16 颗', '6 栋，每栋 8 层'], ['整卡功耗', '575 W', '700 W']]) +
+      `<p class="note">容量、带宽、功耗是官方规格。H200 每根线的速率由 4.8 TB/s ÷ 6144 位算出。5090 只摆在旁边作比较，它插不进这台服务器的 SXM5 插座。</p>` },
+  { s:'拆开', h:'显存住在哪：板子上，还是封装里', set:{ cool:1, cut:false, lay:0, view:'boards', flow:false },
+    html:() => `<p class="expl"><b class="ka">5090</b>：16 颗 GDDR7 焊在电路板上，围着 GPU 一圈。信号要在板子里走 2～4 厘米。</p>
+      <p class="expl"><b class="kb">H200</b>：板子上找不到显存。6 栋 HBM 和 GPU 封在同一个封装里，离芯片只有 1 毫米左右。</p>
+      <p class="expl">路远，线就得粗、间隔就得大，所以 GDDR7 只拉得出 512 根数据线，GPU 四周就差不多占满了。路近，线可以很细很密，HBM 一口气拉了 6144 根。</p>
+      <p class="note">16 颗的排法（左 5、右 5、上 4、下 2）照公开的板卡照片。阻容、走线、供电是示意。</p>` },
+  { s:'剖开', h:'一层平房和九层小楼', set:{ cool:1, cut:true, lay:.55, view:'hbm', flow:false },
+    html:() => `<div class="chips"><button class="chip" data-v="hbm">HBM 剖面</button><button class="chip" data-v="gddr">GDDR7 剖面</button><button class="chip" data-l>拉开 / 合上</button></div>
+      <p class="expl"><b class="kb">HBM</b> 一栋有 9 层：最底下的<b>逻辑底片</b>管收发，上面 8 层 DRAM 存数据。橙色的柱子是 <b>TSV（硅通孔）</b>，从上到下打穿每一层，数据像坐电梯一样到底层。</p>
+      <p class="expl">出了底层，数据进入青色的<b>硅中介层</b>，横着走一小段就到 GPU。中介层本身也是一片硅，所以线能做到微米级。</p>
+      <p class="expl"><b class="ka">GDDR7</b> 一颗里只有 1 层 DRAM，外面包着塑封，底下 32 根数据线走锡球进电路板。</p>
+      <p class="note">HBM、中介层的厚度画大了约 2.3 倍，实物整栋约 0.75 mm 高。TSV 实物有几千根，每根只有几微米粗，这里放大并只画一排。</p>` },
+  { s:'搬数据', h:'带宽 = 车道数 × 车速', set:{ cool:1, cut:false, lay:0, view:'boards', flow:true },
+    html:() => `<canvas id="lanes" aria-label="车道对比：GDDR7 车道少但快，HBM 车道多但慢"></canvas>
+      <div class="big"><div><b class="ka">${MEM.a.bw.toFixed(0)} GB/s</b>512 根 × 28 Gb/s ÷ 8</div><div><b class="kb">${MEM.b.bw.toFixed(0)} GB/s</b>6144 根 × 6.25 Gb/s ÷ 8</div></div>
+      <p class="expl">GDDR7 的车快，是 HBM 的约 ${(MEM.a.rate / MEM.b.rate).toFixed(1)} 倍。HBM 的车道多，是 GDDR7 的 ${MEM.b.bits / MEM.a.bits} 倍。乘起来，HBM 赢 <b>${RATIO.toFixed(1)} 倍</b>。（除以 8 是把“位”换成“字节”。）</p>
+      <p class="sub">同样搬 32 GB，要多久</p>
+      <div class="race"><span class="ka">GDDR7</span><div class="rb"><i id="ra" style="background:var(--c1)"></i></div><span id="ta">0 ms</span><span class="kb">HBM3E</span><div class="rb"><i id="rb" style="background:var(--c3)"></i></div><span id="tb">0 ms</span></div>
+      <p class="expl">跑大模型时，每吐一个字，差不多要把整个模型从显存里读一遍。模型占 32 GB 的话，上限大约是每秒 ${Math.round(MEM.a.bw / 32)} 个字和 ${Math.round(MEM.b.bw / 32)} 个字。</p>
+      <p class="note">上面的路：一条车道代表 128 根线。三维里：一条线代表 32 根，点的速度按每根线的速率画。进度条放慢了约 300 倍。每秒字数是单人使用、只看带宽的理论上限，“字”指 token。</p>` },
+  { s:'代价', h:'HBM 快，也贵在每一步', set:{ cool:1, cut:true, lay:.55, view:'hbm', flow:false },
+    html:() => VS([['怎么装', '焊在电路板上', '和 GPU 封在一起'], ['额外要做', '没有', '磨薄、打 TSV、叠 8 层、做硅中介层'], ['每 GB 价钱', '便宜', `约为其他内存的 3 倍 ${SRC('估算')}`], ['吃掉的晶圆', '普通', `同容量约为 DDR5 的 3 倍 ${SRC('厂家')}`], ['坏了一处', '能换一颗', '整个封装报废'], ['能找谁做', '普通显卡厂就能焊', '要排先进封装（CoWoS）的产能']]) +
+      `<p class="expl">一栋 HBM 里只要有一层坏，整栋就废；6 栋里有一栋没接好，连最贵的 GPU 一起废。层数越多，这笔损耗越大，都算进价钱里。</p>
+      <p class="note">“3 倍价钱”是行业分析机构的估算，拿 HBM 和其他类型的内存比，没有单独给出 GDDR7。“3 倍晶圆”是内存厂对 HBM3E 和 DDR5 的说法。价格随行情变。</p>` },
+  { s:'为什么', h:'5090 为什么不用 HBM', set:{ cool:.0, cut:false, lay:0, view:'all', flow:false },
+    html:() => `<p class="expl">厂家没有公开解释过。<b>下面是按前面几条推断的</b> ${SRC('推断')}</p>
+      <ol class="why"><li><b>游戏用不上这么多。</b>GPU 里有大缓存，常用的画面数据不必每次去显存拿，1.79 TB/s 已经够 4K 游戏用。</li>
+      <li><b>价钱撑不住。</b>5090 首发价 1999 美元。换成 HBM，显存、中介层、封装都要加钱，玩家感觉到的帧数却涨不了多少。</li>
+      <li><b>产能要留给 AI 卡。</b>HBM 和 CoWoS 都紧张，同一份产能做成 H200，卖价高一个数量级。</li>
+      <li><b>显存容量好调。</b>GDDR7 换颗粒、改颗数就能出不同价位的卡，各家显卡厂自己就能焊。</li></ol>
+      <p class="expl">消费级显卡用过 HBM：AMD 的 Fury（2015）、Vega（2017）、Radeon VII（2019）都是，之后又回到了 GDDR。${SRC('公开资料')}</p>
+      <p class="expl"><b>一句话：</b>游戏卡买的是“够快又便宜”，AI 卡买的是“越快越好”。</p>` },
+];
+const CMP = {
+  meshes: [], ready:false, groundY: -.0076, group:null, step:0,
+  s: { cool:0, cut:false, lay:0, view:'all', flow:false }, now:{ cool:0, lay:0 }, tw:null, race:0, phase:0,
+  async ensure(){
+    if(this.ready || this.loading) return this.loading;
+    $('ld-t').textContent = '正在解码显存模型…'; $('ld-b').style.width = '0'; $('loading').hidden = false;
+    return this.loading = load(window.__MEM_B64, 'memory_glb.txt').then(g => { this.build(g.scene); $('loading').hidden = true; this.ready = true; if(st.mode === 'compare'){ this.apply(); this.fit(true); } })
+      .catch(e => { $('ld-t').textContent = '显存模型加载失败：' + e.message; this.loading = null; console.error(e); });
+  },
+  build(g){
+    this.group = g; root.add(g); this.nodes = [];
+    for(const n of [...g.children]){
+      const u = n.userData; if(!u.side) continue;
+      if(u.spec) this.spec = JSON.parse(u.spec);
+      const part = { cmp:true, no: u.side === 'A' ? '左' : '右', cn:u.cn, en: u.side === 'A' ? 'RTX 5090 · GDDR7' : 'H200 · HBM3E', m:'', qty:1, desc:u.tip };
+      const holder = new THREE.Group(); g.add(holder); holder.add(n);
+      this.nodes.push({ n, u, holder, name:n.name });
+      n.traverse(o => { if(!o.isMesh) return;
+        o.material = o.material.clone(); o.material.side = THREE.DoubleSide; o.castShadow = o.receiveShadow = true;
+        o.userData.part = part; this.meshes.push(o); });
+    }
+    const { xa, xb, mem, hbm, zd0, ztop, yc } = this.spec;
+    // ── 数据流：一条线 = 32 根数据线
+    const paths = [];
+    for(const [x, y] of mem){ const side = Math.abs(x - xa) > 35;
+      paths.push({ k:'a', a:B(x, y, 3), b: side ? B(xa + Math.sign(x - xa)*11, y*.42, 3) : B(xa + (x - xa)*.42, Math.sign(y)*14, 3) }); }
+    for(const sx of [-1, 1]) for(const sy of [-1, 0, 1]) for(let r = 0; r < 8; r++) for(let h = 0; h < 4; h++){
+      const y = sy*hbm[1] + (r - 3.5)*1.15, z = ztop + .7 + h*1.05;
+      paths.push({ k:'b', a:B(xb + sx*(hbm[0] + 4), y, z), b:B(xb + sx*6.5, y, z) }); }
+    const GAPMM = 5*MM; this.flow = new THREE.Group(); g.add(this.flow); this.dots = {};
+    for(const k of ['a', 'b']){
+      const list = [];
+      for(const p of paths.filter(p => p.k === k)){ const len = p.a.distanceTo(p.b), n = Math.round(len/GAPMM), d = p.b.clone().sub(p.a);
+        const q = new THREE.Quaternion().setFromUnitVectors(V3(0,0,1), d.clone().normalize()), off = Math.random();
+        for(let i = 0; i < n; i++) list.push({ a:p.a, d, q, u:(i + off)/n }); list.len = len; }
+      const m = new THREE.InstancedMesh(new THREE.BoxGeometry(.62*MM, .62*MM, 1.9*MM), new THREE.MeshBasicMaterial({ toneMapped:false }), list.length);
+      m.frustumCulled = false; this.flow.add(m); this.dots[k] = { m, list };
+      const lanes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ transparent:true, opacity:.22, depthWrite:false }), paths.filter(p => p.k === k).length);
+      paths.filter(p => p.k === k).forEach((p, i) => { const d = p.b.clone().sub(p.a);
+        lanes.setMatrixAt(i, new THREE.Matrix4().compose(p.a.clone().addScaledVector(d, .5), new THREE.Quaternion().setFromUnitVectors(V3(0,0,1), d.clone().normalize()), V3(.34*MM, .34*MM, d.length()))); });
+      lanes.frustumCulled = false; this.flow.add(lanes); this.dots[k].lanes = lanes;
+    }
+    // ── 拉开叠层时，TSV 连成的细柱
+    this.tsv = new THREE.InstancedMesh(new THREE.BoxGeometry(.07*MM, 1, .07*MM), new THREE.MeshStandardMaterial({ color:0xe08a3c, metalness:.3, roughness:.4 }), 20);
+    this.tsv.frustumCulled = false; g.add(this.tsv);
+    // ── 标签
+    const t = (text, cls, pos, on) => { const T = tag(text); T.el.classList.add(cls); T.mode = 'compare'; T.where = pos; T.cond = on; return T; };
+    const s = this.s, now = this.now, sxb = xb + hbm[0], L = this.spec.lay, gx = mem[this.spec.cutmem][0], gy = mem[this.spec.cutmem][1];
+    const lay = k => k*now.lay*1.1, wide = () => s.view === 'all' || s.view === 'boards', hb = () => s.view === 'hbm' && s.cut, gd = () => s.view === 'gddr' && s.cut;
+    this.tags = [
+      t('RTX 5090 · GDDR7', 'a', () => s.view === 'all' && now.cool < .5 ? B(xa - 25, -76, 34) : B(xa, -74, 0), wide),
+      t('H200 · HBM3E', 'b', () => s.view === 'all' && now.cool < .5 ? B(xb, -84, 60) : B(xb, -80, 0), wide),
+      t('16 颗 GDDR7', 'a', () => B(xa - 41, 40, 3), () => wide() && now.cool > .9 && !s.flow),
+      t('6 栋 HBM', 'b', () => B(xb + 19.5, 20, 5), () => wide() && now.cool > .9 && !s.flow),
+      t('5090 的散热器', 'a', () => B(xa - 25, 200, 34), () => s.view !== 'hbm' && s.view !== 'gddr' && now.cool > .95),
+      t('GPU 芯片', 'b', () => B(xb + 7, yc, 3.4), hb),
+      t('8 层 DRAM', 'b', () => B(sxb + 7.2, yc, zd0 + .9 + lay(4.5)), hb),
+      t('逻辑底片', 'b', () => B(sxb + 7.2, yc, zd0 + .1), () => hb() && now.lay > .25),
+      t('TSV 硅通孔', 'b', () => B(sxb - 3, yc, ztop + lay(8) + .9), hb),
+      t('硅中介层', 'b', () => B(xb + 11, yc, 1.7), hb),
+      t('封装基板', 'b', () => B(sxb + 1, yc, .9), hb),
+      t('塑封', 'a', () => B(gx + 7, gy, 1.2 + now.lay*4.4), gd),
+      t('1 层 DRAM', 'a', () => B(gx + 6.2, gy, .75 + now.lay*2.2), gd),
+      t('小基板 + 锡球', 'a', () => B(gx + 7, gy, .2), gd),
+    ];
+    this.theme();
+  },
+  theme(){ if(!this.dots) return; for(const [k, c] of [['a', '--c1'], ['b', '--c3']]){ this.dots[k].m.material.color.set(css(c)); this.dots[k].lanes.material.color.set(css(c)); } },
+  /* 步骤 */
+  go(i){
+    this.step = clamp(i, 0, CSTEPS.length - 1); const S = CSTEPS[this.step];
+    Object.assign(this.s, S.set); this.race = 0;
+    $('cp-step').textContent = `${this.step + 1} / ${CSTEPS.length}`;
+    [...$('cstep').children].forEach((b, k) => k === this.step ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
+    $('cbody').innerHTML = `<h4>${S.h}</h4>` + S.html(); $('cp-scroll').scrollTop = 0;
+    $('c-prev').disabled = this.step === 0; $('c-next').textContent = this.step === CSTEPS.length - 1 ? '从头看' : '下一步';
+    $('cbody').querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => { this.s.view = b.dataset.v; this.s.cut = true; this.apply(); this.fit(); }));
+    $('cbody').querySelectorAll('[data-l]').forEach(b => b.addEventListener('click', () => { this.s.lay = this.s.lay > .1 ? 0 : .55; this.apply(); this.fit(); }));
+    if(st.sel) select(null);
+    if(prefersReduced){ this.now.cool = this.s.cool; this.now.lay = this.s.lay; }
+    this.apply(); this.fit();
+  },
+  /* 把状态同步到控件和模型显隐 */
+  apply(){
+    const s = this.s;
+    $('c-cut').setAttribute('aria-pressed', String(s.cut)); $('c-flow').setAttribute('aria-pressed', String(s.flow));
+    $('r-cool').value = s.cool*100; $('r-lay').value = s.lay*100; $('r-lay').disabled = !s.cut; $('c-view').value = s.view;
+    $('cbody').querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === s.view)));
+    if(!this.group) return;
+    const near = s.view === 'hbm' || s.view === 'gddr';     // 特写时背景里不留散热器
+    for(const { n, u } of this.nodes) n.visible = u.sect ? !s.cut : u.cut ? s.cut : !(near && s.cool > .5 && (u.grp === 'cooler' || u.grp === 'fan'));
+    if(st.sel && s.cut !== this._cut) select(null); this._cut = s.cut;
+  },
+  pose(){
+    const c = this.now.cool, up = smooth(c/.35), back = smooth((c - .28)/.47), dn = smooth((c - .7)/.3);
+    for(const { u, holder } of this.nodes){
+      const h = holder.position.set(0, 0, 0);
+      if(u.grp === 'cooler' || u.grp === 'fan') h.copy(B(0, (u.side === 'A' ? 200 : 212)*back, 62*up - (u.side === 'A' ? 62 : 73)*dn));
+      if(u.lay !== undefined) h.y = u.lay*this.now.lay*(u.side === 'A' ? 2.2 : 1.1)*MM;
+    }
+    const { xb, hbm, zd0, ztop, yc } = this.spec, top = 8*this.now.lay*1.1, on = this.s.cut && this.now.lay > .02;
+    this.tsv.visible = on;
+    if(on){ const m = new THREE.Matrix4(); for(let i = 0; i < 20; i++){ const h = ztop - zd0 + top - .2;
+      m.makeScale(1, h*MM, 1).setPosition(B(xb + hbm[0] + (i - 9.5)*.3, yc + .06, zd0 + h/2)); this.tsv.setMatrixAt(i, m); } this.tsv.instanceMatrix.needsUpdate = true; }
+  },
+  /* 机位：盒子（Blender mm）+ 朝向 */
+  viewBox(){
+    const { xa, xb, mem, cutmem, hbm, yc } = this.spec, v = this.s.view, l = this.s.lay, open = this.s.cool > .5;
+    if(v === 'hbm') return this.s.cut ? { b:[xb + 5.5, yc, 0, xb + 30.5, yc + 6, 4.6 + 8.8*l], d:[.12, -1, .3], m:34 } : { b:[xb - 31, -31, 0, xb + 31, 31, 5], d:[.25, -1, .95], m:22 };
+    if(v === 'gddr'){ const [x, y] = mem[cutmem]; return this.s.cut ? { b:[x - 8, y, 0, x + 8, y + 7, 1.6 + 4.4*l], d:[.2, -1, .42], m:60 } : { b:[xa - 50, -46, 0, xa + 50, 46, 3], d:[-.2, -1, 1], m:16 }; }
+    if(v === 'boards') return { b:[xa - 78, -78, 0, xb + 41, 72, 6], d:[.05, -1, 1.25], m:14 };
+    return { b: open ? [xa - 178, -80, 0, xb + 50, 290, 60] : [xa - 178, -80, -6, xb + 50, 80, 140], d:[.18, -1, .62], m:14 };
+  },
+  fit(jump){
+    if(!this.group || st.mode !== 'compare') return;
+    measure(); setOffset(); st.moved = false;
+    const V = this.viewBox(), [x0, y0, z0, x1, y1, z1] = V.b, all = new THREE.Box3(), cs = [];
+    for(const x of [x0, x1]) for(const y of [y0, y1]) for(const z of [z0, z1]){ const p = B(x, y, z); cs.push(p); all.expandByPoint(p); }
+    const p0 = camera.position.clone(), t0 = controls.target.clone(), dir = V3(V.d[0], V.d[2], -V.d[1]).normalize();
+    const margin = canvas.clientWidth < 760 ? Math.min(12, V.m) : V.m, F = fitCorners(cs, all, dir, margin);
+    const p1 = F.target.clone().addScaledVector(dir, F.dist);
+    const d0 = p0.distanceTo(t0);
+    this.tw = { u: jump || prefersReduced ? 1 : 0, t0, t1:F.target, d0, d1:F.dist, n0:p0.sub(t0).normalize(), n1:dir };
+    camera.position.copy(p1);
+    controls.minDistance = .008; controls.maxDistance = 2.5;
+    const c = B(-20, 60, 0), s = .34; key.position.copy(c).add(V3(-.28, .95, .5)); key.target.position.copy(c);
+    Object.assign(key.shadow.camera, { left:-s, right:s, top:s, bottom:-s, near:.2, far:2 }); key.shadow.camera.updateProjectionMatrix();
+    this.frameCamera();
+  },
+  frameCamera(){
+    if(!this.group) return;
+    const T = this.tw;
+    if(T && !st.moved){
+      const k = smooth(T.u), d = T.d0*Math.pow(T.d1/T.d0, k);
+      controls.target.lerpVectors(T.t0, T.t1, k);
+      camera.position.copy(controls.target).addScaledVector(_v.lerpVectors(T.n0, T.n1, k).normalize(), d);
+      if(T.u >= 1) this.tw = null;
+    }
+    const d = camera.position.distanceTo(controls.target);
+    camera.near = Math.max(.0008, d/40); camera.far = d*4 + 1.2; camera.updateProjectionMatrix();
+  },
+  enter(){ this.ensure(); if(this.group) this.group.visible = true; this.go(this.step); },
+  leave(){ if(this.group) this.group.visible = false; },
+  hash(){ const m = location.hash.match(/^#compare(?:\/([1-6]))?$/); if(!m) return; this.step = (m[1] || 1) - 1; if(st.mode === 'compare') this.go(this.step); else setMode('compare'); },
+  tick(dt){
+    if(!this.ready) return;
+    const n = this.now, s = this.s;
+    if(this.tw) this.tw.u = Math.min(1, this.tw.u + dt/1.2);
+    const mv = (a, b, v) => a < b ? Math.min(b, a + v*dt) : Math.max(b, a - v*dt);
+    n.cool = mv(n.cool, s.cool, .62); n.lay = mv(n.lay, s.lay, .7);
+    this.pose();
+    for(const o of this.nodes) if(o.u.grp === 'fan' && n.cool < .02) o.n.rotation.y -= dt*3;
+    this.flow.visible = s.flow;
+    if(s.flow){
+      const m = new THREE.Matrix4(), one = V3(1,1,1), p = V3(0,0,0);
+      for(const [k, v] of [['a', MEM.a.rate], ['b', MEM.b.rate]]){ const D = this.dots[k];
+        D.list.forEach((o, i) => { o.u = (o.u + dt*v*1.5*MM/o.d.length()) % 1; p.copy(o.a).addScaledVector(o.d, o.u); D.m.setMatrixAt(i, m.compose(p, o.q, one)); });
+        D.m.instanceMatrix.needsUpdate = true; }
+      this.race += dt; this.drawLanes(dt);
+    } else if($('lanes')) this.drawLanes(0);
+    for(const T of this.tags){ T.on = T.cond(); if(T.on) T.pos.copy(T.where()); }
+  },
+  /* 车道图：一条车道 = 128 根线，所以 4 条和 48 条；车速按每根线的速率 */
+  drawLanes(dt){
+    const cv = $('lanes'); if(!cv) return;
+    const W = cv.clientWidth, H = cv.clientHeight, r = Math.min(2, devicePixelRatio || 1); if(!W) return;
+    if(cv.width !== Math.round(W*r)){ cv.width = Math.round(W*r); cv.height = Math.round(H*r); }
+    const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H);
+    this.phase += dt; const lh = 2.35, gap = 26, car = 7;
+    g.font = '600 11.5px ' + css('--f-cn'); g.textBaseline = 'middle';
+    let y = 8;
+    for(const [k, n, c, text] of [['a', 4, '--c1', 'GDDR7：512 根线，车快'], ['b', 48, '--c3', 'HBM3E：6144 根线，车慢']]){
+      g.fillStyle = css(c); g.fillText(text, 0, y); y += 10;
+      g.fillStyle = css('--line'); g.fillRect(0, y, W, n*lh);
+      g.fillStyle = css(c);
+      for(let i = 0; i < n; i++){ const x0 = (this.phase*MEM[k].rate*6 + i*37.7) % gap; for(let x = x0 - gap; x < W; x += gap) g.fillRect(x, y + i*lh + .4, car, lh - .8); }
+      y += n*lh + 14;
+    }
+    // 搬 32 GB 的进度，约 300 倍慢放
+    const ta = 32/MEM.a.bw*1000, tb = 32/MEM.b.bw*1000, ms = (this.race*1000/300) % (ta + 5);
+    for(const [id, tid, T] of [['ra', 'ta', ta], ['rb', 'tb', tb]]){ $(id).style.width = Math.min(100, ms/T*100) + '%'; $(tid).textContent = Math.min(ms, T).toFixed(1) + ' ms'; }
+  },
+};
+{
+  const box = $('cstep');
+  CSTEPS.forEach((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = s.s; b.addEventListener('click', () => CMP.go(i)); box.appendChild(b); });
+  $('c-prev').addEventListener('click', () => CMP.go(CMP.step - 1));
+  $('c-next').addEventListener('click', () => CMP.go((CMP.step + 1) % CSTEPS.length));
+  $('c-flow').addEventListener('click', () => { CMP.s.flow = !CMP.s.flow; if(CMP.s.flow && CMP.s.cool < .9) CMP.s.cool = 1; CMP.apply(); });
+  $('c-cut').addEventListener('click', () => { const s = CMP.s; s.cut = !s.cut; if(s.cut){ s.cool = 1; if(s.view === 'all' || s.view === 'boards') s.view = 'hbm'; } else s.lay = 0; CMP.apply(); CMP.fit(); });
+  $('r-cool').addEventListener('input', e => { CMP.s.cool = CMP.now.cool = e.target.value/100; CMP.apply(); });
+  $('r-lay').addEventListener('input', e => { CMP.s.lay = CMP.now.lay = e.target.value/100; });
+  $('c-view').addEventListener('change', e => { const s = CMP.s; s.view = e.target.value; if(s.view === 'hbm' || s.view === 'gddr') s.cool = 1; CMP.apply(); CMP.fit(); });
+  addEventListener('hashchange', () => model && CMP.hash());
+}
+
 /* ───────── loop ───────── */
 let last = performance.now();
 function frame(now){
-  requestAnimationFrame(frame);
+  if(!STILL) requestAnimationFrame(frame); else if(now !== 'draw') return; else now = last;
   const dt = Math.min(.05, (now - last)/1000); last = now;
   if(!model) return;
   if(st.tTarget !== null){
@@ -822,11 +1136,13 @@ function frame(now){
     syncEx();
   }
   PROJ.tick && PROJ.tick(dt, st.mode);
+  if(st.mode === 'compare') CMP.tick(dt);
   applyPose();
   autoFrame(false);
   root.updateMatrixWorld(true);
-  box.makeEmpty(); for(const m of meshes) if(visibleMesh(m)) box.expandByObject(m);
-  ground.position.y = box.min.y - .0004;
+  if(st.mode === 'compare') ground.position.y = CMP.groundY;
+  else { box.makeEmpty(); for(const m of meshes) if(visibleMesh(m)) box.expandByObject(m);
+  ground.position.y = box.min.y - .0004; }
   ground.material.opacity = (st.shadowA ?? .2) * (st.mode === 'struct' ? (1 - Math.min(1, st.t*1.5)) : 1);
   controls.update();
   renderer.render(scene, camera);
@@ -836,6 +1152,6 @@ function frame(now){
 new ResizeObserver(resize).observe(canvas);
 themeSync(); syncEx();
 requestAnimationFrame(frame);
-load().then(g=>{ setup(g); resize(); }).catch(err=>{ $('ld-t').textContent = '模型加载失败：' + (err && err.message || err); console.error(err); });
-window.__viewer = { st, setMode, camera, controls, items, parts, PROJ: () => PROJ };
+load(window.__GLB_B64, PROJ.glbFile).then(g=>{ setup(g); resize(); CMP.hash(); }).catch(err=>{ $('ld-t').textContent = '模型加载失败：' + (err && err.message || err); console.error(err); });
+window.__viewer = { draw: () => frame('draw'), CMP, st, setMode, camera, controls, items, parts, PROJ: () => PROJ };
 </script>

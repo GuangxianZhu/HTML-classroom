@@ -122,6 +122,47 @@
    ]
   ]
  },
+ "ai-server": {
+  "page": "AI服务器爆炸图/index.html",
+  "loadWait": 5000,
+  "steps": [
+   [
+    "jsclick",
+    "[data-mode=\"compare\"]"
+   ],
+   [
+    "wait",
+    2500
+   ],
+   [
+    "mark"
+   ],
+   [
+    "jsclick",
+    "#c-next"
+   ],
+   [
+    "wait",
+    3000
+   ],
+   [
+    "jsclick",
+    "#c-next"
+   ],
+   [
+    "wait",
+    3000
+   ],
+   [
+    "jsclick",
+    "#c-next"
+   ],
+   [
+    "wait",
+    3000
+   ]
+  ]
+ },
  "h200": {
   "page": "H200显卡拆解/index.html",
   "loadWait": 6000,

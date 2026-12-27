@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-AI 训练服务器（8U · 8 卡 HGX H100 平台，原创简化）—— Blender 脚本建模 + 原理爆炸图
+AI 训练服务器（8U · 8 卡 HGX H200 平台，原创简化）—— Blender 脚本建模 + 原理爆炸图
 
-没有图纸。整体布局参考 NVIDIA DGX H100 / HGX H100 8-GPU 这一类 8U 风冷服务器的公开图片：
+没有图纸。整体布局参考 NVIDIA DGX H200 / HGX H200 8-GPU 这一类 8U 风冷服务器的公开图片：
 上半部是 GPU 托盘（HGX 基板 + 8 块 SXM5 GPU + 4 颗 NVSwitch），从前面抽出；
 下半部是 CPU 主板托盘（双路 CPU + 32 根 DDR5 + 8 张 400G 网卡），从后面抽出；
 前面是风扇墙和 NVMe 硬盘，后上方是 6 个 3000 W 电源。尺寸按 19 英寸机架、8U 高（355.6 mm）估的。
@@ -15,8 +15,9 @@ AI 训练服务器（8U · 8 卡 HGX H100 平台，原创简化）—— Blender
     ai_server.blend   Blender 工程，按空格播放：第 1~120 帧按拆机顺序拆开，第 150~270 帧反顺序装回
     ai_server.glb     glTF 模型（单位米，每个零件一个节点，extras 里有零件号、中文名、材料、作用、爆炸路线），
                       虚幻工程 MyVRToyBox 的 Tools/import_model.py 直接导入
-    AI服务器_离线版.html  双击就能看的网页（结构 / 原理 / 模型），模型嵌在文件里，需要同目录的 viewer_template.html
+    AI服务器_离线版.html  双击就能看的网页（结构 / 原理 / 模型 / 显存对比），模型嵌在文件里，需要同目录的 viewer_template.html
     ai_server_web.glb  网页用的轻量 glb（同一份模型，去掉了没用到的 UV）
+    memory.glb         显存对比用的模型（RTX 5090 + H200 模组），由 build_memory.py 建
     parts.json        零件表
     render_*.png      加 --render 时用 Cycles 渲染装配 / 爆炸两张预览图
 
@@ -579,6 +580,13 @@ def make_materials():
     )
 
 
+# 板子和散热器上印的型号字样。印字也是网格，所以分两遍建：
+# 给虚幻 VR 用的 ai_server.glb 保持 VR_MARK（几何和以前逐顶点相同），网页、.blend 和渲染图用 WEB_MARK。
+# 想让 VR 里的印字也换成 H200，把 VR_MARK 改成 'H200' 再重新导入即可。
+VR_MARK, WEB_MARK = 'H100', 'H200'
+MARK = WEB_MARK
+
+
 # ---------------------------------------------------------------- 零件登记
 ROOT = None         # 空物体 AIServer
 OBJS = []           # dict(ob, ex, no)
@@ -614,13 +622,13 @@ INFO = {
     11: ('SXM5 模组载板', '高速 PCB · 背面两个高密度板对板连接器',
          'GPU 芯片不是插在 PCIe 插槽里，而是焊在这块载板上，再整块压在基板的两个连接器上（SXM 接口）。'
          '这样供电能到 700 W、NVLink 不用绕线，PCIe 显卡做不到。'),
-    12: ('GPU 芯片（H100）', 'TSMC 4N 工艺 · 800 亿晶体管 · 芯片面积 814 mm² · CoWoS 封装',
+    12: ('GPU 芯片（H200）', 'TSMC 4N 工艺 · 800 亿晶体管 · 芯片面积 814 mm² · CoWoS 封装',
          'AI 训练真正干活的地方：里面有 132 个 SM（流式多处理器），每个 SM 里的 Tensor Core 专门做矩阵乘法——'
          '神经网络的计算 90% 以上都是矩阵乘法。FP8 下每秒能算约 2000 万亿次。芯片下面那层灰色的是硅中介层（interposer），'
          '芯片和 6 颗 HBM 都坐在它上面，靠里面几千条极细的走线互连。'),
-    13: ('HBM3 显存堆栈（一组 6 颗）', '8 层 DRAM 芯片垂直堆叠 · 硅通孔（TSV）互连 · 每颗 16 GB',
+    13: ('HBM3E 显存堆栈（一组 6 颗）', '8 层 DRAM 芯片垂直堆叠 · 硅通孔（TSV）互连 · 每颗 24 GB',
          '把 8 片内存芯片叠起来、用硅通孔从上到下打通，贴在 GPU 芯片旁边。离得近、位宽大（每颗 1024 位），'
-         '6 颗（5 颗启用）合计 80 GB、带宽 3.35 TB/s，大约是普通显卡显存的 3 倍。大模型训练常常卡在"数据搬不过来"，所以 HBM 很关键。'),
+         '6 颗合计开放 141 GB、带宽 4.8 TB/s，约为 RTX 5090（GDDR7，1.79 TB/s）的 2.7 倍。大模型训练常常卡在"数据搬不过来"，所以 HBM 很关键。'),
     14: ('GPU 供电模块（VRM）', '多相 DrMOS 功率级 + 贴片电感',
          '基板送来的是 54 V / 12 V，GPU 芯片只要 0.7~1 V 左右，但电流高达 700 A 以上。这些功率级（黑色小方块）和电感（银色方块）'
          '分成几十相轮流开关，把电压降下来，电流平均分摊，单个元件才不会烧。'),
@@ -882,7 +890,7 @@ def build_chassis(M):
         # 侧面的型号铭牌
         lb = bmesh.new()
         flat(lb, [rect(-60, -14, 60, 14)], 0, 4, h=.15)
-        text(lb, 'HGX H100 8-GPU', 9, 0, 3, .15, 5)
+        text(lb, f'HGX {MARK} 8-GPU', 9, 0, 3, .15, 5)
         text(lb, '8U AI TRAINING SERVER', 5.5, 0, -8, .15, 5)
         bmesh.ops.transform(lb, matrix=Matrix(((0, 0, 1, HW), (1, 0, 0, -250), (0, 1, 0, 120), (0, 0, 0, 1))),
                             verts=lb.verts)
@@ -1187,7 +1195,7 @@ def build_baseboard(M):
     boxf(bm, (-12, -6, z1), (12, 18, z1 + 2), 9)                     # 基板管理芯片（FPGA）
 
     def post(b):
-        text(b, 'HGX H100 8-GPU BASEBOARD', 8, 0, 3, z1, 4)
+        text(b, f'HGX {MARK} 8-GPU BASEBOARD', 8, 0, 3, z1, 4)
         for i, gx in enumerate(GPU_X):
             for j, gy in enumerate(GPU_Y):
                 text(b, f'GPU{j * 4 + i}', 6, gx, gy - 52 if gy > 0 else gy + 52, z1, 4)
@@ -1223,7 +1231,7 @@ def build_gpus(M):
                  (gx + 33 * cos(a) + 1, gy + 33 * sin(a) + .6, SXM_Z[1] + .8), 4)
 
         def post(b, gx=gx, gy=gy, n=n):
-            text(b, 'H100 SXM5', 4.5, gx - 18, gy + 66, SXM_Z[1], 3)
+            text(b, f'{MARK} SXM5', 4.5, gx - 18, gy + 66, SXM_Z[1], 3)
             text(b, f'GPU {n - 1}', 4.5, gx + 22, gy + 66, SXM_Z[1], 3)
         post(bm)
         finish(f'P11_SXM_{n}', 11, bm, mats, ex=gpu_route(lift))
@@ -1246,7 +1254,7 @@ def build_gpus(M):
         post(bm)
         finish(f'P12_GPU_{n}', 12, bm, mats, ex=gpu_route(lift, (0, 0, 30, .66 + .004 * i)))
 
-        # HBM3：芯片左右各 3 颗
+        # HBM3E：芯片左右各 3 颗
         for j, (dx, dy) in enumerate((sx * 19.5, sy * 11.0) for sx in (-1, 1) for sy in (-1, 0, 1)):
             mats = [M['hbm'], M['chip_mark']]
             bm = bmesh.new()
@@ -1292,7 +1300,7 @@ def build_gpus(M):
 
         def post(b, gx=gx, gy=gy, n=n):
             text(b, f'GPU{n - 1}', 6, gx, gy + 75, HS_Z1, 5)
-            text(b, 'H100', 10, gx, gy, HS_Z1 + .3, 6)
+            text(b, MARK, 10, gx, gy, HS_Z1 + .3, 6)
         post(bm)
         finish(f'P15_GpuHeatsink_{n}', 15, bm, mats, ex=gpu_route((0, 0, 230, .45 + .008 * i)))
 
@@ -1631,9 +1639,9 @@ UNIT_INFO = {
     9: ('GPU 托盘（HGX 基板 + 4 颗 NVSwitch）', '钢板托盘 + 20 层以上高速 PCB + NVSwitch × 4（带散热器）',
          '8 块 GPU 都插在这块基板上。中间一排 4 颗 NVSwitch 是 GPU 之间的"交换机"：每块 GPU 拉 18 条 NVLink 到 4 颗 NVSwitch，'
          '任意两块之间 900 GB/s，8 块卡用起来像一块大 GPU，训练时每一步同步梯度就靠它。整个托盘从机箱前面抽出来维修。'),
-    11: ('GPU 模组（H100 SXM5）', 'GH100 芯片（800 亿晶体管）+ 6 颗 HBM3（80 GB）· 700 W · SXM5 载板 + 供电模块',
+    11: ('GPU 模组（H200 SXM5）', 'GH100 芯片（800 亿晶体管）+ 6 颗 HBM3E（141 GB）· 700 W · SXM5 载板 + 供电模块',
          'AI 训练真正干活的地方：中间那颗大芯片里的 Tensor Core 专做矩阵乘法，神经网络 90% 以上的计算都是它。芯片两边贴着 6 颗 HBM 显存'
-         '（8 层内存芯片叠起来，带宽 3.35 TB/s），载板两端是把 54 V 降到 1 V 左右、700 A 以上的供电模块。'
+         '（8 层内存芯片叠起来，带宽 4.8 TB/s，约为 RTX 5090 的 2.7 倍），载板两端是把 54 V 降到 1 V 左右、700 A 以上的供电模块。'
          '整块模组压在基板的两个连接器上（SXM 接口），比 PCIe 显卡供电更足、互连更快。上面浮着的是它的散热器。'),
     21: ('主板托盘（主板 + PCIe 交换芯片 + 管理芯片）', '钢板托盘 + 双路主板 · PCIe 交换芯片 × 4 · BMC · OCP 网卡 · M.2 启动盘',
          '下层整块主板从机箱后面抽出来。板上 4 颗带散热片的 PCIe 交换芯片让网卡、硬盘和 GPU 之间直接传数据，不绕 CPU；'
@@ -1819,25 +1827,20 @@ def render_still(name, frame, w=1280, h=720, cam=None, target=None):
         sc.render.image_settings.file_format = 'PNG'
     except Exception:
         pass
-    bpy.ops.render.render(write_still=True)
+    try:
+        bpy.ops.render.render(write_still=True)
+    except RuntimeError as e:                # 有的发行版 Blender 没带降噪器：关掉，改成多采样
+        if 'Denois' not in str(e) or not sc.cycles.use_denoising:
+            raise
+        sc.cycles.use_denoising = False
+        sc.cycles.samples = 128
+        bpy.ops.render.render(write_still=True)
     print('[OK] rendered', name)
 
 
 # ---------------------------------------------------------------- 导出 glb（虚幻工程 MyVRToyBox 用）
 def export_glb(glb_path):
-    sc = bpy.context.scene
-    sc.frame_set(1)
-    for ob in sc.objects:
-        ob.select_set(False)
-    for d in OBJS:
-        ob = d['ob']
-        cn, mat, desc = INFO[d['no']]
-        ob['part_no'] = d['no']
-        ob['name_cn'] = cn
-        ob['material_spec'] = mat
-        ob['desc'] = desc
-        ob['ex'] = json.dumps([[e[0], e[2], -e[1], e[3]] for e in d['ex']])   # glTF 坐标 (x, z, -y)，mm
-        ob.select_set(True)
+    set_extras()
     kw = dict(filepath=glb_path, export_format='GLB', use_selection=True, export_apply=True, export_extras=True,
               export_yup=True, export_animations=False, export_cameras=False, export_lights=False)
     try:
@@ -1853,9 +1856,26 @@ def export_glb(glb_path):
         json.dump(rows, f, ensure_ascii=False, indent=1)
 
 
+def set_extras():
+    """回到装配状态，选中全部部件，把零件号、说明、爆炸路线写进 extras"""
+    sc = bpy.context.scene
+    sc.frame_set(1)
+    for ob in sc.objects:
+        ob.select_set(False)
+    for d in OBJS:
+        ob = d['ob']
+        cn, mat, desc = INFO[d['no']]
+        ob['part_no'] = d['no']
+        ob['name_cn'] = cn
+        ob['material_spec'] = mat
+        ob['desc'] = desc
+        ob['ex'] = json.dumps([[e[0], e[2], -e[1], e[3]] for e in d['ex']])   # glTF 坐标 (x, z, -y)，mm
+        ob.select_set(True)
+
+
 def write_html():
     """网页用的轻量 glb（去掉没用到的 UV，约小 20%）+ 把它以 base64 填进 viewer_template.html，生成离线网页。
-    要在 export_glb() 之后调用（沿用它的选择集）"""
+    要在 set_extras() 之后调用（沿用它的选择集）"""
     web = os.path.join(OUT, 'ai_server_web.glb')
     kw = dict(filepath=web, export_format='GLB', use_selection=True, export_apply=True, export_extras=True,
               export_yup=True, export_texcoords=False, export_animations=False, export_cameras=False, export_lights=False)
@@ -1874,14 +1894,19 @@ def write_html():
     with open(web, 'rb') as f:
         b64 = base64.b64encode(f.read()).decode('ascii')
     html = html.replace('"__GLB_BASE64__"', '"' + b64 + '"')
+    with open(os.path.join(OUT, 'memory.glb'), 'rb') as f:
+        html = html.replace('"__MEM_BASE64__"', '"' + base64.b64encode(f.read()).decode('ascii') + '"')
     dst = os.path.join(OUT, 'AI服务器_离线版.html')
     with open(dst, 'w', encoding='utf-8') as f:
         f.write(html)
     print('[OK] wrote', dst, f'({len(html) / 1e6:.1f} MB)')
 
 
-def main():
-    global ROOT
+def build_scene(mark):
+    """建整台服务器并做好爆炸动画。mark = 印在板子上的型号"""
+    global ROOT, MARK
+    MARK = mark
+    OBJS.clear()
     reset()
     M = make_materials()
     ROOT = bpy.data.objects.new('AIServer', None)
@@ -1910,7 +1935,19 @@ def main():
     setup_world_and_cam(M)
     animate_explode()
     viewport_defaults()
+
+
+def main():
+    info0 = dict(INFO)
+    build_scene(VR_MARK)
     export_glb(os.path.join(OUT, 'ai_server.glb'))
+    sys.path.insert(0, HERE)
+    import build_memory                      # 显存对比模型（另一份模块，不碰这边的 OBJS）
+    build_memory.build(os.path.join(OUT, 'memory.glb'))
+    INFO.clear()
+    INFO.update(info0)
+    build_scene(WEB_MARK)
+    set_extras()
     write_html()
     bpy.context.scene.frame_set(1)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'ai_server.blend'))
@@ -1935,4 +1972,5 @@ def main():
         set_engine('EEVEE')
 
 
-main()
+if __name__ == '__main__':
+    main()

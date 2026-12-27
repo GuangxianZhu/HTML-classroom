@@ -1,7 +1,7 @@
 # AI 服务器爆炸图（Blender 脚本建模 + 原理爆炸图）
 
-一台 8U 风冷 AI 训练服务器：8 块 SXM5 GPU（H100 级）+ 4 颗 NVSwitch 装在上层 GPU 托盘里，双路 CPU + 32 根 DDR5 + 8 张 400G 网卡装在下层主板托盘里，前面是风扇墙和 NVMe 硬盘，后上方是 6 个 3000 W 电源。用 `build_ai_server.py` 在 Blender 里全部用代码生成。建模时拆得很细（芯片、HBM、供电、散热器……共 180 个零件），导出前按"一块 GPU"这一级合并成 **32 个部件**：每块 GPU 是一个、它的散热器另算一个，CPU 连散热器是一个，内存一排 8 根是一个……
-没有图纸，整体布局参考 NVIDIA DGX H100 / HGX H100 8-GPU 这一类服务器的公开图片（GPU 托盘从前面抽、主板托盘从后面抽），尺寸按 19 英寸机架、8U 高估的，内部细节是简化示意。
+一台 8U 风冷 AI 训练服务器：8 块 SXM5 GPU（H200）+ 4 颗 NVSwitch 装在上层 GPU 托盘里，双路 CPU + 32 根 DDR5 + 8 张 400G 网卡装在下层主板托盘里，前面是风扇墙和 NVMe 硬盘，后上方是 6 个 3000 W 电源。用 `build_ai_server.py` 在 Blender 里全部用代码生成。建模时拆得很细（芯片、HBM、供电、散热器……共 180 个零件），导出前按"一块 GPU"这一级合并成 **32 个部件**：每块 GPU 是一个、它的散热器另算一个，CPU 连散热器是一个，内存一排 8 根是一个……
+没有图纸，整体布局参考 NVIDIA DGX H200 / HGX H200 8-GPU 这一类服务器的公开图片（GPU 托盘从前面抽、主板托盘从后面抽），尺寸按 19 英寸机架、8U 高估的，内部细节是简化示意。
 每个零件的信息牌写的是**它在整台机器里干什么**（为什么要 HBM、NVSwitch 干什么、网卡为什么每块 GPU 配一张……）。同一份模型导进了虚幻工程 MyVRToyBox，在 VR 里可以拆开、一个个部件拿起来看。
 
 | 装配 | 爆炸 |
@@ -9,16 +9,19 @@
 | ![装配](preview/render_assembled.jpg) | ![爆炸](preview/render_exploded.jpg) |
 | ![GPU 托盘](preview/render_gpu_tray.jpg) | ![主板托盘](preview/render_cpu_tray.jpg) |
 
-- **网页版（手机可看）**：<https://claude.ai/artifact/RGnZRjVhDjX2xJEtTgCyzT>（默认只有自己能打开，要给别人看需在页面的 Share 里开启分享）
-- **离线网页**：运行一次 `启动.bat` 后，`output\AI服务器_离线版.html` 双击就能看（模型嵌在文件里，不用联网）。文件约 17 MB，打开要等几秒。三种模式见下面「网页」一节。
+- **在线版（手机可看）**：<https://guangxianzhu.github.io/HTML-classroom/AI%E6%9C%8D%E5%8A%A1%E5%99%A8%E7%88%86%E7%82%B8%E5%9B%BE/index.html>，直接看显存对比在网址后面加 `#compare`（`#compare/3` = 第 3 步）
+- **本机看**：双击 `启动演示.bat`，或直接双击 `index.html`（约 5 MB，模型嵌在里面，不用联网）
+- **离线网页**：运行一次 `启动.bat` 后，`output\AI服务器_离线版.html` 双击就能看（模型嵌在文件里，不用联网）。这份模型没压缩，约 23 MB，打开要等几秒。四种模式见下面「网页」一节。
+
+![显存对比](preview/compare.jpg)
 
 ## 用法
 
-双击 `启动.bat`，它会依次：
+只想看：双击 `启动演示.bat`。要重新建模：双击 `启动.bat`，它会依次：
 
 1. `git pull --ff-only origin main` 检查更新（没网或没装 git 就跳过）
 2. 找 Blender（`blender_path.txt` → PATH → `Program Files\Blender Foundation\Blender*` → Steam）
-3. 后台运行 `build_ai_server.py`，十几秒生成 `output\ai_server.blend`、`output\ai_server.glb` 和离线网页
+3. 后台运行 `build_ai_server.py`，一分钟内生成 `output\ai_server.blend`、`output\ai_server.glb`、`output\memory.glb` 和离线网页
 4. 让你选：**[1]** 打开网页 / **[2]** 用 Blender 打开（按空格播放爆炸动画）/ **[3]** 用 Cycles 渲染 4 张预览图 / **[4]** 退出
 
 找不到 Blender 时，把 `blender.exe` 的完整路径写进同目录的 `blender_path.txt`（这个文件不会提交到 git）。支持 Blender 4.2 ~ 5.x（在 5.2 上跑过）。
@@ -27,11 +30,12 @@
 |---|---|
 | `ai_server.blend` | Blender 工程。第 1~120 帧按拆机顺序拆开，第 150~270 帧反顺序装回 |
 | `ai_server.glb` | glTF 模型，单位米，每个部件一个节点（`P11_GPU_3` …），extras 里有零件号、中文名、材料、作用、爆炸路线。MyVRToyBox 的 `导入AI服务器模型.bat` 用它 |
-| `AI服务器_离线版.html` | 离线网页（约 17 MB），模型直接嵌在文件里 |
+| `memory.glb` | 显存对比用的模型：RTX 5090 + 放大的 H200 模组，`build_memory.py` 建 |
+| `AI服务器_离线版.html` | 离线网页（约 23 MB），模型直接嵌在文件里 |
 | `ai_server_web.glb` | 网页用的 glb：同一份模型，去掉了没用到的 UV（12 MB，比 `ai_server.glb` 小 20%） |
 | `parts.json` | 部件表（32 个部件） |
 
-## 网页（结构 / 原理 / 模型）
+## 网页（结构 / 原理 / 模型 / 显存对比）
 
 - **结构**：爆炸滑杆 + 编号气泡 + 部件表，点部件看它在整台机器里干什么。拆装路线（包括 GPU 排成“两层看台”）和 Blender 动画、虚幻里是同一份数据、同一个缓动公式。
 - **原理**：训练一步，数据在机器里怎么走。顶盖隐藏，机箱、风扇墙和 GPU 散热器半透明。6 步自动循环（也可以点步骤跳过去）：
@@ -41,11 +45,32 @@
   4. **NVLink 同步梯度**：8 块 GPU ⇄ 4 颗 NVSwitch，光点双向跑；
   5. **跨机器同步**：GPU → PCIe 交换芯片 → 400G 网卡 → 出机箱；
   6. **更新参数**，回到第 1 步。
-  - 讲到下层主板的几步（1、2、5），GPU 托盘也变半透明。右边面板给出每一步的带宽 / 功耗典型值（H100 这一级服务器的公开数据）。
+  - 讲到下层主板的几步（1、2、5），GPU 托盘也变半透明。右边面板给出每一步的带宽 / 功耗典型值（H200 这一级服务器的公开数据）。
   - **风道**：冷风从前面的风扇墙进来，穿过 GPU 散热器和 CPU 散热器以后变暖（颜色从蓝变橙），从后面出去；计算那一步风变得最热。
   - **供电**：电源组发红，电流从电源流到上下两层托盘。
   - 连线是按拓扑画的示意，不是真实走线。
 - **模型**：装配状态自由旋转；“剖切”沿前后方向竖着切掉一半，看上下两层托盘、风扇墙和电源的位置。
+- **显存对比**：左边一块 RTX 5090（GDDR7），右边放大服务器里的一块 GPU（H200，HBM3E），两边同一个比例。六步：
+  1. **一样大**：两块卡并排，GPU 芯片差不多大，规格表；
+  2. **拆开**：散热器抬走，16 颗 GDDR7 焊在板上，6 栋 HBM 和 GPU 在同一个封装里；
+  3. **剖开**：HBM 的 8 层 DRAM + 逻辑底片、TSV、硅中介层，GDDR7 只有一层 DRAM，都能拉开；
+  4. **搬数据**：带宽 = 车道数 × 车速；
+  5. **代价**：封装、成本、晶圆、产能；
+  6. **为什么** 5090 不用 HBM（推断，页面上有标注）。
+
+  拆散热器、剖开、拉开叠层、搬数据、看哪里都能单独调。
+
+## 显存对比的数字
+
+| | GDDR7（RTX 5090） | HBM3E（H200） |
+|---|---|---|
+| 容量 | 32 GB（16 颗 × 2 GB） | 141 GB（6 栋 × 24 GB，开放 141 GB） |
+| 位宽 × 每根线 | 512 × 28 Gb/s | 6144 × 6.25 Gb/s（由总带宽反算） |
+| 带宽 | 1792 GB/s | 4800 GB/s，约 2.7 倍 |
+
+- 三维里一条线 = 32 根数据线（16 条对 192 条），光点间距两边相同，速度按每根线的速率，所以流过的点数比就是带宽比。改数字只改 `viewer_src.html` 里的 `MEM`。
+- 三维尺寸是真实比例，只有 HBM 叠层和中介层的厚度画大约 2.3 倍；TSV、走线、阻容、供电是示意。
+- “HBM 约为其他内存的 3 倍价钱”是行业估算；“同容量吃掉的晶圆约为 DDR5 的 3 倍”是内存厂的说法；5090 不用 HBM 的原因是推断。改文案时保持这些标注。
 
 ## 部件（32 个）
 
@@ -58,7 +83,7 @@
 | NVMe 硬盘组 | 1 | 8 块 U.2 硬盘 + 背板 |
 | 电源组 | 1 | 6 个 3000 W 电源 + 配电板（含铜排） |
 | GPU 托盘 | 1 | 托盘、HGX 基板、4 颗 NVSwitch + 散热器 |
-| **GPU 模组** | **8** | 每块：SXM5 载板、GPU 芯片（含硅中介层）、6 颗 HBM3、供电模块 |
+| **GPU 模组** | **8** | 每块：SXM5 载板、GPU 芯片（含硅中介层）、6 颗 HBM3E、供电模块 |
 | GPU 散热器 | 8 | 铜底均热板 + 热管 + 鳍片，每块 GPU 一个 |
 | 主板托盘 | 1 | 托盘、主板、4 颗 PCIe 交换芯片、PCH、BMC、TPM、CMOS 电池、OCP 网卡、2 块 M.2 |
 | CPU（连散热器） | 2 | CPU + 热管散热器 |
@@ -86,7 +111,7 @@
 ## 原理速记
 
 - **GPU 负责算，CPU 负责打杂**：神经网络训练 90% 以上的计算是矩阵乘法，交给 GPU 里的 Tensor Core；CPU 负责读数据、预处理、调度、管网络。
-- **HBM 为什么贴在芯片旁边**：大模型训练经常卡在"数据搬不过来"。HBM 把 8 层 DRAM 叠起来用硅通孔打通，放在硅中介层上紧挨着 GPU 芯片，每颗位宽 1024 位，合计带宽 3.35 TB/s。
+- **HBM 为什么贴在芯片旁边**：大模型训练经常卡在"数据搬不过来"。HBM 把 8 层 DRAM 叠起来用硅通孔打通，放在硅中介层上紧挨着 GPU 芯片，每颗位宽 1024 位，6 颗合计 4.8 TB/s，约为 RTX 5090 的 2.7 倍。
 - **NVLink + NVSwitch**：8 块 GPU 每块拉 18 条 NVLink 到 4 颗 NVSwitch，任意两块之间 900 GB/s，8 块卡用起来像一块大 GPU（同步梯度靠它）。基板上浅绿色的线是按这个拓扑画的示意，不是真实布线。
 - **一块 GPU 一张网卡**：几十上百台机器一起训练时，每一步都要交换梯度。网卡用 RDMA 直接读写对方 GPU 显存（GPUDirect RDMA），PCIe 交换芯片让网卡和 GPU 之间的数据不用绕到 CPU。
 - **供电**：整机满载约 10 kW。6 个电源 4+2 冗余，经配电板和铜排送到 GPU 基板；每块 GPU 的供电模块再把 54 V / 12 V 降到 1 V 左右、700 A 以上。
@@ -99,6 +124,7 @@
 - 爆炸公式和电机、车床、万用表一样：每个零件有几段位移，每段有一个出场时刻 s，在总进度 T 的 `[0.6s, 0.6s + 0.4]` 区间里缓动走完；装回时 T 倒着走。托盘上的零件路线 = 托盘的两段（抬高 / 抽出）+ 自己的一段。
 - 合并：`merge_units()` 用 Blender 的 Join 把同一部件的细零件合成一个物体，每个部件一个节点、一条爆炸路线、一块信息牌（`UNIT_INFO`）。虚幻导入后 32 个抓取单元（机箱是基座，31 个能抓）。
 - 材质金属度都压在 0.55 以下（虚幻工作室里没有反射探针，金属度高的会发黑）。
+- 印字：板子和散热器上的型号字样也是网格。`ai_server.glb`（虚幻 VR 用）保持原来的印字，几何不变；网页、`.blend`、渲染图印 H200。两者由 `build_ai_server.py` 的 `VR_MARK` / `WEB_MARK` 决定。
 - 简化了的地方：芯片引脚、PCB 走线、电容位置都是示意；散热片鳍片比实物稀；线缆（MCIO、电源线）没画；风扇是两个 7 叶转子的示意。
 - 在虚幻里按最长边缩放到 **55 cm**（实物约 91 cm 含把手，0.6 倍）。1:1 放不下：装配状态 91 × 48 × 36 cm 还能放上 160 × 70 cm 的桌子，但拆开后左右要摊开 2 米多、GPU 会升到桌面上方 80 多厘米。
 - CPU 和内存条都是实物尺寸、同一个缩放：CPU 封装 77.5 × 56.5 mm（LGA4677），内存条 133.35 × 31.25 mm（JEDEC 标准），所以内存条本来就比 CPU 长 1.7 倍。
@@ -108,7 +134,10 @@
 | 文件 | 说明 |
 |---|---|
 | `viewer_src.html` | 网页源码（three.js 从 CDN 加载）。改网页从这里改。发布成网页版时，模型以 base64 文本 `ai_server_glb.txt` 放在页面旁边 |
-| `viewer_template.html` | 离线模板（three.js r170 已打包在内）。`build_ai_server.py` 把 `ai_server_web.glb` 用 base64 填进去，生成 `output\AI服务器_离线版.html` |
-| `tools/make_template.mjs` | 改了 `viewer_src.html` 之后跑一次，重新打包模板：`cd tools && npm install --no-save esbuild@0.24.0 three@0.170.0 && node make_template.mjs` |
+| `viewer_template.html` | 离线模板（three.js r170 已打包在内）。`build_ai_server.py` 把 `ai_server_web.glb` 和 `memory.glb` 用 base64 填进去，生成 `output\AI服务器_离线版.html` |
+| `index.html` | 在线版，由 `tools/make_index.mjs` 生成（模型用 meshopt 压缩），不要手改 |
+| `tools/` | 改了 `viewer_src.html` 或模型之后：先跑 `启动.bat`（要有 `output/` 里的两个 glb），再 `cd tools && npm install && npm run build`，重新生成 `viewer_template.html` 和 `index.html`。`npm test` 把四个模式和对比六步点一遍并截图（要有 playwright） |
+
+截图用网址参数 `?still=1` + `window.__viewer.draw()`（不自动刷新），没显卡加 `&lite=1`（不画阴影）。
 
 原理模式里连线两端的坐标（硬盘、CPU、内存、PCIe 交换芯片、GPU、NVSwitch、网卡、电源）写在 `viewer_src.html` 项目段的 `PT` 表里（Blender 坐标，mm），和 `build_ai_server.py` 的 `GPU_X`、`GPU_Y`、`NVS_Y` 等对应，改了脚本要同步改。

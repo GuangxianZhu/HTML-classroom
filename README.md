@@ -65,6 +65,12 @@
 
 用本机 Ollama 把中文描述变成可编辑的 3D 装配。网页可直接调参数、搭零件、播放机构运动。自动生成请用 [Windows x64 版](https://github.com/GuangxianZhu/HTML-classroom/raw/refs/heads/main/MechLab/MechLab-Windows-x64.zip) · [源码和说明](MechLab/)
 
+### [AI 服务器拆解：8 块 GPU 怎么一起干活，显存为什么分两种](https://guangxianzhu.github.io/HTML-classroom/AI%E6%9C%8D%E5%8A%A1%E5%99%A8%E7%88%86%E7%82%B8%E5%9B%BE/index.html)
+
+8U 八卡训练服务器（H200）一件件拆开，跟着数据走完训练一步。新增显存对比：左边 RTX 5090 的 16 颗 GDDR7，右边 H200 的 6 栋 HBM3E，能拆散热器、剖开叠层，看两边同时搬数据，弄懂 2.7 倍带宽从哪来 · [源码和说明](AI%E6%9C%8D%E5%8A%A1%E5%99%A8%E7%88%86%E7%82%B8%E5%9B%BE/)
+
+<a href="https://guangxianzhu.github.io/HTML-classroom/AI%E6%9C%8D%E5%8A%A1%E5%99%A8%E7%88%86%E7%82%B8%E5%9B%BE/index.html"><img src="docs/previews/ai-server.webp" width="360" alt="AI 服务器拆解：GDDR7 和 HBM3E 对比，剖开 HBM 叠层"></a>
+
 ### [H200 显卡拆解：从散热器剖到 TSV](https://guangxianzhu.github.io/HTML-classroom/H200%E6%98%BE%E5%8D%A1%E6%8B%86%E8%A7%A3/index.html)
 
 按真实尺寸从散热器一层层拆到 HBM 的 TSV 和微凸点，八章讲散热、供电、CoWoS · [源码和说明](H200%E6%98%BE%E5%8D%A1%E6%8B%86%E8%A7%A3/)
@@ -284,12 +290,6 @@ FCFS / SSTF / SCAN / LOOK 四种调度动画对比，每一步写出决策理由
 数字万用表：原理爆炸图
 
 <a href="%E4%B8%87%E7%94%A8%E8%A1%A8%E7%88%86%E7%82%B8%E5%9B%BE/"><img src="%E4%B8%87%E7%94%A8%E8%A1%A8%E7%88%86%E7%82%B8%E5%9B%BE/preview/render_exploded.jpg" width="360" alt="万用表爆炸图"></a>
-
-### [AI服务器爆炸图](AI%E6%9C%8D%E5%8A%A1%E5%99%A8%E7%88%86%E7%82%B8%E5%9B%BE/)
-
-8U 八卡 HGX 训练服务器：原理爆炸图
-
-<a href="AI%E6%9C%8D%E5%8A%A1%E5%99%A8%E7%88%86%E7%82%B8%E5%9B%BE/"><img src="AI%E6%9C%8D%E5%8A%A1%E5%99%A8%E7%88%86%E7%82%B8%E5%9B%BE/preview/render_exploded.jpg" width="360" alt="AI服务器爆炸图"></a>
 
 ### [四缸发动机爆炸图](%E5%9B%9B%E7%BC%B8%E5%8F%91%E5%8A%A8%E6%9C%BA%E7%88%86%E7%82%B8%E5%9B%BE/)
 

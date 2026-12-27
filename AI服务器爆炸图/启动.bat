@@ -60,7 +60,7 @@ echo Done. output\ai_server.blend, output\ai_server.glb and the offline web page
 echo   Frames 1-120    take apart (real disassembly order)
 echo   Frames 150-270  put back together
 echo.
-echo   [1] Open the web viewer  (offline html: structure / principle / model)
+echo   [1] Open the web viewer  (offline html: structure / principle / model / memory)
 echo   [2] Open in Blender  (press Space to play)
 echo   [3] Render 4 preview PNGs (Cycles, a few minutes on CPU)
 echo   [4] Quit
