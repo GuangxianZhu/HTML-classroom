@@ -28,6 +28,7 @@
 "40": {"file": "40-数控机床原理.html", "src": "abf7fe9b0ee7d433", "ver": "436c4be44e", "pages": 1, "raw": 949792, "size": 949792, "zip": 385676},
 "30": {"file": "30-HBM芯片制造.html", "src": "7d50baf0f458b2a9", "ver": "2fb7144f55", "pages": 1, "raw": 5876615, "size": 2211226, "zip": 1220887},
 "31": {"file": "31-H200显卡拆解.html", "src": "b04d075fe58516f7", "ver": "7437cc499c", "pages": 1, "raw": 5471852, "size": 1001221, "zip": 437761},
+"41": {"file": "41-EUV光刻机拆解.html", "src": "e692a087e54c03cd", "ver": "81106ccff2", "pages": 1, "raw": 658390, "size": 658390, "zip": 177188},
 "32": {"file": "32-4位CPU互动教学.html", "src": "9f394ea2a3c931f7", "ver": "e6a0a5e8b0", "pages": 1, "raw": 59023, "size": 59023, "zip": 24850},
 "33": {"file": "33-GPIO引脚实验台.html", "src": "f7d8cc62f2257fea", "ver": "4fdeba62d5", "pages": 1, "raw": 2294711, "size": 848029, "zip": 309747},
 "34": {"file": "34-一条指令到手指.html", "src": "113ecb48eaa480b5", "ver": "f1b3470f08", "pages": 1, "raw": 2155571, "size": 1042606, "zip": 397907},

@@ -9,6 +9,12 @@
 
 想下载到手机上断网看：[离线网页合集](https://guangxianzhu.github.io/HTML-classroom/offline-html/)，一个项目一个文件，压小了，也能一次全下 · [说明](offline-html/)
 
+### [EUV 光刻机拆解：跟着一束光走一遍](https://guangxianzhu.github.io/HTML-classroom/EUV%E5%85%89%E5%88%BB%E6%9C%BA%E6%8B%86%E8%A7%A3/index.html)
+
+激光打锡滴，亮起 EUV 光，反射 11 次，最后印到晶圆上。8 大块、29 个关键部件，能剖开、拆开、点开看；还能自己把锡滴打歪、换光圈、换台子、往真空腔里放空气 · [源码和说明](EUV%E5%85%89%E5%88%BB%E6%9C%BA%E6%8B%86%E8%A7%A3/)
+
+<a href="https://guangxianzhu.github.io/HTML-classroom/EUV%E5%85%89%E5%88%BB%E6%9C%BA%E6%8B%86%E8%A7%A3/index.html"><img src="docs/previews/euv.webp" width="360" alt="EUV 光刻机：脱掉外罩，跟着光从锡滴走到晶圆"></a>
+
 ### [数控机床：拿着刀的大机器人](https://guangxianzhu.github.io/HTML-classroom/%E6%95%B0%E6%8E%A7%E6%9C%BA%E5%BA%8A%E5%8E%9F%E7%90%86/index.html)
 
 没见过真机也能看懂。脱掉外壳看骨架，自己转丝杠，看程序一行行把方料切成零件，再看刀尖为什么会走偏、五轴怎么翻身。还有一块能按的五轴操作面板，从开机一直按到切出一个叶轮 · [源码和说明](%E6%95%B0%E6%8E%A7%E6%9C%BA%E5%BA%8A%E5%8E%9F%E7%90%86/)
