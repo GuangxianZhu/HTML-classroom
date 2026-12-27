@@ -8,6 +8,7 @@ import { hold, slider } from './acts.js';
 import * as P from '../world/params.js';
 import * as Sim from '../world/sim.js';
 import * as Moves from '../world/moves.js';
+import * as Push from '../world/push.js';
 
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** 距离一律蓝色：反应那段浅，刹车那段深。印子是深灰 */
@@ -141,4 +142,4 @@ export function follow(secs) {
   };
   addEventListener('scroll', look, { passive: true }); addEventListener('resize', look); look(); return { get now() { return now; } };
 }
-export { P, Sim, Moves, T, txt, hold, slider, STILL, REDUCED };
+export { P, Sim, Moves, Push, T, txt, hold, slider, STILL, REDUCED };

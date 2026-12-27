@@ -1,85 +1,60 @@
 <section class="beat" id="b1">
-  <span class="num">第 1 步 · 问题</span>
-  <h2>同样用力推，为什么满车起步慢？</h2>
-  <p>超市里有两辆一样的手推车。一辆是空的，一辆装满了东西。</p>
-  <p>满车连车带货，是空车的 4 倍那么多。你用同样大的力，各推 4 秒。</p>
-  <div class="guess" data-guess="g1">
-    <p class="q">4 秒后，满车的速度是空车的多少？</p>
-    <div class="row"><button class="btn" type="button">一样快，力一样大嘛</button><button class="btn" type="button">慢一点点</button><button class="btn" type="button">只有空车的四分之一</button></div>
-    <p class="r" hidden></p>
-  </div>
+  <span class="num">先看</span>
+  <h2>同样的力，满车只有空车的四分之一快</h2>
+  <p>两辆一样的手推车。近的是空车，20 千克。远的装了 3 箱货，一共 80 千克。</p>
+  <p>两个人用一样大的力，各拉 2 秒。空车每秒涨 4，满车每秒只涨 1。</p>
+  <div class="row"><button class="btn primary" type="button" id="go1">▶ 一起拉</button></div>
 </section>
 
-<section class="beat" id="b2" data-gate="三辆车都推一次。">
-  <span class="num">第 2 步 · 动手</span>
-  <h2>一个人，推三辆车</h2>
-  <p>三辆车连车带货：20 千克、40 千克、80 千克。地面很滑，先不算往后拖的力。</p>
-  <p>每次都是同一个人，用同样大的力推 4 秒。看速度每秒涨多少。</p>
-  <div class="fig">
-    <canvas id="c1" aria-label="上面是手推车和一个红色箭头（一个人往前推）；下面是速度-时间图，三辆车各一条线"></canvas>
-    <div class="row" id="pick1"><span class="cap">推哪辆：</span><button class="btn" type="button" data-v="20">20 千克</button><button class="btn" type="button" data-v="40">40 千克</button><button class="btn" type="button" data-v="80">80 千克</button></div>
-    <table class="tb">
-      <tr><th style="white-space:nowrap">连车带货（千克）</th><td>20</td><td>40</td><td>80</td></tr>
-      <tr><th style="white-space:nowrap">速度每秒涨</th><td id="a20">？</td><td id="a40">？</td><td id="a80">？</td></tr>
-    </table>
-  </div>
+<section class="beat" id="b2">
+  <span class="num">为什么</span>
+  <h2>一份力，要分给四份东西</h2>
+  <p>把满车看成 4 份，每份都是 20 千克。</p>
+  <p>同样一份力，空车全拿走。满车要分成 4 小份，每一份只拿到四分之一。</p>
+  <p>拿到的力是四分之一，速度就只能涨四分之一。</p>
+  <div class="row"><button class="btn primary" type="button" id="go2">▶ 拆开看</button></div>
+  <p>千克数说的是东西里有多少“料”。它叫<b class="qm">质量</b>。</p>
+  <p class="key">同样的力，质量变成 2 倍，速度就涨得慢一半。</p>
 </section>
 
 <section class="beat" id="b3">
-  <span class="num">第 3 步 · 起名字</span>
-  <h2>千克数量的是“质量”</h2>
-  <p>千克数说的是一个东西里有多少“料”。它有个名字，叫<b class="qm">质量</b>。</p>
-  <p>质量越大，越难让它的速度变。推它难，让它停下来也难。</p>
-  <table class="tb">
-    <tr><th>质量</th><td>20 千克</td><td>40 千克</td><td>80 千克</td></tr>
-    <tr><th>速度每秒涨</th><td>4</td><td>2</td><td>1</td></tr>
-    <tr><th>两个数乘起来</th><td>80</td><td>80</td><td>80</td></tr>
-  </table>
-  <p class="key">同样的力，质量变成 2 倍，速度就涨得慢一半。</p>
-  <p>乘起来都是 80，不是凑巧。下一小课就用它来量力的大小。</p>
-  <p class="cap" id="echo1"></p>
+  <span class="num">你来试 · 第一关</span>
+  <h2>装几箱货？</h2>
+  <p>拉力一直是 1 格不变。一箱货 20 千克，空车也是 20 千克。</p>
+  <p>装好货再放行。让速度每秒涨 4、涨 2、涨 1，各做出一次。</p>
+  <div class="panel">
+    <div class="ctl"><label for="s3">装货</label><input id="s3" type="range" min="0" max="4" step="1" value="2"><output id="s3o"></output></div>
+    <div class="row"><button class="btn primary" type="button" id="go3">放行</button><span class="chips" id="chips3"></span></div>
+    <p class="say" id="say3" aria-live="polite">拖滑块装货。</p>
+  </div>
+  <p class="cap">量到的数会变成图上的点。</p>
 </section>
 
-<section class="beat" id="b4" data-gate="让 80 千克的车也每秒涨 4。">
-  <span class="num">第 4 步 · 挑战</span>
-  <h2>让满车也起步那么快</h2>
-  <p>20 千克的空车，一个人推，速度每秒涨 4。</p>
-  <p>任务：让 80 千克的满车，也每秒涨 4。要几个人一起推？</p>
-  <div class="fig">
-    <canvas id="c2" aria-label="上面是 80 千克的车和几个红色箭头；下面是速度-时间图，虚线是空车的线"></canvas>
-    <div class="ctl"><label for="s2">几个人推</label><input id="s2" type="range" min="1" max="5" step="1" value="1"><output id="s2o"></output></div>
-    <div class="row"><button class="btn primary" type="button" id="go2">▶ 推 4 秒</button></div>
-    <p class="cap" id="cap2"></p>
+<section class="beat" id="b4">
+  <span class="num">你来试 · 第二关</span>
+  <h2>满车也要起步那么快</h2>
+  <p>空车用 1 格力，速度每秒涨 4。现在车上有 3 箱货，一共 80 千克。</p>
+  <p>在画面上抓住弹簧往右拉，拉得越长力越大。让满车也每秒涨 4。</p>
+  <div class="panel">
+    <div class="ctl"><label for="s4">拉力</label><input id="s4" type="range" min="1" max="6" step="1" value="2"><output id="s4o"></output></div>
+    <div class="row"><button class="btn primary" type="button" id="go4">放行</button></div>
+    <p class="say" id="say4" aria-live="polite">先把弹簧拉到位，再放行。</p>
   </div>
-  <p class="key">质量是几倍，力也要几倍，速度才涨得一样快。</p>
+  <p>质量是几倍，力也要几倍，速度才涨得一样快。</p>
 </section>
 
 <section class="beat" id="b5">
-  <span class="num">第 5 步 · 先猜再想</span>
-  <h2>停下来也一样</h2>
-  <p>两辆一样的货车，一辆空着，一辆装满了货。</p>
-  <p>它们车速一样，刹车往后拖的力也一样大。</p>
-  <div class="guess" data-guess="g2">
-    <p class="q">哪一辆要滑得更远才停？</p>
-    <div class="row"><button class="btn" type="button">空车，它轻，容易滑</button><button class="btn" type="button">满车，它的速度掉得慢</button><button class="btn" type="button">一样远</button></div>
-    <p class="r" hidden></p>
-  </div>
-  <p>所以装满货的大车，要离前车更远。</p>
+  <span class="num">说清楚</span>
+  <h2>难推动的，也难停下</h2>
+  <p>装满货的大车，刹车时速度掉得慢，要滑很远才停。所以它要离前车更远。</p>
+  <p>太空站里东西都飘着，放到秤上也没有数。可是推大铁箱，还是比推乒乓球难得多。</p>
+  <p>因为它的质量还在。</p>
+  <table class="tb"><tr><th>质量</th><th>速度每秒涨</th><th>两个数乘起来</th></tr><tr><td>20 千克</td><td>4</td><td>80</td></tr><tr><td>40 千克</td><td>2</td><td>80</td></tr><tr><td>80 千克</td><td>1</td><td>80</td></tr></table>
+  <p>乘起来都是 80，不是凑巧。下一小课用它来量力的大小。</p>
+  <div class="row"><button class="btn" type="button" id="abc" aria-pressed="false">显示字母</button><span class="cap">学过高中的可以打开。</span></div>
+  <p id="abct" class="abc" hidden></p>
+  <div class="card"><span class="tag">离开屏幕做一次</span><p>把书包里的书全拿出来，放在光滑的地板上，用一根手指推它。</p><p>再把书全装回去，用同样的力气推。哪次起步慢？</p></div>
+  <p class="cap">这里没算地面往后拖的力。</p>
 </section>
 
-<section class="beat" id="b6">
-  <span class="num">第 6 步 · 讲给别人听</span>
-  <h2>飘在太空站里</h2>
-  <p>太空站里，东西都飘着，放到秤上也称不出轻重。</p>
-  <p>面前飘着一个大铁箱，还有一个乒乓球。</p>
-  <div class="guess" data-guess="g3">
-    <p class="q">用同样的力各推一下，哪个更难推动？</p>
-    <div class="row"><button class="btn" type="button">一样，反正都没有重量了</button><button class="btn" type="button">大铁箱，它的质量还在</button><button class="btn" type="button">乒乓球</button></div>
-    <p class="r" hidden></p>
-  </div>
-  <div class="card">
-    <span class="tag">离开屏幕做一次</span>
-    <p>把书包里的书全拿出来，放在光滑的地板上，用一根手指推它。</p>
-    <p>再把书全装回去，用同样的力气推。哪次起步慢？</p>
-  </div>
-</section>
+<section class="beat" id="b6"></section>

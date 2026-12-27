@@ -2,7 +2,7 @@
 import { loadProgress, saveProgress } from '../course.js';
 import { rng } from '../mech.js';
 import { kidChrome } from '../kid.js';
-export const { Lab, follow, hold, slider, COL, P, Sim, Moves, T, txt, STILL } = window.MechStage;
+export const { Lab, follow, hold, slider, COL, P, Sim, Moves, Push, T, txt, STILL } = window.MechStage;
 export const $ = (id) => document.getElementById(id), one = (x) => (Math.round(x * 10) / 10 + 0).toString(), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), press = (box, b) => box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
 export const ORANGE = '#f28a12', BLUE = '#2261d8', RED = '#d63a20';
 export const chips = (id, list) => { $(id).innerHTML = list.map(([s, on]) => `<span class="chip${on ? ' on' : ''}">${s}</span>`).join(''); };

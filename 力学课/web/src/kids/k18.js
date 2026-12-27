@@ -1,69 +1,41 @@
-// 启 18 · 有多重：弹簧秤称 1 / 2 / 5 / 10 千克 → 起名字“重力”，每千克 10 牛 → 重力 ÷ 质量总是 10，所以掉得一样快 → 月球上质量不变
-import { $, Fig, T, txt, start, ctl, calc } from '../ui.js';
-import { farrow, beats, kidGuesses, kidQuiz, kidChrome, dot, rr } from '../kid.js';
-import { KGEN } from './problems.js';
+// 启 18 · 有多重：一块一块挂上秤 → 大球就是一团小球 → 托住它 → 两个球比谁先落地 → 练习
+import { open, sections, practice, chips, slider, press, $, one, P, T, RED, BLUE } from './lab.js';
+import { Push, fa, still, vt } from './push.js';
+import { TASKS, judge, g } from './k18.tasks.js';
+import { L } from './k18.letters.js';
+const lab = open(18, L), { runFall, runHold } = Push, size = (m) => .3 * Math.cbrt(m), BEAM = 3.3, LIST = [1, 2, 5, 10], STEP = 1.5;
+const xy = (dots, now) => ({ xy: true, x1: 12, xs: 2, xl: '质量（千克）→', y1: 120, ys: 20, note: '↑ 地球拉它（牛）', lines: dots.length > 1 ? [{ p: [[0, 0], [dots[dots.length - 1], dots[dots.length - 1] * 10]], c: RED, w: 2, a: .4 }] : [], dots: dots.map((m) => ({ x: m, y: m * 10, c: RED, r: 6 })), texts: dots.map((m) => ({ x: m, y: m * 10, dx: 9, dy: 6, s: `${m * 10}` })) });
+const look = { t0: 0, T: LIST.length * STEP, frame(t) {
+  const i = Math.min(LIST.length - 1, Math.floor(t / STEP + 1e-9)), u = t - i * STEP, m = LIST[i], goal = .5 + m * .085, st = .5 + (goal - .5) * (1 - Math.exp(-u * 4.5) * Math.cos(u * 11)), a = size(m), y = BEAM - .07 - st - .06 - a, set = u > 1, W = m * 10, x = 0;
+  const rest = LIST.map((q, k) => (k === i ? null : { k: 'block', m: q, x: -1.9 - k * .75, z: -.6, hang: true })).filter(Boolean);
+  return { view: { world: 'bench', floor: 'tile', props: [{ k: 'frame', x: 0, w: 2, h: BEAM }, { k: 'block', m, x, y, hang: true }, { k: 'spring', a: [x, y + a + .05, 0], b: [x, BEAM - .06, 0] }, ...rest], arrows: set ? [fa([x + .02, y + a / 2, a / 2 + .06], [0, -1, 0], W, 95, { w: .035 }), fa([x + .16, y + a, .12], [0, 1, 0], W, 95, { w: .035 })] : [], labels: set ? [{ x: x + .75, y: y + a / 2 - W / 190, z: 0, text: `地球拉 ${W} 牛` }, { x: x + .72, y: y + a + .2 + W / 190, z: 0, text: `秤拉 ${W} 牛` }] : [{ x: x + .75, y: y + a / 2, z: 0, text: `${m} 千克` }], cam: { c: [-.9, 1.65, 0], w: 5.6, h: 3.9, yaw: -.15, el: .06 } }, chart: xy(LIST.filter((_, k) => k < i || (k === i && set))), read: `${m} 千克${set ? `：${W} 牛` : ''}` };
+} };
+$('go1').addEventListener('click', () => lab.show(look, { play: true }));
 
-kidChrome(18);
-const B = beats();
-const G = kidGuesses({
-  g1: { right: 1, later: true, wait: '记下了。用下面的弹簧秤称一称。', text: '质量是 10 倍，地球拉它的力也是 10 倍。那为什么不是大球先落地？往下看。' },
-  g2: { right: 1, text: '人身上的“料”没有少，质量还是 120 千克。变的是拉他的力：1200 ÷ 6 = 200 牛。' },
-  g3: { right: 1, text: '重力一直都在。地面往上托你的力正好也是 500 牛，合力是 0，所以你不动。' },
-});
+// ---------------------------------------------------------------- 为什么：十个小球就是一个大球
+const R5 = runFall({ y: 5, settle: .5 }), rad = (m) => .15 * Math.cbrt(m), balls = (m, y, x, c) => ({ k: 'ball', r: rad(m), x, y, c }), stand = (h) => ({ k: 'frame', x: 0, w: 5.4, h: h + 1.1 });
+const why = { t0: -1.4, T: 1.5, rate: .4, fmt: (t) => (t < 0 ? '还没松手' : `${t.toFixed(2)} 秒`), frame(t) {
+  const y = t < 0 ? 5 : R5.at(t).y, land = t >= 1 - 1e-6, r = rad(1), ten = Array.from({ length: 10 }, (_, i) => [(i % 4 - 1.5) * 2.05 * r + (Math.floor(i / 4) % 2) * r, Math.floor(i / 4) * 1.8 * r]), arrows = land ? [] : [fa([-1.9, y + r, r + .05], [0, -1, 0], 10, 55, { w: .035, c: RED }), ...ten.map(([a, b]) => fa([a, y + b + r, r + .05], [0, -1, 0], 10, 55, { w: .028 })), fa([1.9, y + rad(10), rad(10) + .05], [0, -1, 0], 100, 55, { w: .06 })];
+  return { view: { world: 'bench', floor: 'tile', props: [stand(5), balls(1, y, -1.9, '#9aa5ac'), ...ten.map(([a, b]) => balls(1, y + b, a, BLUE)), balls(10, y, 1.9, '#5b646b')], arrows, labels: [{ x: -1.9, y: y + .75, z: 0, text: '1 千克，10 牛' }, { x: 0, y: y + 1.25, z: 0, text: '10 个，每个 10 牛', cls: 'blue' }, { x: 1.95, y: y + 1.7, z: 0, text: '10 千克，100 牛' }, ...(land ? [{ x: 0, y: 2.4, z: 0, text: '同时落地', cls: 'good' }] : [])], cam: { c: [0, 3.1, 0], w: 6.8, h: 7, yaw: -.12, el: .05 } }, chart: vt([{ R: { T: 1, f: R5.f.filter((q) => q.t < .999).map((q) => ({ ...q, v: Math.abs(q.v) })), at: (k) => ({ v: Math.abs(R5.at(Math.min(k, .9999)).v) }) }, s: '三条线叠在一起' }], Math.max(0, t), { t1: 1.6, ts: .2, v1: 12, vs: 2 }), read: t < 0 ? '一起松手' : land ? '1 秒落地' : `每秒 ${one(Math.abs(R5.at(t).v))} 米` };
+} };
+$('go2').addEventListener('click', () => lab.show(why, { play: true }));
 
-// ---------------------------------------------------------------- 第 2 步：弹簧秤
-const c1 = new Fig('c1', { ratio: (w) => (w < 500 ? .92 : .42), maxH: 340, minH: 300 });
-const s1 = { m: 0, len: 0, done: new Set() };
-const btn1 = [...$('pick1').querySelectorAll('button')];
-btn1.forEach((b) => b.addEventListener('click', () => { s1.m = +b.dataset.v; btn1.forEach((x) => x.setAttribute('aria-pressed', x === b)); }));
-c1.step = (dt) => {
-  const goal = s1.m * 10;
-  if (Math.abs(goal - s1.len) < .3) {
-    if (s1.m && !s1.done.has(s1.m)) { s1.done.add(s1.m); $(`w${s1.m}`).textContent = `${s1.m * 10}`; if (s1.done.size === 4) { B.unlock('b2', '四个都称过了：10、20、50、100 牛。'); G.reveal('g1'); G.echo('g1', 'echo1'); } }
-    return false;
-  }
-  s1.len += (goal - s1.len) * Math.min(1, dt * 5); return true;
-};
-c1.draw = function (g, w, h) {
-  const cx = w * .4, top = 18, st = (h - 150) / 100, y0 = top + 46, y1 = y0 + 20 + s1.len * st, S = s1.m ? 22 + Math.sqrt(s1.m) * 12 : 0;
-  g.strokeStyle = T.ink3; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - 60, top); g.lineTo(cx + 60, top); g.stroke();
-  g.fillStyle = T.panel2 || T.line; rr(g, cx - 13, top, 26, 46, 4); g.fill(); g.strokeStyle = T.ink2; g.lineWidth = 1.6; g.stroke();
-  g.beginPath(); g.moveTo(cx, y0); const n = 12; for (let i = 1; i <= n; i++) g.lineTo(cx + (i === n ? 0 : i % 2 ? -8 : 8), y0 + (y1 - y0) * i / n); g.stroke();
-  txt(g, `${Math.round(s1.len)} 牛`, cx + 22, top + 30, { c: T.ink, size: 15, w: 700 });
-  txt(g, '秤上的数', cx + 22, top + 12, { c: T.ink3, size: 12 });
-  if (!s1.m) { txt(g, '点一个挂上去', cx, y1 + 40, { c: T.ink3, size: 14, a: 'center' }); return; }
-  g.fillStyle = T.m; g.globalAlpha = .82; rr(g, cx - S / 2, y1, S, S, 4); g.fill(); g.globalAlpha = 1;
-  txt(g, `${s1.m} 千克`, cx - S / 2 - 8, y1 + S / 2 + 4, { c: T.ink2, size: 12.5, w: 700, a: 'right' });
-  const U = 12 + s1.len * .5, ax = cx + S / 2 + 26;
-  farrow(g, ax, y1 + S / 2 - 3, 0, -1, U, ''); txt(g, `秤往上拉 ${Math.round(s1.len)} 牛`, ax + 9, y1 + S / 2 - U * .6, { c: T.F, size: 12.5, w: 700 });
-  farrow(g, ax, y1 + S / 2 + 3, 0, 1, U, ''); txt(g, `地球往下拉 ${Math.round(s1.len)} 牛`, ax + 9, y1 + S / 2 + U * .6 + 8, { c: T.F, size: 12.5, w: 700 });
-};
+// ---------------------------------------------------------------- 托住它
+const HI = 1.6, holdSc = (R, m, F, moon, o = {}) => ({ t0: 0, T: R.T, frame(t) {
+  const s = R.at(t), a = size(m) > 1 ? 1 : size(m), W = Math.round(m * g(moon)), y = s.y, L0 = .55 + F * .0045, end = o.judged && t >= R.T - 1e-6;
+  return { view: { world: 'bench', floor: moon ? 'moon' : 'tile', props: [{ k: 'block', m, x: 0, y, hang: true, size: a }, { k: 'spring', a: [0, y + a + .05, 0], b: [0, y + a + .05 + L0, 0] }, { k: 'rope', a: [0, y + a + .05 + L0, 0], b: [0, y + a + 9, 0] }], arrows: [fa([.2, y + a, .1], [0, 1, 0], F, 80, { w: .035 }), ...(o.judged ? [fa([0, y + a / 2, a / 2 + .06], [0, -1, 0], W, 80, { w: .035 })] : [])], labels: [{ x: .8, y: y + a + .12 + F / 160, z: 0, text: `往上 ${F} 牛` }, { x: -1, y: y + a / 2, z: 0, text: end ? `重力 ${W} 牛` : '重力有多大？' }, ...(end ? [{ x: 0, y: y - .25, z: 0, text: s.a === 0 || Math.abs(R.a) < 1e-6 ? '停着不动' : R.a > 0 ? '往上跑了' : '掉下去了', cls: Math.abs(R.a) < 1e-6 ? 'good' : 'bad' }] : [])], cam: { c: [0, 1.9, 0], w: 3.8, h: 3.7, yaw: -.15, el: .05 } }, chart: { draw(c, w, h) { const M = Math.max(F, W, 40) * 1.15, y0 = h / 2 - 34, bar = (n, v, y1, col) => { const x0 = 70, W0 = w - x0 - 76; c.fillStyle = col; c.globalAlpha = .85; c.fillRect(x0, y1, W0 * v / M, 26); c.globalAlpha = 1; c.fillStyle = T.ink; c.font = '700 13px "Noto Sans SC",sans-serif'; c.textAlign = 'right'; c.fillText(n, x0 - 8, y1 + 18); c.textAlign = 'left'; c.fillText(end || n === '往上拉' ? `${v} 牛` : '？', x0 + W0 * v / M + 6, y1 + 18); }; bar('往上拉', F, y0, RED); if (end) bar('重力', W, y0 + 42, '#a8352a'); else bar('重力', 0, y0 + 42, '#a8352a'); } }, read: `${m} 千克，在${moon ? '月球' : '地球'}` };
+} });
+const CASE = { e3: [3, false], e7: [7, false], m6: [6, true] }, got = new Set(); let c3 = 'e3', sc3 = null, sc4 = null; const chip3 = () => chips('chips3', [['e3', '地球 3 千克'], ['e7', '地球 7 千克'], ['m6', '月球 6 千克']].map(([k, s]) => [s, got.has(k)]));
+const grab = (m, put, hi = 100) => ({ min: 5, max: hi, plane: 'z', set: put, map: (p) => Math.round((p.y - HI - Math.min(1, size(m))) * 80 / 5) * 5 }), s3 = slider('s3', (v) => `${v} 牛`, () => ready3()), put3 = (v) => { s3.set(v); ready3(); }, run3 = () => runHold({ m: CASE[c3][0], F: s3.v, g: g(CASE[c3][1]), y: HI, lo: 0, hi: 3.4, T: 1.6 }), ready3 = () => { const [m, k] = CASE[c3]; sc3 = still(holdSc(run3(), m, s3.v, k)); lab.show(sc3); lab.placing(grab(m, put3)); };
+$('m3').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { c3 = b.dataset.v; press($('m3'), b); ready3(); })); chip3();
+$('go3').addEventListener('click', () => { const [m, k] = CASE[c3], F = s3.v, W = Math.round(m * g(k)), id = c3; $('say3').textContent = '松开！'; sc3 = { ...holdSc(run3(), m, F, k, { judged: true }), onEnd: () => { if (F === W) got.add(id); chip3(); $('say3').textContent = got.size === 3 ? '三个都托住了！6 千克的铁，在月球上只要 10 牛就能托住。' : F === W ? `托住了！${m} 千克，重力 ${W} 牛。换一块。` : F > W ? '拉多了，铁块往上跑。' : '拉少了，铁块掉下去了。'; } }; lab.show(sc3, { play: true }); });
 
-// ---------------------------------------------------------------- 第 4 步：两个球一起掉
-const c2 = new Fig('c2', { ratio: (w) => (w < 500 ? .9 : .42), maxH: 340, minH: 290 });
-const s2 = { t: 0, run: false, tried: new Set(), ok: false };
-const show2 = () => calc('calc2', ['左边重力：1 × 10 = 10 牛', '每秒涨：10 ÷ 1 = <b>10</b>', `右边重力：${mm.v} × 10 = ${mm.v * 10} 牛`, `每秒涨：${mm.v * 10} ÷ ${mm.v} = <b>10</b>`]);
-const mm = ctl('s2', (v) => `${v} 千克`, () => { if (!s2.run) s2.t = 0; show2(); c2.dirty = true; });
-$('go2').addEventListener('click', () => { s2.t = 0; s2.run = true; });
-c2.rate = .6;
-c2.step = (dt) => {
-  if (!s2.run) return false;
-  s2.t = Math.min(2, s2.t + dt * c2.rate);
-  if (s2.t >= 2) { s2.run = false; s2.tried.add(mm.v); if (s2.tried.size >= 3 && !s2.ok) { s2.ok = true; B.unlock('b4', '每次都同时落地。'); } }
-  return true;
-};
-c2.draw = function (g, w, h) {
-  const top = 34, bot = h - 26, Y = (d) => top + d / 20 * (bot - top - 20), d = 5 * s2.t * s2.t;
-  g.strokeStyle = T.ink3; g.lineWidth = 2; g.beginPath(); g.moveTo(20, bot); g.lineTo(w - 20, bot); g.stroke();
-  for (const [x, m] of [[w * .28, 1], [w * .64, mm.v]]) {
-    const R = 7 + Math.sqrt(m) * 5, y = Math.min(Y(d), bot - R);
-    g.beginPath(); g.arc(x, y, R, 0, 7); g.fillStyle = T.m; g.fill();
-    txt(g, `${m} 千克`, x, top - 14, { c: T.ink2, size: 12.5, w: 700, a: 'center' });
-    if (s2.t < 2) { farrow(g, x + R + 12, y, 0, 1, 10 + m * 6, ''); txt(g, `重力 ${m * 10} 牛`, x + R + 20, y + 4, { c: T.F, size: 12.5, w: 700 }); }
-  }
-  txt(g, s2.t >= 2 ? '同时落地' : `每秒 ${Math.round(10 * s2.t)} 米`, w - 24, bot - 8, { c: T.v, size: 13, w: 700, a: 'right' });
-};
-show2();
-
-kidQuiz(18, KGEN[18]);
-start();
+// ---------------------------------------------------------------- 两个球比谁先落地
+const seen = new Set(); let moon4 = false; const chip4 = () => chips('chips4', [['lo', '右边换轻的'], ['hi', '右边换重的'], ['moon', '搬到月球']].map(([k, s]) => [`${s}：${seen.has(k) ? '一起落地' : '还没试'}`, seen.has(k)]));
+const race = (m, mo, go) => { const R = runFall({ y: 5, g: g(mo), settle: .5 }), k = g(mo) / 10; return { t0: 0, T: go ? R.T : 0, rate: mo ? .7 : .45, frame(t) { const y = R.at(t).y, land = go && t >= R.land.t - 1e-6, ar = (q, x) => fa([x, y + rad(q), rad(q) + .05], [0, -1, 0], q * 10 * k, 55, { w: .05 }); return { view: { world: 'bench', floor: mo ? 'moon' : 'tile', props: [stand(5), balls(5, y, -1.2, '#5b646b'), balls(m, y, 1.2, BLUE)], arrows: land ? [] : [ar(5, -1.2), ar(m, 1.2)], labels: [{ x: -1.2, y: y + .95, z: 0, text: '5 千克' }, { x: 1.2, y: y + .95, z: 0, text: `${m} 千克` }, ...(land ? [{ x: 0, y: 2.2, z: 0, text: `同时落地，${one(R.land.t)} 秒`, cls: 'good' }] : [])], cam: { c: [0, 3.1, 0], w: 6.8, h: 7, yaw: -.12, el: .05 } }, chart: vt([{ R: { T: R.land.t, f: R.f.filter((q) => q.t < R.land.t - 1e-3).map((q) => ({ ...q, v: Math.abs(q.v) })), at: (z) => ({ v: Math.abs(R.at(Math.min(z, R.land.t - 1e-3)).v) }) }, s: '两个球一样' }], t, { t1: 3, ts: .5, v1: 12, vs: 2 }), read: mo ? '月球上，速度每秒涨 1.7' : '地球上，速度每秒涨 10' }; } }; };
+const s4 = slider('s4', (v) => `${v} 千克`, () => ready4()), ready4 = () => { sc4 = race(s4.v, moon4, false); lab.show(sc4); }; chip4();
+$('p4').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { moon4 = b.dataset.v === 'moon'; press($('p4'), b); ready4(); }));
+$('go4').addEventListener('click', () => { const m = s4.v, mo = moon4; $('say4').textContent = '松手！'; sc4 = { ...race(m, mo, true), onEnd: () => { if (m < 5) seen.add('lo'); if (m > 5) seen.add('hi'); if (mo) seen.add('moon'); chip4(); $('say4').textContent = seen.size === 3 ? '怎么换都一起落地！月球上掉得慢，可两个球还是一样慢。' : `又是同时落地。${m === 5 ? '两个一样重，换一个试试。' : `一个 5 千克，一个 ${m} 千克，还是一样快。`}`; } }; lab.show(sc4, { play: true }); });
+const prac = practice(18, lab, { TASKS, judge, scene: (q, x, J) => { const m = q.kind === 'mass' ? x : q.m, F = q.kind === 'mass' ? q.F : x, R = J ? J.rec : runHold({ m, F, g: g(q.moon), y: HI, T: .02 }), sc = holdSc(R, m, F, !!q.moon, { judged: !!J }); return J ? sc : still(sc); }, place: (q, put) => (q.kind === 'hold' ? grab(q.m, put, 120) : null) });
+sections(lab, { b1: [() => lab.scene === look, () => lab.show(look, { play: true })], b2: [() => lab.scene === why, () => lab.show(why, { play: true })], b3: [() => sc3 && lab.scene === sc3, ready3], b4: [() => sc4 && lab.scene === sc4, ready4], b5: [() => false, () => lab.show(look, { end: true })], b6: [prac.mine, prac.enter] });
+window.__lab = { lab, prac, sc: { look, why } };

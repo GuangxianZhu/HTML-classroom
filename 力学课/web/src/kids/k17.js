@@ -1,95 +1,30 @@
-// 启 17 · 几个力一起推：一边推一边拖，找每秒涨 2 的两种办法 → 起名字“合力” → 合力是 0 速度不变 → 拖的力随车速变，车速最后稳住
-import { $, Fig, T, txt, arrow, start, kpis, ctl, seg } from '../ui.js';
-import { CAR_L, rollRoad, carAt, vtGrid, vline, farrow, clamp, beats, kidGuesses, kidQuiz, kidChrome, dot } from '../kid.js';
-import { KGEN } from './problems.js';
+// 启 17 · 几个力一起推：3000 对 1000 → 一块一块抵 → 拖箭头拔河 → 货车稳在交叉点 → 练习
+import { open, sections, practice, chips, slider, $, one, T, RED, P } from './lab.js';
+import { Push, drive, vt, still, ease, tiles, fa, Z } from './push.js';
+import { TASKS, judge } from './k17.tasks.js';
+import { L } from './k17.letters.js';
+const lab = open(17, L), { runPush, runVan, vanEnd, vanDrag } = Push, DEEP = '#7a1510';
+const pic = (p, d, v0, T1, o = {}) => { const R = o.rec || runPush({ v: v0, push: p, drag: d, T: T1 }), n = (p - d) / 1000; return drive([{ R, tag: (s, t) => (t >= T1 - 1e-6 ? { text: n ? `每秒${n > 0 ? '涨' : '掉'} ${Math.abs(n)}` : '速度没变', cls: 'big' } : null) }], { per: 1100, w: 15, dx: .6, b: 90, vt: { t1: T1 + 1, v1: 32, vs: 5, ...o.vt }, read: (t, c) => `每秒 ${one(c[0].s.v)} 米，合力 ${n ? `往${n > 0 ? '前' : '后'} ${Math.abs(n) * 1000} 牛` : '是 0'}` }); };
+const look = pic(3000, 1000, 10, 5); $('go1').addEventListener('click', () => lab.show(look, { play: true }));
+const why = { t0: 0, T: 4.5, frame(t) {
+  const u = ease((t - 1) / 1.6), f = still(pic(3000, 1000, 10, 5)).frame(0), z = Z[0], v = f.view; v.arrows = [fa([.08, .78, z], [1, 0, 0], 3000 - 1000 * u, 1100, { c: u > .98 ? DEEP : RED })]; if (u < .98) v.arrows.push(fa([-4.6, .78, z], [-1, 0, 0], 1000 * (1 - u), 1100)); v.labels = [{ x: 1.8, y: 1.35, z, text: u > .98 ? '合力 2000 牛' : '往前 3000 牛', cls: u > .98 ? 'bad' : '' }, ...(u < .5 ? [{ x: -5.4, y: 1.35, z, text: '往后 1000 牛' }] : [])];
+  f.chart = { draw(g, w, h) { const s = Math.min(52, w / 8), c = w / 2 - s, y = h / 2 - s / 2, wd = (q, x, y1, col = T.ink) => { g.fillStyle = col; g.font = '700 13px "Noto Sans SC",sans-serif'; g.textAlign = 'center'; g.fillText(q, x, y1); }; g.strokeStyle = T.ink3; g.beginPath(); g.moveTo(c, y - 22); g.lineTo(c, y + s + 22); g.stroke(); tiles(g, c, y, 2, s, u > .98 ? DEEP : RED); tiles(g, c + 2 * s, y, 1, s, RED, { a: .85 * (1 - ease((t - 2.4) / .6)) }); const x = c - s + (3 * s) * u; g.globalAlpha = 1 - ease((t - 2.4) / .6); g.fillStyle = '#5b6b78'; g.fillRect(x + 1, y + (u > 0 ? -8 * Math.sin(u * 3.14) : 0), s - 2, s - 2); g.globalAlpha = 1; wd('往后 1 块', c - s * .9, y - 10); wd('往前 3 块', c + s * 1.6, y - 10); wd(t > 3 ? '抵掉 1 块，剩 2 块：2000 牛' : '一块是 1000 牛', w / 2, y + s + 24, t > 3 ? DEEP : T.ink2); } }; f.view.cam.mode = 'follow'; f.read = t < 1 ? '两边都在使劲' : t < 3 ? '互相抵掉' : '剩下的叫合力'; return f;
+} };
+$('go2').addEventListener('click', () => lab.show(why, { play: true }));
 
-kidChrome(17);
-const B = beats();
-const G = kidGuesses({
-  g1: { right: 1, later: true, text: '3000 往前，1000 往后，抵掉以后剩 2000 牛往前。2000 ÷ 1000 = 2。' },
-  g2: { right: 1, text: '速度不变，合力就是 0。发动机推多少，空气和地面就拖多少，正好抵掉。' },
-  g3: { right: 1, text: '掉得越快，空气顶得越厉害。顶的力追上往下拉的力，合力变成 0，速度就不变了。' },
-});
-const M = 1000, one = (x) => (Math.round(x * 10) / 10).toString();
-/** 厢式货车的侧影：又高又方的货厢，前面一个驾驶室。cx 是中心，y 是地面 */
-function vanAt(g, cx, y, L) {
-  const x = cx - L / 2, H = L * .5;
-  g.fillStyle = T.panel2; g.strokeStyle = T.ink2; g.lineWidth = 1.5; g.fillRect(x, y - H, L * .7, H * .8); g.strokeRect(x, y - H, L * .7, H * .8);
-  g.fillStyle = T.ink2; g.beginPath(); g.moveTo(x + L * .72, y - H * .2); g.lineTo(x + L * .72, y - H * .78); g.lineTo(x + L * .86, y - H * .78); g.lineTo(x + L * .96, y - H * .48); g.lineTo(x + L, y - H * .44); g.lineTo(x + L, y - H * .2); g.closePath(); g.fill();
-  g.fillStyle = T.panel2; g.beginPath(); g.moveTo(x + L * .78, y - H * .48); g.lineTo(x + L * .78, y - H * .7); g.lineTo(x + L * .85, y - H * .7); g.lineTo(x + L * .92, y - H * .48); g.closePath(); g.fill();
-  for (const u of [.18, .84]) { g.fillStyle = '#20262c'; g.beginPath(); g.arc(x + L * u, y - L * .075, L * .075, 0, 6.3); g.fill(); g.fillStyle = '#9aa4ad'; g.beginPath(); g.arc(x + L * u, y - L * .075, L * .038, 0, 6.3); g.fill(); }
-}
-/** 车 + 往前推、往后拖两个红箭头 + 下面一个深色的“剩下的”箭头；unit = 每 1000 牛画多长 */
-function forces(g, w, y, off, push, drag, label, truck = false) {
-  const px = 7, L = CAR_L * px * (truck ? 1.7 : 1.2), cx = w / 2, unit = Math.min(26, (w / 2 - L / 2 - 16) / 5), net = push - drag;
-  rollRoad(g, w, y, off, px); if (truck) vanAt(g, cx, y, L); else carAt(g, cx, y - L * .2, L, {});
-  farrow(g, cx + L / 2 + 2, y - 16, 1, 0, push / 1000 * unit, ''); if (push) txt(g, `推 ${push}`, cx + L / 2 + 6, y - 28, { c: T.F, size: 12.5, w: 700 });
-  farrow(g, cx - L / 2 - 2, y - 16, -1, 0, drag / 1000 * unit, ''); if (drag) txt(g, `拖 ${Math.round(drag)}`, cx - L / 2 - 6, y - 28, { c: T.F, size: 12.5, w: 700, a: 'right' });
-  const ny = y + 34, len = Math.abs(net) / 1000 * unit;
-  if (len >= 14) arrow(g, cx, ny, cx + Math.sign(net) * len, ny, T.ink, 5, 12);
-  txt(g, label, cx, ny + 22, { c: T.ink, size: 12.5, w: 700, a: 'center' });
-}
+// ---------------------------------------------------------------- 拔河：抓住两头的箭头
+const GOAL = [[2, '每秒涨 2'], [0, '一点不变'], [-2, '每秒掉 2']], got = new Set(); let sc3 = null, sc4 = null;
+const s3 = slider('s3', (v) => `${v} 牛`, () => ready3()), t3 = slider('t3', (v) => `${v} 牛`, () => ready3()), chip3 = () => chips('chips3', GOAL.map(([a, s]) => [s, got.has(a)]));
+const place3 = () => ({ min: -5, max: 5, plane: 'z', map: (p) => (p.x > -2.3 ? Math.max(0, p.x - .1) * 1.1 : Math.min(-1e-3, p.x + 4.6) * 1.1), set: (v) => { if (Object.is(v, -0) || v < 0) t3.set(-v * 1000); else s3.set(v * 1000); ready3(); } }), ready3 = () => { sc3 = still(pic(s3.v, t3.v, 10, 4)); lab.show(sc3); lab.placing(place3()); };
+chip3(); $('go3').addEventListener('click', () => { const p = s3.v, d = t3.v, a = (p - d) / 1000, R = runPush({ v: 10, push: p, drag: d, T: 4, settle: 9 }); $('say3').textContent = '放行！'; sc3 = { ...pic(p, d, 10, 4, { rec: R }), onEnd: () => { if (GOAL.some((g) => g[0] === a)) got.add(a); chip3(); $('say3').textContent = got.size === 3 ? '三种都做出来了。速度怎么变，只看抵掉以后剩多少。' : a ? `剩下往${a > 0 ? '前' : '后'}的 ${Math.abs(a) * 1000} 牛，速度每秒${a > 0 ? '涨' : '掉'} ${Math.abs(a)}。` : '正好抵掉，合力是 0。车照样往前跑，速度一点不变。'; } }; lab.show(sc3, { play: true }); });
 
-// ---------------------------------------------------------------- 第 2 步
-const DUR = 5, V0 = 10;
-const c1 = new Fig('c1', { ratio: (w) => (w < 500 ? 1.12 : .6), maxH: 450, minH: 370 });
-const s = { t: 0, v: V0, off: 0, run: false, pts: [{ t: 0, v: V0 }], p: 3000, d: 3000 };
-const ways = new Set();
-const left = (p, d) => (p === d ? '抵掉以后剩 0' : `抵掉以后剩 ${Math.abs(p - d)} 牛，往${p > d ? '前' : '后'}`);
-const tip1 = () => { $('cap1').textContent = `往前推 ${sp.v} 牛，往后拖 ${sd.v} 牛。按“开 5 秒”看速度怎么变。`; };
-const sp = ctl('s1', (v) => `${v} 牛`, () => { if (!s.run) tip1(); c1.dirty = true; }), sd = ctl('s2', (v) => `${v} 牛`, () => { if (!s.run) tip1(); c1.dirty = true; });
-$('go1').addEventListener('click', () => { Object.assign(s, { t: 0, v: V0, run: true, pts: [{ t: 0, v: V0 }], p: sp.v, d: sd.v }); });
-c1.step = (dt) => {
-  if (!s.run) return false;
-  const t1 = Math.min(DUR, s.t + dt), a = (s.p - s.d) / M;
-  s.v = clamp(s.v + a * (t1 - s.t), 0, 40); s.off += s.v * (t1 - s.t); s.t = t1; s.pts.push({ t: s.t, v: s.v });
-  if (s.t >= DUR) {
-    s.run = false;
-    const how = a > 0 ? `速度每秒涨 ${a}` : a < 0 ? `速度每秒掉 ${-a}` : '速度不变';
-    if (a === 2) ways.add(`${s.p}-${s.d}`);
-    $('cap1').textContent = `${left(s.p, s.d)}。${how}。${a === 2 ? `每秒涨 2 的办法，找到 ${ways.size} 种。` : ''}`;
-    if (ways.size >= 2) { B.unlock('b2', '2 种都找到了。抵掉以后，剩下的都是 2000 牛。'); G.reveal('g1'); G.echo('g1', 'echo1'); }
-  }
-  return true;
-};
-c1.draw = function (g, w, h) {
-  const p = s.run ? s.p : sp.v, d = s.run ? s.d : sd.v;
-  forces(g, w, 70, s.off, p, d, left(p, d));
-  const box = { x: 44, y: 166, w: w - 62, h: h - 166 - 44 };
-  const { X, Y } = vtGrid(g, box, { t1: DUR, v1: 40, vs: 10, note: '↑ 越往上越快（每秒几米）' });
-  vline(g, s.pts, X, Y, T.v, 3.5); const q = s.pts[s.pts.length - 1]; dot(g, X(q.t), Y(q.v), T.v, 5);
-};
-tip1();
-
-// ---------------------------------------------------------------- 第 5 步：拖的力随车速变
-const TAB = [[0, 0], [10, 500], [20, 1000], [30, 2000], [40, 3500], [50, 5500]];
-const dragAt = (v) => { for (let i = 1; i < TAB.length; i++) if (v <= TAB[i][0]) { const [v0, d0] = TAB[i - 1], [v1, d1] = TAB[i]; return d0 + (d1 - d0) * (v - v0) / (v1 - v0); } return 5500; };
-const END = { 500: 10, 1000: 20, 2000: 30, 3500: 40 }, T2 = 300, MT = 3000;   // 货车 3000 千克；要好几分钟才稳得住
-const c2 = new Fig('c2', { ratio: (w) => (w < 500 ? 1.12 : .6), maxH: 450, minH: 370 });
-const r = { t: 0, v: 0, off: 0, run: false, pts: [{ t: 0, v: 0 }], p: 0, ok: false };
-const show2 = () => { const d = Math.round(dragAt(r.v) / 10) * 10; kpis('k2', [['往前推', `${r.p}`, '牛', 'F'], ['往后拖', `${r.p && Math.abs(r.p - d) < 30 ? r.p : d}`, '牛', 'F'], ['车速：每秒', one(r.v), '米', 'v']]); };
-const pick = seg('pick2', (v) => { Object.assign(r, { t: 0, v: 0, off: 0, run: true, pts: [{ t: 0, v: 0 }], p: +v }); $('cap2').textContent = '开着呢……'; });
-[...$('pick2').querySelectorAll('button')].forEach((b) => b.setAttribute('aria-pressed', 'false'));
-c2.rate = 40;
-c2.step = (dt) => {
-  if (!r.run) return false;
-  for (let k = 0; k < c2.rate; k++) { const h = Math.min(dt, .05); r.v += (r.p - dragAt(r.v)) / MT * h; r.off += r.v * h * .03; r.t += h; }
-  r.pts.push({ t: r.t, v: r.v });
-  if (r.t >= T2) {
-    r.run = false; r.v = END[r.p]; r.pts.push({ t: T2, v: r.v });
-    $('cap2').textContent = `推 ${r.p} 牛，车速稳在每秒 ${r.v} 米。这时候往后拖的也是 ${r.p} 牛，合力是 0。${r.p === 1000 ? '' : '任务是稳在每秒 20 米。'}`;
-    if (r.p === 1000 && !r.ok) { r.ok = true; B.unlock('b5', '找到了：推 1000 牛。'); }
-  }
-  show2(); return true;
-};
-c2.draw = function (g, w, h) {
-  const d = dragAt(r.v), net = r.p - d;
-  forces(g, w, 70, r.off, r.p, r.p && Math.abs(net) < 30 ? r.p : Math.round(d / 10) * 10, !r.p ? '选一个推力开始' : Math.abs(net) < 30 ? '合力 0，车速不再变' : `合力 ${Math.round(net / 10) * 10} 牛，还在变快`, true);
-  const box = { x: 44, y: 166, w: w - 68, h: h - 166 - 44 };
-  const { X, Y } = vtGrid(g, box, { t1: T2, v1: 40, vs: 10, ts: 50, note: '↑ 越往上越快（每秒几米）' });
-  vline(g, r.pts, X, Y, T.v, 3.5); const q = r.pts[r.pts.length - 1]; dot(g, X(q.t), Y(q.v), T.v, 5);
-};
-show2(); $('cap2').textContent = '点一个推力开始。';
-
-kidQuiz(17, KGEN[17]);
-start();
+// ---------------------------------------------------------------- 货车：点滑到交叉处停住
+const X2 = P.VAN.drag, van = (F, goal, o = {}) => { const R = o.rec || runVan(F, 260); return { t0: 0, T: R.T, rate: 32, step: 5, fmt: (t) => `${Math.round(t)} 秒`, frame(t) {
+  const s = R.at(t), d = vanDrag(s.v), x = s.x * .02, near = Math.abs(F - d) < F * .03;
+  return { view: { road: 'dry', cars: [{ s: { x, wheel: x / .42, crush: 0 }, lane: 0, color: '#2f6f9e', truck: 6.6 }], arrows: [fa([x + 6.7, 1.1, Z[0]], [1, 0, 0], F, 1100), ...(d > 30 ? [fa([x - .1, 1.6, Z[0]], [-1, 0, 0], d, 1100)] : [])], labels: [{ x: x + 7 + F / 2200, y: 1.7, text: `推 ${F} 牛` }, ...(d > 30 ? [{ x: x - .4 - d / 2200, y: 2.2, text: `拖 ${Math.round(near ? F : d)} 牛` }] : []), ...(t >= R.T - 1e-6 ? [{ x: x + 3, y: 3.6, text: `稳在每秒 ${Math.round(vanEnd(F))} 米`, cls: Math.abs(vanEnd(F) - goal) < 1 ? 'good' : 'bad' }] : [])], cam: { mode: 'follow', x: x + 4.7, w: 17, a: -8, b: 100, el: .16 } }, mini: null, chart: { xy: true, left: 54, x1: 50, xs: 10, xl: '车速（每秒几米）→', y1: 5500, ys: 1000, note: '↑ 力（牛）', lines: [{ p: X2, c: '#5b6b78', w: 3 }, { p: [[0, F], [50, F]], c: RED, w: 3 }], bands: [], dots: [{ x: goal, y: vanDrag(goal), c: '#f28a12', r: 5 }, { x: s.v, y: d, c: T.v, r: 7 }], texts: [{ x: 49, y: F, a: 'right', dy: -7, s: `往前推 ${F}`, c: RED }, { x: 43, y: 4000, a: 'right', dy: -8, s: '往后拖', c: '#5b6b78' }, { x: goal, y: vanDrag(goal), dx: 9, dy: 16, s: `目标每秒 ${goal} 米`, c: '#b35f00' }] }, read: `每秒 ${one(s.v)} 米` };
+} }; };
+const s4 = slider('s4', (v) => `${v} 牛`, () => ready4()), ready4 = () => { sc4 = still(van(s4.v, 20)); lab.show(sc4); };
+$('go4').addEventListener('click', () => { const F = s4.v, v = Math.round(vanEnd(F)); $('say4').textContent = '放行！'; sc4 = { ...van(F, 20), onEnd: () => { $('say4').textContent = v === 20 ? '稳在每秒 20 米了！推 1000，拖也正好是 1000，合力是 0。' : `最后稳在每秒 ${v} 米，${v > 20 ? '太快了，推小一点' : '太慢了，推大一点'}。推力没变，车也不会一直快下去。`; } }; lab.show(sc4, { play: true }); });
+const prac = practice(17, lab, { TASKS, judge, scene: (q, x, J) => { if (q.kind === 'van') { const sc = van(x, q.v, { rec: J?.rec }); return J ? sc : still(sc); } const p = q.kind === 'push' ? x : q.push, d = q.kind === 'push' ? q.drag : x, sc = pic(p, d, 10, 3, { rec: J?.rec, vt: { goal: { t: 3, v: 10 + q.a * 3, s: '目标' } } }); return J ? sc : still(sc); } });
+sections(lab, { b1: [() => lab.scene === look, () => lab.show(look, { play: true })], b2: [() => lab.scene === why, () => lab.show(why, { play: true })], b3: [() => sc3 && lab.scene === sc3, ready3], b4: [() => sc4 && lab.scene === sc4, ready4], b5: [() => false, () => lab.show(look, { play: true })], b6: [prac.mine, prac.enter] });
+window.__lab = { lab, prac, place3, sc: { look, why } };

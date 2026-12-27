@@ -1,4 +1,4 @@
-// 第 2 批舞台课真点一遍：node qa_labplay.mjs [k23,k24,…]。默认平面画法（快，顺便查没有三维时能不能玩），GL=1 用三维，CALM=1 开着“减少动画”。环境变量同 qa.mjs。
+// 舞台课真点一遍：node qa_labplay.mjs [k23,k24,…]。默认平面画法（快，顺便查没有三维时能不能玩），GL=1 用三维，CALM=1 开着“减少动画”。环境变量同 qa.mjs。
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright-core'), which = (process.argv[2] || 'k23,k24,k25,k26,k32,k33').split(',');
 const start = () => chromium.launch({ executablePath: process.env.CHROME, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), bad = [], log = [];
@@ -9,9 +9,33 @@ const run = async (b, n) => {
   const p = await b.newPage({ viewport: { width: 360, height: 640 }, reducedMotion: process.env.CALM ? 'reduce' : 'no-preference' }); p.on('pageerror', (e) => { bad.push(`${n} ${e.message}`); }); const ok = (s, c, d = '') => { log.push(`${c ? 'ok  ' : 'FAIL'} ${n} ${s} ${d}`); if (!c) bad.push(`${n} ${s}`); };
   await p.route(/^https?:/, (r) => r.abort()); await p.goto(new URL(`../lessons/${n}.html${process.env.GL ? '' : '?flat=1'}`, import.meta.url).href, { waitUntil: 'load' }); await p.waitForFunction('window.__lab', null, { timeout: 60000 });
   const tx = (id) => p.evaluate((i) => document.getElementById(i).textContent, id), click = (s) => p.evaluate((q) => { const e = document.querySelector(q); if (!e || e.disabled || e.hidden) throw Error(`按不了 ${q}`); e.click(); }, s), jump = async () => { await p.evaluate(() => __lab.lab.seek(1e9)); await p.waitForTimeout(40); }, set = (id, v) => p.evaluate(([i, x]) => { const e = document.getElementById(i); e.value = x; e.dispatchEvent(new Event('input')); }, [id, v]);
-  const to = async (id) => { await p.evaluate((i) => { scrollTo(0, document.getElementById(i).getBoundingClientRect().top + scrollY - document.getElementById('stagebox').offsetHeight - 8); }, id); await p.waitForFunction((i) => document.getElementById(i).classList.contains('now'), id, { timeout: 8000 }); };
-  await to('b1'); await click('#go1'); const t0 = await p.evaluate(() => __lab.lab.t); await p.waitForTimeout(1300); ok('按了播放，时间在走', (await p.evaluate(() => __lab.lab.t)) > t0); await jump(); await to('b2'); await click('#go2'); await jump();
-  if (n === 'k23') {
+  const to = async (id) => { await p.evaluate((i) => { scrollTo(0, document.getElementById(i).getBoundingClientRect().top + scrollY - document.getElementById('stagebox').offsetHeight - 8); return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); }, id); await p.waitForFunction((i) => document.getElementById(i).classList.contains('now'), id, { timeout: 8000 }); };
+  await to('b1'); await click('#go1'); const t0 = await p.evaluate(() => __lab.lab.t); ok('按了播放，时间在走', await p.waitForFunction((x) => __lab.lab.t > x + .02, t0, { timeout: 8000 }).then(() => true, () => false), await p.evaluate((x) => { const l = __lab.lab; return `从 ${x} 到 ${l.t}，在 ${document.querySelector('.now')?.id}，场景 ${l.scene?.t0}～${l.scene?.T}`; }, t0)); await jump(); await to('b2'); await click('#go2'); await jump();
+  const pull = async (id, v, btn, tag) => { await set(id, v); await click(btn); await jump(); return tag ? tx(tag) : ''; }, press = (id, d) => p.evaluate(([i, q]) => { const e = document.getElementById(i), r = e.getBoundingClientRect(); e.setPointerCapture = () => {}; e.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.left + 9, clientY: r.top + r.height * .7 * (q - .4) / .6, pointerId: 1, bubbles: true })); }, [id, d]), up = (id) => p.evaluate((i) => document.getElementById(i).dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, bubbles: true })), id);
+  if (n === 'k13') {
+    await to('b3'); for (const h of [30, 20, 45, 80]) await pull('s3', h, '#go3'); ok('三种高度都找到', /4 秒 80 米/.test(await tx('say3')), await tx('say3')); await to('b4'); ok('每秒 20 米不够高', /不够高/.test(await pull('s4', 20, '#go4', 'say4'))); ok('每秒 30 米刚好够到', /刚好够到/.test(await pull('s4', 30, '#go4', 'say4'))); await to('b5'); await set('s5', 45); ok('直尺 45 厘米是 0.30 秒', /0\.30/.test(await tx('say5')));
+  } else if (n === 'k14') {
+    await to('b3'); const seg = async (...c) => { for (const [i, k] of c.entries()) for (let j = 0; j < k; j++) await click(`#pave3 [data-i="${i}"]`); }; await seg(1, 1, 0); await click('#go3'); await jump(); ok('冰冰柏停在 40', /停在第 40 米/.test(await tx('say3')), await tx('say3')); await seg(0, 0, 2); await click('#go3'); await jump(); ok('冰冰沙停在 28', /两个路口都停准/.test(await tx('say3')), await tx('say3'));
+    await to('b4'); await click('#go4'); await press('pedal', .62); await p.waitForFunction(() => !__lab.run4, null, { timeout: 40000 }); await up('pedal'); ok('踩住能稳住 5 秒', /稳住了/.test(await tx('say4')), await tx('say4')); await click('#go4'); await p.waitForFunction(() => !__lab.run4, null, { timeout: 40000 }); ok('不踩会停下', /停下了/.test(await tx('say4')));
+  } else if (n === 'k15') {
+    await to('b3'); for (const v of [4, 0, 1, 3]) await pull('s3', v, '#go3'); ok('三种都装出来', /质量翻倍/.test(await tx('say3')), await tx('say3')); await to('b4'); ok('2 格太慢', /再使劲/.test(await pull('s4', 2, '#go4', 'say4'))); ok('4 格一样快', /和空车一样快/.test(await pull('s4', 4, '#go4', 'say4')));
+  } else if (n === 'k16') {
+    await to('b3'); for (const [m, F] of [[1, 5], [1, 2], [2, 4], [4, 8]]) { await click(`#m3 [data-v="${m}"]`); await pull('s3', F, '#go3'); } ok('三种办法', /三种都对/.test(await tx('say3')), await tx('say3')); await to('b4'); ok('2000 牛不够', /不够快/.test(await pull('s4', 2000, '#go4', 'say4'))); ok('4000 牛正好', /正好/.test(await pull('s4', 4000, '#go4', 'say4')));
+  } else if (n === 'k17') {
+    await to('b3'); for (const [a, b] of [[5, 3], [3, 3], [1, 3]]) { await set('t3', b * 1000); await pull('s3', a * 1000, '#go3'); } ok('拔河三种', /三种都做出来/.test(await tx('say3')), await tx('say3')); await to('b4'); ok('3000 太快', /太快了/.test(await pull('s4', 3000, '#go4', 'say4'))); ok('1000 稳在 20', /稳在每秒 20/.test(await pull('s4', 1000, '#go4', 'say4')));
+  } else if (n === 'k18') {
+    await to('b3'); for (const [k, F] of [['e3', 60], ['e3', 30], ['e7', 70], ['m6', 10]]) { await click(`#m3 [data-v=${k}]`); await pull('s3', F, '#go3'); } ok('三个都托住', /三个都托住/.test(await tx('say3')), await tx('say3')); await to('b4'); await pull('s4', 1, '#go4'); await pull('s4', 10, '#go4'); await click('#p4 [data-v=moon]'); ok('怎么换都一起落地', /怎么换都一起落地/.test(await pull('s4', 9, '#go4', 'say4')), await tx('say4'));
+  } else if (n === 'k19') {
+    await to('b3'); for (const [k, F] of [['wet', 6000], ['wet', 4000], ['dry', 8000], ['ice', 1000]]) { await click(`#road3 [data-v=${k}]`); const w = await pull('s3', F, '#go3', 'say3'); if (F === 6000) ok('蹬过头打滑', /打滑了/.test(w), w); } ok('三种路都找到', /三种路都找到/.test(await tx('say3')));
+    await to('b4'); const run4 = async (d) => { await click('#go4'); await press('pedal', d); await p.waitForFunction(() => !__lab.run4, null, { timeout: 40000 }); await up('pedal'); return tx('say4'); }; const a = await run4(.55); ok('浅踩过关', /过关/.test(a), a); const c = await run4(1); ok('踩到底打滑更慢', /打滑了/.test(c), c);
+  } else if (n === 'k20') {
+    await to('b3'); for (const [k, h] of [['wet', 5], ['wet', 4], ['ice', 1]]) { await click(`#road3 [data-v=${k}]`); const w = await pull('s3', h, '#go3', 'say3'); if (h === 5) ok('太陡溜下去', /溜下去/.test(w), w); } ok('两种路都找到', /都找到了/.test(await tx('say3'))); await to('b4'); ok('推多了越开越快', /越开越快/.test(await pull('s4', 3500, '#go4', 'say4'))); await pull('s4', 2000, '#go4'); await click('#m4 [data-v="2000"]'); ok('空车满车都稳', /两次都稳稳/.test(await pull('s4', 4000, '#go4', 'say4')), await tx('say4'));
+  } else if (n === 'k21') {
+    await to('b3'); for (const v of [1, 3, 5]) await pull('s3', v, '#go3'); ok('沙袋两种', /两种都做到/.test(await tx('say3')), await tx('say3')); await to('b4'); ok('6500 会断', /断了/.test(await pull('s4', 6500, '#go4', 'say4'))); await pull('s4', 6000, '#go4'); await click('#m4 [data-v="2000"]'); ok('两辆后车都找到', /两辆都找到/.test(await pull('s4', 4500, '#go4', 'say4')), await tx('say4'));
+  } else if (n === 'k22') {
+    await click('#dn1'); await jump(); await to('b3'); await pull('s3', 2, '#go3'); await pull('s3', 4, '#go3'); ok('秤上变 0', /谁也不托谁/.test(await pull('s3', 10, '#go3', 'say3')), await tx('say3'));
+    await to('b4'); await press('up4', 1); await p.waitForFunction(() => __lab.run4.s.y >= 3, null, { timeout: 20000, polling: 5 }); await up('up4'); await p.waitForFunction(() => { const s = __lab.run4.s; return s.y + s.v * s.v / 4 >= 11.95; }, null, { timeout: 20000, polling: 5 }); await press('dn4', 1); await p.waitForFunction(() => !__lab.run4, null, { timeout: 20000 }); await up('dn4'); ok('开电梯停在 4 楼', /停准了/.test(await tx('say4')), await tx('say4'));
+  } else if (n === 'k23') {
     await to('b3'); await set('s3', 90); await click('#go3'); await jump(); ok('在靶子正上方松手会飞过', /飞过了 60 米/.test(await tx('say3'))); await set('s3', 30); await click('#go3'); await jump(); ok('第 30 米松手正中', /正中/.test(await tx('say3')));
     await to('b4'); await click('#go4'); await p.waitForFunction(() => __lab.run4?.x >= 29, null, { timeout: 20000, polling: 5 }); await click('#drop4'); await p.waitForFunction(() => /第 30 米/.test(document.getElementById('say4').textContent), null, { timeout: 20000 }); ok('自己按松手', true, await tx('say4'));
   } else if (n === 'k24') {
@@ -32,5 +56,5 @@ const run = async (b, n) => {
   ok('做完存了进度', await p.evaluate((k) => JSON.parse(localStorage.getItem('mech-course-v1'))[k].done, n)); await p.close();
 };
 // 一课一个浏览器，两课一起跑：几课挤在一个浏览器里，后台页面的动画会被拖慢，会误报
-const next = async () => { while (which.length) await play(which.shift()); }; await Promise.all([next(), next()]);
+const next = async () => { while (which.length) await play(which.shift()); }; await Promise.all(process.env.ONE ? [next()] : [next(), next()]);
 console.log(log.join('\n')); if (bad.length) console.log('问题：' + bad.join(' | ')); process.exit(bad.length ? 1 : 0);

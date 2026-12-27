@@ -1,79 +1,35 @@
-// 启 21 · 拖车：冰上两个人互推（三种推法结果一样）→ 力总是成对的 → 一对力在两辆车上，不能互相抵掉 → 推墙、撞车
-import { $, Fig, T, txt, start, ctl, calc, drawCar } from '../ui.js';
-import { CAR_L, rollRoad, farrow, beats, kidGuesses, kidQuiz, kidChrome, rr } from '../kid.js';
-import { KGEN } from './problems.js';
+// 启 21 · 拖车：冰上互推 → 一辆一辆分开看 → 背沙袋 → 别拉断绳子 → 练习
+import { open, sections, practice, chips, slider, press, $, one, P, T, RED, COL } from './lab.js';
+import { Push, fa, vt, still, tiles, Z } from './push.js';
+import { TASKS, judge } from './k21.tasks.js';
+import { L } from './k21.letters.js';
+const lab = open(21, L), { runSkate, runTow } = Push, TP = P.SKATE.T, F0 = P.SKATE.F;
+/** 冰上两个人。who：0 小孩推，1 大人推，2 一起推 */
+const skate = (R, { m1 = 30, m2 = 60, bag = 0, who = 2, end = true } = {}) => ({ t0: -.4, T: R.T, rate: .7, rateAt: (t) => (t >= 0 && t < TP ? .15 : 1), fmt: (t) => (t < 0 ? '还没推' : `${t.toFixed(2)} 秒`), frame(t) {
+  const s = R.at(Math.max(0, t)), on = t >= 0 && t < TP, x1 = -.45 - s.x1, x2 = .5 + s.x2, u = Math.max(0, Math.min(1, t / TP)), arm = (k) => (t < 0 ? .45 : t < TP ? .45 + (who === 2 || who === k ? .55 : .3) * u : .3), done = t >= R.T - 1e-6, w = Math.max(4.4, x2 - x1 + 2.6), cx = (x1 + x2) / 2;
+  return { view: { world: 'bench', floor: 'ice', props: [{ k: 'person', h: 1.3, c: '#c2562c', x: x1, dir: 1, arm: arm(0), lean: on && who !== 1 ? .12 : 0, skate: true, bag }, { k: 'person', h: 1.78, c: '#2f6f9e', x: x2, dir: -1, arm: arm(1), lean: on && who !== 0 ? .12 : 0, skate: true }, { k: 'mark', x: 0, w: .05, c: '#5a86a0' }], arrows: on ? [fa([x1 - .16, .92, .3], [-1, 0, 0], F0, 260, { w: .045 }), fa([x2 + .16, 1.12, .3], [1, 0, 0], F0, 260, { w: .045 })] : [], labels: [...(on ? [{ x: x1 - .7, y: 1.12, z: .3, text: `${F0} 牛` }, { x: x2 + .7, y: 1.34, z: .3, text: `${F0} 牛` }] : []), { x: x1, y: 1.62, z: 0, text: `小孩 ${m1} 千克` }, { x: x2, y: 2.02, z: 0, text: `大人 ${m2} 千克` }, ...(done && end ? [{ x: x1, y: .3, z: .5, text: `每秒 ${one(R.v1)} 米`, cls: 'big' }, { x: x2, y: .3, z: .5, text: `每秒 ${one(R.v2)} 米`, cls: 'big' }] : [])], cam: { mode: 'ice', c: [cx, 1, 0], w, h: 2.5, yaw: -.12, el: .1, rigid: true } }, chart: vt([{ R: { T: R.T, f: R.f.map((q) => ({ t: q.t, v: q.v1 })), at: (k) => ({ v: R.at(k).v1 }) }, c: '#c2562c', s: '小孩' }, { R: { T: R.T, f: R.f.map((q) => ({ t: q.t, v: q.v2 })), at: (k) => ({ v: R.at(k).v2 }) }, c: '#2f6f9e', s: '大人', dy: 14 }], Math.max(0, t), { t1: 1.8, ts: .2, v1: 3, vs: .5 }), read: t < 0 ? '面对面站好' : on ? '正在推，两边一样大' : '松手了，各滑各的' };
+} });
+let look = skate(runSkate({}), { who: 0 }); $('v1').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { look = skate(runSkate({}), { who: +b.dataset.v }); lab.show(look, { play: true }); }));
 
-kidChrome(21);
-const B = beats();
-const G = kidGuesses({
-  g1: { right: 1, later: true, text: '一样大。绳子拉后车多少牛，后车就往回拉前车多少牛。那前车怎么还能走？往下看。' },
-  g2: { right: 1, text: '是墙。你推墙多大，墙就推你多大。墙连着大地，推不动；你在冰上，一推就走。' },
-  g3: { right: 1, text: '一样大。可是小轿车质量小，同样的力，它的速度变得多得多，所以更惨。' },
-});
+// ---------------------------------------------------------------- 两辆车。part：0 全看，1 只看后车，2 只看前车
+const GAP = 2.6, tow = (R, { m2 = 1000, part = () => 0, push, limit, rate = .8, chart, end } = {}) => ({ t0: 0, T: R.T, rate, frame(t) {
+  const s = R.at(t), k = part(t), n1 = s.x1, n2 = s.x2 - 4.6 - GAP, z = Z[0], pull = Math.round(s.pull), a = n2 + .06, b = n1 - 4.56, mid = (a + b) / 2, arrows = [], labels = [], done = t >= R.T - 1e-6;
+  if (k !== 1) { arrows.push(fa([n1 + .1, .7, z], [1, 0, 0], push, 1700)); labels.push({ x: n1 + .5 + push / 3400, y: 1.25, z, text: `地面推 ${push} 牛` }); if (s.on) { arrows.push(fa([b + .05, .95, z + .1], [-1, 0, 0], s.pull, 2100)); if (k === 2) labels.push({ x: b - .5, y: 1.45, z, text: `绳子往后拉 ${pull} 牛` }); } }
+  if (k !== 2 && s.on) { arrows.push(fa([a - .05, .45, z + .3], [1, 0, 0], s.pull, 2100)); if (k === 1) labels.push({ x: a + .5, y: 1.1, z, text: `绳子往前拉 ${pull} 牛` }); }
+  if (k === 0) labels.push(s.on ? { x: mid, y: 1.75, z, text: `秤上 ${pull} 牛` } : { x: mid, y: 1.4, z, text: '绳子断了！', cls: 'bad' }); if (k) labels.push({ x: (k === 1 ? n2 : n1) - 2.2, y: 2.1, z, text: k === 1 ? '只看后车' : '只看前车', cls: 'big' }); else labels.push({ x: n2 - 2.2, y: 2.05, z, text: `${m2} 千克` }, { x: n1 - 2.2, y: 2.05, z, text: '1000 千克' });
+  const w = Math.max(17, n1 - n2 + 11), cx = (n1 + n2) / 2 - .4; return { view: { road: 'dry', cars: [{ s: { x: n1, v: s.v1, wheel: s.w1, pitch: 0, crush: 0 }, lane: 0, color: k === 1 ? '#aab3b9' : COL.fast }, { s: { x: n2, v: s.v2, wheel: s.w2, pitch: 0, crush: 0 }, lane: 0, color: k === 2 ? '#aab3b9' : m2 > 1000 ? '#a5552e' : '#e8e9e6' }], props: s.on ? [{ k: 'spring', a: [a, .5, z], b: [mid + .35, .5, z] }, { k: 'rope', a: [mid + .3, .5, z], b: [b, .5, z] }] : [{ k: 'rope', a: [a, .45, z], b: [a + .8, .05, z] }, { k: 'rope', a: [b, .45, z], b: [b - .8, .05, z] }], arrows, labels, cam: { mode: 'follow', x: cx + 1.6, w, a: -14, b: 40 } }, mini: null, chart: chart ? chart(t) : vt([{ R: { T: R.T, f: R.f.map((q) => ({ t: q.t, v: q.v1 })), at: (q) => ({ v: R.at(q).v1 }) }, c: '#1c4f9e', s: '前车' }, { R: { T: R.T, f: R.f.map((q) => ({ t: q.t, v: q.v2 })), at: (q) => ({ v: R.at(q).v2 }) }, c: '#a5552e', s: '后车', dy: 14 }], t, { t1: 5, v1: 25, vs: 5 }), read: s.on ? `每秒 ${one(s.v1)} 米` : `前车每秒 ${one(s.v1)} 米，后车 ${one(s.v2)} 米` };
+} });
+const RT = runTow({ push: 4000, T: 6 }), why = tow(RT, { push: 4000, rate: 1, part: (t) => (t < 1.6 ? 0 : t < 3.8 ? 1 : 2), chart: (t) => ({ draw(g, w, h) { const s = Math.min(44, w / 9, (h - 46) / 2.9), c = w / 2 - s * .6, wd = (q, x, y, col = T.ink, al = 'left') => { g.fillStyle = col; g.font = '700 13px "Noto Sans SC",sans-serif'; g.textAlign = al; g.fillText(q, x, y); }, y1 = 26, y2 = y1 + s * 1.55; g.strokeStyle = T.ink3; g.beginPath(); g.moveTo(c, y1 - 6); g.lineTo(c, y2 + s + 6); g.stroke(); const a1 = t < 1.6 || t < 3.8 ? .85 : .2, a2 = t < 1.6 || t >= 3.8 ? .85 : .2; tiles(g, c, y1, 2, s, RED, { a: a1 }); tiles(g, c, y2, 4, s, RED, { a: a2 }); tiles(g, c, y2, 2, s, '#5b6b78', { a: a2, left: true }); wd('后车', 8, y1 + s * .62); wd('前车', 8, y2 + s * .62); wd('剩 2000', c + s * 4 + 8, y1 + s * .62, RED); wd('剩 2000', c + s * 4 + 8, y2 + s * .62, RED); wd('一块 1000 牛。右边往前，左边往后', w / 2, y2 + s + 24, T.ink2, 'center'); } }) });
+$('go2').addEventListener('click', () => lab.show(why, { play: true }));
 
-// ---------------------------------------------------------------- 第 2 步：冰上互推
-const F = 120, PUSH_T = 1, HOW = ['小孩推大人', '大人推小孩', '两个人一起推'];
-const c1 = new Fig('c1', { ratio: (w) => (w < 500 ? .62 : .3), maxH: 250, minH: 215 });
-const s1 = { how: -1, t: 0, run: false, done: new Set() };
-const btn1 = [...$('pick1').querySelectorAll('button')];
-btn1.forEach((b) => b.addEventListener('click', () => { Object.assign(s1, { how: +b.dataset.v, t: 0, run: true }); btn1.forEach((x) => x.setAttribute('aria-pressed', x === b)); ['f0', 'f1', 'u0', 'u1'].forEach((id) => { $(id).textContent = '？'; }); $('cap1').textContent = ''; }));
-const dist = (a, t) => (t < PUSH_T ? a * t * t / 2 : a * PUSH_T * PUSH_T / 2 + a * PUSH_T * (t - PUSH_T));   // 推 1 秒，然后一直滑
-c1.rate = .8;
-c1.step = (dt) => {
-  if (!s1.run) return false;
-  s1.t = Math.min(3, s1.t + dt * c1.rate);
-  if (s1.t >= PUSH_T && $('f0').textContent === '？') { $('f0').textContent = `${F} 牛，往左`; $('f1').textContent = `${F} 牛，往右`; }
-  if (s1.t >= 3) {
-    s1.run = false; s1.done.add(s1.how); $('u0').textContent = '往左，每秒 4 米'; $('u1').textContent = '往右，每秒 2 米';
-    $('cap1').textContent = `${HOW[s1.how]}：两个人受到的力都是 ${F} 牛。${s1.done.size > 1 ? '和上一次一模一样。' : ''}`;
-    if (s1.done.size === 3) { B.unlock('b2', '三种推法，结果一模一样。'); G.reveal('g1'); G.echo('g1', 'echo1'); }
-  }
-  return true;
-};
-/** 一个穿冰鞋的人：x 是身体中间，y 是冰面，k 是个头（1 是大人） */
-function person(g, x, y, k, name) {
-  const H = 92 * k, bw = 26 * k;
-  g.fillStyle = T.ink2; rr(g, x - bw / 2, y - H * .72 - 6, bw, H * .72, 6); g.fill();
-  g.beginPath(); g.arc(x, y - H * .72 - 6 - 13 * k, 12 * k, 0, 7); g.fill();
-  g.strokeStyle = T.ink3; g.lineWidth = 3; g.beginPath(); g.moveTo(x - bw * .7, y - 3); g.lineTo(x + bw * .7, y - 3); g.stroke();
-  txt(g, name, x, y + 20, { c: T.ink2, size: 12.5, w: 700, a: 'center' });
-  return y - H * .5;
-}
-c1.draw = function (g, w, h) {
-  const y = h - 44, mid = w * .52, px = Math.min(22, (w - 60) / 16), t = s1.how < 0 ? 0 : s1.t;
-  g.fillStyle = T.x; g.globalAlpha = .1; g.fillRect(0, y, w, 10); g.globalAlpha = 1;
-  g.strokeStyle = T.ink3; g.lineWidth = 2; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
-  const xk = mid - 16 - dist(4, t) * px, xa = mid + 20 + dist(2, t) * px;
-  const yk = person(g, xk, y, .72, '小孩 30 千克'), ya = person(g, xa, y, 1, '大人 60 千克');
-  if (s1.how >= 0 && t < PUSH_T + .5) {
-    const U = Math.min(54, w * .13);
-    farrow(g, xk - 12, yk - 6, -1, 0, U, ''); txt(g, `${F} 牛`, xk - 16, yk - 16, { c: T.F, size: 12.5, w: 700, a: 'right' });
-    farrow(g, xa + 16, ya - 10, 1, 0, U, ''); txt(g, `${F} 牛`, xa + 20, ya - 20, { c: T.F, size: 12.5, w: 700 });
-  }
-  if (s1.how < 0) txt(g, '点一种推法', w / 2, 26, { c: T.ink3, size: 14, a: 'center' });
-};
+// ---------------------------------------------------------------- 背沙袋
+const got = new Set(); let sc3 = null, sc4 = null; const s3 = slider('s3', (v) => `${v} 袋`, () => ready3()), mk3 = () => { const m1 = 30 + 10 * s3.v, R = runSkate({ m1 }); return [R, skate(R, { m1, bag: s3.v })]; }, ready3 = () => { sc3 = still(mk3()[1]); lab.show(sc3); }, chip3 = () => chips('chips3', [['same', '一样快'], ['slow', '大人更快']].map(([k, s]) => [`${s}${got.has(k) ? '' : ' 还没有'}`, got.has(k)])); chip3();
+$('go3').addEventListener('click', () => { const n = s3.v, [R, sc] = mk3(); $('say3').textContent = '推！'; sc3 = { ...sc, onEnd: () => { const d = R.v1 - R.v2, same = Math.abs(d) < 1e-9; if (same) got.add('same'); if (d < -1e-9) got.add('slow'); chip3(); $('say3').textContent = got.size === 2 ? '两种都做到了。力永远一样大，谁滑得快，只看谁轻。' : same ? '一样快！两个人都是 60 千克。再加沙袋试试。' : d > 0 ? `小孩连沙袋 ${30 + 10 * n} 千克，还是滑得快。再重一点。` : '小孩比大人还重，滑得比大人慢了。'; } }; lab.show(sc3, { play: true }); });
 
-// ---------------------------------------------------------------- 第 4 步：拖车
-const c2 = new Fig('c2', { ratio: (w) => (w < 500 ? .56 : .26), maxH: 215, minH: 195 });
-const s2 = { off: 0, v: 0, ok: false };
-const push = ctl('s2', (v) => `${v} 牛`, () => {
-  const P = push.v, a = P / 2000, R = 1000 * a;
-  calc('calc2', [`两辆车一起 2000 千克：${P} ÷ 2000 = 每秒涨 <b>${a}</b>`, `后车：绳子往前拉 1000 × ${a} = <b>${R} 牛</b>`, `前车：绳子往后拉，也是 <b>${R} 牛</b>`, `前车的合力：${P} − ${R} = ${P - R} 牛，每秒涨 <b>${a}</b>`]);
-  if (a === 2 && !s2.ok) { s2.ok = true; B.unlock('b4', '做到了：地面推 4000 牛，绳子两头都是 2000 牛。'); }
-  s2.v = 0; c2.dirty = true;
-});
-c2.step = (dt) => { s2.v = Math.min(30, s2.v + push.v / 2000 * dt); s2.off += s2.v * dt; return true; };
-c2.draw = function (g, w, h) {
-  const L = Math.min(w * .27, 150), px = L / CAR_L, y = h - 92, xf = w * .68, xr = w * .26, P = push.v, R = P / 2, U = Math.min(15, w * .034);
-  rollRoad(g, w, y, s2.off, px);
-  drawCar(g, xr, y, L, { wheel: s2.off * .5 }); drawCar(g, xf, y, L, { wheel: s2.off * .5 });
-  g.strokeStyle = T.ink; g.lineWidth = 2; g.beginPath(); g.moveTo(xr + L / 2, y - L * .14); g.lineTo(xf - L / 2, y - L * .14); g.stroke();
-  txt(g, '后车', xr, y - L * .36, { c: T.ink3, size: 12, a: 'center' }); txt(g, '前车', xf, y - L * .36, { c: T.ink3, size: 12, a: 'center' });
-  farrow(g, xr + L / 2 + 3, y - L * .14, 1, 0, R / 1000 * U, ''); farrow(g, xf - L / 2 - 3, y - L * .14, -1, 0, R / 1000 * U, '');
-  txt(g, `绳子两头各 ${R} 牛`, (xr + xf) / 2, y - L * .36 - 22, { c: T.F, size: 12.5, w: 700, a: 'center' });
-  farrow(g, xf - 1.4 * px, y + 18, 1, 0, P / 1000 * U, ''); txt(g, `地面往前推前车 ${P} 牛`, w - 10, y + 44, { c: T.F, size: 12.5, w: 700, a: 'right' });
-};
-push.upd();
-
-kidQuiz(21, KGEN[21]);
-start();
+// ---------------------------------------------------------------- 别拉断绳子
+const got4 = new Map(), BEST = { 1000: 6000, 2000: 4500 }; let m4 = 1000; const s4 = slider('s4', (v) => `${v} 牛`, () => ready4()), mk4 = () => { const R = runTow({ push: s4.v, m2: m4, rope: P.ROPE }); return [R, tow(R, { push: s4.v, m2: m4 })]; }, ready4 = () => { const [, sc] = mk4(); sc4 = { t0: 0, T: 0, frame: () => { const f = sc.frame(0); f.view.labels = f.view.labels.filter((l) => !/秤上/.test(l.text)); f.view.arrows = f.view.arrows.slice(0, 1); return f; } }; lab.show(sc4); }, chip4 = () => chips('chips4', [[1000, '后车空着'], [2000, '后车 2000 千克']].map(([k, s]) => [`${s}${got4.has(k) ? `：${got4.get(k)} 牛` : ' 还没找到'}`, got4.has(k)]));
+$('m4').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { m4 = +b.dataset.v; press($('m4'), b); ready4(); })); chip4();
+$('go4').addEventListener('click', () => { const F = s4.v, m = m4, [R, sc] = mk4(); $('say4').textContent = '起步！'; sc4 = { ...sc, onEnd: () => { if (F === BEST[m]) got4.set(m, F); chip4(); $('say4').textContent = got4.size === 2 ? '两辆都找到了！后车越重，绳子分到的力越大，就得推得更轻。' : R.snap ? `断了！绳子要拉 ${Math.round(R.pull)} 牛，它只受得住 3000 牛。` : F === BEST[m] ? '绳子正好 3000 牛，再多一点就断。换一辆后车试试。' : `绳子上 ${Math.round(R.pull)} 牛，没断。还能再快一点。`; } }; lab.show(sc4, { play: true }); });
+const prac = practice(21, lab, { TASKS, judge, scene: (q, x, J) => { const sc = q.kind === 'bag' ? skate(J ? J.rec : runSkate({ m1: q.m1 + 10 * x, m2: q.m2 }), { m1: q.m1 + 10 * x, m2: q.m2, bag: x }) : tow(J ? J.rec : runTow({ push: x, m2: q.m2 }), { push: x, m2: q.m2 }); if (J) return sc; if (q.kind === 'bag') return still(sc); const f = sc.frame(0); f.view.labels = f.view.labels.filter((l) => !/秤上/.test(l.text)); f.view.arrows = f.view.arrows.slice(0, 1); return { t0: 0, T: 0, frame: () => f }; } });
+sections(lab, { b1: [() => lab.scene === look, () => lab.show(look, { play: true })], b2: [() => lab.scene === why, () => lab.show(why, { play: true })], b3: [() => sc3 && lab.scene === sc3, ready3], b4: [() => sc4 && lab.scene === sc4, ready4], b5: [() => false, () => lab.show(look, { play: true })], b6: [prac.mine, prac.enter] });
+window.__lab = { lab, prac, sc: { look, why } };

@@ -1,54 +1,39 @@
-// 启 19 · 轮胎怎么推车：冰面起步找最快的一档 → 起名字“摩擦力”（有上限）→ 刹车也靠它 → 没有摩擦力起不了步
-import { $, Fig, T, txt, start, kpis, ctl, seg, drawCar } from '../ui.js';
-import { CAR_L, rollRoad, farrow, beats, kidGuesses, kidQuiz, kidChrome } from '../kid.js';
-import { KGEN } from './problems.js';
+// 启 19 · 轮胎怎么推车：轻踩赢了狠踩 → 凑近看轮胎 → 三种路找最快 → 冰面自己踩 → 练习
+import { open, sections, practice, chips, slider, hold, press, $, one, P, Sim, T, COL, RED } from './lab.js';
+import { Push, drive, vt, still, trace, fa, Z } from './push.js';
+import { TASKS, judge } from './k19.tasks.js';
+import { L } from './k19.letters.js';
+const lab = open(19, L), { runStart, tyre } = Push, WX = -.95, ROADC = { dry: '干路', wet: '湿路', ice: '冰面' };
+/** 起步：箭头画在前轮贴地的地方 */
+const go = (runs, o = {}) => { const sc = drive(runs.map((r) => ({ ...r, tag: (s, t, d) => (r.R.slip ? { text: '车轮空转，打滑了', cls: 'bad' } : r.name || null) })), { forces: false, per: 1500, b: 70, ...o }); return { ...sc, frame(t) { const f = sc.frame(t); f.view.cars.forEach((c, i) => { const R = runs[i].R, z = Z[c.lane] + .85, F = R.F; f.view.arrows.push(fa([c.s.x + WX, .14, z], [1, 0, 0], F, 1800, { w: .07 })); f.view.labels.push({ ...(runs.length > 1 && c.lane > 0 ? { x: c.s.x - 6.2, y: .5, z: Z[c.lane] } : { x: c.s.x + WX + F / 3600 + .5, y: .1, z: z + .5 }), text: `地面推 ${Math.round(F)} 牛` }); }); return f; } }; };
+const look = go([{ R: runStart({ kick: 1000, road: 'ice', T: 5 }), color: COL.fast, c: '#1c4f9e', s: '轻踩', name: '轻轻踩' }, { R: runStart({ kick: 4000, road: 'ice', T: 5 }), color: '#a8352a', c: '#a8352a', s: '狠踩', dy: 14 }], { road: 'ice', b: 20, vt: { t1: 6, v1: 8, vs: 1 }, read: (t, c) => `蓝车每秒 ${one(c[0].s.v)} 米，红车 ${one(c[1].s.v)} 米` });
+$('go1').addEventListener('click', () => lab.show(look, { play: true }));
+// ---------------------------------------------------------------- 凑近看前轮：先抓住，再蹬过头
+const A = runStart({ kick: 3000, T: 1.2 }), B = runStart({ kick: 3000, road: 'ice', T: 1.2 }), why = { t0: 0, T: 5, rate: 1, frame(t) {
+  const two = t >= 2.5, R = two ? B : A, k = (two ? t - 2.5 : t) * .35, s = R.at(k), z = Z[0] + .95, wx = s.x + WX;
+  return { view: { road: two ? 'ice' : 'dry', cars: [{ s, lane: 0, color: COL.fast }], strips: Array.from({ length: 24 }, (_, i) => ({ a: -3 + i * .5, b: -2.95 + i * .5, lane: 0, c: two ? '#7fa9c0' : '#c9ced1', w: .45, dz: .95 })), arrows: [fa([wx - .02, .035, z], [-1, 0, 0], 3000, 3600, { c: two ? '#39424c' : '#f1f4f6', w: .024 }), fa([wx + .02, .035, z], [1, 0, 0], R.F, 3600, { w: .024 })], labels: [{ x: wx - .62, y: .2, z, text: '轮胎蹬 3000 牛' }, { x: wx + .55, y: .2, z, text: `地面推 ${R.F} 牛`, cls: two ? 'bad' : 'good' }, ...(two ? [{ x: wx, y: .72, z, text: '空转', cls: 'bad' }] : [])], cam: { mode: 'near', x: wx + 1.6, cz: Z[0] + .9, w: 2.5, ty: .36, el: .07, yaw: -.12 } }, mini: null, chart: { draw(g, w, h) { const y = h * .42, x0 = 92, k2 = (w - x0 - 84) / 3300, bar = (n, v, y1, c, u) => { g.fillStyle = c; g.globalAlpha = .85; g.fillRect(x0, y1, v * k2, 24); g.globalAlpha = 1; g.fillStyle = T.ink; g.font = '700 13px "Noto Sans SC",sans-serif'; g.textAlign = 'right'; g.fillText(n, x0 - 8, y1 + 17); g.textAlign = 'left'; g.fillText(u, x0 + v * k2 + 6, y1 + 17); }; bar('轮胎蹬', 3000, y - 34, '#5b6b78', '3000 牛'); bar('地面推', R.F, y + 6, RED, `${R.F} 牛`); g.fillStyle = T.ink2; g.textAlign = 'center'; g.fillText(two ? '冰面最多抓 1000 牛，蹬过头，只剩 600' : '干路最多抓 8000 牛，蹬多大推多大', w / 2, y + 62); } }, read: two ? '冰面' : '干路' };
+} };
+$('go2').addEventListener('click', () => lab.show(why, { play: true }));
 
-kidChrome(19);
-const B = beats();
-const G = kidGuesses({
-  g1: { right: 1, later: true, text: '是地面。发动机只管让车轮转。轮胎往后蹬地，地面往前推车。' },
-  g2: { right: 2, text: '冰面上每秒只能掉 1，干路能掉 8。同样的车速，停下来要 8 倍的时间，也要 8 倍的距离。' },
-  g3: { right: 1, text: '轮胎蹬不住地，地面也就推不了车。车轮空转，车不动。' },
-  g4: { right: 1, text: '脚往后蹬地，地面不让脚往后滑，就往前推脚。人是被地面推着走的。' },
+// ---------------------------------------------------------------- 三种路找最快
+const AX = { dry: { t1: 5, v1: 40, vs: 10 }, wet: { t1: 5, v1: 20, vs: 5 }, ice: { t1: 5, v1: 6, vs: 1 } }, got = new Set(); let road = 'wet', sc3 = null, sc4 = null; const s3 = slider('s3', (v) => `${v} 牛`, () => ready3()), chip3 = () => chips('chips3', Object.keys(ROADC).map((k) => [`${ROADC[k]}${got.has(k) ? ` ${P.ROADS[k].grip} 牛` : ' 还没找到'}`, got.has(k)]));
+const mk3 = () => { const R = runStart({ kick: s3.v, road }); return [R, go([{ R }], { road, vt: AX[road] })]; }, ready3 = () => { sc3 = { t0: 0, T: 0, frame: () => { const f = mk3()[1].frame(0); f.view.arrows = []; f.view.labels = [{ x: -2.2, y: 2.05, text: `${ROADC[road]}，准备蹬 ${s3.v} 牛` }]; return f; } }; lab.show(sc3); };
+$('road3').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { road = b.dataset.v; press($('road3'), b); ready3(); })); chip3();
+$('go3').addEventListener('click', () => { const [R, sc] = mk3(), rd = road, G = P.ROADS[rd].grip, k = s3.v; $('say3').textContent = '起步！'; sc3 = { ...sc, onEnd: () => { if (k === G) got.add(rd); chip3(); $('say3').textContent = got.size === 3 ? '三种路都找到了！最快的那一档，正好用完抓地。' : R.slip ? `打滑了！${ROADC[rd]}最多抓 ${G} 牛，你蹬了 ${k} 牛。地面只推了 ${R.F} 牛。` : k === G ? `正好用完，每秒涨 ${one(k / 1000)}。再多就打滑。` : `没打滑，每秒涨 ${one(k / 1000)}。还能再使劲。`; } }; lab.show(sc3, { play: true }); });
+
+// ---------------------------------------------------------------- 冰面上自己踩
+const ped = hold('pedal'), ICE = P.ROADS.ice.grip; let run4 = null, best = 0; ped.armed = () => !!run4; const kick4 = () => (ped.depth ? 200 + (ped.depth - .4) / .6 * 2800 : 0);
+const kpi = (s) => { $('k4').innerHTML = [['车速', `每秒 ${one(s.v)}`, '米'], ['用了', one(s.t), '秒'], ['最好成绩', best ? one(best) : '？', '秒']].map(([a, b, c]) => `<div class="kpi"><span>${a}</span><b class="qv">${b}</b><small>${c}</small></div>`).join(''); }; kpi({ v: 0, t: 0 });
+const fr4 = (s, R) => { const sc = drive([{ R: { T: 1e9, at: () => s, f: R.f }, tag: () => (s.slip ? { text: '打滑了，松一点！', cls: 'bad' } : s.F > 700 ? { text: '抓得正好', cls: 'good' } : null) }], { forces: false, road: 'ice', b: 30, mini: false, chart: () => { const t1 = Math.max(8, Math.ceil(s.t) + 1); return { t1, v1: 7, vs: 1, lines: [{ p: [{ t: 0, v: 0 }, { t: 5, v: 5 }], c: '#98a3ab', a: .6 }, { p: trace(R, s.t), c: T.v }], dots: [{ t: 6, v: 5, c: '#f28a12' }, { t: s.t, v: s.v, c: T.v }], texts: [{ t: 6, v: 5, dx: 6, dy: -8, a: 'left', s: '目标', c: '#b35f00' }] }; } }).frame(0); if (s.F > 1) { f(sc, s); } return sc; }, f = (sc, s) => { sc.view.arrows.push(fa([s.x + WX, .14, Z[0] + .85], [1, 0, 0], s.F, 700, { w: .07 })); sc.view.labels.push({ x: s.x + WX + .9, y: .1, z: Z[0] + 1.3, text: `地面推 ${Math.round(s.F)} 牛` }); };
+const fresh4 = () => { const s = { t: 0, x: 0, v: 0, wheel: 0, pitch: 0, crush: 0, F: 0, slip: false }, R = new Sim.Recorder(['x', 'v', 'wheel', 'pitch']); R.push(s); return { s, R }; }, idle4 = () => { const { s, R } = fresh4(); return { t0: 0, T: 0, frame: () => fr4(s, R) }; };
+$('go4').addEventListener('click', () => {
+  const me = run4 = fresh4(), { s, R } = me; let acc = 0, i = 0, slid = 0, on = false; $('go4').hidden = true; $('say4').textContent = '按住油门，踩下去就开始计时。';
+  const end = (win) => { run4 = null; $('go4').hidden = false; $('go4').textContent = '再来一次'; R.push(s); if (win) best = best ? Math.min(best, s.t) : s.t; kpi(s); $('say4').textContent = !win ? '20 秒还没到每秒 5 米。踩深一点，又别让它打滑。' : s.t <= 6 ? `${one(s.t)} 秒，过关！快要打滑的那一点，推得最狠。` : `${one(s.t)} 秒，其中打滑了 ${one(slid)} 秒。踩浅一点，反而更快。`; sc4 = drive([{ R }], { road: 'ice', forces: false, b: Math.max(20, Math.ceil(s.x)), vt: { t1: Math.ceil(s.t) + 1, v1: 7, vs: 1 } }); lab.show(sc4, { end: true }); };
+  sc4 = { t0: 0, T: 0, live: (dt) => { if (run4 !== me) return; acc += dt; while (acc >= Sim.H) { acc -= Sim.H; const h = Sim.H, q = tyre(kick4(), ICE); on ||= ped.depth > 0; if (!on) continue; s.slip = q.slip; s.F = q.F; if (q.slip) slid += h; const a = q.F / P.CAR.m; s.v += a * h; s.x += s.v * h; s.wheel += s.v * h / P.CAR.wheelR + (q.slip ? 30 * h : 0); s.pitch += (-a * P.DIVE - s.pitch) * h * 7; s.t += h; if (++i % 4 === 0) R.push(s); if (s.v >= 5 || s.t > 20) { end(s.v >= 5); return; } } kpi(s); }, frame: () => fr4(s, R) }; lab.show(sc4);
 });
-const M = 1000, ROADS = { 8000: '干路', 4000: '湿路', 1000: '冰面' }, DUR = 4;
-const one = (x) => (Math.round(x * 10) / 10).toString();
-
-const c1 = new Fig('c1', { ratio: (w) => (w < 500 ? .6 : .26), maxH: 215, minH: 200 });
-const s = { t: 0, v: 0, off: 0, spin: 0, run: false, kick: 4000, grip: 1000, slip: false };
-let best = false;
-const force = () => (s.kick <= s.grip ? s.kick : s.grip * .6);          // 打滑以后，地面推车的力比上限还小（不写具体数）
-const tip = () => { $('cap1').textContent = `${ROADS[rd.v]}最多能抓 ${rd.v} 牛。现在轮胎往后蹬 ${kick.v} 牛。`; kpis('k1', [['轮胎往后蹬', `${kick.v}`, '牛', 'F'], ['地面往前推', '？', '牛', 'F'], ['速度每秒涨', '？', '', 'a']]); };
-const reset = () => { Object.assign(s, { t: 0, v: 0, run: false, kick: kick.v, grip: +rd.v, slip: false }); tip(); c1.dirty = true; };
-const rd = seg('road1', () => reset()), kick = ctl('s1', (v) => `${v} 牛`, () => reset());
-$('go1').addEventListener('click', () => {
-  Object.assign(s, { t: 0, v: 0, run: true, kick: kick.v, grip: +rd.v }); s.slip = s.kick > s.grip;
-  kpis('k1', [['轮胎往后蹬', `${s.kick}`, '牛', 'F'], ['地面往前推', s.slip ? '很小' : `${s.kick}`, s.slip ? '' : '牛', 'F'], ['速度每秒涨', s.slip ? '不到 1' : `${s.kick / M}`, '', 'a']]);
-});
-c1.step = (dt) => {
-  if (!s.run) return false;
-  const t1 = Math.min(DUR, s.t + dt), a = force() / M;
-  s.v += a * (t1 - s.t); s.off += s.v * (t1 - s.t); s.spin += (s.slip ? 26 : s.v * .5 + 1) * (t1 - s.t); s.t = t1;
-  if (s.t >= DUR) {
-    s.run = false; const name = ROADS[s.grip];
-    if (s.slip) $('cap1').textContent = `打滑了！${name}最多抓 ${s.grip} 牛，蹬 ${s.kick} 牛太大。车轮空转，车几乎不走。`;
-    else if (s.grip === 1000) { $('cap1').textContent = '没打滑。蹬 1000 牛，地面就推 1000 牛，每秒涨 1。冰面上这就是最快的了。'; if (!best) { best = true; B.unlock('b2', '找到了。'); G.reveal('g1'); G.echo('g1', 'echo1'); } }
-    else $('cap1').textContent = `没打滑。蹬 ${s.kick} 牛，地面就推 ${s.kick} 牛，每秒涨 ${one(s.kick / M)}。换成冰面再试。`;
-  }
-  return true;
-};
-c1.draw = function (g, w, h) {
-  const L = Math.min(w * .4, 210), px = L / CAR_L, cx = w * .46, y = h - 84, kickN = s.run || s.t > 0 ? s.kick : kick.v, U = Math.min(26, w * .058);
-  rollRoad(g, w, y, s.off, px); drawCar(g, cx, y, L, { wheel: s.spin });        // 车轮的辐条会转，看得出空转
-  const wx = cx - 1.4 * px;
-  farrow(g, wx - 3, y + 18, -1, 0, kickN / 1000 * U, ''); txt(g, `轮胎往后蹬地 ${kickN} 牛`, 12, y + 42, { c: T.F, size: 12.5, w: 700 });
-  if (s.t > 0) {
-    const f = force(); farrow(g, wx + 3, y + 18, 1, 0, Math.max(14, f / 1000 * U), '');
-    txt(g, s.slip ? '地面推车：很小（打滑）' : `地面往前推车 ${f} 牛`, 12, y + 62, { c: T.F, size: 12.5, w: 700 });
-  }
-  txt(g, `车速：每秒 ${one(s.v)} 米`, w - 12, 20, { c: T.v, size: 13, w: 700, a: 'right' });
-};
-reset();
-
-kidQuiz(19, KGEN[19]);
-start();
+const prac = practice(19, lab, { TASKS, judge, scene: (q, x, J) => {
+  if (q.kind === 'stop') { const R = J ? J.rec : { T: 0, f: [{ t: 0, v: q.v }], at: () => ({ x: 0, v: q.v, wheel: 0, pitch: 0, crush: 0 }) }, sc = drive([{ R, tag: (s, t) => J && s.v <= 0 && { text: `第 ${J.X} 米`, cls: J.ok ? 'good' : 'bad' } }], { road: q.road, forces: false, b: 125, flag: x, cam: { mode: J ? 'follow' : 'all' }, vt: { t1: Math.ceil(q.v / (P.ROADS[q.road].grip / 1000)) + 1, v1: 45, vs: 10 } }); return J ? { ...sc, t0: 0 } : still(sc); }
+  if (!J) return { t0: 0, T: 0, frame: () => { const f = go([{ R: runStart({ kick: x, road: q.road, T: .02 }) }], { road: q.road, vt: AX[q.road] }).frame(0); f.view.arrows = []; f.view.labels = [{ x: -2.2, y: 2.05, text: `${ROADC[q.road]}，准备蹬 ${x} 牛` }]; return f; } }; return go([{ R: J.rec }], { road: q.road, vt: AX[q.road] });
+}, place: (q, put) => (q.kind === 'stop' ? { min: 0, max: 120, set: (v) => put(Math.round(v / 5) * 5) } : null) });
+sections(lab, { b1: [() => lab.scene === look, () => lab.show(look, { play: true })], b2: [() => lab.scene === why, () => lab.show(why, { play: true })], b3: [() => sc3 && lab.scene === sc3, ready3], b4: [() => !!run4, () => { sc4 = idle4(); lab.show(sc4); }], b5: [() => false, () => lab.show(look, { play: true })], b6: [prac.mine, prac.enter] }, () => { if (run4) { run4 = null; $('go4').hidden = false; $('say4').textContent = '刚才那趟没开完。按“出发”再来。'; } });
+window.__lab = { lab, prac, ped, sc: { look, why }, get run4() { return run4; } };

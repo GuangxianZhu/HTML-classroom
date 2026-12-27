@@ -2,6 +2,7 @@
 import { T, txt, drawCar, arrow } from '../ui.js';
 import { placeLabels, LANE } from './view3.js';
 import { CAR, CABIN, EARTH } from '../world/params.js';
+import { drawProps, FLOOR2 } from './bench2.js';
 
 export class Stage2 {
   constructor(host) {
@@ -24,6 +25,8 @@ export class Stage2 {
       if (v.flag != null) { const q = P(v.flag, 0); ln([q, P(v.flag, 48)], '#f28a12', 3, .8); ci(q[0], P(0, 48)[1], 7, '#f28a12'); } if (v.target != null) { const q = P(v.target, 0); g.fillStyle = '#c8281c'; g.fillRect(q[0] - 3.4 * k, oy - 2, 6.8 * k, 5); }
       for (const b of v.ghosts || []) ci(...P(b.x, b.y + 1), 1 * k, b.c, .4); for (const b of v.balls || []) { ci(...P(b.x, b.y + 1.2), Math.max(4, 1.25 * k), b.c); if (b.lamp) { ln([P(b.x, b.y), P(b.x, 0)], '#d8a800', 1.5); ln([P(b.x, b.y + 1.2), P(0, b.y + 1.2)], '#d8a800', 1.5); g.fillStyle = '#15100a'; g.fillRect(P(b.x, 0)[0] - 7, oy - 2, 14, 4); g.fillRect(ox - 2, P(0, b.y + 1.2)[1] - 7, 4, 14); } }
       if (v.drone) { const q = P(v.drone.x, v.drone.y + 2.6); g.fillStyle = '#2b3137'; g.fillRect(q[0] - 2.8 * k, q[1] - 2, 5.6 * k, 4); g.fillRect(q[0] - k, q[1] - .6 * k, 2 * k, 1.2 * k); } if (v.box) { const q = P(v.box.x, v.box.y + 1.6); g.fillStyle = '#b98a55'; g.fillRect(q[0] - k, q[1], 2 * k, 1.6 * k); }
+    } else if (v.world === 'bench') {
+      const p = c.c || [0, 1], k = this.frame(p[0], p[1], c.w || 8, c.h || 4), flat = this.map; this.map = (x, y, z = 0) => flat(x, y - z * .22, 0); const [, gy] = this.map(0, 0, -3), [a, b] = FLOOR2[v.floor || 'tile']; g.fillStyle = a; g.fillRect(0, 0, w, h); g.fillStyle = b; g.fillRect(0, gy, w, h); drawProps(g, v.props, (x, y, z) => this.map(x, y, z), k);
     } else if (v.world === 'curve') {
       const s = v.car.s, top = c.mode === 'top', p = v.path, k = top ? this.frame(...(c.c || [0, p.r]), c.w || 84, c.h || 60, true) : this.frame(s.x, s.y, 46, 30, true), P = (x, y) => this.map(x, 0, -y), ring = p.arc === Infinity, L = [], N = 160; g.fillStyle = ring ? '#8a8f93' : v.road === 'ice' ? '#dde4e6' : '#8ba063'; g.fillRect(0, 0, w, h);
       for (let i = 0; i <= N; i++) { const q = p.at(ring ? 2 * Math.PI * p.r * i / N : -90 + (p.len + 180) * i / N); L.push(P(q.x, q.y)); } ln(L, '#fff', (ring ? 5.1 : 8.7) * k); ln(L, ring ? '#7b8186' : { dry: '#7b8186', wet: '#4d555c', ice: '#bcd3e0' }[v.road || 'dry'], (ring ? 4.7 : 8.1) * k);
@@ -38,7 +41,7 @@ export class Stage2 {
       ln([P(-.6, .4), P(-.75, 1.2)], '#3b4148', .14 * k); ln([P(-.62, .38), P(-.1, .38)], '#3b4148', .12 * k); ln([P(W, .75), P(W + .06, 1.12)], '#23272b', 4); ln([P(W, .93), P(.95, .82)], '#23272b', 5); const hp = [-.42 + d * .5, .5], ch = [-.44 + d, .95]; ln([P(...hp), P(...ch)], '#4d7ea8', .24 * k); ln([P(...hp), P(.12 + d * .4, .62), P(.5, .3)], '#3f6c93', .11 * k); ln([P(ch[0], 1.02), P((ch[0] + W) / 2, .8), P(W, .93)], '#d99a3c', .07 * k); ci(...P(-.48 + d * 1.02, 1.22 - d * .16), .12 * k, '#d99a3c');
       if (v.bag !== false && s.fill > .02) { const th = Math.max(.04, CABIN.room * s.fill - s.dip), q = P(W - th / 2, .95); g.fillStyle = '#f4f1ea'; g.strokeStyle = '#a9a49a'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(q[0], q[1], th / 2 * k, .3 * s.fill * k, 0, 0, 7); g.fill(); g.stroke(); }
     }
-    this.arrows(v); placeLabels(this, v.labels || []);
+    if (v.world !== 'bench') drawProps(g, v.props, (x, y) => this.map(x, y, 0), this.fm.k); this.arrows(v); placeLabels(this, v.labels || []);
   }
   arrows(v) { const g = this.g; for (const a of v.arrows || []) { const p = this.project(a.at[0], a.at[2], a.at[1]), n = Math.hypot(...a.dir), q = this.project(a.at[0] + a.dir[0] / n * a.len, a.at[2] + a.dir[2] / n * a.len, a.at[1] + a.dir[1] / n * a.len); arrow(g, ...p, ...q, a.c || '#d63a20', 4, 10); } }
   render(v) {
@@ -47,11 +50,12 @@ export class Stage2 {
     this.k = w / W; this.x0 = mid - W / 2; const X = (x) => (x - this.x0) * this.k;
     g.fillStyle = T.panel2; g.fillRect(0, 0, w, h); g.fillStyle = { dry: '#7b8186', wet: '#4d555c', ice: '#bcd3e0' }[v.road || 'dry']; g.fillRect(0, h * .36, w, h * .56);
     const st = W > 60 ? 20 : 10; for (let m = Math.max(0, Math.ceil(this.x0 / st) * st); m < this.x0 + W; m += st) { g.fillStyle = '#f2c230'; g.fillRect(X(m) - 1, h * .9, 2, h * .04); txt(g, `${m} 米`, X(m), h - 3, { c: T.ink2, size: 11, a: 'center' }); }
-    for (const s of v.strips || []) { g.globalAlpha = s.op ?? .85; g.fillStyle = s.c; g.fillRect(X(s.a), this.y(LANE[s.lane]) - 5 + (s.dz || 0) * 4, Math.max(0, (s.b - s.a) * this.k), s.w && s.w < .5 ? 2 : 8); g.globalAlpha = 1; }
+    for (const s of v.strips || []) { g.globalAlpha = s.op ?? .85; g.fillStyle = s.c; g.fillRect(X(s.a), this.y(LANE[s.lane]) - 5 + (s.dz || 0) * 4, Math.max(0, (s.b - s.a) * this.k), s.w && s.w < .5 ? 2 : s.w > 2 ? 16 : 8); g.globalAlpha = 1; }
     if (v.wall != null) { g.fillStyle = '#c8281c'; g.fillRect(X(v.wall), this.y(1) - 30, 6, 30); }
     if (v.flag != null) { g.fillStyle = '#f28a12'; g.fillRect(X(v.flag) - 1.5, this.y(1) - 46, 3, 52); g.beginPath(); g.arc(X(v.flag), this.y(1) - 46, 8, 0, 7); g.fill(); }
     if (v.ball) { g.fillStyle = '#e0402a'; g.beginPath(); g.arc(X(v.ball.x), this.y(1) - 6 - v.ball.y * this.k, Math.max(4, .4 * this.k), 0, 7); g.fill(); }
     for (const o of v.cars) if (o.truck) { const k = this.k, x = X(o.s.x), y = this.y(LANE[o.lane]); const b = o.dir < 0; g.fillStyle = '#e9ebea'; g.fillRect(x + (b ? 1.9 * k : 0), y - 2.9 * k, (o.truck - 1.9) * k, 2.3 * k); g.fillStyle = o.color; g.fillRect(x + (b ? 0 : (o.truck - 1.8) * k), y - 2.4 * k, 1.8 * k, 1.8 * k); for (const a of [1.1, o.truck - 1.1]) { g.fillStyle = '#17181a'; g.beginPath(); g.arc(x + a * k, y - .42 * k, .42 * k, 0, 7); g.fill(); } } else drawCar(g, X(Math.min(o.s.x, v.wall ?? 1e9) - CAR.len / 2 * (o.dir || 1)), this.y(LANE[o.lane]), CAR.len * this.k, { color: o.color, wheel: o.s.wheel, dir: o.dir || 1 });
+    drawProps(g, v.props, (x, y) => this.project(x, LANE[0], y), this.k);
     this.arrows(v); placeLabels(this, v.labels || []);
   }
 }

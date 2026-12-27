@@ -26,3 +26,13 @@ export const GAS = 3;                                  // 自己踩油门时，�
 export const EARTH = { r: 6400, g: 0.01, ground: 5900 };   // 千米、秒。真的半径 6371；炮口就算在 6400 千米，地面画低 500 千米，山才看得见
 export const BUMP = 200000;                            // 两车相撞时互相推的力；真车大约 20 万～60 万牛
 export const CABIN = { m: 50, gap: .25, room: .52, carStop: .06, hard: .01 };   // 人 50 千克；离气囊 0.25 米；气囊能压 0.52 米；车头 0.06 秒停住；撞硬东西 0.01 秒停住
+// 第 3 批：力（启 13～22）
+export const MOON = 10 / 6;                            // 月球上每千克大约 1.7 牛，取地球的六分之一
+export const ROLL = { sand: { name: '沙地', a: 5 }, tar: { name: '柏油路', a: 2 }, ice: { name: '冰面', a: .5 } };   // 松开油门滚着走，速度每秒掉多少；示意值
+export const MAN = 80;                                 // 一个人推车的力
+export const CART = { m: 20, box: 20 };                // 手推车 20 千克，一箱货 20 千克
+export const SPIN = .6;                                // 打滑以后，地面只剩最多那么大的 0.6 倍
+export const SLOPE_L = 10;                             // 坡长 10 米
+export const ROPE = 3000;                              // 拖车绳最多拉 3000 牛
+export const SKATE = { kid: 30, man: 60, F: 240, T: .25 };   // 冰上互推：推 240 牛，推 0.25 秒
+export const LIFT = { m: 50, a: 2, run: 2, cruise: 3, floor: 4 };   // 人 50 千克；起步 2 秒、稳稳走 3 秒、快停 2 秒，一共 20 米；一层 4 米

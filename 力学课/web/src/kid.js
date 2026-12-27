@@ -178,7 +178,7 @@ export function vtGrid(g, box, { t1, v1, vs = 5, ts = 1, vfmt = (v) => `${v}`, n
   for (let v = 0; v <= v1 + 1e-9; v += vs) { g.moveTo(box.x, Y(v)); g.lineTo(box.x + box.w, Y(v)); }
   g.stroke();
   g.strokeStyle = T.ink3; g.beginPath(); g.moveTo(box.x, Y(0)); g.lineTo(box.x + box.w, Y(0)); g.stroke();
-  for (let t = 0; t <= t1 + 1e-9; t += ts * tl) txt(g, `${t}`, X(t), box.y + box.h + 14, { c: T.ink3, size: 11, a: 'center', f: NUM });
+  for (let t = 0; t <= t1 + 1e-9; t += ts * tl) txt(g, `${Math.round(t * 100) / 100}`, X(t), box.y + box.h + 14, { c: T.ink3, size: 11, a: 'center', f: NUM });
   txt(g, '秒', box.x + box.w + (t1 >= 100 ? 10 : t1 >= 10 ? 7 : 4), box.y + box.h + 14, { c: T.ink3, size: 11 });
   const every = (box.h / (v1 / vs)) < 15 ? 2 : 1;
   for (let v = 0, k = 0; v <= v1 + 1e-9; v += vs, k++) if (k % every === 0) txt(g, vfmt(v), box.x - 5, Y(v) + 4, { c: T.ink3, size: 11, a: 'right', f: NUM });

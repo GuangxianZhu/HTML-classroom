@@ -1,10 +1,20 @@
-// 第 2 批舞台课截图：node qa_lab.mjs 输出目录 k23,k24 pc|phone [flat|-] [只截哪几张]。环境变量同 qa.mjs。每张 = [段, 名字, 先在页面里跑一句]，顺便查报错和横向溢出。
+// 舞台课截图：node qa_lab.mjs 输出目录 k23,k24 pc|phone [flat|-] [只截哪几张]。环境变量同 qa.mjs。W=1000 H=600 把窗口缩小（没显卡时三维快很多）。每张 = [段, 名字, 先在页面里跑一句]，顺便查报错和横向溢出。
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright-core');
 const [, , out = 'shots', which = 'k23,k24,k25,k26,k32,k33', dev = 'pc', flat = '-', only = ''] = process.argv; fs.mkdirSync(out, { recursive: true });
 const go = (id, t) => `document.getElementById('${id}').click(),__lab.lab.seek(${t})`, right = "__lab.prac.put(__lab.prac.q.ans),document.getElementById('go6').click(),__lab.lab.seek(1e9)";
 const SHOTS = {
+  k13: [['b1', '1a', go('go1', 2.3)], ['b2', '2a', go('go2', 99)], ['b3', '3a', '0'], ['b3', '3b', go('go3', 99)], ['b4', '4a', go('go4', 2)], ['b5', '5a', '0'], ['b6', '6a', '0'], ['b6', '6b', right]],
+  k14: [['b1', '1a', go('go1', 2)], ['b2', '2a', go('go2', 12)], ['b3', '3a', '__lab.pick.splice(0,3,"ice","ice","sand"),__lab.ready3()'], ['b3', '3b', go('go3', 2.6)], ['b4', '4a', '0'], ['b6', '6a', '0'], ['b6', '6b', right]],
+  k15: [['b1', '1a', go('go1', 1)], ['b1', '1b', '__lab.lab.seek(99)'], ['b2', '2a', go('go2', 2.9)], ['b3', '3a', '0'], ['b3', '3b', go('go3', 99)], ['b4', '4a', '0'], ['b6', '6a', '0'], ['b6', '6b', right]],
+  k16: [['b1', '1a', go('go1', 1)], ['b2', '2a', go('go2', 3.6)], ['b3', '3a', '0'], ['b3', '3b', go('go3', 99)], ['b4', '4a', go('go4', 3)], ['b6', '6a', '0'], ['b6', '6b', right]],
+  k17: [['b1', '1a', go('go1', 2)], ['b2', '2a', go('go2', 1.6)], ['b3', '3a', '0'], ['b4', '4a', go('go4', 60)], ['b4', '4b', '__lab.lab.seek(1e9)'], ['b6', '6a', '0'], ['b6', '6b', right]],
+  k18: [['b1', '1a', go('go1', 5.6)], ['b2', '2a', go('go2', .6)], ['b3', '3a', '0'], ['b3', '3b', "document.querySelector('#m3 [data-v=m6]').click()"], ['b4', '4a', "document.querySelector('#p4 [data-v=moon]').click(),document.getElementById('go4').click(),__lab.lab.seek(1)"], ['b6', '6a', '0'], ['b6', '6b', right]],
+  k19: [['b1', '1a', go('go1', 3)], ['b2', '2a', go('go2', 1)], ['b2', '2b', '__lab.lab.seek(4)'], ['b3', '3a', '0'], ['b3', '3b', go('go3', 2)], ['b4', '4a', '0'], ['b6', '6a', '0'], ['b6', '6b', right]],
+  k20: [['b1', '1a', go('go1', 3.3)], ['b2', '2a', go('go2', 2.2)], ['b2', '2b', '__lab.lab.seek(99)'], ['b3', '3a', '0'], ['b3', '3b', go('go3', 99)], ['b4', '4a', go('go4', 99)], ['b6', '6a', '0'], ['b6', '6b', right]],
+  k21: [['b1', '1a', go('go1', .2)], ['b1', '1b', '__lab.lab.seek(99)'], ['b2', '2a', go('go2', 2.6)], ['b2', '2b', '__lab.lab.seek(5)'], ['b3', '3a', go('go3', 99)], ['b4', '4a', "document.getElementById('s4').value=7000,document.getElementById('s4').dispatchEvent(new Event('input')),document.getElementById('go4').click(),__lab.lab.seek(1.6)"], ['b6', '6a', '0'], ['b6', '6b', right]],
+  k22: [['b1', '1a', go('go1', 1.2)], ['b1', '1b', '__lab.lab.seek(6.5)'], ['b2', '2a', go('go2', 3.5)], ['b3', '3a', '0'], ['b3', '3b', "(e=>{e.value=10;e.dispatchEvent(new Event('input'))})(document.getElementById('s3')),document.getElementById('go3').click(),__lab.lab.seek(1.2)"], ['b4', '4a', '0'], ['b6', '6a', '0'], ['b6', '6b', right]],
   k23: [['b1', '1a', go('go1', 2)], ['b1', '1b', '__lab.lab.seek(99)'], ['b2', '2a', go('go2', 2)], ['b3', '3a', '__lab.put3(60)'], ['b3', '3b', `${go('go3', 1.6)}`], ['b6', '6a', '0'], ['b6', '6b', right]],
   k24: [['b1', '1a', go('go1', 4)], ['b2', '2a', go('go2', 3)], ['b3', '3a', '__lab.put3(10)'], ['b3', '3b', go('go3', 1e9)], ['b4', '4a', go('go4', 3)], ['b6', '6a', '0'], ['b6', '6b', right]],
   k25: [['b1', '1a', go('go1', 5)], ['b1', '1b', '__lab.lab.seek(99)'], ['b2', '2a', go('go2', 99)], ['b3', '3a', "__lab.run3(25,'wet'),__lab.lab.seek(5)"], ['b3', '3b', '__lab.lab.seek(99)'], ['b4', '4a', '0'], ['b6', '6a', '0'], ['b6', '6b', right]],
@@ -14,10 +24,10 @@ const SHOTS = {
 };
 const b = await chromium.launch({ executablePath: process.env.CHROME, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), bad = [];
 for (const n of which.split(',')) {
-  const pg = await b.newPage(dev === 'phone' ? { viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 } : { viewport: { width: 1360, height: 850 } });
+  const pg = await b.newPage(dev === 'phone' ? { viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 } : { viewport: { width: +(process.env.W || 1360), height: +(process.env.H || 850) } });
   await pg.route(/^https?:/, (r) => r.abort());                  // 网上的字体不等，页面自己有备用字体
   pg.on('pageerror', (e) => bad.push(`${n} ${e.message}`)); pg.on('console', (m) => { if (m.type() === 'error' && !/fonts|ERR_/.test(m.text())) bad.push(`${n} ${m.text().slice(0, 300)}`); });
-  await pg.goto(new URL(`../lessons/${n}.html?still=1${flat === 'flat' ? '&flat=1' : ''}`, import.meta.url).href, { waitUntil: 'load' }); await pg.waitForFunction('window.__lab', null, { timeout: 60000 }).catch(() => bad.push(`${n} 没起来`));
+  await pg.goto(new URL(`../lessons/${n}.html?still=1${flat === 'flat' ? '&flat=1' : ''}`, import.meta.url).href, { waitUntil: 'load', timeout: 100000 }); await pg.waitForFunction('window.__lab', null, { timeout: 60000 }).catch(() => bad.push(`${n} 没起来`));
   for (const [sec, name, f] of SHOTS[n]) {
     if (only && !only.split(',').includes(name)) continue;
     await pg.evaluate((id) => { const e = document.getElementById(id), top = innerWidth <= 960 ? document.getElementById('stagebox').offsetHeight + 12 : 20; scrollTo(0, e.getBoundingClientRect().top + scrollY - top); }, sec); await pg.waitForTimeout(200);

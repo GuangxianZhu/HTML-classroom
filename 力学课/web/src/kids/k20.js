@@ -1,95 +1,34 @@
-// 启 20 · 上坡：坡的陡度说成“走 10 米升高几米” → 重力里沿坡往下拉的那一份 = 重力的十分之几 → 轮胎抓不抓得住 → 稳稳上坡要多大的力
-import { $, Fig, T, txt, start, kpis, ctl, seg } from '../ui.js';
-import { carAt, farrow, ease, beats, kidGuesses, kidQuiz, kidChrome } from '../kid.js';
-import { KGEN } from './problems.js';
+// 启 20 · 上坡：把坡抬起来 → 直着吊和沿坡拉 → 最陡停在哪 → 稳稳开上去 → 练习
+import { open, sections, practice, chips, slider, press, $, one, P, T, RED, COL } from './lab.js';
+import { Push, fa, still, ease } from './push.js';
+import { TASKS, judge } from './k20.tasks.js';
+import { L } from './k20.letters.js';
+const lab = open(20, L), { slopePull, runPark, runClimb } = Push, on = (d, rise) => { const a = Math.asin(Math.max(0, rise) / P.SLOPE_L); return { x: Math.cos(a) * d, y: Math.sin(a) * d, a }; }, PER = 3000, GREY = '#7a4038';
+const xy = (dots, now, o = {}) => ({ xy: true, left: 56, x1: 5.5, xs: 1, xl: '沿坡走 10 米，升高几米 →', y1: 6000, ys: 1000, note: '↑ 往下拉的力（牛）', bands: o.bands || [], lines: dots.length > 1 ? [{ p: dots.map((r) => [r, r * 1000]), c: RED, w: 2, a: .4 }] : [], dots: [...dots.map((r) => ({ x: r, y: r * 1000, c: RED, r: 5 })), ...(now != null ? [{ x: now, y: now * 1000, c: RED, r: 7 }] : [])], texts: now != null ? [{ x: now, y: now * 1000, dx: 10, dy: 12, s: `${Math.round(now * 1000)} 牛` }] : [] });
+/** 坡、坡上的车、重力和沿坡往下拉的箭头 */
+const pic = ({ rise, d = 5.4, m = 1000, road = 'dry', push = 0, s = {}, grab, top, tag, tagCls }) => { const p = on(d, rise), down = slopePull(rise, m), c = Math.cos(p.a), i = Math.sin(p.a), up = (h, z = 1.1) => [p.x - i * h, p.y + c * h, z], labels = [], arrows = [fa(up(.75), [0, -1, 0], m * 10, m * 5, { c: GREY, w: .07 })]; labels.push({ x: p.x + 1.05, y: p.y - 1, z: 1.1, text: `重力 ${m * 10} 牛` }); if (down > 40) { const q = up(.75), a = [q[0] - c * 2.35, q[1] - i * 2.35, 1.1]; arrows.push(fa(a, [-c, -i, 0], down, PER)); labels.push({ x: a[0] - c * (down / PER / 2) - .3, y: a[1] + .75, z: 1.1, text: `往下拉 ${Math.round(down)} 牛` }); } if (push > 40) { const q = up(.75), a = [q[0] + c * 2.35, q[1] + i * 2.35, 1.1]; arrows.push(fa(a, [c, i, 0], push, PER)); labels.push({ x: a[0] + c * (push / PER / 2 + .3), y: a[1] + 1.05, z: 1.1, text: `往上推 ${push} 牛` }); } if (tag) labels.push({ x: p.x - i * 2.2, y: p.y + 2.4, z: 0, text: tag, cls: tagCls || 'big' }); const w = Math.cos(p.a) * P.SLOPE_L; labels.push({ x: w + (top ? 1.5 : .9), y: rise / 2, z: 1.6, text: `升高 ${one(rise)} 米`, cls: 'flag' });
+  return { world: 'bench', floor: 'tile', props: [{ k: 'slope', rise, road, grab, top }, { k: 'car', x: p.x, y: p.y, tilt: p.a, color: m > 1000 ? '#a5552e' : COL.fast, s }], arrows, labels, cam: { c: [4.4, 2.25, 0], w: 14.4, h: 7.6, yaw: -.16, el: .1 } }; };
+const look = { t0: 0, T: 6, frame(t) { const r = Math.min(5, t / 5.4 * 5); return { view: pic({ rise: r }), chart: xy([0, 1, 2, 3, 4, 5].filter((k) => k <= r + 1e-6), r), read: `走 10 米升高 ${one(r)} 米` }; } };
+$('go1').addEventListener('click', () => lab.show(look, { play: true }));
+// ---------------------------------------------------------------- 为什么：直着吊 3 米，沿坡拉 10 米
+const why = { t0: 0, T: 5, frame(t) {
+  const u = ease((t - .5) / 3.8), d = 10 * u, a0 = Math.asin(.3), k = ease((d + 1.3) / 2.6) * (1 - ease((d - 8.7) / 2.6)), p = on(d, 3), y2 = 3 * u, X = -5.6, W = Math.cos(a0) * 10;
+  return { view: { world: 'bench', floor: 'tile', props: [{ k: 'slope', rise: 3, top: true }, { k: 'car', x: p.x, y: Math.max(0, p.y + (d < 1.3 ? .12 * (1 - k) : d > 8.7 ? .1 * (1 - k) : 0)), tilt: a0 * k, color: COL.fast, s: { wheel: d / .298 } }, { k: 'car', x: X, y: y2, tilt: 0, color: '#a5552e', s: {} }, { k: 'rope', a: [X, y2 + 1.45, 0], b: [X, 14, 0] }, { k: 'rope', a: [p.x + 2.2, p.y + 1.1, 0], b: [W + 7, 4.2, 0] }], arrows: [fa([X, y2 + 1.5, .3], [0, 1, 0], 10000, 5000), fa([p.x + 2.3, p.y + 1.15, .6], [Math.cos(a0 * k), Math.sin(a0 * k), 0], 3000, 2000)], labels: [{ x: X, y: y2 + 4.1, z: 0, text: '直着吊 10000 牛' }, { x: p.x + 1.2, y: p.y + 2.5, z: 0, text: '沿坡拉 3000 牛' }, { x: X, y: -.35, z: 1.5, text: `走了 ${one(y2)} 米`, cls: 'flag' }, { x: 5, y: -.35, z: 1.9, text: `走了 ${one(d)} 米`, cls: 'flag' }], cam: { c: [2.2, 3.2, 0], w: 22, h: 8.6, yaw: -.1, el: .07 } }, chart: { draw(g, w, h) {
+    const k2 = Math.min((h - 52) / 10.6, (w - 40) / 17), y0 = h - 26, a = Math.max(14, w / 2 - 8.5 * k2 - 30), b = a + Math.max(6 * k2, 132), wd = (s, x, y, c = T.ink, al = 'left') => { g.fillStyle = c; g.font = '700 12.5px "Noto Sans SC",sans-serif'; g.textAlign = al; g.fillText(s, x, y); }; g.strokeStyle = T.line; g.strokeRect(a, y0 - 10 * k2, 3 * k2, 10 * k2); g.strokeRect(b, y0 - 3 * k2, 10 * k2, 3 * k2); g.fillStyle = '#a5552e'; g.globalAlpha = .75; g.fillRect(a, y0 - 10 * k2, 3 * k2 * u, 10 * k2); g.fillStyle = COL.brake; g.fillRect(b, y0 - 3 * k2, 10 * k2 * u, 3 * k2); g.globalAlpha = 1; wd('10000 牛 × 3 米', a, y0 + 16); wd('3000 牛 × 10 米', b, y0 + 16); if (u > .99) wd('两块一样大', b + 5 * k2, y0 - 3 * k2 - 14, '#17704b', 'center'); wd('↑ 力　→ 走多远', b, 16, T.ink3); } }, read: '都升到 3 米高' };
+} };
+$('go2').addEventListener('click', () => lab.show(why, { play: true }));
 
-kidChrome(20);
-const B = beats();
-const G = kidGuesses({
-  g1: { right: 1, later: true, text: '坡越陡，往下拉的力越大。可它只是重力的一部分，另一部分被坡面托住了。' },
-  g2: { right: 0, text: '速度不变，说明往前推的和往下拉的正好抵掉：2000 牛。比它大，车会越开越快。' },
-  g3: { right: 1, text: '车重了一倍，重力是 20000 牛。还是十分之几的那个比例，往下拉的力也是 2 倍。' },
-});
-const W = 10000, pull = (hh) => W * hh / 10;
+// ---------------------------------------------------------------- 抬坡顶：最陡能停在哪
+const MAX = { wet: 4, ice: 1 }, N3 = { wet: '湿路', ice: '冰面' }, got = new Set(), tried = new Set(); let road = 'wet', sc3 = null, sc4 = null; const s3 = slider('s3', (v) => `${v} 米`, () => ready3()), put3 = (v) => { s3.set(v); ready3(); }, chip3 = () => chips('chips3', Object.keys(MAX).map((k) => [`${N3[k]}${got.has(k) ? `最陡 ${MAX[k]} 米` : ' 还没找到'}`, got.has(k)])), top3 = (put) => ({ min: 0, max: 5, plane: 'z', set: put, map: (p) => p.y });
+const parkSc = (R, rise, rd) => ({ t0: 0, T: R.T, frame(t) { const s = R.at(t), end = t >= R.T - 1e-6, d = 5.4 - s.x; return { view: pic({ rise, d, road: rd, s: { wheel: -s.x / .298 * 0 }, tag: end ? (R.held ? '停得住' : '溜下去了') : null, tagCls: R.held ? 'good' : 'bad' }), chart: xy([], rise, { bands: [{ y: P.ROADS[rd].grip, c: '#2f6fb5', s: `${P.ROADS[rd].name}最多抓 ${P.ROADS[rd].grip} 牛` }] }), read: R.held ? '车没动' : `溜了 ${one(s.x)} 米` }; } }), idle = (rise, rd) => { const f = parkSc(runPark({ rise, road: rd, T: .02 }), rise, rd).frame(0); f.view.props[0].grab = true; f.read = '手还扶着车'; return { t0: 0, T: 0, frame: () => f }; };
+const ready3 = () => { sc3 = idle(s3.v, road); lab.show(sc3); lab.placing(top3(put3)); }; $('road3').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { road = b.dataset.v; press($('road3'), b); ready3(); })); chip3();
+$('go3').addEventListener('click', () => { const r = s3.v, k = road, R = runPark({ rise: r, road: k, T: 3 }); $('say3').textContent = '松开手！'; sc3 = { ...parkSc(R, r, k), onEnd: () => { if (r === MAX[k]) got.add(k); chip3(); $('say3').textContent = got.size === 2 ? '都找到了！往下拉的力一超过抓地，车就溜。冰面上升高 1 米就到头了。' : R.held ? (r === MAX[k] ? '停得住，再抬 1 米就要溜了。换一种路面。' : `往下拉 ${R.down} 牛，抓得住。还能再陡一点。`) : `往下拉 ${R.down} 牛，${N3[k]}只能抓 ${R.grip} 牛，溜下去了。`; } }; lab.show(sc3, { play: true }); });
 
-/**
- * 画一个坡和坡上的车。hh = 走 10 米升高几米；at = 车在坡上的位置（0 坡底，1 坡顶）。
- * 返回 { cx, cy, ux, uy }：车的中心、沿坡往上的方向。
- */
-function slope(g, w, h, hh, at = .55) {
-  const U = Math.min(90, h * .28), yb = h - U - 4, ang = Math.asin(hh / 10), Lp = Math.min(w - 110, 470, (yb - 64) * 2);
-  const x0 = (w - Lp * Math.cos(ang)) / 2 - 10, x1 = x0 + Lp * Math.cos(ang), y1 = yb - Lp * Math.sin(ang);
-  g.fillStyle = T.road; g.globalAlpha = .16; g.beginPath(); g.moveTo(x0, yb); g.lineTo(x1, yb); g.lineTo(x1, y1); g.closePath(); g.fill(); g.globalAlpha = 1;
-  g.strokeStyle = T.ink3; g.lineWidth = 2; g.beginPath(); g.moveTo(x0 - 40, yb); g.lineTo(x1 + 30, yb); g.moveTo(x0, yb); g.lineTo(x1, y1); g.stroke();
-  g.setLineDash([4, 4]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(x1, yb); g.lineTo(x1, y1); g.stroke(); g.setLineDash([]);
-  if (hh > 0) txt(g, `升高 ${hh} 米`, x1 + 6, (yb + y1) / 2 + 4, { c: T.ink2, size: 12.5 });
-  txt(g, '沿着坡走 10 米', x0 - 36, yb + 20, { c: T.ink2, size: 12.5 });
-  const ux = Math.cos(ang), uy = -Math.sin(ang), L = Math.min(92, Lp * .22);
-  const px = x0 + Lp * at * ux, py = yb + Lp * at * uy;            // 车轮压着的那一点
-  const cx = px + uy * L * .2, cy = py - ux * L * .2;              // 往坡面外抬一点，就是车的中心
-  carAt(g, cx, cy, L, { rot: -ang });
-  // 车尾、车头两个点（沿坡的力从这两头画，不被车身挡住），nx/ny 是离开坡面的方向
-  return { cx, cy, ux, uy, L, U, nx: uy, ny: -ux, rear: [cx - ux * L * .56, cy - uy * L * .56], front: [cx + ux * L * .56, cy + uy * L * .56] };
-}
-/** 沿坡的力：从车尾往下（dir = -1）或从车头往上（dir = 1）画，字写在箭头上方 */
-function along(g, S, dir, len, label) {
-  const [x, y] = dir < 0 ? S.rear : S.front;
-  farrow(g, x, y, dir * S.ux, dir * S.uy, len, '');
-  const tx = x + S.nx * 26, ty = y + S.ny * 26 + 4;
-  txt(g, label, dir < 0 ? Math.max(tx, 108) : tx, ty, { c: T.F, size: 12.5, w: 700, a: dir < 0 ? 'right' : 'left' });
-}
-
-// ---------------------------------------------------------------- 第 2 步
-const c1 = new Fig('c1', { ratio: (w) => (w < 500 ? .86 : .46), maxH: 360, minH: 290 });
-let ok1 = false;
-const s1 = ctl('s1', (v) => `${v} 米`, () => {
-  const p = pull(s1.v);
-  kpis('k1', [['重力', `${W}`, '牛', 'F'], ['沿坡往下拉', `${p}`, '牛', 'F'], ['是重力的', s1.v ? `十分之 ${s1.v}` : '0', '']]);
-  if (!ok1 && s1.v === 3) { ok1 = true; B.unlock('b2', '找到了：走 10 米升高 3 米。'); G.reveal('g1'); G.echo('g1', 'echo1'); }
-  c1.dirty = true;
-});
-c1.draw = function (g, w, h) {
-  const S = slope(g, w, h, s1.v), U = S.U;
-  farrow(g, S.cx, S.cy, 0, 1, U, '');
-  txt(g, `重力 ${W} 牛`, S.cx + 9, S.cy + U * .72, { c: T.F, size: 12.5, w: 700 });
-  if (s1.v > 0) along(g, S, -1, U * s1.v / 10, `往下拉 ${pull(s1.v)} 牛`);
-  else txt(g, '平地：没有往下拉的力', S.cx, S.cy - S.L * .5, { c: T.ink3, size: 12.5, a: 'center' });
-};
-s1.upd();
-
-// ---------------------------------------------------------------- 第 4 步：轮胎抓不抓得住
-const ROADS = { 8000: '干路', 4000: '湿路', 1000: '冰面' };
-const c2 = new Fig('c2', { ratio: (w) => (w < 500 ? .86 : .46), maxH: 360, minH: 290 });
-const s = { at: .7, v: 0, state: 'idle' };                                    // idle | hold | slide | bottom
-let ok2 = false;
-const rd = seg('road2', () => reset2()), s2 = ctl('s2', (v) => `${v} 米`, () => reset2());
-function reset2() { Object.assign(s, { at: .7, v: 0, state: 'idle' }); $('cap2').textContent = `${ROADS[rd.v]}，走 10 米升高 ${s2.v} 米。往下拉的力是 ${pull(s2.v)} 牛。`; c2.dirty = true; }
-$('go2').addEventListener('click', () => {
-  const p = pull(s2.v), grip = +rd.v, name = ROADS[rd.v];
-  Object.assign(s, { at: .7, v: 0 });
-  if (p <= grip) {
-    s.state = 'hold';
-    let m = p === grip ? `刚好停住：往下拉 ${p} 牛，轮胎最多抓 ${grip} 牛。` : `停住了：往下拉 ${p} 牛，轮胎最多能抓 ${grip} 牛。`;
-    if (grip === 1000 && s2.v === 1) { m += '冰面上最陡就是这个坡。'; if (!ok2) { ok2 = true; B.unlock('b4', '找到了。'); } }
-    else if (grip === 1000) m += '冰面上还能再陡一点吗？';
-    else m += `这是${name}。换成冰面再找。`;
-    $('cap2').textContent = m;
-  } else { s.state = 'slide'; $('cap2').textContent = `溜下去了！往下拉 ${p} 牛，轮胎最多只能抓 ${grip} 牛。${grip === 1000 ? '坡太陡，调平一点。' : ''}`; }
-  c2.dirty = true;
-});
-c2.step = (dt) => {
-  if (s.state !== 'slide') return false;
-  s.v += (pull(s2.v) - +rd.v) / 9000 * dt; s.at -= s.v * dt;
-  if (s.at <= .12) { s.at = .12; s.state = 'bottom'; }
-  return true;
-};
-c2.draw = function (g, w, h) {
-  const S = slope(g, w, h, s2.v, s.at), p = pull(s2.v), k = Math.min(100, w * .19) / 5000;   // 这张图只画沿坡的力，画大一点
-  if (p > 0) along(g, S, -1, p * k, `往下拉 ${p} 牛`);
-  if (s.state === 'hold' && p > 0) along(g, S, 1, p * k, `轮胎抓住 ${p} 牛`);
-  if (s.state === 'slide' || s.state === 'bottom') along(g, S, 1, +rd.v * k, `轮胎只抓 ${rd.v} 牛`);
-};
-reset2();
-
-kidQuiz(20, KGEN[20]);
-start();
+// ---------------------------------------------------------------- 稳稳开上去
+const climb = (R, rise, F, m, judged) => ({ t0: 0, T: R.T, frame(t) { const s = R.at(t), end = judged && t >= R.T - 1e-6, lines = R.f.filter((q) => q.t <= t); return { view: pic({ rise, d: 2.6 + s.x, m, push: F, s, tag: end ? (Math.abs(R.a) < 1e-9 ? '速度没变' : R.a > 0 ? '越开越快' : '越来越慢') : null, tagCls: Math.abs(R.a) < 1e-9 ? 'good' : 'bad' }), chart: { t1: 3.5, ts: .5, v1: 5, vs: 1, lines: [{ p: [{ t: 0, v: 2 }, { t: 3.5, v: 2 }], c: '#f28a12', a: .5, w: 2 }, { p: [...lines, s].map((q) => ({ t: q.t, v: Math.max(0, q.v) })), c: T.v }], dots: [{ t: s.t, v: Math.max(0, s.v), c: T.v }], texts: [{ t: 3.4, v: 2, dy: -8, a: 'right', s: '目标：一直每秒 2 米', c: '#b35f00' }] }, read: `每秒 ${one(Math.abs(s.v))} 米${s.v < -.05 ? '，往回溜' : ''}` }; } });
+const got4 = new Set(); let m4 = 1000; const s4 = slider('s4', (v) => `${v} 牛`, () => ready4()), chip4 = () => chips('chips4', [[1000, '空车'], [2000, '满车']].map(([k, s]) => [`${s}${got4.has(k) ? ` ${slopePull(2, k)} 牛` : ' 还没有'}`, got4.has(k)])), ready4 = () => { sc4 = still(climb(runClimb({ rise: 2, push: s4.v, m: m4 }), 2, s4.v, m4)); lab.show(sc4); };
+$('m4').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { m4 = +b.dataset.v; press($('m4'), b); ready4(); })); chip4();
+$('go4').addEventListener('click', () => { const F = s4.v, m = m4, R = runClimb({ rise: 2, push: F, m }), W = slopePull(2, m); $('say4').textContent = '放行！'; sc4 = { ...climb(R, 2, F, m, true), onEnd: () => { if (F === W) got4.add(m); chip4(); $('say4').textContent = got4.size === 2 ? '两次都稳稳上去了。车重 2 倍，推力也正好要 2 倍。' : F === W ? `稳了！往下拉 ${W} 牛，往上也正好推 ${W} 牛。换一辆车试试。` : F > W ? `推多了，剩下 ${F - W} 牛往上，越开越快。` : `推少了，剩下 ${W - F} 牛往下，越来越慢。`; } }; lab.show(sc4, { play: true }); });
+const prac = practice(20, lab, { TASKS, judge, scene: (q, x, J) => { if (q.kind === 'park') return J ? parkSc(J.rec, x, q.road) : idle(x, q.road); const rise = q.kind === 'rise' ? x : q.rise, F = q.kind === 'rise' ? q.F : x, sc = climb(J ? J.rec : runClimb({ rise, push: F, m: q.m }), rise, F, q.m, !!J); if (J) return sc; const f = sc.frame(0); f.view.props[0].grab = q.kind === 'rise'; f.view.labels = f.view.labels.filter((l) => !/往下拉/.test(l.text)); f.view.arrows.splice(1, f.view.arrows.length > 2 ? 1 : 0); return { t0: 0, T: 0, frame: () => f }; }, place: (q, put) => (q.kind === 'push' ? null : top3(put)) });
+sections(lab, { b1: [() => lab.scene === look, () => lab.show(look, { play: true })], b2: [() => lab.scene === why, () => lab.show(why, { play: true })], b3: [() => sc3 && lab.scene === sc3, ready3], b4: [() => sc4 && lab.scene === sc4, ready4], b5: [() => false, () => lab.show(look, { end: true })], b6: [prac.mine, prac.enter] });
+window.__lab = { lab, prac, sc: { look, why } };

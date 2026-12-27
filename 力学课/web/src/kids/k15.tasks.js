@@ -1,0 +1,9 @@
+// 启 15 的动手练习：装几箱、拉几格力。放行以后由推车的物理判。Node 能直接测。
+import { runPush } from '../world/push.js';
+import { MAN, CART } from '../world/params.js';
+export const mass = (n) => CART.m + n * CART.box, rise = (F, n) => F * MAN / mass(n), go = (F, n, T = 2) => runPush({ m: mass(n), push: F * MAN, T });
+const G = (x) => `${x} 格`, B = (x) => `${x} 箱`, kg = (n) => `${mass(n)} 千克`;
+const load = (r) => { const [F, a, n] = r.pick([[1, 4, 0], [1, 2, 1], [1, 1, 3], [2, 8, 0], [2, 4, 1], [2, 2, 3], [3, 4, 2], [3, 3, 3], [4, 4, 3], [5, 4, 4]]), x = F * 80 / a; return { kind: 'load', F, a, ans: n, tag: '装货', min: 0, max: 4, x0: n > 1 ? 0 : 4, fmt: B, q: `空车 20 千克，1 格力每秒涨 4。现在拉 ${F} 格，想让速度每秒涨 ${a}，装几箱货？`, how: [`1 格力推 20 千克涨 4，乘起来是 80。${F} 格就是 ${F * 80}`, `${F * 80} ÷ ${a} = ${x} 千克，减掉空车 20 千克`, `${x - 20} ÷ 20 = ${n} 箱`] }; };
+const pull = (r) => { const [n, a, F] = r.pick([[3, 1, 1], [3, 2, 2], [3, 4, 4], [1, 2, 1], [1, 4, 2], [1, 6, 3], [2, 4, 3], [4, 4, 5], [0, 8, 2]]); return { kind: 'pull', n, a, ans: F, tag: '拉力', min: 1, max: 6, x0: F > 3 ? 1 : 6, fmt: G, q: `车上有 ${n} 箱货，一共 ${kg(n)}。想让速度每秒涨 ${a}，要拉几格？`, how: [`${mass(n)} × ${a} = ${mass(n) * a}`, `1 格力是 80：${mass(n) * a} ÷ 80 = ${F} 格`] }; };
+export const TASKS = [load, pull, (r) => { const [F1, n, F] = r.pick([[1, 1, 2], [1, 2, 3], [1, 3, 4], [1, 4, 5], [2, 1, 4], [2, 2, 6]]); return { kind: 'pull', n, a: F1 * 4, ans: F, tag: '拉力', min: 1, max: 6, x0: F > 3 ? 2 : 6, fmt: G, q: `空车 20 千克，用 ${F1} 格力拉。旁边的车一共 ${kg(n)}，要几格才和它一样快？`, how: [`${mass(n)} ÷ 20 = ${mass(n) / 20} 倍的质量`, `力也要 ${mass(n) / 20} 倍：${F1} × ${mass(n) / 20} = ${F} 格`] }; }, load];
+export function judge(q, x) { const n = q.kind === 'load' ? x : q.n, F = q.kind === 'load' ? q.F : x, rec = go(F, n), a = rise(F, n), ok = Math.abs(a - q.a) < 1e-6; return { rec, n, F, ok, say: `速度每秒涨 ${Math.round(a * 100) / 100}${ok ? '，正好' : a > q.a ? '，太快了' : '，太慢了'}。` }; }

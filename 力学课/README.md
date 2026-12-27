@@ -1,6 +1,6 @@
 # 力学课：一辆车讲到底
 
-> 正在按 [改造方案.md](改造方案.md) 分批改：第 0 批小修、第 1 批样板课（启 12）和第 2 批（启 23～26、32、33）做好了，下一批是力（启 13～22）。动手前先读。
+> 正在按 [改造方案.md](改造方案.md) 分批改：第 0 批小修、第 1 批样板课（启 12）、第 2 批（启 23～26、32、33）和第 3 批（力，启 13～22）做好了，下一批是能量和选做（启 27～31、34～36）。动手前先读。
 
 运动学和动力学，从高中讲到大学物理。全程只用一辆车：它从停车场开出来，一路上遇到的每个问题就是一课。
 
@@ -60,9 +60,11 @@
         ├── kids/problems.js         启蒙篇的练习题，每小课 4 个
         ├── world/params.js          车重、抓地、风、反应时间：全课只有这一张参数表
         ├── world/moves.js           第 2 批的物理：平抛、拐弯、绕地球、相撞、气囊
+        ├── world/push.js            第 3 批的物理：掉落、滑行、推拉、货车、起步、上坡、互推、拖车、电梯
+        ├── kids/push.js             第 3 批共用：红箭头、速度图、直路上跑一两辆车
         ├── world/sim.js             物理：一小步一小步算，记下来（Recorder），暂停、慢放、倒回都是读记录
         ├── kids/lab.js              舞台课共用的外壳：显示字母、讲到哪换到哪、练习（先定好再放行）
-        ├── stage/                   舞台：view3.js 三维和直路、sets.js 另外四个场景（高台、弯道、地球、撞车间）、view2.js 没有三维时的平面画法、acts.js 踏板和滑块、index.js 时间轴 / 速度图 / 小地图
+        ├── stage/                   舞台：view3.js 三维和直路、sets.js 另外四个场景（高台、弯道、地球、撞车间）、bench.js 试验台和道具（平面画法在 bench2.js）、view2.js 没有三维时的平面画法、acts.js 踏板和滑块、index.js 时间轴 / 速度图 / 小地图
         └── lessons/NN.html + NN.js   每一课的正文和图
 ```
 
@@ -84,16 +86,16 @@ node test_mech.mjs # 自检
 3. 在 `problems.js` 里加 `GEN[n]`，5 个生成器，错误选项用常见的错法算出来。
 4. 正文里提到别的课写课号，提到的数字加进 `test_mech.mjs`。
 
-## 舞台版的课（启 12、23～26、32、33）
+## 舞台版的课（启 12～26、32、33）
 
-`course.js` 里写了 `lab: true` 的小课用另一套外壳：大画面钉在左边（手机上钉在最上面），文字往下走，讲到哪画面换到哪。没有选择题，练习是摆牌子、调车速，由物理判对错。
+`course.js` 里写了 `lab: true` 的小课用另一套外壳：大画面钉在左边（手机上钉在最上面），文字往下走，讲到哪画面换到哪。没有选择题，练习是先定好（摆牌子、调车速、定推力）再放行，由物理判对错。
 
 - `lessons/stage.js` 是打包出来的共用脚本（three.js、车、物理、时间轴，约 830 KB），各课用 `<script src="stage.js">` 引用；离线合集靠页面里的 `<!--offline-inline stage.js-->` 收进去，不能删。几十课共用时合集几乎不变大：同一份脚本放 10 遍，压完只比 1 遍多 1 KB。
 - 一个场景 = `{ t0, T, frame(t) }`。`frame` 只看时间 t，返回画面清单（`view`）、速度图（`chart`）、小地图（`mini`）；不要在里面存状态，时间轴才能倒回。清单里能写什么，看 `view3.js` 里 `render` 上面的说明。
 - 数字一律从 `world/` 来。距离用蓝色：反应浅蓝，刹车深蓝。
 - 练习放 `kNN.tasks.js`（Node 能测），“显示字母”的写法放 `kNN.letters.js`（平时页面上不出现字母）。
 - 截图：`node qa.mjs 输出目录 pc|phone`；真点一遍：`node qa_play.mjs k12`；系统开着“减少动画”能不能过关：`node qa_play.mjs calm`。要 playwright，用 `PLAYWRIGHT` 和 `CHROME` 指过去。
-- 第 2 批的检查：`node qa_lab.mjs 输出目录 k23,k24 pc|phone [flat]` 截图；`node qa_labplay.mjs [k23,…]` 真点一遍，`CALM=1` 开着“减少动画”，`GL=1` 用三维。没显卡的机器上三维截图很慢，一次跑一两课。
+- 第 2、3 批的检查：`node qa_lab.mjs 输出目录 k23,k24 pc|phone [flat]` 截图；`node qa_labplay.mjs [k23,…]` 真点一遍，`CALM=1` 开着“减少动画”，`GL=1` 用三维。没显卡的机器上三维截图很慢：一次只跑一课，加 `W=1000 H=600` 缩小窗口，别同时开两个。近景要写 `cam.cz`（镜头对着的那一面离路中线多远），不然镜头会钻进车里；平面图看不出这个问题，近景一定要看三维截图。
 - 网址加 `?flat=1` 强制用平面画法。
 
 加一课舞台课（照启 23 抄最快）：
@@ -101,7 +103,7 @@ node test_mech.mjs # 自检
 1. `course.js` 里给这一课写 `lab: true`，`kids/problems.js` 里旧的选择题整段删掉。
 2. `kNN.html` 写 b1～b5 五段正文，`<section class="beat" id="b6"></section>` 留空，练习由 `lab.js` 填进去。要有 `#abc` 按钮和 `#abct`，字母写法放 `kNN.letters.js`。
 3. `kNN.tasks.js` 导出 `TASKS`（4 个出题函数）和 `judge(q, x)`；判对错一定要跑 `world/` 里的物理。
-4. `kNN.js` 里写场景。`view.world` 选场景：不写是直路，`cliff` 高台、`curve` 弯道、`globe` 地球、`cabin` 撞车间；每个场景认哪些东西，看 `sets.js` 里 `update` 上面那行说明。新场景要在 `view2.js` 的 `world()` 里也画一份平面的。
+4. `kNN.js` 里写场景。`view.world` 选场景：不写是直路，`cliff` 高台、`curve` 弯道、`globe` 地球、`cabin` 撞车间、`bench` 试验台（`floor` 写 `ice` / `tile` / `moon`）；每个场景认哪些东西，看 `sets.js` 里 `update` 上面那行说明。新场景要在 `view2.js` 的 `world()` 里也画一份平面的。`view.props` 是道具清单，哪个场景都能摆，种类看 `bench.js` 的 `KIND`；加一种道具要在 `bench2.js` 里也画一份。
 5. 场景可以写 `rate`（整体快慢）、`rateAt(t)`（某一瞬间特别慢）、`fmt`（时间怎么显示）、`step`（一格多少秒）；右上角的倍率自动按乘完的写。
 6. 图：默认是速度图；`xy: true` 自己定两根轴；`draw(g, w, h)` 完全自己画。速度的箭头和线用 `T.v`（绿），力用红，位置和路线用蓝，动量用 `T.p`。
 7. `test_mech.mjs` 的 `LABS` 里加上课号，再把正文里的数字写成一条自检。
