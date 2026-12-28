@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>安检机怎么看穿你的包</title>
+<style>@@CSS@@</style></head><body>
+<header><h1>安检机怎么看穿你的包</h1></header>
+<main>
+<div id="stage"><canvas id="gl"></canvas><div id="views"><div class="v" id="vA"></div></div>
+<div id="tl"><span id="hud" hidden></span></div><div id="br"><button id="eye" hidden>回到机位</button></div><div id="load">正在搭…</div></div>
+<section id="panel">
+<div id="screen" hidden><canvas id="scr" aria-label="安检机屏幕上的 X 光图"></canvas><div id="key" hidden><span class="k0">有机物</span><span class="k1">玻璃、铝</span><span class="k2">钢、铜</span></div></div>
+<div id="read" hidden></div>
+<div class="tool" data-tool="mat" hidden><button data-set="mat:none">没东西</button><button data-set="mat:water">水</button><button data-set="mat:al">铝</button><button data-set="mat:fe">钢</button></div>
+<div class="tool" data-tool="layer" hidden><button data-set="layer:one">只用一层</button><button data-set="layer:two">两层一起用</button></div>
+<div class="tool" data-tool="lap" hidden><button data-set="lap:in">电脑放包里</button><button data-set="lap:out">电脑拿出来</button></div>
+<div class="tool sl" data-tool="turn" hidden><label>转<input id="sYaw" type="range" min="0" max="180" step="1" value="0"></label><label>立起<input id="sTilt" type="range" min="0" max="90" step="1" value="0"></label><label>里外<input id="sOff" type="range" min="-0.1" max="0.1" step="0.005" value="0"></label></div>
+<div class="tool sl" data-tool="cut" hidden><label>切哪一片<input id="sCut" type="range" min="-0.225" max="0.225" step="0.001" value="0"></label></div>
+<div id="body"><p id="no"></p><h2 id="t"></h2><p id="x"></p></div>
+<div id="ctl"><div id="ticks"></div><input id="bar" type="range" min="0" max="1000" value="0" aria-label="进度"><div class="row"><button id="prev">上一步</button><button id="play">播放</button><button id="next" class="go">下一步</button><button id="deep">想深入</button></div></div>
+<div id="more" hidden><button id="close">关闭</button><div id="moreIn"></div></div></section>
+</main>
+<script type="module">@@JS@@</script></body></html>
