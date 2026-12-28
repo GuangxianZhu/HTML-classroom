@@ -116,19 +116,21 @@ export function bar(pts, r, bend = .03, n = 8, closed = false) {
 export const inst = (p, g, m, n) => { const o = new THREE.InstancedMesh(g, m, n); o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; p.add(o); return o; };
 const sprite = (text, w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); f(g, w, h, text); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 // 五幕共用的重物：原点在梁顶面。rb > 0 时下面垫马鞍形木块、加绑带
-export function weight(p, rb = 0) {
+export function weight(p, rb = 0, strap = null) {   // strap = [梁高, 梁宽]：绑带绕过方梁
+
   const m = mats(), g = new THREE.Group(), { w, h, d } = BLOCK, y0 = .05; p.add(g);
   if (rb) {
     const s = new THREE.Shape(), a = Math.asin(.055 / rb); s.moveTo(-.11, y0); s.lineTo(-.11, -.02); s.lineTo(-.055, rb * Math.cos(a) - rb); s.absarc(0, -rb, rb + .001, Math.PI / 2 + a, Math.PI / 2 - a, true); s.lineTo(.11, -.02); s.lineTo(.11, y0);
     for (const x of [-.13, .13]) { const e = new THREE.ExtrudeGeometry(s, { depth: .07, bevelEnabled: false, curveSegments: 20 }); e.rotateY(Math.PI / 2); mesh(g, e, m.timber, x - .035, 0, 0); }
     for (const x of [-.06, .06]) { const q = [[-d / 2 - .004, y0 + h + .004], [d / 2 + .004, y0 + h + .004], [d / 2 + .004, y0], [.06, -rb * 1.6], [0, -2 * rb - .005], [-.06, -rb * 1.6], [-d / 2 - .004, y0]].map(([z, y]) => V(x, y, z)); mesh(g, bar(q, .006, .02, 6, true), m.strap); }
   } else for (const x of [-.13, .13]) box(g, .07, y0, .2, m.timber, x, y0 / 2, 0);
+  const belt = new THREE.Group(); g.add(belt); if (strap) { const [H, W] = strap, e = .005; for (const x of [-.06, .06]) mesh(belt, bar([[-d / 2 - e, y0 + h + e], [d / 2 + e, y0 + h + e], [d / 2 + e, y0], [W / 2 + e, -.01], [W / 2 + e, -H - e], [-W / 2 - e, -H - e], [-W / 2 - e, -.01], [-d / 2 - e, y0]].map(([z, y]) => V(x, y, z)), .006, .02, 6, true), m.strap); }
   box(g, w, h, d, m.iron, 0, y0 + h / 2, 0, .012);
   const t = sprite(LOAD + ' kg', 512, 256, (c, W, H, s) => { c.fillStyle = '#39424a'; c.fillRect(0, 0, W, H); c.fillStyle = '#f2efe6'; c.font = '800 150px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, W / 2, H / 2 + 8, W - 40); }), pl = new THREE.MeshStandardMaterial({ map: t, metalness: .3, roughness: .6 });
   for (const s of [1, -1]) { const o = mesh(g, new THREE.PlaneGeometry(.32, .16), pl, 0, y0 + h / 2, s * (d / 2 + .001)); if (s < 0) o.rotation.y = Math.PI; o.castShadow = false; }
   const ring = mesh(g, new THREE.TorusGeometry(.04, .009, 10, 24), m.steel, 0, y0 + h + .035, 0), sling = new THREE.Group(); g.add(sling); cyl(sling, .008, 4, m.steel, 0, y0 + h + 2.08, 0); const hk = mesh(sling, new THREE.TorusGeometry(.03, .009, 8, 20, 4.6), m.steel, 0, y0 + h + .09, 0); hk.rotation.y = Math.PI / 2;
   // u 0 → 1：吊下来、放稳、钩子升走
-  g.userData.drop = (u) => { g.visible = u > 0; const e = seg(u, 0, .72); g.userData.lift = (1 - e) * 1.5; sling.visible = u < 1; sling.position.y = seg(u, .8, 1) * 3; ring.visible = true; };
+  g.userData.drop = (u) => { g.visible = u > 0; const e = seg(u, 0, .72); g.userData.lift = (1 - e) * 1.5; sling.visible = u < 1; belt.visible = u > .76; sling.position.y = seg(u, .8, 1) * 3; ring.visible = true; };
   return g;
 }
 // 发光箭头：沿折线流动。show = 露出多少（0..1），time 是真实秒数
@@ -159,3 +161,10 @@ export function world(kind, lite) {
   }
   return s;
 }
+// 摆实例的小工具；圆环形的箭头；把若干几何体并成一个
+export const placer = () => { const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(); return (o, i, x, y, z, rx = 0, ry = 0, rz = 0, k = 1) => o.setMatrixAt(i, M.compose(V(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), V(k, k, k))); };
+export const bx = (w, h, d, x, y, z, s = 1) => { const g = new THREE.BoxGeometry(w, h, d, s, 1, 1); g.translate(x, y, z); return g; };
+export const cy = (r, h, x, y, z, ax = 'y', n = 20) => { const g = new THREE.CylinderGeometry(r, r, h, n); if (ax === 'x') g.rotateZ(Math.PI / 2); if (ax === 'z') g.rotateX(Math.PI / 2); g.translate(x, y, z); return g; };
+export const join = (a) => mergeGeometries(a.map((g) => { const o = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(o.attributes)) if (!['position', 'normal', 'uv'].includes(k)) o.deleteAttribute(k); o.clearGroups(); return o; }));
+export const arrowGeo = (l = .16, r = .012) => { const a = new THREE.ConeGeometry(r * 2.6, l * .4, 16), b = new THREE.CylinderGeometry(r, r, l * .6, 12); a.translate(0, -l * .2, 0); b.translate(0, -l * .7, 0); return join([a, b]); };   // 尖端在原点，指向 +y
+export const over = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthTest: false, depthWrite: false, toneMapped: false, fog: false });

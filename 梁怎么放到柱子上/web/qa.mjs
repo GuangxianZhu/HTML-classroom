@@ -1,16 +1,18 @@
 // 逐步截图，查报错、文字溢出、标签互相盖住。node qa.mjs 输出目录 phone|pc [只查哪几张，如 1-0,4-short]；playwright 用 PLAYWRIGHT 指过去
+// CHECK=1 只查排版和报错、不截图（画面用很低的分辨率，标签位置不变），两种尺寸全查约一分钟；NEW=1 跳过已经有的截图
 import { createRequire } from 'node:module';
-import { mkdirSync } from 'node:fs';
-const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright'), [out = 'qa', dev = 'phone', only] = process.argv.slice(2); mkdirSync(out, { recursive: true });
+import { existsSync, mkdirSync } from 'node:fs';
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright'), [out = 'qa', dev = 'phone', only] = process.argv.slice(2); mkdirSync(out, { recursive: true }); let seen = 0;
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), pg = await b.newPage({ viewport: dev === 'pc' ? { width: 1280, height: 760 } : { width: 390, height: 780 } }), bad = [];
 pg.on('pageerror', (e) => bad.push('报错 ' + e.message)); pg.on('console', (m) => { if (m.type() === 'error') bad.push('console ' + m.text()); });
-await pg.goto(new URL('../index.html?still=1' + (process.env.FULL ? '' : '&lite=1&dpr=' + (dev === 'pc' ? .45 : .8)), import.meta.url).href); await pg.waitForFunction('window.__ready', null, { timeout: 90000 });
+await pg.goto(new URL('../index.html?still=1' + (process.env.FULL ? '' : '&lite=1&dpr=' + (process.env.CHECK ? .08 : dev === 'pc' ? .45 : .8)), import.meta.url).href); await pg.waitForFunction('window.__ready', null, { timeout: 90000 });
 const jobs = await pg.evaluate(() => __beam.PAGES.filter((a) => a.ready).flatMap((a) => [[a.id, null, a.steps], ...(a.faults || []).map((f) => [a.id, f.id, f.steps])]).flatMap(([id, f, L]) => L.flatMap((s, k) => [.55, 1].map((u) => [id, f, k, u]))));
-if (!only) { await pg.screenshot({ path: `${out}/${dev}-home.jpg`, type: 'jpeg', quality: 80 }); }
+if (!only || only.includes('all')) { await pg.evaluate(() => __beam.open('all')); const H = await pg.evaluate(() => { const e = document.querySelector('#all'); if (e.scrollWidth > e.clientWidth) return -1; return e.scrollHeight; }); if (H < 0) bad.push('总对比横向溢出'); for (let i = 0, y = 0; y < H && i < 6; i++, y += 640) { await pg.evaluate((y) => { document.querySelector('#all').scrollTop = y; }, y); if (!process.env.CHECK) await pg.screenshot({ path: `${out}/${dev}-all${i}.jpg`, type: 'jpeg', quality: 80 }); } await pg.evaluate(() => __beam.open('')); }
+if (!only || only.includes('home')) { if (!process.env.CHECK) await pg.screenshot({ path: `${out}/${dev}-home.jpg`, type: 'jpeg', quality: 80 }); }
 for (const [id, f, k, u] of jobs) {
-  const n = `${id}${f ? '-' + f : ''}-${k + 1}${u < 1 ? 'a' : 'b'}`; if (only && !only.split(',').some((o) => n.startsWith(o))) continue; const t = Date.now();
+  const n = `${id}${f ? '-' + f : ''}-${k + 1}${u < 1 ? 'a' : 'b'}`; if (only && !only.split(',').some((o) => n.startsWith(o))) continue; if (process.env.NEW && existsSync(`${out}/${dev}-${n}.jpg`)) continue; const t = Date.now();
   await pg.evaluate((a) => __beam.snap(...a), [id, f, k, u]);
   const o = await pg.evaluate(() => { const r = [], B = document.querySelector('#body'); if (B.scrollHeight > B.clientHeight + 1) r.push(`正文要滚动 ${B.scrollHeight}>${B.clientHeight}`); if (document.documentElement.scrollWidth > innerWidth) r.push('整页横向溢出'); for (const e of document.querySelectorAll('#panel button')) if (e.offsetParent && !e.closest('#more') && (e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > innerWidth)) r.push('按钮溢出 ' + e.textContent); const L = [...document.querySelectorAll('.labels span,#tl span,#br button,.cap')].filter((e) => e.offsetParent).map((e) => [e.textContent, e.getBoundingClientRect()]); L.forEach(([a, p], i) => L.slice(i + 1).forEach(([c, q]) => { if (p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom) r.push(`重叠 ${a} / ${c}`); })); return r; });
-  if (o.length) bad.push(n + ' ' + o.join('; ')); await pg.screenshot({ path: `${out}/${dev}-${n}.jpg`, type: 'jpeg', quality: 80 }); console.log(n, Date.now() - t, 'ms', await pg.evaluate(() => __beam.S.r.info.render.calls + ' calls ' + __beam.S.r.info.render.triangles));
+  if (o.length) bad.push(n + ' ' + o.join('; ')); if (process.env.CHECK) { seen++; continue; } await pg.screenshot({ path: `${out}/${dev}-${n}.jpg`, type: 'jpeg', quality: 80 }); console.log(n, Date.now() - t, 'ms', await pg.evaluate(() => __beam.S.r.info.render.calls + ' calls ' + __beam.S.r.info.render.triangles));
 }
-console.log(bad.length ? bad.join('\n') : '没有报错、溢出、重叠'); await b.close(); process.exit(bad.length ? 1 : 0);
+if (seen) console.log(dev, '查了', seen, '个画面'); console.log(bad.length ? bad.join('\n') : '没有报错、溢出、重叠'); await b.close(); process.exit(bad.length ? 1 : 0);
