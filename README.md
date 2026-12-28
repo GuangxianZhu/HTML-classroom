@@ -9,6 +9,12 @@
 
 想下载到手机上断网看：[离线网页合集](https://guangxianzhu.github.io/HTML-classroom/offline-html/)，一个项目一个文件，压小了，也能一次全下 · [说明](offline-html/)
 
+### [梁怎么放到柱子上：从绳子到钢筋](https://guangxianzhu.github.io/HTML-classroom/%E6%A2%81%E6%80%8E%E4%B9%88%E6%94%BE%E5%88%B0%E6%9F%B1%E5%AD%90%E4%B8%8A/index.html)
+
+一根横梁怎么停在柱子上不掉下来？压上同一块 200 公斤的铁，看重量怎么走到地里，再故意省一步，看它怎么坏。绑扎和钢筋混凝土两幕已经能看，木结构、砖房、钢架制作中 · [源码和说明](%E6%A2%81%E6%80%8E%E4%B9%88%E6%94%BE%E5%88%B0%E6%9F%B1%E5%AD%90%E4%B8%8A/)
+
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E6%A2%81%E6%80%8E%E4%B9%88%E6%94%BE%E5%88%B0%E6%9F%B1%E5%AD%90%E4%B8%8A/index.html"><img src="docs/previews/beam-column.webp" width="360" alt="梁怎么放到柱子上：绳子绑扎、梁滑落、钢筋混凝土浇筑、接头断开"></a>
+
 ### [EUV 光刻机拆解：跟着一束光走一遍](https://guangxianzhu.github.io/HTML-classroom/EUV%E5%85%89%E5%88%BB%E6%9C%BA%E6%8B%86%E8%A7%A3/index.html)
 
 激光打锡滴，亮起 EUV 光，反射 11 次，最后印到晶圆上。8 大块、29 个关键部件，能剖开、拆开、点开看；还能自己把锡滴打歪、换光圈、换台子、往真空腔里放空气 · [源码和说明](EUV%E5%85%89%E5%88%BB%E6%9C%BA%E6%8B%86%E8%A7%A3/)
