@@ -1,9 +1,11 @@
 // 自检：网格封闭、厚度算得对、颜色分得开、东西不出包不互相插、文案里的数字和说法站得住。node test.mjs
-import { Matrix4 } from 'three';
+import { Matrix4, Vector3, Box3, Euler } from 'three';
 import { G, HALF, MK, one, read, zeff, kind } from './src/core.js';
 import { scan, slice, rowOf, V0 } from './src/scan.js';
 import { makeParts, flat, place, IX, ITEMS, INBAG, lapInBag, BAG } from './src/items.js';
-import { STEPS } from './src/steps.js';
+import { STEPS, span } from './src/steps.js';
+import { W, chi, field, signal, reach, ballSignal, DROP, METAL, table } from './src/coil.js';
+import { CARRY, LIM, route, sense, heard, wandAt, shirt, pants, arm, hand, face } from './src/person.js';
 import { edge } from './src/machine.js';
 let bad = 0; const ok = (c, m) => { console.log(c ? '过' : '错', m); if (!c) bad++; }, P = makeParts(), T = (x, y = 0, z = 0) => new Matrix4().makeTranslation(x, y, z), Y = G.belt;
 { let open = [], flip = []; for (const [k, L] of Object.entries(P)) for (const p of L) { const f = flat(p.g), m = new Map(); let v = 0; for (let i = 0; i < f.length; i += 9) { const q = [0, 3, 6].map((j) => [0, 1, 2].map((a) => Math.round(f[i + j + a] * 1e6)).join()); const [a, b, c, d, e, g, h, j, l] = f.subarray(i, i + 9); v += a * (e * l - g * j) - b * (d * l - g * h) + c * (d * j - e * h); if (new Set(q).size < 3) continue; for (let s = 0; s < 3; s++) { const x = q[s] + '|' + q[(s + 1) % 3]; m.set(x, (m.get(x) || 0) + 1); } } for (const [q, c] of m) { const [a, b] = q.split('|'); if ((m.get(b + '|' + a) || 0) !== c) { open.push(k + ' ' + p.m + ' ' + (p.look || '')); break; } } if (v <= 0) flip.push(k + ' ' + p.m); } ok(!open.length, '每个零件的网格都封闭 ' + open); ok(!flip.length, '没有翻面的零件 ' + flip); }
@@ -19,5 +21,19 @@ ok(kind(avg(im, 'bottle').z) === 0 && kind(avg(im, 'apple').z) === 0, '水瓶和
 { // 东西都在包里、互不相插：逐片切开，看同一点有没有两样东西
   const M = new Matrix4(), L = [...INBAG, 'laptop']; let hit = new Set(), out = new Set(); for (let x = -.225; x < .226; x += .009) { const occ = new Map(); for (const id of L) { const parts = place(P, id, id === 'laptop' ? lapInBag() : M).filter((p) => p.k > 0).map((p) => ({ ...p, k: 1 })), s = slice(parts, x, { step: .002 }); for (let i = 0; i < s.w * s.h; i++) { let v = 0; for (let m = 0; m < s.M; m++) v += s.D[i * s.M + m]; if (v > .5) { if (occ.has(i)) hit.add(occ.get(i) + '/' + id); occ.set(i, id); const y = (Math.floor(i / s.w) + .5) * .002, z = -.24 + (i % s.w + .5) * .002; if ((Math.abs(x / BAG.a) ** 4 + Math.abs((y - BAG.y) / BAG.b) ** 4 + Math.abs(z / BAG.c) ** 4) > 1.03) out.add(id); } } } } ok(!hit.size, '包里的东西互不相插 ' + [...hit]); ok(!out.size, '没有东西戳出背包 ' + [...out]); }
 { const k = (p) => (p[1] - G.src.z) / (p[0] - G.src.y), lo = k(edge(0)), hi = k(edge(1)), H = G.belt + G.vp - G.src.y; ok(lo * H + G.src.z <= -.26 && hi * H + G.src.z >= .32, 'L 形探测器接得住整张图'); }
+// ---------- 手持探测器 ----------
+{ const near = (a, b, e) => Math.abs(a - b) < e, a = chi(.015, 100, 1e-3), b = chi(.015, 1, 1e12); ok(near(a[0], 2 * 99 / 102, 1e-3) && near(b[0], -1, 1e-3), `金属球公式的两个极端：只导磁 ${a[0].toFixed(3)}，导电极好 ${b[0].toFixed(3)}`); }
+{ const r = field(0, 2, 0)[1] / field(0, 4, 0)[1], S = (y) => signal('fe', .015, [0, y, 0]); ok(Math.abs(r - 8) < .1, `很远处距离翻倍，磁场剩 1/${r.toFixed(2)}`); ok(Math.abs(S(2) / S(4) - 64) < 2, `信号剩 1/${(S(2) / S(4)).toFixed(1)}（文案写约 1/64）`); }
+ok(Math.abs(reach('fe') - W.near) < 1e-4 && reach('al') > reach('fe'), `钢球 ${(reach('fe') * 100).toFixed(1)} 厘米开始响，铝球 ${(reach('al') * 100).toFixed(1)} 厘米`); ok(ballSignal('pe', 0) < .001 && ballSignal('water', 0) < .001, '塑料和水贴着外壳也不响'); ok(DROP === Math.round(ballSignal('fe', .05) / ballSignal('fe', .1)), `5 → 10 厘米剩 1/${DROP}`);
+{ const R = Array.from({ length: 201 }, (_, i) => sense(...route(i / 200))), top = CARRY.map((_, j) => Math.max(...R.map((r) => r[j]))); ok(top.slice(0, 3).every((v) => v > 2) && top[3] < .001, '自动扫一遍：手表、皮带扣、钥匙都响，纸巾不响 ' + top.map((v) => v.toFixed(1))); ok(heard(1).size === 3, '读数里三样都找到'); const q = CARRY[3].p; ok(Math.max(...sense(q[0], q[1] - .02)) < 1, '停在纸巾那里是安静的'); }
+{ // 探测器不碰身体：正反两面的外形上取点，都要在人外面
+  let lo = 9; const v = new Vector3(), all = (x, y, z) => Math.min(shirt(x, y, z), pants(x, y, z), arm(Math.abs(x), y, z), hand(Math.abs(x), y, z), face(x, y, z)); const spots = [...Array.from({ length: 41 }, (_, i) => route(i / 40))]; for (let x = -LIM.x; x <= LIM.x; x += .12) for (let y = LIM.y0; y <= LIM.y1; y += .115) spots.push([x, y]); for (const [x, y] of spots) { const M = wandAt(x, y); for (let a = -.3; a <= .113; a += .03) { const w = a < -.12 ? .0195 : .0415; for (const z of [-w, 0, w]) { v.set(a, -W.t / 2, z).applyMatrix4(M); lo = Math.min(lo, all(v.x, v.y, v.z)); } } } ok(lo > 0, `探测器在能拖到的地方都不碰身体，最近 ${(lo * 1000).toFixed(1)} 毫米`); }
+{ // 口袋里的东西在裤子里面
+  for (const c of CARRY.slice(2)) ok(pants(...c.p) < -.008, `${c.t} 在裤子表面里面 ${(-pants(...c.p) * 1000).toFixed(0)} 毫米`); }
+{ // 整串钥匙和整包纸巾的每个角都不戳出裤子
+  let hi = -9; const v = new Vector3(), chk = (c, rx, ry) => { v.applyMatrix4(new Matrix4().makeRotationFromEuler(new Euler(rx, ry, 0))); hi = Math.max(hi, pants(v.x + c.p[0], v.y + c.p[1], v.z + c.p[2])); }; for (const p of P.keys) { const g = p.g.clone().translate(-.171, -.05, -.088).rotateX(Math.PI / 2).attributes.position; for (let i = 0; i < g.count; i++) { v.fromBufferAttribute(g, i); chk(CARRY[2], -.1, -.5); } } for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) { v.set(x * .025, y * .0425, z * .009); chk(CARRY[3], -.12, .5); } ok(hi < 0, `口袋里的东西没有戳出来，离布最近 ${(-hi * 1000).toFixed(1)} 毫米`); }
+{ // 桌上那包：金属的位置和模型对得上；下面没有金属的东西不算
+  const bb = (id) => { const b = new Box3(); for (const p of P[id]) if (p.look !== 'apple' && !['pe', 'pet', 'water'].includes(p.m)) b.union(new Box3().setFromBufferAttribute(p.g.attributes.position)); return b.expandByScalar(.004); }; const out = METAL.filter((m) => { const b = bb(m.id); return [m.a, m.b].some((q) => q[0] < b.min.x || q[0] > b.max.x || q[2] < b.min.z || q[2] > b.max.z); }).map((m) => m.id); ok(!out.length, '四样金属的位置和模型一致 ' + out); ok(['bottle', 'apple'].every((k) => bb(k).isEmpty()), '水瓶和苹果里没有金属'); const top = METAL.map((_, j) => Math.max(...Array.from({ length: 60 }, (_, i) => table(-.29 + i * .01)[j]))); ok(top.every((v) => v > 1), '扫过桌面，四样都够得到报警线 ' + top.map((v) => v.toFixed(1))); }
+{ const c = [0, 1, 2].map((p) => span(p)); ok(c[0][0] === 0 && c[0][1] === c[1][0] && c[1][1] === c[2][0] && c[2][1] === STEPS.length, '三个部分首尾相接 ' + JSON.stringify(c)); }
 ok(STEPS.every((s) => s.x.replace(/<[^>]+>/g, '').length <= 90), '每步文字不超过 90 字'); ok(STEPS.every((s) => (s.scene || 'main') && s.view.length === 7), '每步都有机位');
 console.log(bad ? `有 ${bad} 项不对` : '全部通过'); process.exit(bad ? 1 : 0);

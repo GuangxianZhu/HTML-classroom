@@ -11,9 +11,9 @@
 
 ### [安检机：怎么看穿你的包](https://guangxianzhu.github.io/HTML-classroom/%E5%AE%89%E6%A3%80%E6%9C%BA/index.html)
 
-跟着一个背包过机场安检：X 光射出一把扇子，图一列一列长出来，两层探测器一比就有了颜色。可以点图认东西、把电脑压在水瓶上再拿开、转动背包看图怎么变 · [源码和说明](%E5%AE%89%E6%A3%80%E6%9C%BA/)
+跟着一个背包过机场安检：X 光射出一把扇子，图一列一列长出来，两层探测器一比就有了颜色。可以点图认东西、把电脑压在水瓶上再拿开、转动背包看图怎么变。还有手持探测器：拆开看线圈，再拖着它扫一个人，听它在哪里响 · [源码和说明](%E5%AE%89%E6%A3%80%E6%9C%BA/)
 
-<a href="https://guangxianzhu.github.io/HTML-classroom/%E5%AE%89%E6%A3%80%E6%9C%BA/index.html"><img src="docs/previews/baggage-scanner.webp" width="360" alt="传送带安检机：外壳变透明、扇形 X 光、彩色 X 光图、开包、CT 切面"></a>
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E5%AE%89%E6%A3%80%E6%9C%BA/index.html"><img src="docs/previews/baggage-scanner.webp" width="360" alt="传送带安检机和手持探测器：扇形 X 光、彩色 X 光图、开包、CT 切面、磁场和涡流、扫描一个人"></a>
 
 ### [梁怎么放到柱子上：从绳子到钢架](https://guangxianzhu.github.io/HTML-classroom/%E6%A2%81%E6%80%8E%E4%B9%88%E6%94%BE%E5%88%B0%E6%9F%B1%E5%AD%90%E4%B8%8A/index.html)
 

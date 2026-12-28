@@ -1,6 +1,12 @@
 # 安检机怎么看穿你的包
 
-机场那种传送带安检机，跟着一个背包走一遍：X 光从哪来、图怎么一列一列长出来、颜色是怎么涂上去的、为什么要把电脑拿出来。给零基础的人看，手机和电脑都能用。
+机场的两种安检设备，分三部分，页面右上角可以直接跳：
+
+- **传送带**（11 步）：跟着一个背包走一遍，X 光从哪来、图怎么一列一列长出来、颜色是怎么涂上去的、为什么要把电脑拿出来。
+- **手持**（5 步）：一圈线圈怎么隔着衣服知道有金属，再自己拖着它扫一个人。
+- **对照**（1 步）：同一包东西，两台机器各看见什么。
+
+给零基础的人看，手机和电脑都能用。
 
 | 里面有什么 | 一条缝射出一把扇子 |
 |---|---|
@@ -18,13 +24,25 @@
 |---|---|
 | ![开包](preview/check.jpg) | ![CT](preview/ct.jpg) |
 
+| 手持探测器拆开 | 钥匙里冒出涡流 |
+|---|---|
+| ![拆开](preview/wand.jpg) | ![涡流](preview/eddy.jpg) |
+
+| 离远一点，信号掉得很快 | 拖着它扫一个人 |
+|---|---|
+| ![距离](preview/distance.jpg) | ![扫人](preview/person.jpg) |
+
+| 同一包东西，两台各看见什么 |
+|---|
+| ![对照](preview/both.jpg) |
+
 ## 怎么打开
 
 - **手机 / 电脑**：<https://guangxianzhu.github.io/HTML-classroom/%E5%AE%89%E6%A3%80%E6%9C%BA/index.html>
 - **Windows**：双击 `启动.bat`，先从 `main` 拉更新，再用默认浏览器打开。
 - **离线**：`index.html` 是单文件，双击就能看。
 
-## 十一步
+## 传送带，十一步
 
 | 步 | 内容 | 能动手的 |
 |---|---|---|
@@ -37,7 +55,18 @@
 | 10 | 推到旁边开包，找到图里那把剪刀 | |
 | 11 | CT 机转着圈拍，出一片一片的切面 | 拖着选哪一片 |
 
-网址后面加 `#步号` 直接打开，例如 `#7`。
+## 手持和对照
+
+| 步 | 内容 | 能动手的 |
+|---|---|---|
+| 12 | 拆开外壳：线圈、电路板、蜂鸣器、电池 | 合上 / 拆开 |
+| 13 | 线圈里的电来回跑，周围的磁场跟着变 | 拖进度、转视角 |
+| 14 | 钥匙靠近，里面冒出涡流和反着来的小磁场 | 拖进度、转视角 |
+| 15 | 信号过了报警线就响，离远了掉得很快 | 换钢、铝、塑料、水；拖距离；开关声音 |
+| 16 | 扫一个人 | 在画面上拖动探测器；看口袋里面；开关声音 |
+| 17 | 同一包东西，上面 X 光图、下面手持的信号，左右对齐 | 拖进度 |
+
+网址后面加 `#步号` 直接打开，例如 `#7`、`#16`。声音只在播放或动手时响，停着不会一直响。
 
 ## 改和打包
 
@@ -52,14 +81,18 @@ Windows 双击 `重新打包.bat`，要装 Node.js 22 以上。`index.html` 是�
 | `web/src/core.js` | **唯一的数字来源**：机器尺寸 `G`、材料系数 `MAT`、两层探测器、猜材料 `zeff`、上色 `color` |
 | `web/src/scan.js` | X 光引擎：`scan` 一列一列切三角网、累加厚度；`cutLines` 是三维里那圈红线；`slice` 是 CT 切面。只用 CPU，Node 里也能跑 |
 | `web/src/items.js` | 包、托盘、七样东西；三维和 X 光用同一份网格 |
-| `web/src/steps.js` | 十一步的文字、机位、标签、小工具，“想深入”和依据 |
+| `web/src/coil.js` | **手持的数字来源**：尺寸、线圈磁场 `field`、金属球的反应 `chi`、报警线 `signal`、桌上那包金属的位置 `METAL` |
+| `web/src/wand.js` | 手持探测器的模型、磁场线、涡流、放大 4 倍的演示台 |
+| `web/src/person.js` | 被检查的人（距离场 + 表面网，打开那一步时现场生成）、身上的东西 `CARRY`、自动扫描路线、`depth` 让探测器不碰到身体 |
+| `web/src/hand.js` | 手持和对照的画面、读数、两张图、声音 |
+| `web/src/steps.js` | 每一步的文字、机位、标签、小工具，“想深入”和依据；`p` 是第几部分（不写 = 传送带），`PART` 是三个部分的名字 |
 | `web/src/machine.js` | 安检机、滚筒台、操作台、环境 |
 | `web/src/extra.js` | 放大的双层探测器、CT 机 |
 | `web/src/main.js` | 时间轴、屏幕、点选、滑块；画面只由（步、进度、手动开关）决定，不存状态 |
 | `web/src/stage.js` | 渲染、机位过渡、标签摆放 |
-| `web/test.mjs` | 自检：网格封闭、厚度和公式一致、颜色分得开、东西不互插也不戳出包、文案里的说法站得住 |
+| `web/test.mjs` | 自检：网格封闭、厚度和公式一致、颜色分得开、东西不互插也不戳出包、金属球公式的极端情况、探测器不碰身体、口袋里的东西不戳出来、文案里的说法站得住 |
 | `web/qa.mjs` | 逐步截图，查报错、溢出、标签重叠：`node qa.mjs 输出目录 phone`（或 `pc`、`small`），后面可加只查哪几步 |
-| `web/live.mjs` | 把按钮、滑块、点图真点一遍 |
+| `web/live.mjs` | 把按钮、滑块、点图、拖探测器真点一遍 |
 | `web/preview.mjs` | 重出 `preview/` 和首页动图 |
 
 单位是米，x 沿皮带、y 向上、z 朝观众，X 光那条缝在 x = 0。
@@ -73,5 +106,7 @@ Windows 双击 `重新打包.bat`，要装 Node.js 22 以上。`index.html` 是�
 - 配色是常见的橙、绿、蓝，各厂家有差别。
 - 只放日常物品，不讲怎么躲过检查。
 - CT 画面是直接切模型得到的，没有做图像重建。
+- 手持探测器：每样金属当成一个大小差不多的球来算，线圈大小按外形估算；报警线定在“直径 3 厘米的钢球离外壳 8 厘米开始响”，是本课取值，真机可以调。真机电路有好几种做法，有的要动着扫才响。
+- 磁场线没有画出被金属挤开的样子；对照那一步没算背包的金属拉链。
 
-参考：[NIST 衰减系数表](https://physics.nist.gov/PhysRefData/XrayMassCoef/tab3.html)、[扇形 X 光和 L 形探测器](https://patents.google.com/patent/US4817121A/en)、[光电开关和铅帘](https://patents.google.com/patent/US4020346)、[前后两层探测器](https://patents.google.com/patent/US10345479)、[CT 安检机](https://tsa.gov/computed-tomography)。
+参考：[NIST 衰减系数表](https://physics.nist.gov/PhysRefData/XrayMassCoef/tab3.html)、[扇形 X 光和 L 形探测器](https://patents.google.com/patent/US4817121A/en)、[光电开关和铅帘](https://patents.google.com/patent/US4020346)、[前后两层探测器](https://patents.google.com/patent/US10345479)、[CT 安检机](https://tsa.gov/computed-tomography)、[线圈做在电路板上的手持探测器](https://patents.google.com/patent/US5863445)、[手持探测器标准](https://www.ojp.gov/pdffiles1/nij/200330.pdf)、[金属球在交变磁场里的反应](https://winnspace-green.uwinnipeg.ca/handle/10680/1583)。
