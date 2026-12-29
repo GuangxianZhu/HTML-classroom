@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>真空感应熔炼炉：从头炼一炉</title>
+<style>@@CSS@@</style></head><body>
+<header><h1>真空感应熔炼炉</h1><nav id="nav" aria-label="章节"></nav><button id="big" aria-pressed="false">大字</button></header>
+<main>
+<div id="stage"><canvas id="gl" aria-label="真空感应熔炼炉三维模型，可以拖动旋转、双指缩放、点零件"></canvas><div id="load">正在搭炉子…</div>
+<div id="gauge" aria-live="off"><div><span>时间</span><b id="g-t"></b></div><div><span>炉内压力</span><b id="g-p"></b></div><div><span>料温</span><b id="g-T"></b></div><div><span>功率</span><b id="g-k"></b></div></div>
+<div id="cap" hidden></div><div id="tip" hidden></div>
+<div id="dock"><div id="tools"><button data-t="play" class="go">播放</button><button data-t="cut">剖开</button><button data-t="tags">名字</button><button data-t="home">回正</button></div>
+<div id="rec"><canvas id="chart" role="slider" tabindex="0" aria-label="一炉的时间，左右拖动" aria-valuemin="0" aria-valuemax="262"></canvas></div></div></div>
+<section id="panel"><div id="body"></div><footer><button id="prev">上一步</button><button id="next">下一步</button></footer></section>
+</main>
+<script type="module">@@JS@@</script></body></html>

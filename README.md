@@ -9,6 +9,12 @@
 
 想下载到手机上断网看：[离线网页合集](https://guangxianzhu.github.io/HTML-classroom/offline-html/)，一个项目一个文件，压小了，也能一次全下 · [说明](offline-html/)
 
+### [真空感应熔炼炉：从头炼一炉](https://guangxianzhu.github.io/HTML-classroom/%E7%9C%9F%E7%A9%BA%E6%84%9F%E5%BA%94%E7%86%94%E7%82%BC%E7%82%89/index.html)
+
+500 kg 真空感应炉整台剖开：三台泵接力抽真空，料篮从气闸送进去，坩埚绕着炉嘴翻过来，钢液过挡渣墙和过滤片浇成三支锭子。拖着记录曲线走，拖到哪，炉子就动到哪。最后有一张检查表，请懂行的师傅逐条打勾打叉 · [源码和说明](%E7%9C%9F%E7%A9%BA%E6%84%9F%E5%BA%94%E7%86%94%E7%82%BC%E7%82%89/)
+
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E7%9C%9F%E7%A9%BA%E6%84%9F%E5%BA%94%E7%86%94%E7%82%BC%E7%82%89/index.html"><img src="docs/previews/vim-furnace.webp" width="360" alt="真空感应熔炼炉剖面：抽真空、熔化、加第二篮料、精炼、倾翻浇注、锭模车退出"></a>
+
 ### [蒸汽机：一台能启停、能调速的老机器](https://guangxianzhu.github.io/HTML-classroom/%E8%92%B8%E6%B1%BD%E6%9C%BA/index.html)
 
 卧式单缸蒸汽机加一台铜锅炉。启停、调速，看连杆推着飞轮转；停久了锅炉憋压，安全阀会自己喷汽。灯光、漆色和做旧程度都能换 · [源码和说明](%E8%92%B8%E6%B1%BD%E6%9C%BA/)

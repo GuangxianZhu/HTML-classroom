@@ -1,0 +1,24 @@
+// 真点一遍：node live.mjs pc|phone [a|b|c]。a = 每页的按钮和滑块，b = 播放、拖曲线、点零件、鼠标转，c = 师傅检查；互不相干，可以同时跑
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright'), dev = process.argv[2] || 'pc', part = process.argv[3] || 'abc';
+const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), pg = await b.newPage({ viewport: dev === 'pc' ? { width: 860, height: 420 } : { width: 375, height: 600 } }); pg.setDefaultTimeout(60000);
+const bad = []; let n = 0; const ok = (c, s) => { n++; if (!c) bad.push(s); }, E = (f) => pg.evaluate(f); pg.on('pageerror', (e) => bad.push('报错 ' + e.message));
+await pg.goto(new URL('../index.html?still=1&lite=1&dpr=.3', import.meta.url).href); await pg.waitForFunction('window.__ready');
+if (part.includes('a')) for (let i = 0; i < 12; i++) {
+  await E(`document.querySelectorAll('#nav button')[${i}].click()`); ok(await E(`document.querySelector('#body h2').textContent === __vim.STEPS[${i}].title`), i + ' 没打开'); const c = await E(`document.querySelectorAll('#body button').length`);
+  n += await E(`(() => { let k = 0; for (let j = 0; j < ${Math.min(c, 40)}; j++) { const e = document.querySelectorAll('#body button')[j]; if (e && e.id !== 'ck-copy') { e.click(); k++; } } for (const e of document.querySelectorAll('#body input')) for (const v of [e.min, (+e.min + +e.max) / 2, e.max]) { e.value = v; e.oninput(); k++; } for (const t of ['cut', 'tags', 'tags', 'home', 'cut', 'play', 'play']) { document.querySelector('[data-t=' + t + ']').click(); k++; } return k; })()`);
+  await E('__vim.run(.1, .1)'); ok(await E(`!/NaN|undefined|Infinity/.test(document.body.innerText)`), i + ' 有坏数字');
+}
+if (part.includes('b')) {
+  await E(`__vim.go(0); document.querySelector('#run').click()`); await E(`(() => { const S = __vim.S, r = S.r.render; S.r.render = () => {}; __vim.run(130, .1); S.r.render = r; })()`); ok(await E('__vim.cur.t >= 261.9 && !__vim.cur.play'), '从头炼一炉没放完 ' + await E('__vim.cur.t'));
+  for (const i of [3, 4, 5, 6, 7, 8]) { await E(`__vim.go(${i}); document.querySelector('#run').click()`); ok(await E('__vim.cur.play'), i + ' 没播'); await E(`(() => { const S = __vim.S, r = S.r.render; S.r.render = () => {}; __vim.run(60, .1); S.r.render = r; })()`); ok(await E('Math.abs(__vim.cur.t - __vim.cur.range[1]) < .1'), i + ' 没放完'); }
+  await E('__vim.go(7)'); const r = await pg.locator('#chart').boundingBox(); await pg.mouse.move(r.x + r.width * .4, r.y + 40); await pg.mouse.down(); await pg.mouse.move(r.x + r.width * .6, r.y + 40, { steps: 2 }); await pg.mouse.up(); ok(await E('__vim.S.s.tilt > .5 && __vim.S.s.M < 450'), '拖曲线没反应'); ok(await E(`document.querySelector('#r-a').textContent !== '0°'`), '倾角没更新');
+  await E('__vim.snap(1)'); const g = await pg.locator('#gl').boundingBox(), hit = {}; for (const [x, y] of [[.5, .4], [.45, .35], [.42, .4], [.6, .4], [.63, .45], [.5, .62]]) { const q = await E(`__vim.S.pick(${g.x + g.width * x}, ${g.y + g.height * y})`); if (q) hit[q] = 1; } console.log('点到', Object.keys(hit).join(' ')); ok(Object.keys(hit).length >= 2, '点不到零件');
+  const p0 = await E('__vim.S.cam.position.x'); await pg.mouse.move(g.x + g.width * .92, g.y + g.height * .3); await pg.mouse.down(); await pg.mouse.move(g.x + g.width * .92 - 80, g.y + g.height * .3, { steps: 3 }); await pg.mouse.up(); await E('__vim.run(.2, .1)'); ok(await E('__vim.S.cam.position.x') !== p0, '拖不动');
+}
+if (part.includes('c')) {
+  await E(`__vim.go(10)`); await E(`(() => { const q = (i, a) => document.querySelector('.chk[data-i="' + i + '"] [data-a=' + a + ']').click(); q(0, 'ok'); q(1, 'no'); q(2, 'q'); const t = document.querySelector('.chk[data-i="1"] textarea'); t.value = '轴心在中间'; t.oninput(); const a = document.querySelector('#ck-all'); a.value = '缺防爆阀'; a.oninput(); })()`);
+  const s = await E('__vim.report()'); ok(/不对/.test(s) && /轴心在中间/.test(s) && /缺防爆阀/.test(s) && /打勾的：1/.test(s), '报告不对'); await E(`document.querySelector('#ck-copy').click()`); await pg.waitForTimeout(300); ok(await E(`/复制/.test(document.querySelector('#ck-m').textContent)`), '复制没提示');
+  await pg.reload(); await pg.waitForFunction('window.__ready'); await E('__vim.go(10)'); ok(await E(`document.querySelector('.chk[data-i="1"] textarea').value === '轴心在中间'`), '刷新后丢了'); ok(await E(`/3 \\/ /.test(document.querySelector('#ck-n').textContent)`), '计数不对'); await E(`document.querySelector('#ck-f [data-k=left]').click()`); ok(await E(`!document.querySelector('.chk[data-i="0"]')`), '筛选不对'); await pg.click('#big'); ok(await E(`getComputedStyle(document.documentElement).fontSize === '20px'`), '大字没生效'); ok(await E('document.documentElement.scrollWidth <= innerWidth'), '大字溢出');
+}
+console.log(bad.length ? [...new Set(bad)].join('\n') : `${dev} ${part}：${n} 项都过`); await Promise.race([b.close(), new Promise((r) => setTimeout(r, 2000))]); process.exit(bad.length ? 1 : 0);
