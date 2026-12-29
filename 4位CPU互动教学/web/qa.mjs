@@ -2,22 +2,16 @@
 // 不在本目录装 playwright 时用 PLAYWRIGHT 指过去，浏览器路径用 CHROME。
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
+import { PLAY } from './qa-play.mjs';
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright-core');
 const [, , out = 'shots', dev = 'phone'] = process.argv;
 fs.mkdirSync(out, { recursive: true });
-const x = (k, n) => Array(n).fill(k);
-export const PLAY = {
-  wire: ['a', 'a'], bits: ['b0', 'b1', 'b1', 'v=15'], gate: ['a', 'b', 'a', 'b', 'a'], half: ['b'],
-  add: [...x('next', 4), 'a2', 'a3', ...x('next', 4)], sub: x('b+', 4), mux: ['s', 's=0'], clock: ['clk', 'we', 'clk', 'x+'],
-  addr: ['A0', 'B1'], hand: ['pre0', 'clk', 'pre1', 'clk', 'pre2', 'clk'], instr: ['r2', 'i15'],
-  ld: [...x('next', 5), 'c1', ...x('next', 5)], addi: [...x('next', 5), 'c1', ...x('next', 5), 'c2', ...x('next', 5)],
-  disp: [...x('next', 5), 'c1', ...x('next', 5)], pc: x('next', 25),
-};
 const b = await chromium.launch({ executablePath: process.env.CHROME });
 const pg = await b.newPage(dev === 'phone' ? { viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true } : { viewport: { width: 1360, height: 850 } });
 const bad = [];
 pg.on('pageerror', (e) => bad.push(e.message)); pg.on('console', (m) => { if (m.type() === 'error') bad.push(m.text()); });
 await pg.emulateMedia({ reducedMotion: 'reduce' });
+await pg.addInitScript(() => localStorage.setItem('cpu4-3d', '0'));   // 这里只查平面图，3D 用 qa3d.mjs
 await pg.goto(new URL('../index.html', import.meta.url).href);
 const n = await pg.evaluate(() => CPU4.COURSE.length);
 for (let i = 0; i < n; i++) {

@@ -121,7 +121,7 @@ FCFS / SSTF / SCAN / LOOK 四种调度动画对比，每一步写出决策理由
 
 ### [4 位 CPU 互动教学](https://guangxianzhu.github.io/HTML-classroom/4%E4%BD%8DCPU%E4%BA%92%E5%8A%A8%E6%95%99%E5%AD%A6/index.html)
 
-从一根线开始造一台会算 3 + 1 的 CPU：先动手补 11 课基础，再看指令五小步，最后看完整电路 · [源码和说明](4%E4%BD%8DCPU%E4%BA%92%E5%8A%A8%E6%95%99%E5%AD%A6/)
+从一根线开始造一台会算 3 + 1 的 CPU：先动手补 11 课基础，再看指令五小步，最后看完整电路；每课可切换 3D 模型，整台机器是一块能点的电路板 · [源码和说明](4%E4%BD%8DCPU%E4%BA%92%E5%8A%A8%E6%95%99%E5%AD%A6/)
 
 <a href="https://guangxianzhu.github.io/HTML-classroom/4%E4%BD%8DCPU%E4%BA%92%E5%8A%A8%E6%95%99%E5%AD%A6/index.html"><img src="docs/previews/cpu4.webp" width="360" alt="4 位 CPU 互动教学"></a>
 

@@ -1,6 +1,6 @@
 // 竖着排的小机器：第 10～15 课的主图，也是前面各课“它装在哪里”的小地图。
 // 从上往下 = 指令 → 盒子 → 计算器 → 岔路口 → 存回盒子；右边一列是控制（领班，或者第 10 课里你自己）。
-// 画面只由传进来的 v 决定，不存状态。
+// 画面只由传进来的 v 决定，不存状态。返回的 geo 是各零件的坐标，三维电路板照着它摆。
 import { C, T, R, L } from './draw.js';
 import { bits, hex } from './core.js';
 
@@ -27,8 +27,11 @@ export function board(v) {
     return L(pts, { s, w: s === C.on ? 4 : 2.5, arrow: 1 });
   };
   // 线先记下来，最后统一画在零件下面；没用到的先画，免得灰线盖住共用同一段的橙线
-  const wires = [];
-  const W = (name, used, pts, phases, val) => wires.push([used ? 1 : 0, part(name, used, line(pts, used, phases, val))]);
+  const wires = [], raw = [], chips = [];       // raw / chips：同一批坐标原样交给三维电路板（three/machine.js），两边不会对不上
+  const W = (name, used, pts, phases, val) => {
+    raw.push({ name, used: !!used, pts, val, hot: !!used && (live || phases.includes(ph)), past: !!used && !live && ph > Math.min(...phases) });
+    wires.push([used ? 1 : 0, part(name, used, line(pts, used, phases, val))]);
+  };
   const part = (name, used, body) => `<g opacity="${focus ? (focus === name ? 1 : 0.25) : used || live || ph < 1 ? 1 : 0.3}">${body}</g>`;
   const edge = (hot) => (hot ? C.on : '#8a949e');
   const late = (hot) => (hot ? 'late' : '');
@@ -163,6 +166,7 @@ export function board(v) {
     const know = at(1) && !focus;
     const chip = (yy, q, val, on, to) => {
       const s = know && on ? C.on : C.off;
+      chips.push({ y: yy, to, q, val: know ? val : '…', on: !!(know && on) });
       return L([[302, yy], [to, yy]], { s, w: 2, dash: '4 4' }) + R(302, yy - 19, 84, 38, { s, sw: 2 })
         + T(344, yy - 9, q, { z: 12, f: C.muted }) + T(344, yy + 8, know ? val : '…', { z: 14, b: 1, f: know && on ? C.on : C.muted, cls: late(ph === 1) });
     };
@@ -172,7 +176,8 @@ export function board(v) {
     if (show.screen) g += chip(sy + 20, '上屏幕？', v.dwe ? '写' : '不写', v.dwe, 277);
     o += part('ctrl', true, g);
   }
-  return { svg: `<svg viewBox="0 0 400 ${H}" class="board" role="img" aria-label="小机器的数据通路图">${wires.sort((p, q) => p[0] - q[0]).map((w) => w[1]).join('')}${o}<g class="tokens"></g></svg>`, tokens, H };
+  return { svg: `<svg viewBox="0 0 400 ${H}" class="board" role="img" aria-label="小机器的数据通路图">${wires.sort((p, q) => p[0] - q[0]).map((w) => w[1]).join('')}${o}<g class="tokens"></g></svg>`, tokens, H, v,
+    geo: { H, progH: show.prog ? 28 + v.prog.length * 22 : 0, cy, fy, fh, dy, yb, ay, ah, my, mh, oy, sy, sh, bot: show.screen ? sy + sh : my + mh, wires: raw, chips } };
 }
 
 // 各课末尾的小地图：只突出一个零件

@@ -1,6 +1,7 @@
 // 前两段（基础、指令）的页面外壳：画面、动手清单、讲解、“装在哪里”小地图、沿线跑的小数字。
 import { refs } from './course.js';
 import { placeMap } from './board.js';
+import * as v3 from './view3.js';
 
 const $ = (id) => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -11,13 +12,17 @@ export function openLesson(lesson) {
   cur = lesson; state = lesson.init(); done = lesson.tries.map(() => false);
   $('one').innerHTML = refs(lesson.one);
   $('talk').innerHTML = refs(lesson.body) + (lesson.place ? `<h3>它装在机器的哪里</h3><p>亮着的就是。</p><div class="place">${placeMap(lesson.place)}</div>` : '');
+  v3.openFor(lesson); $('note3').hidden = true;
   render('');
 }
-export function stopLesson() { cancelAnimationFrame(raf); clearInterval(timer); timer = 0; cur = null; }
+export function stopLesson() { v3.close(); cancelAnimationFrame(raf); clearInterval(timer); timer = 0; cur = null; }
 
 function render(anim) {
   const active = document.activeElement, key = active && $('stage').contains(active) ? active.dataset.k : null;
   $('stage').innerHTML = cur.view(state);
+  const solid = v3.wants();
+  $('tabs').hidden = !v3.has3d(); $('no3d').hidden = v3.has3d();
+  for (const [id, on] of [['tab2', !solid], ['tab3', solid]]) { $(id).classList.toggle('sel', on); $(id).setAttribute('aria-pressed', on); }
   $('stage').classList.toggle('anim', anim === 'flow' && !calm);
   if (key) $('stage').querySelector(`[data-k="${key}"]`)?.focus({ preventScroll: true });
   cur.tries.forEach(([, ok], i) => { if (ok(state)) done[i] = true; });
@@ -25,7 +30,8 @@ function render(anim) {
   $('tries').innerHTML = cur.tries.map(([t], i) => `<li class="${done[i] ? 'ok' : i === next ? 'now' : ''}">${t}</li>`).join('');
   $('allok').hidden = next >= 0;
   cancelAnimationFrame(raf);
-  if (anim === 'flow' && !calm) flow(cur.frame(state).b.tokens);
+  if (solid) v3.mount($('stage'), state, anim);
+  else if (anim === 'flow' && !calm) flow(cur.frame(state).b.tokens);
   // 自动走
   if (state.run && !timer) timer = setInterval(() => act('tick'), 2200);
   if (!state.run && timer) { clearInterval(timer); timer = 0; }
@@ -75,10 +81,13 @@ function flow(tokens) {
   tick(t0);
 }
 
+v3.setup({ act, redraw: () => cur && render(''), fail: () => { if (!cur) return; $('note3').hidden = false; render(''); } });
+$('tab2').onclick = () => { v3.choose(false); render(''); };
+$('tab3').onclick = () => { v3.choose(true); $('note3').hidden = true; render(''); };
 $('stage').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) act(b.dataset.k); });
 $('stage').addEventListener('keydown', (e) => {
   const b = e.target.closest('g[data-k]');
   if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); act(b.dataset.k); }
 });
 export const lessonKey = (k) => { if (cur?.frame) act(k); };
-export const peek = () => ({ cur, state, done, act });
+export const peek = () => ({ cur, state, done, act, v3: v3.probe() });

@@ -134,6 +134,13 @@ code { font-family: var(--mono); background: #f1f3f5; border-radius: 3px; paddin
   #base { grid-template-columns: minmax(0, 1fr); padding: 10px 8px 8px; }
   #top { padding: 8px 8px 0; } #foot { padding: 6px 8px 24px; }
 }
+/* 平面图 / 3D 切换和 3D 画布 */
+#tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; } #tabs[hidden] { display: none; }
+#tabs button { min-height: 42px; font-weight: 700; } #tabs button.sel { background: #1b4b91; border-color: #1b4b91; color: #fff; }
+.v3 { position: relative; margin: 4px 0; } .v3p { border-radius: 8px; overflow: hidden; background: #e4e9ed; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .v3p canvas { display: block; }
+.v3c { margin: 4px 2px 6px; font-size: 14px; line-height: 1.5; color: #4b5563; }
+.v3b, .v3t { display: flex; gap: 5px; align-items: center; } .v3t { margin-bottom: 5px; } .v3t[hidden] { display: none; } .v3b { margin-top: 5px; } .v3b span { flex: 1; font-size: 13px; color: var(--muted); }
+#stage .v3 button { min-width: 38px; min-height: 36px; padding: 0 9px; font-size: 14px; } #stage .v3t button { flex: 1; }
 /* 电脑屏幕矮，机器图跟着缩，别让底边的按钮盖住 */
 @media (min-width: 561px) { #stage .board { max-height: max(400px, calc(100vh - 270px)); } }
 @media (max-width: 560px) {
@@ -156,6 +163,9 @@ code { font-family: var(--mono); background: #f1f3f5; border-radius: 3px; paddin
 
 <div id="base">
   <section id="hands">
+    <div id="tabs" role="group" aria-label="看法"><button id="tab2">平面图</button><button id="tab3">3D 模型</button></div>
+    <p id="no3d" class="v3c" hidden>这一课平面图最清楚，没有做 3D。</p>
+    <p id="note3" class="v3c" hidden>3D 画面没能打开（手机显存不够，或浏览器关了 WebGL），先换回平面图。再点“3D 模型”可以重试。</p>
     <div id="stage"></div>
     <div class="todo"><b>动手试</b><ul id="tries"></ul><p id="allok" hidden>都试过了，可以去下一课。</p></div>
   </section>

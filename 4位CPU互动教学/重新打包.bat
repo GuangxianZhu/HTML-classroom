@@ -23,8 +23,8 @@ if errorlevel 1 (
 )
 
 cd web
-if not exist node_modules\esbuild (
-  echo Installing build tools ^(esbuild^)...
+if not exist node_modules\three (
+  echo Installing build tools ^(esbuild, three^)...
   call npm install --no-audit --no-fund
   if errorlevel 1 (
     echo [ERROR] npm install failed.

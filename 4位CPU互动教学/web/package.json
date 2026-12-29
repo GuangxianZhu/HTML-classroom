@@ -7,7 +7,8 @@
     "test": "node test_core.mjs"
   },
   "devDependencies": {
-    "esbuild": "^0.24.0"
+    "esbuild": "^0.24.0",
+    "three": "^0.160.0"
   },
-  "description": "4 位 CPU 互动教学：基础 → 指令 → 原电路三段 26 课，单文件离线页"
+  "description": "4 位 CPU 互动教学：基础 → 指令 → 原电路三段 26 课，平面图 + 3D 模型，单文件离线页"
 }

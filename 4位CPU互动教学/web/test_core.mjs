@@ -60,6 +60,15 @@ bad = [];
 for (const l of FLOW) for (const c of l.cases) { const g = assemble(c.src); for (let q = 1; q <= g.length * 5; q++) { const m = machineAt(g, c.regs, q), t = say(m.t, m.ph, l.many); if (m.line !== Math.floor((q - 1) / 5) || t.length !== 2 || dirty(t.join())) bad.push(`${l.key} 第 ${q} 步`); } }
 ok(!bad.length, `每一步都有“发生了什么”和“为什么” ${bad.join('；')}`);
 
+// ─── 三维电路板用的坐标（board() 的 geo）：一课之内走线的条数和位置不能变，数字都要有效 ───
+bad = [];
+for (const l of [hand, ...FLOW]) {
+  const s = l.init(), shape = (g) => JSON.stringify([g.wires.map((w) => w.pts), g.chips.map((c) => [c.y, c.to]), g.H]), geo = () => (l.board ? l.board(s) : l.frame(s).b).geo, first = shape(geo());
+  if (/null/.test(first)) bad.push(`${l.key} 有坏坐标`);
+  for (const k of PLAY[l.key] ?? l.cases.flatMap((_, i) => [`c${i}`, ...n('next', l.many ? 25 : 5)])) { l.on(k, s); if (shape(geo()) !== first) { bad.push(`${l.key} 点 ${k} 后走线位置变了`); break; } }
+}
+ok(!bad.length, `三维电路板的坐标：每课从头到尾不变，没有坏数字 ${bad.join('；')}`);
+
 // ─── 第三段 ───
 bad = [];
 for (const ch of CHAPTERS) if (ch.program) {
