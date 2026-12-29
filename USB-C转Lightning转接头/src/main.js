@@ -12,19 +12,15 @@ const B = (x, y, z) => new THREE.Vector3(x, z, -y);            // Blender 坐标
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- 渲染器 / 灯光 ---------- */
-let renderer;
-try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
-catch (e) { $('#load').textContent = '这个浏览器打不开 3D（WebGL 不可用）。换新版 Chrome、Edge 或 Safari 再试。'; throw e; }
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-stage.prepend(renderer.domElement);
+// 手机会随时收回显卡资源（切到别的 App、内存紧张），画布从此空白。所以渲染器做成能扔掉重建的：
+// 画布放在 #view 里，拖动和点选都绑在 #view 上，重建时只换画布，拆到哪一步、镜头在哪都不动。
+const view = $('#view'); let renderer = null, low = 0;         // low：画质档，0 全开，1 降分辨率，2 再关阴影和抗锯齿
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(28, 1, 1, 3000);
-const ctl = new OrbitControls(cam, renderer.domElement);
+const ctl = new OrbitControls(cam, view);
 ctl.enableDamping = true; ctl.dampingFactor = .09; ctl.minDistance = 16; ctl.maxDistance = 420; ctl.zoomSpeed = .8;
 
-{ // 摄影棚柔光箱环境，给金属提供清晰的高光条
+function studio() { // 摄影棚柔光箱环境，给金属提供清晰的高光条
   const env = new THREE.Scene();
   env.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide,
     vertexShader: 'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -33,6 +29,7 @@ ctl.enableDamping = true; ctl.dampingFactor = .09; ctl.minDistance = 16; ctl.max
   soft(-20, 70, -25, 90, 34, 4.6, 0xfff6ea); soft(65, 30, 45, 26, 60, 3.4, 0xe6f0ff); soft(-65, 18, 40, 16, 60, 4); soft(0, 12, 85, 120, 7, 2.2);
   soft(10, 35, -80, 90, 12, 3);
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(env, .012, 1, 300).texture; scene.environmentIntensity = .78;
+  pm.dispose(); env.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
 }
 const bgTex = (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const g = c.getContext('2d'), l = g.createLinearGradient(0, 0, 0, 256);
   l.addColorStop(0, '#c3cbcf'); l.addColorStop(.55, '#dde2e4'); l.addColorStop(1, '#ccd3d6'); g.fillStyle = l; g.fillRect(0, 0, 4, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
@@ -42,6 +39,20 @@ sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 5; sun.shadow.bias = -.0
 Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 60, bottom: -60, near: 10, far: 240 }); scene.add(sun, sun.target);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.ShadowMaterial({ opacity: .26 }));
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+function quality() { renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 2)); sun.castShadow = low < 2; }
+function dropRenderer() {
+  const old = renderer; renderer = null; if (!old) return;
+  old.domElement.remove(); sun.shadow.map?.dispose(); sun.shadow.map = null; scene.environment = null;
+  try { old.dispose(); if (!old.getContext().isContextLost()) old.forceContextLoss(); } catch { /* 已经断了的，释放失败也无所谓 */ }
+}
+function makeRenderer() { // 失败会抛错，由 revive 接着重试
+  dropRenderer();
+  renderer = new THREE.WebGLRenderer({ antialias: low < 2 });
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  view.append(renderer.domElement); quality(); studio();
+}
 
 /* ---------- 载入模型 ---------- */
 const adapter = new THREE.Group(), cableG = new THREE.Group(), phoneG = new THREE.Group(); scene.add(adapter, cableG, phoneG);
@@ -232,18 +243,19 @@ const aspectK = () => Math.max(1, 1.36 / cam.aspect);
 ctl.addEventListener('start', () => { tw = null; });
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; const k0 = aspectK();
-  renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+  renderer?.setSize(w, h, false); drawn = ''; cam.aspect = w / h; cam.updateProjectionMatrix();
   if (mode === 'open') cam.position.sub(ctl.target).multiplyScalar(aspectK() / k0).add(ctl.target);
   CW = cv.clientWidth; CH = cv.clientHeight; if (CW) { const r = Math.min(devicePixelRatio, 2); cv.width = CW * r; cv.height = CH * r; LX = CW < 500 ? 72 : 92; drawChart(); }
 }
+let drawn = ''; // 上一次画的是什么状态，见 draw()
 new ResizeObserver(resize).observe(stage); new ResizeObserver(resize).observe(cv);
 
 /* ---------- 点选 ---------- */
 let down = null; const ray = new THREE.Raycaster();
-renderer.domElement.addEventListener('pointerdown', ev => { down = [ev.clientX, ev.clientY]; });
-renderer.domElement.addEventListener('pointerup', ev => {
+view.addEventListener('pointerdown', ev => { down = [ev.clientX, ev.clientY]; });
+view.addEventListener('pointerup', ev => {
   if (!down || mode !== 'open' || Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) > 6) return;
-  const r = renderer.domElement.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, 1 - (ev.clientY - r.top) / r.height * 2), cam);
+  const r = view.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, 1 - (ev.clientY - r.top) / r.height * 2), cam);
   const h = ray.intersectObjects(adapter.children, true).find(h => h.object.userData.part && h.object.parent.visible && h.object.visible); select(h ? h.object.userData.part : null);
 });
 
@@ -312,20 +324,49 @@ function labels(q, c, E, full, lim) {
   const tk = q.talk; place(tags.c, tk ? (tk[3] ? '芯片答' : `手机问 ID${tk[0]}`) + (q.s.id === 'ask' ? (tk[3] ? ' 0x75' : ' 0x74') : q.s.id === 'recheck' && !tk[3] ? ' 0x70' : '') : cm === 'id' && q.s.id === 'bad' ? '没有合格的回答' : '', [9.4, .4, .7]);
   place(tags.e, cm === 'pwr' && full ? '地线流回' : '', [2, 3.6, .5]); place(tags.f, '', [0, 0, 0]);
 }
-let fN = 0, fT = 0, low = 0; // 帧率太低时依次降分辨率、关阴影
+let fN = 0, fT = 0; // 帧率太低时依次降分辨率、关阴影
 function guard(ms) { if (ms > 1000 || low > 1 || ++fN < 10) return; fT += ms; if (fN < 50) return; const avg = fT / 40; fN = fT = 0;
-  if (avg > 40) { low++; if (low === 1) { renderer.setPixelRatio(1); resize(); } else { sun.castShadow = false; } } }
-function frame(now) { guard(now - last); const dt = Math.min(.05, (now - last) / 1000); last = now; update(dt); renderer.render(scene, cam); if (!window.__hold) requestAnimationFrame(frame); }
+  if (avg > 40 && renderer) { low++; quality(); resize(); } }
+
+/* ---------- 画面断了自动重画 ---------- */
+const WAIT = [200, 800, 2000, 4000]; let tries = 0, timer = 0, okAt = 0, beat = 0; const px = new Uint8Array(4);
+function say(html) { const l = $('#load'); l.hidden = !html; if (html) l.innerHTML = `<div>${html}</div>`; $('#labels').style.visibility = html ? 'hidden' : ''; }
+function lost(why) { // 画面没了：扔掉旧画布，隔一会儿重建。页面在后台时先不建，回到前台再说
+  if (timer) return; console.warn('画面断了：', why); dropRenderer();
+  if (tries >= WAIT.length) { say('3D 画面没能恢复。<br>关掉几个别的标签页，或者把浏览器彻底关掉再打开。<br><button class="ghost" data-redraw>重画</button>'); return; }
+  say(tries || okAt ? '画面断了，正在重画…' : '正在载入模型…'); timer = setTimeout(revive, WAIT[tries]);
+}
+function revive() {
+  timer = 0; if (document.hidden) return; tries++; if (tries > 1) low = Math.min(2, low + 1);   // 接连断，说明手机吃力，降一档
+  try { makeRenderer(); resize(); draw(true); } catch (e) { lost(e); }
+}
+function redraw() { clearTimeout(timer); timer = 0; tries = 0; dropRenderer(); revive(); }
+stage.addEventListener('click', ev => { if (ev.target.closest('[data-redraw]')) redraw(); });
+const back = () => { if (document.hidden || !ready) return; if (!renderer) { if (!timer) { tries = 0; revive(); } } else { drawn = ''; beat = 0; } };
+document.addEventListener('visibilitychange', back); addEventListener('pageshow', back);
+
+function draw(force) { // 画面没变化就不重画，省电；每 2 秒仍画一次，并读一个像素确认真的画上了
+  if (!renderer) return; const now = performance.now(), check = force || now > beat;
+  if (renderer.getContext().isContextLost()) throw new Error('context lost');
+  const key = [...cam.position, ...cam.quaternion, cam.aspect, e, xray, mode, ci, T, sel?.id].join(); if (!check && key === drawn) return;
+  renderer.render(scene, cam); drawn = key; if (!check) return; beat = now + 2000;
+  const gl = renderer.getContext(); px[3] = 0; gl.readPixels(1, 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);   // 背景不透明，正常必是 255
+  if (px[3] !== 255) throw new Error('blank canvas');
+  if (!$('#load').hidden) { say(''); okAt = now; } if (tries && now - okAt > 15000) tries = 0;
+}
+function frame(now) { if (!window.__hold) requestAnimationFrame(frame); guard(now - last); const dt = clamp((now - last) / 1000, 0, .05); last = now; update(dt);
+  try { draw(); } catch (err) { lost(err); } }
 
 /* ---------- 启动 ---------- */
+let ready = false;
 const bin = atob(D.glb), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); D.glb = null;
 new GLTFLoader().parse(buf.buffer, '', g => {
-  setup(g); buildFlows(); $('#load').remove(); select(null); drawScreen('off', 0); setCase(0, false); resize();
+  setup(g); buildFlows(); select(null); drawScreen('off', 0); setCase(0, false); resize();
   ctl.target.copy(openTarget(0)); cam.position.copy(ctl.target).addScaledVector(B(...CAMS.open[1]).normalize(), openDist(0) * aspectK());
   if (Q.has('e')) setE(+Q.get('e')); else setE(0);
   if (Q.has('e')) { ctl.target.copy(openTarget(e)); cam.position.copy(ctl.target).addScaledVector(B(...CAMS.open[1]).normalize(), openDist(e) * aspectK()); ePrev = e; }
   if (Q.get('mode') === 'power') { setMode('power'); setCase(+(Q.get('case') || 0), !Q.has('t')); if (Q.has('t')) T = +Q.get('t'); }
   else if (!Q.has('e')) intro = 1.1;
-  window.__demo = { update, render: () => renderer.render(scene, cam), seek: t => { T = t; }, setE, setCase, setMode, select: id => select(PARTS.find(p => p.id === id)), total: () => total(CASES[ci]), starts: () => starts(CASES[ci]), get T() { return T; }, get e() { return e; }, get playing() { return playing; } };
-  last = performance.now(); requestAnimationFrame(frame);
-}, err => { $('#load').textContent = '模型解析失败：' + err; });
+  window.__demo = { update, render: () => draw(true), redraw, seek: t => { T = t; }, setE, setCase, setMode, select: id => select(PARTS.find(p => p.id === id)), total: () => total(CASES[ci]), starts: () => starts(CASES[ci]), get T() { return T; }, get e() { return e; }, get playing() { return playing; } };
+  ready = true; update(0); revive(); last = performance.now(); requestAnimationFrame(frame);
+}, err => say('模型解析失败：' + err));
