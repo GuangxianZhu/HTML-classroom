@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>USB-C 转 Lightning 转接器拆解</title>
+<style>
+:root{
+  --ink:#1b2226; --ink2:#5a666d; --line:#cfd5d8; --paper:#f8f9f9; --stage:#dce1e3; --field:#e9edee;
+  --vbus:#d4470c; --gnd:#4a555c; --cc:#7a3fc0; --data:#0a7a80; --id:#a86a00; --ok:#1d7d46;
+  --mono:ui-monospace,"SF Mono",Consolas,"Roboto Mono",monospace;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font:15px/1.65 system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:var(--ink);background:var(--stage);
+  display:grid;grid-template:"stage side" minmax(0,1fr) "dock side" auto / minmax(0,1fr) 372px;overflow:hidden;height:100dvh}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--vbus);outline-offset:2px}
+#stage{grid-area:stage;position:relative;overflow:hidden;min-height:0}
+#stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none}
+#labels svg{position:absolute;inset:0;width:100%;height:100%}
+.tag{position:absolute;left:0;top:0;white-space:nowrap;pointer-events:auto;border:0;background:var(--paper);border-radius:4px;padding:3px 9px;font-size:13px;line-height:1.5;
+  box-shadow:0 1px 3px #1b222633;transition:opacity .2s}
+.tag[aria-pressed=true]{background:var(--ink);color:#fff}
+.tag.sig{pointer-events:none;color:#fff;font-size:12.5px}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink2);text-align:center;padding:24px}
+#readout{position:absolute;left:18px;top:16px;display:flex;gap:18px;pointer-events:none}
+#readout div{font-size:12.5px;color:var(--ink2);line-height:1.35}
+#readout b{display:block;font:600 21px/1.25 var(--mono);color:var(--ink);white-space:nowrap}
+#hint{position:absolute;right:16px;bottom:12px;font-size:12.5px;color:var(--ink2);pointer-events:none}
+#side{grid-area:side;background:var(--paper);border-left:1px solid var(--line);overflow-y:auto;padding:20px 22px 28px}
+h1{font-size:20px;line-height:1.35;font-weight:650;letter-spacing:0}
+.lead{color:var(--ink2);margin-top:6px;font-size:14px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--field);border-radius:7px;padding:3px;margin:16px 0 18px}
+.seg button{border:0;background:none;border-radius:5px;padding:8px 4px;font-weight:550}
+.seg button[aria-pressed=true]{background:#fff;box-shadow:0 1px 2px #1b22262e}
+h2{font-size:17px;line-height:1.4;font-weight:650;margin-bottom:4px}
+#side p+p{margin-top:9px}
+.note{border-top:1px solid var(--line);margin-top:16px;padding-top:12px;font-size:13.5px;color:var(--ink2)}
+.parts{list-style:none;padding:0;margin-top:18px;border-top:1px solid var(--line)}
+.parts button{width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:9px 2px;display:flex;justify-content:space-between;gap:12px}
+.parts button span{color:var(--ink2);font-size:13px}
+.parts button:hover{background:var(--field)}
+.parts button[aria-pressed=true]{font-weight:650;box-shadow:inset 3px 0 0 var(--vbus);padding-left:10px}
+.cases{display:grid;gap:6px;margin-bottom:18px}
+.cases button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:8px 12px;text-align:left;line-height:1.4}
+.cases button small{display:block;color:var(--ink2);font-size:12.5px}
+.cases button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.pins{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin-top:12px;font:11px/1.3 var(--mono);text-align:center}
+.pins i{font-style:normal;background:#ecc777;border-radius:3px;padding:6px 0 5px}
+.pins i b{display:block;font-size:13px}
+.steps-legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:12px;font-size:13px}
+.steps-legend i{display:inline-block;width:16px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+#dock{grid-area:dock;background:var(--paper);border-top:1px solid var(--line);padding:12px 18px calc(12px + env(safe-area-inset-bottom))}
+.bar{display:flex;align-items:center;gap:12px}
+.bar .grow{flex:1;min-width:0}
+.primary{border:0;background:var(--vbus);color:#fff;border-radius:7px;padding:8px 18px;font-weight:600;white-space:nowrap}
+.ghost{border:1px solid var(--line);background:#fff;border-radius:7px;padding:7px 12px;white-space:nowrap}
+.ghost[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--vbus);height:28px;display:block}
+.stops{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+.stops button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 4px;font-size:13.5px}
+.stops button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+#stepname{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chart{display:block;width:100%;height:196px;margin-top:8px;cursor:ew-resize;touch-action:pan-y}
+[hidden]{display:none!important}
+@media (max-width:820px){
+  body{grid-template:"stage" 43dvh "dock" auto "side" minmax(0,1fr) / minmax(0,1fr)}
+  #side{border-left:0;border-top:1px solid var(--line);padding:16px 16px 28px}
+  #dock{padding:9px 12px}
+  #chart{height:148px;margin-top:6px}
+  #hint{display:none}
+  #readout{left:12px;top:10px;gap:14px} #readout b{font-size:17px}
+  .tag{font-size:12px;padding:2px 7px}
+  .stops{gap:4px}.stops button{font-size:12.5px;padding:7px 0}
+  .bar{gap:8px}.primary{padding:7px 14px}.ghost{padding:6px 9px;font-size:13px}
+}
+@media (max-height:560px) and (min-width:821px){#chart{height:140px}}
+</style>
+</head>
+<body>
+<main id="stage">
+  <div id="labels"><svg aria-hidden="true"></svg></div>
+  <div id="readout" hidden></div>
+  <div id="hint">拖动旋转，滚轮缩放，点零件看说明</div>
+  <div id="load">正在载入模型…</div>
+</main>
+<section id="dock">
+  <div id="dockA">
+    <div class="bar"><button class="primary" id="exBtn">拆开</button><div class="grow"><input type="range" id="ex" min="0" max="1000" value="0" aria-label="拆解进度"></div></div>
+    <div class="stops" id="stops"></div>
+  </div>
+  <div id="dockB" hidden>
+    <div class="bar"><button class="primary" id="play">播放</button><div class="grow" id="stepname"></div>
+      <button class="ghost" id="speed" aria-label="播放速度">1×</button><button class="ghost" id="follow" aria-pressed="true">镜头跟随</button></div>
+    <canvas id="chart" role="img" aria-label="握手时序图，可以左右拖动"></canvas>
+  </div>
+</section>
+<aside id="side">
+  <h1>USB-C 转 Lightning 转接器</h1>
+  <p class="lead">C 口线插进来，另一头插 L 口 iPhone。小壳子里藏着一块带识别芯片的电路板。</p>
+  <div class="seg"><button data-mode="open" aria-pressed="true">拆开看</button><button data-mode="power" aria-pressed="false">通电看</button></div>
+  <div id="sideA"><div id="info" aria-live="polite"></div><ul class="parts" id="parts"></ul></div>
+  <div id="sideB" hidden><div class="cases" id="cases"></div><div id="step" aria-live="polite"></div>
+    <div class="steps-legend" id="legend"></div>
+    <p class="note">时间轴没有按比例画，真实握手远不到一秒。供电从限流到全开、再断一下的顺序来自公开的逆向资料，原作者也说这部分把握最小。走线和零件位置是按接口原理画的典型布局，各品牌会有差别。</p></div>
+</aside>
+<script>/*__DATA__*/</script>
+<script>/*__APP__*/</script>
+</body>
+</html>

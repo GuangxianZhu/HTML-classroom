@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>蒸汽机 · 美术模型 — Model Nº VII</title>
+<style>
+@@CSS@@</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs><path id="gearpath"/></defs></svg>
+<div id="app">
+  <div class="cartouche">
+    <h1>蒸 汽 机</h1>
+    <p>Horizontal Mill Engine · Model Nº VII<span> · MDCCCLXXXVII</span></p>
+  </div>
+  <div id="stage">
+    <canvas id="c"></canvas>
+    <div class="hint">左键拖拽 旋转 · 右键 平移 · 滚轮 缩放</div>
+    <div class="credit">Modelled in Blender · Rendered with three.js</div>
+    <div id="loader">
+      <div class="gears">
+        <svg class="g1" viewBox="-50 -50 100 100"><use href="#gearpath" fill="#c9a052" stroke="#5a3c12" stroke-width="2"/><circle r="10" fill="#2a1708" stroke="#5a3c12" stroke-width="2"/></svg>
+        <svg class="g2" viewBox="-50 -50 100 100"><use href="#gearpath" fill="#b8643c"/><circle r="12" fill="#2a1708"/></svg>
+      </div>
+      <div class="msg" id="loadmsg">锅 炉 升 温 中 …</div>
+    </div>
+  </div>
+
+  <aside id="panel">
+    <button id="toggle-panel" title="收起/展开面板"><span>❯</span></button>
+    <div class="scroll">
+      <div class="masthead">
+        <svg class="crest" viewBox="-50 -50 100 100">
+          <defs><radialGradient id="cb" cx="35%" cy="30%"><stop offset="0" stop-color="#fff3c8"/><stop offset=".4" stop-color="#d0a352"/><stop offset=".8" stop-color="#6f4f1c"/><stop offset="1" stop-color="#2c1d08"/></radialGradient></defs>
+          <use href="#gearpath" fill="url(#cb)" stroke="#2c1806" stroke-width="1.5"/>
+          <circle r="26" fill="#25150c" stroke="#e5c37a" stroke-width="2"/>
+          <text y="9" text-anchor="middle" font-family="Georgia,serif" font-size="26" font-weight="700" fill="#f3dc9e">VII</text>
+        </svg>
+        <h2>ENGINE CONSOLE</h2>
+        <small>蒸汽机控制台 · 课堂机械厂</small>
+        <div class="rule"></div>
+      </div>
+
+      <section class="plate">
+        <h3>GAUGES<em>仪表</em></h3>
+        <div class="dials">
+          <canvas id="dial-rpm"></canvas>
+          <canvas id="dial-psi"></canvas>
+        </div>
+        <div class="readouts">
+          <div class="readout"><b id="ro-rpm">000</b><span>转速 RPM</span></div>
+          <div class="readout"><b id="ro-hp">00.0</b><span>功率 HP</span></div>
+          <div class="readout"><b id="ro-psi">000</b><span>汽压 PSI</span></div>
+        </div>
+      </section>
+
+      <section class="plate">
+        <h3>REGULATOR<em>运转</em></h3>
+        <div class="engine-ctl">
+          <button id="startstop" title="启动 / 停机"><span>启 停</span></button>
+          <div class="grow">
+            <div class="row"><label for="throttle">调速阀</label><output id="o-throttle">48 rpm</output></div>
+            <input type="range" id="throttle" min="0" max="120" value="48" step="1">
+            <div class="row">
+              <span class="lbl">蒸汽 / 烟雾</span>
+              <label class="switch"><input type="checkbox" id="sw-steam" checked><span class="jewel"></span><span class="track"></span></label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="plate">
+        <h3>ILLUMINATION<em>光照</em></h3>
+        <div class="btns c3" id="presets">
+          <button class="btn on" data-p="dusk">黄昏工坊</button>
+          <button class="btn" data-p="gas">煤气灯夜</button>
+          <button class="btn" data-p="gallery">展厅日光</button>
+        </div>
+        <div class="row"><label for="exposure">曝光</label><output id="o-exposure">1.00</output></div>
+        <input type="range" id="exposure" min="0.3" max="2.2" step="0.01" value="1">
+        <div class="row"><label for="bloom">辉光</label><output id="o-bloom">0.45</output></div>
+        <input type="range" id="bloom" min="0" max="1.5" step="0.01" value="0.45">
+        <div class="row"><label for="keyang">主光方位</label><output id="o-keyang">40°</output></div>
+        <input type="range" id="keyang" min="-180" max="180" step="1" value="40">
+        <div class="row">
+          <span class="lbl">环境光遮蔽 AO</span>
+          <label class="switch"><input type="checkbox" id="sw-ao" checked><span class="jewel"></span><span class="track"></span></label>
+        </div>
+        <div class="row">
+          <span class="lbl">软阴影</span>
+          <label class="switch"><input type="checkbox" id="sw-shadow" checked><span class="jewel"></span><span class="track"></span></label>
+        </div>
+      </section>
+
+      <section class="plate">
+        <h3>PATINA<em>材质</em></h3>
+        <div class="row"><label for="patina">做旧程度</label><output id="o-patina">55%</output></div>
+        <input type="range" id="patina" min="0" max="1" step="0.01" value="0.55">
+        <div class="row"><span class="lbl">机身漆色</span></div>
+        <div class="swatches" id="swatches">
+          <button class="swatch on" data-c="#0f3a24" data-n="布伦瑞克绿 Brunswick Green" style="background:#1c5a38"></button>
+          <button class="swatch" data-c="#4e100b" data-n="牛血红 Oxblood" style="background:#7a1c14"></button>
+          <button class="swatch" data-c="#132440" data-n="海军蓝 Admiralty Blue" style="background:#22406e"></button>
+          <button class="swatch" data-c="#141210" data-n="乌木黑 Japan Black" style="background:#2a2622"></button>
+          <button class="swatch" data-c="#5a3a14" data-n="焦糖棕 Burnt Umber" style="background:#7c5224"></button>
+        </div>
+        <div class="swatch-name" id="swatch-name">布伦瑞克绿 Brunswick Green</div>
+        <div class="row">
+          <span class="lbl">胶片颗粒 / 暗角</span>
+          <label class="switch"><input type="checkbox" id="sw-film" checked><span class="jewel"></span><span class="track"></span></label>
+        </div>
+      </section>
+
+      <section class="plate">
+        <h3>VIEWPOINT<em>视角</em></h3>
+        <div class="btns c5" id="views">
+          <button class="btn on" data-v="hero">全景</button>
+          <button class="btn" data-v="fly">飞轮</button>
+          <button class="btn" data-v="cyl">气缸</button>
+          <button class="btn" data-v="gov">调速器</button>
+          <button class="btn" data-v="boiler">锅炉</button>
+        </div>
+        <div class="row">
+          <span class="lbl">自动环绕</span>
+          <label class="switch"><input type="checkbox" id="sw-orbit"><span class="jewel"></span><span class="track"></span></label>
+        </div>
+      </section>
+
+      <section class="plate">
+        <h3>SPECIFICATION<em>规格</em></h3>
+        <table class="spec">
+          <tr><td>型式</td><td>卧式单缸 · 十字头</td></tr>
+          <tr><td>缸径 × 行程</td><td>660 × 600 mm</td></tr>
+          <tr><td>连杆 / 曲柄比</td><td>4.67</td></tr>
+          <tr><td>飞轮直径</td><td>1 850 mm</td></tr>
+          <tr><td>额定汽压</td><td>120 psi</td></tr>
+          <tr><td>额定功率</td><td>12 NHP</td></tr>
+          <tr><td>调速</td><td>瓦特式离心调速器</td></tr>
+        </table>
+      </section>
+
+      <p class="footnote">本模型由 Blender 程序化建模脚本生成（blender/build_steam_engine.py），<br>
+      以 glTF 导出后在浏览器中实时渲染：PBR 金属度工作流 · 图像基照明 · 软阴影 · GTAO · Bloom。<br>
+      纯属虚构的美术作品，功率和汽压是示意值。</p>
+    </div>
+  </aside>
+</div>
+
+<script>
+// 出错时说清楚，不要一直停在加载画面
+addEventListener('error', e => { const m = document.getElementById('loadmsg'); if (m) m.textContent = /webgl/i.test(e.message) ? '这个浏览器打不开 3D（WebGL），换 Chrome、Edge 或 Safari 试试' : '出错了：' + e.message; });
+// 生成齿轮路径（加载动画与徽章共用）
+(function(){
+  const n=12, ro=46, ri=37, d=[];
+  for(let i=0;i<n;i++){
+    const a=i*2*Math.PI/n, w=Math.PI/n;
+    const p=(r,t)=>`${(r*Math.cos(t)).toFixed(2)},${(r*Math.sin(t)).toFixed(2)}`;
+    d.push((i?'L':'M')+p(ri,a-w*0.55),'L'+p(ro,a-w*0.35),'L'+p(ro,a+w*0.35),'L'+p(ri,a+w*0.55),'L'+p(ri,a+w*1.45));
+  }
+  d.push('Z M18,0 A18,18 0 1,0 -18,0 A18,18 0 1,0 18,0 Z');
+  const el=document.getElementById('gearpath'); el.setAttribute('d',d.join(' ')); el.setAttribute('fill-rule','evenodd');
+})();
+</script>
+
+<script>window.STEAM_ENGINE_GLB_B64="@@GLB@@"</script>
+<script type="module">@@JS@@</script>
+</body>
+</html>

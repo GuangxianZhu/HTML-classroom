@@ -9,6 +9,18 @@
 
 想下载到手机上断网看：[离线网页合集](https://guangxianzhu.github.io/HTML-classroom/offline-html/)，一个项目一个文件，压小了，也能一次全下 · [说明](offline-html/)
 
+### [蒸汽机：一台能启停、能调速的老机器](https://guangxianzhu.github.io/HTML-classroom/%E8%92%B8%E6%B1%BD%E6%9C%BA/index.html)
+
+卧式单缸蒸汽机加一台铜锅炉。启停、调速，看连杆推着飞轮转；停久了锅炉憋压，安全阀会自己喷汽。灯光、漆色和做旧程度都能换 · [源码和说明](%E8%92%B8%E6%B1%BD%E6%9C%BA/)
+
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E8%92%B8%E6%B1%BD%E6%9C%BA/index.html"><img src="docs/previews/steam-engine.webp" width="360" alt="蒸汽机：飞轮和连杆转动，切换飞轮、气缸、锅炉视角和三种灯光"></a>
+
+### [USB-C 转 Lightning 转接头：小壳子里有什么](https://guangxianzhu.github.io/HTML-classroom/USB-C%E8%BD%ACLightning%E8%BD%AC%E6%8E%A5%E5%A4%B4/index.html)
+
+一层层拆开这个小转接头，再通电看它和手机怎么对暗号。还能故意省掉一颗电阻、换个不合格的芯片，看充电卡在哪一步 · [源码和说明](USB-C%E8%BD%ACLightning%E8%BD%AC%E6%8E%A5%E5%A4%B4/)
+
+<a href="https://guangxianzhu.github.io/HTML-classroom/USB-C%E8%BD%ACLightning%E8%BD%AC%E6%8E%A5%E5%A4%B4/index.html"><img src="docs/previews/usbc-lightning.webp" width="360" alt="转接头逐层拆开，再通电看电流和识别信号流向手机"></a>
+
 ### [安检机：怎么看穿你的包](https://guangxianzhu.github.io/HTML-classroom/%E5%AE%89%E6%A3%80%E6%9C%BA/index.html)
 
 跟着一个背包过机场安检：X 光射出一把扇子，图一列一列长出来，两层探测器一比就有了颜色。可以点图认东西、把电脑压在水瓶上再拿开、转动背包看图怎么变。还有手持探测器：拆开看线圈，再拖着它扫一个人，听它在哪里响 · [源码和说明](%E5%AE%89%E6%A3%80%E6%9C%BA/)
