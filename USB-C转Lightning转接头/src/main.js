@@ -14,11 +14,15 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* ---------- 渲染器 / 灯光 ---------- */
 // 手机会随时收回显卡资源（切到别的 App、内存紧张），画布从此空白。所以渲染器做成能扔掉重建的：
 // 画布放在 #view 里，拖动和点选都绑在 #view 上，重建时只换画布，拆到哪一步、镜头在哪都不动。
-const view = $('#view'); let renderer = null, low = 0;         // low：画质档，0 全开，1 降分辨率，2 再关阴影和抗锯齿
+const view = $('#view'); let renderer = null, low = 0;         // low：画质档，0 全开，1～2 降分辨率，3 再关阴影和抗锯齿
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(28, 1, 1, 3000);
 const ctl = new OrbitControls(cam, view);
-ctl.enableDamping = true; ctl.dampingFactor = .09; ctl.minDistance = 16; ctl.maxDistance = 420; ctl.zoomSpeed = .8;
+ctl.enableDamping = true; ctl.minDistance = 16; ctl.maxDistance = 420; ctl.zoomSpeed = .8;
+// iPhone 低电量模式把网页锁在每秒 30 帧。OrbitControls 的惯性按“每帧”衰减，帧率减半就慢一半，手感发黏。
+// 这里改成按时间衰减：手指按着时紧跟（22/秒），松开后慢慢停（5.7/秒）；手势事件里不再更新，每帧只在 update() 里算一次。
+let drag = false; const ctlStep = ctl.update.bind(ctl); ctl.update = () => false;
+const orbit = dt => { ctl.dampingFactor = 1 - Math.exp(-dt * (drag ? 22 : 5.7)); ctlStep(); };
 
 function studio() { // 摄影棚柔光箱环境，给金属提供清晰的高光条
   const env = new THREE.Scene();
@@ -35,12 +39,13 @@ const bgTex = (() => { const c = document.createElement('canvas'); c.width = 4; 
   l.addColorStop(0, '#c3cbcf'); l.addColorStop(.55, '#dde2e4'); l.addColorStop(1, '#ccd3d6'); g.fillStyle = l; g.fillRect(0, 0, 4, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
 scene.background = bgTex;
 const sun = new THREE.DirectionalLight(0xfff3e4, 2.3); sun.position.set(-38, 95, -30); sun.castShadow = true;
+sun.shadow.autoUpdate = false;                                 // 影子只在零件动了才重画，转镜头时用上一张，见 update()
 sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 5; sun.shadow.bias = -.0004; sun.shadow.normalBias = .06;
 Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 60, bottom: -60, near: 10, far: 240 }); scene.add(sun, sun.target);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.ShadowMaterial({ opacity: .26 }));
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
-function quality() { renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 2)); sun.castShadow = low < 2; }
+function quality() { renderer.setPixelRatio(Math.min(devicePixelRatio, [2, 1.5, 1.25, 1][low])); sun.castShadow = low < 3; sun.shadow.needsUpdate = true; }
 function dropRenderer() {
   const old = renderer; renderer = null; if (!old) return;
   old.domElement.remove(); sun.shadow.map?.dispose(); sun.shadow.map = null; scene.environment = null;
@@ -48,10 +53,17 @@ function dropRenderer() {
 }
 function makeRenderer() { // 失败会抛错，由 revive 接着重试
   dropRenderer();
-  renderer = new THREE.WebGLRenderer({ antialias: low < 2 });
+  renderer = new THREE.WebGLRenderer({ antialias: low < 3 });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-  view.append(renderer.domElement); quality(); studio();
+  view.append(renderer.domElement); quality(); studio(); warm();
+}
+function warm() { // 所有零件先在角上 1 个像素里画一遍：着色器、贴图、网格都提前备好，第一次切到「通电看」不会顿一下
+  const undo = [], set = (o, k, v) => { const a = o[k]; undo.push(() => { o[k] = a; }); o[k] = v; }, mats = new Set();
+  scene.traverse(o => { set(o, 'visible', true); if (o.isMesh) { set(o, 'frustumCulled', false); if (o.castShadow !== undefined) mats.add(o.material); } });
+  renderer.setSize(4, 4, false); renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1);
+  try { for (const t of [true, false]) { mats.forEach(m => { if (!m.isShaderMaterial) { set(m, 'transparent', t || m.userData.a < .995); m.needsUpdate = true; } }); sun.shadow.needsUpdate = true; renderer.render(scene, cam); } }
+  finally { undo.reverse().forEach(f => f()); mats.forEach(m => { m.needsUpdate = true; }); renderer.setScissorTest(false); sun.shadow.needsUpdate = true; }
 }
 
 /* ---------- 载入模型 ---------- */
@@ -136,8 +148,8 @@ function flow(k, a, speed, T) { const f = flows[k]; f.o.visible = a > .01; f.u.a
 /* ---------- 状态 ---------- */
 let mode = 'open', e = 0, eT = 0, sel = null, xray = 0, zoomK = 1;
 let ci = 0, T = 0, playing = false, speed = 1, stepI = -1, follow = true;
-const starts = c => { let t = 0; return c.steps.map(s => { const a = t; t += s.d; return a; }); };
-const total = c => c.steps.reduce((a, s) => a + s.d, 0);
+const starts = c => { let t = 0; return c.st ??= c.steps.map(s => { const a = t; t += s.d; return a; }); };
+const total = c => c.tot ??= c.steps.reduce((a, s) => a + s.d, 0);
 
 const W = { // 识别脚上的问答窗口: [线, 起, 止, 谁]
   poll: [[1, .08, .30, 0], [0, .42, .64, 0], [0, .70, .90, 1]], pollflip: [[0, .08, .30, 0], [1, .42, .64, 0], [1, .70, .90, 1]],
@@ -180,8 +192,9 @@ const showFrom = p => { select(p); if (eT < p.from + .19 && p.from > 0) setE(STO
 PARTS.forEach(p => {
   const li = document.createElement('li'), b = document.createElement('button'); b.dataset.part = p.id; b.innerHTML = `${p.name}<span>${p.role}</span>`; b.onclick = () => { intro = 0; showFrom(p); }; li.append(b); $('#parts').append(li);
   const t = document.createElement('button'); t.className = 'tag'; t.dataset.part = p.id; t.textContent = p.name; t.tabIndex = -1; t.onclick = () => select(p); $('#labels').append(t); p.tag = t;
-  p.line = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.line.setAttribute('stroke', '#1b2226'); p.line.setAttribute('fill', 'none'); $('#labels svg').append(p.line);
 });
+
+const lines = document.createElementNS('http://www.w3.org/2000/svg', 'path'); lines.setAttribute('stroke', '#1b2226'); lines.setAttribute('fill', 'none'); $('#labels svg').append(lines);
 
 /* ---------- 界面：通电 ---------- */
 CASES.forEach((c, i) => { const b = document.createElement('button'); b.innerHTML = `${c.name}<small>${c.sub}</small>`; b.onclick = () => setCase(i, true); $('#cases').append(b); });
@@ -196,14 +209,23 @@ const tags = {}; for (const [k, c] of [['a', 'VBUS'], ['b', 'CC'], ['c', 'ID'], 
 /* ---------- 时序图 ---------- */
 const cv = $('#chart'), cx = cv.getContext('2d'); let CW = 0, CH = 0, LX = 92;
 const ROWS = [['CC 检测', 'cc', '#7a3fc0'], ['C 口 5 V', 'vb', '#d4470c'], ['识别脚 ID0', 'id0', '#a86a00'], ['识别脚 ID1', 'id1', '#a86a00'], ['L 口供电', 'pw', '#d4470c'], ['充电电流', 'chg', '#1d7d46']];
+const FONT = s => `${s}px system-ui,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif`;
+const waves = document.createElement('canvas'); let wavesKey = '';   // 波形整段画一次存着，换步骤时才贴一次；进度竖线是单独的元素，播放时只平移它，不碰画布
+let chartKey = '';
 function drawChart() {
-  if (!CW) return; const c = CASES[ci], st = starts(c), tot = total(c), dpr = Math.min(devicePixelRatio, 2);
-  cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, CW, CH);
-  const X = t => LX + (CW - LX - 6) * t / tot, top = 20, rh = (CH - top - 2) / ROWS.length, F = s => cx.font = `${s}px system-ui,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif`;
-  const cur = stateAt(c, T).i;
+  if (!CW) return; const c = CASES[ci], st = starts(c), tot = total(c), dpr = Math.min(devicePixelRatio, 2), X = t => LX + (CW - LX - 6) * t / tot, cur = stateAt(c, T).i;
+  $('#now').style.transform = `translateX(${(X(T) - 5).toFixed(2)}px)`;
+  const key = [ci, CW, CH, dpr].join(); if (key === wavesKey && key + cur === chartKey) return; chartKey = key + cur;
+  if (key !== wavesKey) { waves.width = cv.width; waves.height = cv.height; drawWaves(waves.getContext('2d'), c, st, tot, dpr, X); wavesKey = key; }
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   cx.fillStyle = '#fdf0e8'; cx.fillRect(X(st[cur]), 0, X(st[cur] + c.steps[cur].d) - X(st[cur]), CH);
-  c.steps.forEach((s, i) => { cx.strokeStyle = '#d5dadd'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(X(st[i]) + .5, 0); cx.lineTo(X(st[i]) + .5, CH); cx.stroke();
-    cx.fillStyle = i === cur ? '#d4470c' : '#5a666d'; F(12); cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(i + 1, X(st[i] + s.d / 2), 10); });
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(waves, 0, 0); cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cx.font = FONT(12); cx.textAlign = 'center'; cx.textBaseline = 'middle';
+  c.steps.forEach((s, i) => { cx.fillStyle = i === cur ? '#d4470c' : '#5a666d'; cx.fillText(i + 1, X(st[i] + s.d / 2), 10); });
+}
+function drawWaves(cx, c, st, tot, dpr, X) {
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0); const top = 20, rh = (CH - top - 2) / ROWS.length, F = s => cx.font = FONT(s);
+  c.steps.forEach((s, i) => { cx.strokeStyle = '#d5dadd'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(X(st[i]) + .5, 0); cx.lineTo(X(st[i]) + .5, CH); cx.stroke(); });
   ROWS.forEach(([name, k, col], r) => {
     const y1 = top + rh * r + rh * .2, y0 = top + rh * (r + 1) - 3, Y = v => lerp(y0, y1, v);
     cx.fillStyle = '#1b2226'; F(CW < 500 ? 11.5 : 13); cx.textAlign = 'left'; cx.textBaseline = 'middle'; cx.fillText(name, 0, (y0 + y1) / 2);
@@ -222,7 +244,6 @@ function drawChart() {
       if (k === 'pw') c.steps.forEach((s, i) => { F(11); cx.textAlign = 'left'; cx.fillStyle = '#8b3209'; if (s.id === 'poll' && rh > 20 && CW > 520) cx.fillText('10～15 mA', X(st[i]) + 4, y1 + 3); if (s.pw === 'dip' && CW > 640) { cx.fillText('断约 20 ms', X(st[i] + s.d * .66) + 5, y0 - 6); } });
     }
   });
-  cx.strokeStyle = '#1b2226'; cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(X(T), 0); cx.lineTo(X(T), CH); cx.stroke(); cx.fillStyle = '#1b2226'; cx.beginPath(); cx.moveTo(X(T) - 5, 0); cx.lineTo(X(T) + 5, 0); cx.lineTo(X(T), 7); cx.fill();
 }
 const scrub = ev => { const r = cv.getBoundingClientRect(); T = clamp((ev.clientX - r.left - LX) / (CW - LX - 6)) * total(CASES[ci]); playing = false; playLabel(); };
 cv.addEventListener('pointerdown', ev => { cv.setPointerCapture(ev.pointerId); scrub(ev); }); cv.addEventListener('pointermove', ev => { if (cv.hasPointerCapture(ev.pointerId)) scrub(ev); });
@@ -240,14 +261,14 @@ function goCam(k) {
   tw = { t: 0, p0: cam.position.clone(), t0: ctl.target.clone(), p1: tgt.clone().addScaledVector(dir, d), t1: tgt, d: calm ? .01 : 1.1 };
 }
 const aspectK = () => Math.max(1, 1.36 / cam.aspect);
-ctl.addEventListener('start', () => { tw = null; });
+ctl.addEventListener('start', () => { tw = null; drag = true; }); ctl.addEventListener('end', () => { drag = false; });
 function resize() {
-  const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; const k0 = aspectK();
+  const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; const k0 = aspectK(); SW = w; SH = h; laid = '';
   renderer?.setSize(w, h, false); drawn = ''; cam.aspect = w / h; cam.updateProjectionMatrix();
   if (mode === 'open') cam.position.sub(ctl.target).multiplyScalar(aspectK() / k0).add(ctl.target);
-  CW = cv.clientWidth; CH = cv.clientHeight; if (CW) { const r = Math.min(devicePixelRatio, 2); cv.width = CW * r; cv.height = CH * r; LX = CW < 500 ? 72 : 92; drawChart(); }
+  CW = cv.clientWidth; CH = cv.clientHeight; if (CW) { const r = Math.min(devicePixelRatio, 2); cv.width = CW * r; cv.height = CH * r; wavesKey = ''; LX = CW < 500 ? 72 : 92; drawChart(); }
 }
-let drawn = ''; // 上一次画的是什么状态，见 draw()
+let drawn = '', laid = '', look = '', shade = '', SW = 1, SH = 1; // look：现在的画面状态；drawn / laid：三维和标签上次是按哪个状态画的；shade：影子的；SW SH：舞台大小
 new ResizeObserver(resize).observe(stage); new ResizeObserver(resize).observe(cv);
 
 /* ---------- 点选 ---------- */
@@ -261,7 +282,7 @@ view.addEventListener('pointerup', ev => {
 
 /* ---------- 每帧 ---------- */
 const WIN = { shell: [0, .26], front_cap: [.03, .26], potting_top: [.26, .47], potting_bot: [.26, .47], shield_top: [.47, .66], shield_bot: [.47, .66], usbc: [.66, .9], lightning: [.66, .9], u1: [.8, 1], q1: [.8, 1], cc_r: [.8, 1], passives: [.8, 1], pcb: [0, 1] };
-const v = new THREE.Vector3(), proj = p => { v.copy(p).project(cam); return [(v.x + 1) / 2 * stage.clientWidth, (1 - v.y) / 2 * stage.clientHeight]; };
+const v = new THREE.Vector3(), proj = p => { v.copy(p).project(cam); return [(v.x + 1) / 2 * SW, (1 - v.y) / 2 * SH]; };
 let intro = 0, last = performance.now(), ePrev = 0;
 function update(dt) {
   if (intro > 0) { intro -= dt; if (intro <= 0) setE(1, 1); }
@@ -279,7 +300,7 @@ function update(dt) {
   fade('shell', lerp(1, .05, xr)); fade('front_cap', lerp(1, .07, xr)); fade('potting_top', 1 - xr); fade('potting_bot', 1 - xr); fade('shield_top', 1 - xr); fade('shield_bot', lerp(1, .0, xr));
   fade('usbc', lerp(1, .5, xr)); fade('lightning', lerp(1, .72, xr)); fade('cc_r', c.noR && xray > .5 ? 0 : 1);
   fade('cable', xr < .02 ? 0 : xr); N.cable.position.x = -(1 - q.plug) * 24 - (1 - xr) * 30;
-  phoneG.visible = xr > .02; phoneG.position.x = (1 - q.ph) * 34 + (1 - xr) * 60; phoneG.traverse(o => { if (o.isMesh && o.material.userData.ghost) o.material.userData.ghost.value = 1; });
+  phoneG.visible = xr > .02; phoneG.position.x = (1 - q.ph) * 34 + (1 - xr) * 60;
   const flipT = c.flip && mode === 'power' ? (c.steps[q.i].ph ? (c.steps[q.i - 1]?.ph ? 1 : ease(q.u / .16)) : 0) : 0; adapter.rotation.x = Math.PI * flipT;
   floor.position.y = lerp(lerp(-5.2, -25, ease(E * 1.6)), -6.5, xr);
   if (mode === 'power') drawScreen(q.chg ? 'chg' : q.popup ? 'popup' : 'off', q.chg ? 41 + Math.floor(q.u * 3.9) : 0);
@@ -293,7 +314,10 @@ function update(dt) {
 
   if (mode === 'power' && q.i !== stepI) { stepI = q.i; $('#step').innerHTML = `<h2>${q.i + 1}. ${q.s.t}</h2>${q.s.h}`; $('#stepname').textContent = `${q.i + 1}. ${q.s.t}`; if (follow) goCam(q.s.cam); }
   if (tw) { tw.t += dt / tw.d; const z = ease(tw.t); cam.position.lerpVectors(tw.p0, tw.p1, z); ctl.target.lerpVectors(tw.t0, tw.t1, z); if (tw.t >= 1) tw = null; }
-  ctl.update();
+  orbit(dt); cam.updateMatrixWorld();                           // 标签按这一帧的镜头摆，不落后一帧
+  const sh = [E, xr, N.cable.position.x, phoneG.position.x, flipT, floor.position.y, c.noR].join(); if (sh !== shade) { shade = sh; sun.shadow.needsUpdate = true; }
+  look = [...cam.position.toArray().map(x => x.toFixed(3)), ...cam.quaternion.toArray().map(x => x.toFixed(5)), cam.aspect, e, xray, mode, ci, T, sel?.id].join();
+  if (look === laid) return; laid = look;                      // 什么都没动，标签和时序图不用重排
   labels(q, c, E, full, lim);
   if (mode === 'power') { drawChart(); const ma = !q.vb || !q.pw ? '0' : full ? (q.chg ? '约 1～2 A' : '开始爬升') : '10～15 mA';
     const h = `<div>C 口电压<b>${q.vb ? '5 V' : '0 V'}</b></div><div>进手机的电流<b>${ma}</b></div>`; if ($('#readout').dataset.h !== h) { $('#readout').dataset.h = h; $('#readout').innerHTML = h; } }
@@ -303,10 +327,10 @@ function tagAt(p, a, E, small) { // 默认标签在零件正上方；拆开后�
   return { x: a[0] - p.w / 2 + (p.dir ? p.dir[0] * k : 0), y: a[1] + lerp(-up, (p.dir ? p.dir[1] * (small ? .8 : 1) : 0) - p.h / 2, k ? win(E, .3, .8) : 0) };
 }
 function labels(q, c, E, full, lim) {
-  const Wd = stage.clientWidth, H = stage.clientHeight, open = mode === 'open', small = Wd < 560; const L = [];
+  const Wd = SW, H = SH, open = mode === 'open', small = Wd < 560; const L = []; let d = '';
   for (const p of PARTS) {
     const show = open && xray < .05 && (p.from === 0 ? true : E > p.from + (p.from > .6 ? .12 : .02)) && !(small && E > .5 && (p.id === 'passives' || p.id === 'pcb'));
-    p.tag.style.display = show ? '' : 'none'; p.line.style.display = show ? '' : 'none'; if (!show) continue;
+    if (p.on !== show) { p.on = show; p.tag.style.display = show ? '' : 'none'; } if (!show) continue;
     const o = N[p.nodes[0]].position, a = proj(B(...p.pos).add(o)); if (!p.w || p.wW !== Wd) { p.w = p.tag.offsetWidth; p.h = p.tag.offsetHeight; p.wW = Wd; }
     L.push({ p, ax: a[0], ay: a[1], ...tagAt(p, a, E, small), w: p.w, h: p.h });
   }
@@ -314,9 +338,10 @@ function labels(q, c, E, full, lim) {
   for (let i = 0; i < L.length; i++) { const a = L[i]; a.x = clamp(a.x, 6, Wd - a.w - 6);
     for (let g = 0; g < 12; g++) { const hit = L.slice(0, i).find(b => a.x < b.x + b.w + 5 && b.x < a.x + a.w + 5 && a.y < b.y + b.h + 4 && b.y < a.y + a.h + 4); if (!hit) break; a.y = hit.y - a.h - 5; }
     a.y = clamp(a.y, 6, H - a.h - 6); a.p.tag.style.transform = `translate(${a.x.toFixed(1)}px,${a.y.toFixed(1)}px)`;
-    a.p.line.setAttribute('d', `M${clamp(a.ax, a.x + 1, a.x + a.w - 1).toFixed(1)} ${clamp(a.ay, a.y + 1, a.y + a.h - 1).toFixed(1)}L${a.ax.toFixed(1)} ${a.ay.toFixed(1)}`); }
-  const place = (t, txt, p) => { const s = !open && xray > .9 && txt; t.hidden = !s; if (!s) return; if (t.textContent !== txt) t.textContent = txt; const a = proj(adapter.localToWorld(B(...p))); const w = t.offsetWidth, h = t.offsetHeight;
-    if (a[0] < 0 || a[0] > Wd || a[1] < 0 || a[1] > H) { t.hidden = true; return; } t.style.transform = `translate(${clamp(a[0] - w / 2, 4, Wd - w - 4).toFixed(1)}px,${clamp(a[1] - h - 6, 4, H - h - 4).toFixed(1)}px)`; };
+    d += (`M${clamp(a.ax, a.x + 1, a.x + a.w - 1).toFixed(1)} ${clamp(a.ay, a.y + 1, a.y + a.h - 1).toFixed(1)}L${a.ax.toFixed(1)} ${a.ay.toFixed(1)}`); }
+  if (lines.d !== d) lines.setAttribute('d', lines.d = d);
+  const place = (t, txt, p) => { const a = !open && xray > .9 && txt && proj(adapter.localToWorld(B(...p))), s = a && a[0] >= 0 && a[0] <= Wd && a[1] >= 0 && a[1] <= H; if (t.hidden === !!s) t.hidden = !s; if (!s) return;
+    if (t.key !== txt + Wd) { t.key = txt + Wd; t.textContent = txt; t.w = t.offsetWidth; t.h = t.offsetHeight; } const w = t.w, h = t.h; t.style.transform = `translate(${clamp(a[0] - w / 2, 4, Wd - w - 4).toFixed(1)}px,${clamp(a[1] - h - 6, 4, H - h - 4).toFixed(1)}px)`; };
   const cm = q.s.cam, near = cm === 'cc' || cm === 'board' || cm === 'id' || cm === 'pwr';
   place(tags.b, near && cm !== 'id' && cm !== 'pwr' ? (c.noR ? (q.plug > .9 ? '这里本该有 5.1 kΩ' : '') : q.cc ? '5.1 kΩ 敲门' : '') : '', [-.85, 2.9, .7]);
   place(tags.a, cm === 'board' && q.vb ? '5 V 到门口' : '', [-3.2, -1.7, .5]);
@@ -324,8 +349,8 @@ function labels(q, c, E, full, lim) {
   const tk = q.talk; place(tags.c, tk ? (tk[3] ? '芯片答' : `手机问 ID${tk[0]}`) + (q.s.id === 'ask' ? (tk[3] ? ' 0x75' : ' 0x74') : q.s.id === 'recheck' && !tk[3] ? ' 0x70' : '') : cm === 'id' && q.s.id === 'bad' ? '没有合格的回答' : '', [9.4, .4, .7]);
   place(tags.e, cm === 'pwr' && full ? '地线流回' : '', [2, 3.6, .5]); place(tags.f, '', [0, 0, 0]);
 }
-let fN = 0, fT = 0; // 帧率太低时依次降分辨率、关阴影
-function guard(ms) { if (ms > 1000 || low > 1 || ++fN < 10) return; fT += ms; if (fN < 50) return; const avg = fT / 40; fN = fT = 0;
+let fN = 0, fT = 0, busy = false; // 帧率太低时依次降分辨率、关阴影。只数真正在画的帧；低电量模式锁 30 帧是 33 毫秒一帧，不算慢
+function guard(ms) { if (!busy || ms > 1000 || low > 2 || ++fN < 8) return; fT += ms; if (fN < 32) return; const avg = fT / 25; fN = fT = 0;
   if (avg > 40 && renderer) { low++; quality(); resize(); } }
 
 /* ---------- 画面断了自动重画 ---------- */
@@ -337,24 +362,24 @@ function lost(why) { // 画面没了：扔掉旧画布，隔一会儿重建。�
   say(tries || okAt ? '画面断了，正在重画…' : '正在载入模型…'); timer = setTimeout(revive, WAIT[tries]);
 }
 function revive() {
-  timer = 0; if (document.hidden) return; tries++; if (tries > 1) low = Math.min(2, low + 1);   // 接连断，说明手机吃力，降一档
+  timer = 0; if (document.hidden) return; tries++; if (tries > 1) low = Math.min(3, low + 1);   // 接连断，说明手机吃力，降一档
   try { makeRenderer(); resize(); draw(true); } catch (e) { lost(e); }
 }
 function redraw() { clearTimeout(timer); timer = 0; tries = 0; dropRenderer(); revive(); }
 stage.addEventListener('click', ev => { if (ev.target.closest('[data-redraw]')) redraw(); });
-const back = () => { if (document.hidden || !ready) return; if (!renderer) { if (!timer) { tries = 0; revive(); } } else { drawn = ''; beat = 0; } };
+const back = () => { if (document.hidden || !ready) return; if (!renderer) { if (!timer) { tries = 0; revive(); } } else { drawn = laid = wavesKey = ''; beat = 0; sun.shadow.needsUpdate = true; } };
 document.addEventListener('visibilitychange', back); addEventListener('pageshow', back);
 
 function draw(force) { // 画面没变化就不重画，省电；每 2 秒仍画一次，并读一个像素确认真的画上了
   if (!renderer) return; const now = performance.now(), check = force || now > beat;
   if (renderer.getContext().isContextLost()) throw new Error('context lost');
-  const key = [...cam.position, ...cam.quaternion, cam.aspect, e, xray, mode, ci, T, sel?.id].join(); if (!check && key === drawn) return;
-  renderer.render(scene, cam); drawn = key; if (!check) return; beat = now + 2000;
+  busy = look !== drawn; if (!check && !busy) return;
+  renderer.render(scene, cam); drawn = look; if (!check) return; beat = now + 2000;
   const gl = renderer.getContext(); px[3] = 0; gl.readPixels(1, 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);   // 背景不透明，正常必是 255
   if (px[3] !== 255) throw new Error('blank canvas');
   if (!$('#load').hidden) { say(''); okAt = now; } if (tries && now - okAt > 15000) tries = 0;
 }
-function frame(now) { if (!window.__hold) requestAnimationFrame(frame); guard(now - last); const dt = clamp((now - last) / 1000, 0, .05); last = now; update(dt);
+function frame(now) { if (!window.__hold) requestAnimationFrame(frame); guard(now - last); const dt = clamp((now - last) / 1000, 0, .1); last = now; update(dt);
   try { draw(); } catch (err) { lost(err); } }
 
 /* ---------- 启动 ---------- */
