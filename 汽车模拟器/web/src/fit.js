@@ -1,6 +1,7 @@
 // 「拆」里混动用的精细台架：飞度动力总成拆解的模型（models/pt_fit.js，由 pack_fit.mjs 收拾好），不装进车里，单独摆着看。
 // 和 stage.js 共用一块画布、一个渲染器；对外的名字（take / takeParts / setTake / focus / pick / update）和 stage.js 一样，main.js 换着用。
 // 模型自己的坐标：x 向车左、y 向车尾、z 向上（mm）；three 里 = (x, z, -y) 米。
+import { refit } from '../../../手机抽屉/sheet.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -160,6 +161,7 @@ export class FitStage {
   resize() {
     if (!this.active) return;
     const w = this.canvas.clientWidth || 2, h = this.canvas.clientHeight || 2;
+    refit(this.camera, this.controls, w / h, 1.2, this.tween);
     this.aspect = w / h; this.renderer.setSize(w, h, false); this.camera.aspect = this.aspect; this.camera.updateProjectionMatrix();
   }
 

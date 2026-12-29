@@ -1,5 +1,6 @@
 // 立体车库原理演示：6 种车库，一个页面。
 // 两种模式：司机视角（只和出入口终端打交道）/ 原理演示（直接点车位、单步讲解、对比）。
+import { phoneSheet } from '../../../手机抽屉/sheet.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
@@ -73,9 +74,11 @@ function resize() {
   const aspect = w / h;
   camera.aspect = aspect;
   // 和原版一样：窄的那个方向保持 50° 视角（手机竖屏时整台车库也能放进画面）
-  camera.fov = aspect >= 1 ? FOV : THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(FOV / 2)) / aspect));
+  camera.fov = aspect >= 1 ? FOV : THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad((aspect < 0.85 ? 42 : FOV) / 2)) / aspect));
   camera.updateProjectionMatrix();
 }
+// 手机竖屏：说明收进抽屉，“执行步骤”也挪进去
+phoneSheet({ stage: '#viewWrap', panel: '#panel', top: '#bar', title: '#midHdr', mid: .42, change: (q) => { const log = $('logCard'), at = q.on ? $('panel') : $('app'); if (log.parentElement !== at) at.insertBefore(log, q.on ? $('gridCard') : $('panel')); } });
 new ResizeObserver(resize).observe(viewEl);
 
 // 阴影范围跟着车库大小走

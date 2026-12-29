@@ -1,4 +1,5 @@
 // three.js 舞台：加载 Blender 导出的机床，按名字找到各运动组，提供姿态、爆炸、透视、高亮和车削 / 螺纹的动态工件。
+import { fitK, refit } from '../../../手机抽屉/sheet.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -70,6 +71,7 @@ export class Stage {
   resize() {
     const c = this.canvas, w = c.clientWidth || 1, h = c.clientHeight || 1;
     this.renderer.setSize(w, h, false);
+    if (this.controls) refit(this.camera, this.controls, w / h, 1.25, this.camFly);          // 手机抽屉改了画面高矮，镜头跟着退
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
     this.narrow = w < h * 0.9;
   }
@@ -86,7 +88,7 @@ export class Stage {
   };
   setView(name, instant = false) {
     const v = this.VIEWS[name]; if (!v) return;
-    const asp = this.camera.aspect || 1.5; const k = asp < 1.25 ? Math.min(1.9, 1.25 / asp * 1.15) : 1;
+    const asp = this.camera.aspect || 1.5; const k = fitK(asp, 1.25);
     const pos = v.tgt.clone().add(v.pos.clone().sub(v.tgt).multiplyScalar(k));
     if (instant) { this.camera.position.copy(pos); this.controls.target.copy(v.tgt); this.camFly = null; return; }
     this.camFly = { t: 0, p0: this.camera.position.clone(), p1: pos, t0: this.controls.target.clone(), t1: v.tgt.clone() };

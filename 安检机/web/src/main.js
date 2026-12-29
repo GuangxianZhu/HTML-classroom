@@ -1,4 +1,5 @@
 // 界面和时间轴。画面只由（第几步、走到哪、手动开关）决定，进度条随便拖
+import { phoneSheet } from '../../../手机抽屉/sheet.js';
 import * as THREE from 'three';
 import { Stage } from './stage.js';
 import { G, HALF, KIND, kind, zeff, pct, MK } from './core.js';
@@ -87,7 +88,7 @@ function layout() { const st = STEPS[cur.k]; $('#screen').hidden = !st.scr; $('#
 function sizeScr() { const w = scr.clientWidth, h = scr.clientHeight, d = Math.min(2, devicePixelRatio || 1) * (still ? 1.5 : 1); if (w && h) { scr.width = Math.round(w * d); scr.height = Math.round(h * d); } }
 function buttons() { const st = STEPS[cur.k], m = cur.man, on = { mat: cur.mat, layer: m.layer || (cur.u > .15 ? 'two' : 'one'), lap: lapIn(cur.u) > .5 ? 'in' : 'out', ball: ballOf(cur.u, m).k, see: m.see || 'out', open: m.open || (cur.u > .37 ? 'yes' : 'no') }; for (const b of document.querySelectorAll('.snd')) { const s = sound.on ? '声音：开' : '声音：关'; if (b.textContent !== s) b.textContent = s; } for (const b of document.querySelectorAll('[data-set]')) { const [k, v] = b.dataset.set.split(':'); b.setAttribute('aria-pressed', on[k] === v); } const end = cur.k === STEPS.length - 1 && cur.u >= 1; $('#play').textContent = cur.play ? '暂停' : end ? '从头看' : '播放'; $('#prev').disabled = !cur.k && cur.u < .01; $('#next').disabled = end; }
 function go(k, o = {}) { const q = STEPS[clamp(k, 0, STEPS.length - 1)]; if (q.scene === 'body' && !made.body && !still) { hold(); $('#load').hidden = false; clearTimeout(go.w); go.w = setTimeout(() => { sceneOf('body'); $('#load').hidden = true; go(k, o); }, 40); return; } clearTimeout(go.w); $('#load').hidden = true; run(k, o); }   // 人要现场捏一两秒，先把“正在搭”显示出来
-function run(k, { u = 0, play = true, snap = false } = {}) { cur.k = clamp(k, 0, STEPS.length - 1); cur.u = u; cur.man = {}; cur.sel = cur.pt = null; cur.last = -1; cur.play = play && !still; cur.snap = snap; $('#more').hidden = true; $('#body').scrollTop = 0; pose(); cur.snap = false; history.replaceState(null, '', '#' + (cur.k + 1)); }
+function run(k, { u = 0, play = true, snap = false } = {}) { cur.k = clamp(k, 0, STEPS.length - 1); cur.u = u; cur.man = {}; cur.sel = cur.pt = null; cur.last = -1; cur.play = play && !still; cur.snap = snap; $('#more').hidden = true; $('#body').scrollTop = 0; pose(); cur.snap = false; sheet.step(); history.replaceState(null, '', '#' + (cur.k + 1)); }
 const hold = () => { cur.play = false; };
 
 $('#ticks').append(...STEPS.map((s, i) => { const b = document.createElement('button'); b.style.flex = s.d; b.title = s.t; b.setAttribute('aria-label', `第 ${i + 1} 步 ${s.t}`); b.onclick = () => go(i); return b; }));
@@ -114,5 +115,7 @@ new ResizeObserver(() => { S.resize(); sizeScr(); if (cur.last >= 0) { drawScr(S
 function step(dt) { clock += dt; const st = STEPS[cur.k]; if (cur.play) { cur.u = Math.min(1, cur.u + dt / st.d); if (cur.u >= 1) cur.play = false; pose(); } else if (st.scene) { const sc = sceneOf(st.scene); if (st.scene === 'det') sc.frame(cur.mat, clock); else if (st.scene === 'wand') beat(st, cur.u, cur.man, sc, clock); else if (st.scene === 'ct') sc.rot.rotation.x = clock * 1.6; S.dirty = true; S.moved = st.scene === 'ct'; } if ((st.p && (cur.play || clock - touched < .5))) sound.beep(level(st, cur.u, cur.man)); S.tick(dt); if (S.dirty) S.draw(); }
 let last = 0; const loop = (t) => { step(Math.min(.1, (t - last) / 1000)); last = t; requestAnimationFrame(loop); };
 if (!still) { full(); packed(); }
+const sheet = phoneSheet({ stage: '#stage', panel: '#panel', scroll: ['#screen', '#read', '.tool', '#body'], foot: '#ctl', top: 'header', title: '#t', mid: () => { let h = 0; for (const e of $('#panel').children) if (e.id !== 'more') h += e.id === 'body' ? e.scrollHeight : e.offsetHeight; return Math.max(160, h); } });
+$('#deep').addEventListener('click', () => sheet.set('high')); $('#close').addEventListener('click', () => sheet.step('mid'));
 const route = () => go((parseInt(location.hash.slice(1)) || 1) - 1, { snap: true }); addEventListener('hashchange', route); $('#load').hidden = true; route(); if (!still) requestAnimationFrame(loop); else S.draw();
 window.__scan = { S, A, cur, STEPS, go, pose, full, snap(k, u, man) { go(k, { u, play: false, snap: true }); if (man) { Object.assign(cur, man.sel ? { sel: man.sel } : {}); Object.assign(cur.man, man); } pose(); S.view(A, STEPS[k].view, true); S.dirty = true; S.draw(); return STEPS[k].t; } }; window.__ready = true;

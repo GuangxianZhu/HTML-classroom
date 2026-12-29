@@ -119,6 +119,10 @@ label.chk { display: inline-flex; align-items: center; gap: 3px; cursor: pointer
   #statsCard { order: 6; margin: 8px; }
   #bar { order: 0; }
   #hint { display: none; }
+  html.ps-on #app { height: 100%; } html.ps-on .modal { z-index: 60; }
+  html.ps-on #panel { display: flex; flex-direction: column; overflow-y: auto; background: #eef1f5; }
+  html.ps-on #panel > .card { flex: none; } html.ps-on #logCard { height: auto; max-height: 40vh; }
+  html.ps-on #bar { padding: 6px 8px; } html.ps-on #bar .row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } html.ps-on #bar .row > * { flex: none; } html.ps-on #bar h1 { display: none; } html.ps-on #bar .gap { width: 0; flex: 0 0 0; }
 }
 </style>
 </head>

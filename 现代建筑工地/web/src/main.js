@@ -1,4 +1,5 @@
 // 页面：时间轴、阶段讲解、核心筒循环、竖向流水图。
+import { phoneSheet } from '../../../手机抽屉/sheet.js';
 import P from '../../params.json';
 import spec from '../../blender/out/spec.json';
 import towerGlb from '../dist/tower.glb';
@@ -190,6 +191,7 @@ function buildChapters() {
 }
 
 let tour = null;
+const sheet = phoneSheet({ stage: '#stageWrap', panel: '#side', top: '#app > header', bottom: 'footer', title: '#phaseName', start: 'low' });
 const OPT_BTN = { mesh: '#tMesh', cut: '#tCut', follow: '#tFollow', life: '#tLife' };
 const getOpt = (k) => $(OPT_BTN[k]).getAttribute('aria-pressed') === 'true';
 const setOpt = (k, v) => { if (getOpt(k) !== !!v) $(OPT_BTN[k]).click(); };
@@ -376,7 +378,7 @@ function bind() {
   sl.addEventListener('input', () => { quitTour(); day = +sl.value; update(); });
   $('#play').onclick = () => {
     quitTour();
-    playing = !playing;
+    playing = !playing; if (playing) sheet.play(); else sheet.step();
     if (playing && day >= sch.end) day = 0;
     $('#play').textContent = playing ? '❚❚' : '▶';
     $('#play').setAttribute('aria-label', playing ? '暂停' : '播放');
@@ -454,7 +456,8 @@ async function start() {
   if (q.has('track')) smartGo(q.get('track'));
   tour = new Tour(stage, sch, P, {
     setDay, setOpt, getOpt,
-    onStop: () => { playing = false; $('#play').textContent = '▶'; setView('all'); },
+    onStart: () => sheet.play(),
+    onStop: () => { sheet.step(); playing = false; $('#play').textContent = '▶'; setView('all'); },
   });
   window.__tour = tour;                                // 调试用
   // ?tour=1 直接开始导览；&clean=1 只留画面；&station=3&u=0.5 停在第 4 站的一半（截图用）

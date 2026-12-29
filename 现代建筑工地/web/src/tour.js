@@ -219,6 +219,7 @@ export class Tour {
   start(i = 0) {
     if (this.on) return;
     this.on = true;
+    this.api.onStart?.();
     this.paused = this.frozen = false;
     this.saved = { cut: this.api.getOpt('cut'), mesh: this.api.getOpt('mesh'), life: this.api.getOpt('life') };
     this.api.setOpt('life', true);

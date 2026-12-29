@@ -1,4 +1,5 @@
 // three.js 舞台：五台泵、剖切（切面上色）、透视外壳、拆开、液体和空气小点、各泵的运动。
+import { fitK, refit } from '../../../手机抽屉/sheet.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -248,6 +249,7 @@ export class Stage {
   resize() {
     const w = this.canvas.clientWidth || 800, h = this.canvas.clientHeight || 600;
     this.renderer.setSize(w, h, false);
+    if (this.controls) refit(this.camera, this.controls, w / h, 1.2, this.fly);          // 手机抽屉改了画面高矮，镜头跟着退
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
     this.pxScale = h / (2 * Math.tan(this.camera.fov * Math.PI / 360));
   }
@@ -260,12 +262,13 @@ export class Stage {
     let pos, tgt;
     if (this.pump === 'all') {
       tgt = B(-60, 0, 120);
-      const k = Math.max(1, 1.3 / (this.camera.aspect || 1.2));     // 窄屏再退远一点，五台都放得下
-      pos = tgt.clone().add(B(-60, -4900, 1800).multiplyScalar(k));
+      const tall = this.camera.aspect < 1.15, k = tall ? 1.24 * fitK(this.camera.aspect, 1) : Math.max(1, 1.3 / (this.camera.aspect || 1.2));     // 窄屏再退远一点，五台都放得下
+      if (tall) tgt.add(B(-130, 0, 0));
+      pos = tgt.clone().add((tall ? B(-2500, -2700, 2500) : B(-60, -4900, 1800)).multiplyScalar(k));     // 手机竖屏斜着看，一排变成一条斜线，每台都大一些
     }
     else {
       const vw = S.views[v.view || 'home'] || S.views.home;
-      pos = Bv(vw.pos); tgt = Bv(vw.tgt);
+      pos = Bv(vw.pos); tgt = Bv(vw.tgt); pos.sub(tgt).multiplyScalar(fitK(this.camera.aspect, 1.2)).add(tgt);
     }
     this.flyTo(pos, tgt, v.fov || 32, instant);
     this.setCut(v.cut || null);

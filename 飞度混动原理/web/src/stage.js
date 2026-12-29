@@ -134,7 +134,7 @@ export class Stage {
     const w = el.clientWidth, h = el.clientHeight;
     if (!w || !h) return;
     this.renderer.setSize(w, h, false);
-    this.camera.aspect = w / h;
+    this.camera.aspect = w / h; this.camera.zoom = Math.min(1, w / h / 1.2);   // 窄屏把模型收进画面
     this.camera.updateProjectionMatrix();
     this.w = w; this.h = h;
   }

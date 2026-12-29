@@ -1,4 +1,5 @@
 // H200 拆解页：three.js 场景 + 章节 + 标注 + 点选 + 三个小实验。数字和文字都在 parts.js。
+import { phoneSheet } from '../../../手机抽屉/sheet.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -94,11 +95,12 @@ function visibleDeep(o) {
 
 // ------------------------------------------------------------------ camera moves (log-distance + slerp)
 let camAnim = null;
+const fitOf = (a) => Math.max(1, (a < 1 ? 1.15 : 1.45) / a); // 竖屏少留点边，模型大一些
 function goView(name, instant = false) {
   const v = P.VIEWS[name];
   const t1 = B(v.target);
   // 窄屏（手机竖屏）横向视野小，机位按比例拉远
-  const fit = Math.max(1, 1.45 / camera.aspect);
+  const fit = fitOf(camera.aspect);
   const p1 = t1.clone().add(B(v.pos).sub(t1).multiplyScalar(fit));
   if (instant) {
     controls.target.copy(t1);
@@ -224,7 +226,9 @@ function buildUI() {
   $('#cut').onchange = (e) => setCut(e.target.checked);
 }
 
+const sheet = phoneSheet({ stage: ['#view', '#labels'], panel: '#side', scroll: ['#side header', '#chaps', '#text'], title: '#text h2' });
 function goChapter(i, instant = false) {
+  sheet.step();
   chap = i;
   const c = P.CHAPTERS[i];
   document.querySelectorAll('#chaps button').forEach((b, j) => b.classList.toggle('on', j === i));
@@ -325,6 +329,8 @@ function frame() {
 window.__h200 = { go: goChapter, view: goView };
 
 addEventListener('resize', () => {
+  const k0 = fitOf(camera.aspect), k1 = fitOf(view.clientWidth / view.clientHeight);
+  if (camAnim) { camAnim.d0 += Math.log(k1 / k0); camAnim.d1 += Math.log(k1 / k0); } else if (k0 !== k1) camera.position.sub(controls.target).multiplyScalar(k1 / k0).add(controls.target); // 手机抽屉改了画面高矮，镜头跟着退
   camera.aspect = view.clientWidth / view.clientHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(view.clientWidth, view.clientHeight);

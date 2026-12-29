@@ -1,4 +1,5 @@
 // 界面：目录、时间轴、省一步、对比页。画面只由（幕、模式、时间）决定，所以进度条随便拖
+import { phoneSheet } from '../../../手机抽屉/sheet.js';
 import { act1 } from './act1.js';
 import { act2 } from './act2.js';
 import { act3 } from './act3.js';
@@ -52,8 +53,8 @@ function open(id, { fault = null, step = 0, play = true } = {}) {
   A.top = a.dual || a.badge || fault || a.id === '4' ? 52 : 8; B.top = 52; $('#badge').hidden = !a.badge; $('#badge').textContent = a.badge || ''; $('#warn').hidden = !cur.fault; $('#warn').textContent = '省了一步　破坏过程是示意'; $('#act').textContent = a.dual ? a.name : `第 ${a.id} 幕　${a.name}`; $('#moreIn').innerHTML = a.more;
   $('#ticks').replaceChildren(...list().map((s, i) => { const b = document.createElement('button'); b.style.flex = s.d; b.title = s.t; b.setAttribute('aria-label', `第 ${i + 1} 步 ${s.t}`); b.onclick = () => goStep(i); return b; }));
   const F = $('#faults'); F.replaceChildren(); const btn = (t, c, f) => { const b = document.createElement('button'); b.textContent = t; b.className = c; b.onclick = f; F.append(b); };
-  if (cur.fault) btn('恢复正常', 'ok', () => { const k = a.steps.findIndex((s) => s.key === cur.fault.back); open(id, { step: k }); }); else for (const f of a.faults || []) btn(f.btn, 'bad', () => open(id, { fault: f.id })); btn('想深入', '', () => { $('#more').hidden = false; });
-  history.replaceState(null, '', '#' + id + (fault ? '-' + fault : step ? '-' + (step + 1) : '')); goStep(step, play);
+  if (cur.fault) btn('恢复正常', 'ok', () => { const k = a.steps.findIndex((s) => s.key === cur.fault.back); open(id, { step: k }); }); else for (const f of a.faults || []) btn(f.btn, 'bad', () => open(id, { fault: f.id })); btn('想深入', '', () => { $('#more').hidden = false; sheet.set('high'); });
+  history.replaceState(null, '', '#' + id + (fault ? '-' + fault : step ? '-' + (step + 1) : '')); goStep(step, play); sheet.step();
 }
 $('#play').onclick = () => { if (cur.play) { cur.play = false; ui(); return; } const end = cur.T >= total() - 1e-3; if (end) cur.k = -1; setT(end ? 0 : cur.T, { play: true }); };
 $('#next').onclick = () => { const [k, u] = where(); if (k < list().length - 1) goStep(k + 1); else setT(total()); };
@@ -70,6 +71,8 @@ function step(dt) {
   clock += dt; if (cur.act) { if (cur.play) { let n = cur.T + dt; if (cur.stop !== null && n >= cur.stop) { n = cur.stop; cur.play = false; } if (n >= total()) { n = total(); cur.play = false; } cur.T = n; pose(); } (cur.flow || []).forEach(([a, u]) => { get(a).flow.set(u ? Math.min(1, u * 1.6) : 0, clock); if (u) S.dirty = true; }); if (cur.ex) { cur.ex.set(cur.ex.k || 0, clock); if (cur.ex.k) S.dirty = true; } S.tick(dt); if (S.dirty) S.draw(); }
 }
 let last = 0; const loop = (t) => { step(Math.min(.1, (t - last) / 1000)); last = t; requestAnimationFrame(loop); }; if (!still) requestAnimationFrame(loop);
+const sheet = phoneSheet({ stage: '#stage', panel: '#panel', scroll: '#body', foot: '#ctl', top: 'header', title: '#t', mid: .48, change: (q) => { const f = $('#faults'), at = q.on ? $('#body') : $('#ctl'); if (f.parentElement !== at) at.append(f); } }); // 手机上“省一步”那排按钮跟着文字滚，画面多留一点
+$('#close').addEventListener('click', () => sheet.step('mid'));
 const route = () => { const [id, q] = location.hash.slice(1).split('-'); if (!id) return open(''); if (id === 'all') return open('all'); const a = PAGES.find((x) => x.id === id), n = +q; a?.faults?.some((f) => f.id === q) ? open(id, { fault: q }) : open(id, { step: n > 0 ? Math.min(n, a.steps.length) - 1 : 0 }); };
 addEventListener('hashchange', route); S.resize(); route(); $('#load').hidden = true;
 window.__beam = { S, A, B, cur, open, PAGES, step, setT, total, t0, list, snap(id, fault, k, u) { open(id, { fault, play: false }); cur.k = -1; const L = list(); cur.stop = u >= 1 ? 0 : null; cur.T = t0(k) + L[k].d * u; pose(); (L[k].views || [L[k].view]).forEach((v, i) => S.view([A, B][i], v, true)); step(0); S.dirty = true; S.draw(); return L[k].t; } }; window.__ready = true;

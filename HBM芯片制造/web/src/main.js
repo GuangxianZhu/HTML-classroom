@@ -1,4 +1,5 @@
 // 站点导航、步骤、解锁，以及把模型装进舞台。
+import { phoneSheet } from '../../../手机抽屉/sheet.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import products from '../dist/models.glb';
@@ -37,7 +38,9 @@ ST.forEach((s, i) => {
 const pipe = $('#pipe');
 PIPE.forEach(([t, both]) => pipe.append(el(`<li class="${both ? 'both' : 'only'}">${t}</li>`)));
 
+const sheet = phoneSheet({ stage: '#stage', panel: '#panel', scroll: '#in', foot: '#foot', top: 'header', title: '#title', mid: .42 });
 function go(s, p, keep) {
+  sheet.step();
   si = s; pi = locked(s, p) ? gate(s) : p; const S = ST[si], step = S.steps[pi]; if (pi === S.steps.length - 1) seen.add(si);
   [...nav.querySelectorAll('button')].forEach((b, i) => { b.setAttribute('aria-current', i === si ? 'step' : 'false'); b.classList.toggle('seen', seen.has(i)); });
   const nb = nav.querySelectorAll('button')[si]; nav.scrollTo({ left: nb.offsetLeft - nav.clientWidth / 2 + nb.offsetWidth / 2, behavior: manual ? 'auto' : 'smooth' });

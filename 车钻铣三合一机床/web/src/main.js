@@ -1,4 +1,5 @@
 // 入口：八章讲义 + 三维舞台的动画。章节顺序只在 CHAPTERS 里定。
+import { phoneSheet } from '../../../手机抽屉/sheet.js';
 import * as THREE from 'three';
 import glb from '../../blender/out/ct125e.glb';
 import layout from '../../blender/out/layout.json';
@@ -13,6 +14,7 @@ const TAU = Math.PI * 2;
 const EV = { k: '<span class="ev k">公认</span>', s: '<span class="ev s">参数表</span>', g: '<span class="ev g">推测</span>', a: '<span class="ev a">假设</span>' };
 
 let S, cur = null, curIdx = 0;
+const sheet = phoneSheet({ stage: '#stage', panel: '#side', bottom: '#nav', title: '#side h2' });
 const side = $('#side'), hudEl = $('#hud'), tagsEl = $('#tags');
 let tags = [];
 
@@ -623,7 +625,7 @@ function go(i) {
   if (i > 0) { const b = el('button', { class: 'btn' }, '← ' + SHORT[CHAPTERS[i - 1]]); b.onclick = () => go(i - 1); nav.append(b); }
   if (i < CHAPTERS.length - 1) { const b = el('button', { class: 'btn on' }, '下一章：' + SHORT[CHAPTERS[i + 1]] + ' →'); b.onclick = () => go(i + 1); nav.append(b); }
   side.append(nav);
-  side.scrollTop = 0;
+  side.scrollTop = 0; sheet.step();
   document.querySelectorAll('#nav button').forEach((b, k) => b.classList.toggle('on', k === i));
   try { history.replaceState(null, '', '#' + id); } catch (e) { /* 预览环境可能不允许 */ }
 }

@@ -7,6 +7,8 @@
 下面这些页面都是单个 html 文件，放在 GitHub Pages 上，手机和电脑点开就能用，不用装任何东西。动图是用无头浏览器实际打开页面、点几下录下来的（比实际播放快一些）。
 页面里嵌着三维模型，单页 0.1 ~ 11 MB，第一次打开要等几秒。
 
+手机竖着看时，带三维画面的演示大多是“模型铺满、说明收在底下的抽屉里”：往下拖只看模型，往上拖看全文（[怎么做的](%E6%89%8B%E6%9C%BA%E6%8A%BD%E5%B1%89/)）。
+
 想下载到手机上断网看：[离线网页合集](https://guangxianzhu.github.io/HTML-classroom/offline-html/)，一个项目一个文件，压小了，也能一次全下 · [说明](offline-html/)
 
 ### [真空感应熔炼炉：从头炼一炉](https://guangxianzhu.github.io/HTML-classroom/%E7%9C%9F%E7%A9%BA%E6%84%9F%E5%BA%94%E7%86%94%E7%82%BC%E7%82%89/index.html)

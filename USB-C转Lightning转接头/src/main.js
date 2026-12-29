@@ -1,3 +1,4 @@
+import { phoneSheet } from '../../手机抽屉/sheet.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -269,6 +270,7 @@ function resize() {
   CW = cv.clientWidth; CH = cv.clientHeight; if (CW) { const r = Math.min(devicePixelRatio, 2); cv.width = CW * r; cv.height = CH * r; wavesKey = ''; LX = CW < 500 ? 72 : 92; drawChart(); }
 }
 let drawn = '', laid = '', look = '', shade = '', SW = 1, SH = 1; // look：现在的画面状态；drawn / laid：三维和标签上次是按哪个状态画的；shade：影子的；SW SH：舞台大小
+phoneSheet({ stage: '#stage', panel: '#side', dock: '#dock', title: '#info h2, #info h3', name: '零件说明', mid: .34 });
 new ResizeObserver(resize).observe(stage); new ResizeObserver(resize).observe(cv);
 
 /* ---------- 点选 ---------- */

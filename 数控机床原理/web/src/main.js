@@ -1,4 +1,5 @@
 // 九步讲解的文字和界面；三维都在 stage.js，数字都在 core.js
+import { phoneSheet } from '../../../手机抽屉/sheet.js';
 import * as C from './core.js';
 import { Stage } from './stage.js';
 import * as Panel from './panel.js';
@@ -136,7 +137,7 @@ const nav = $('#nav'); nav.innerHTML = STEPS.map((s, i) => `<button data-i="${i 
 let base, done; // 没切过的毛坯、切好的成品，都只算一次
 function go(n, k = null, now) {
   n = Math.max(1, Math.min(STEPS.length, n)); cur = n; sub = k; tick = () => 0; S.setLabels(); S.setFE(false); S.setFive(false); S.lamp(0); S.onKey = null; $('main').classList.toggle('panelmode', n === 7); S.setErr({ bend: 0, heat: 0, shake: 0 }); S.focus(null); S.man(false); S.path.visible = false; S.shell(false); $('#tip').hidden = true;
-  if (!base) { base = new C.Stock(.5); } S.setStock(base); base.dirty = [0, base.ny - 1]; S.pose(0, 0, 60, 2); body.innerHTML = STEPS[n - 1].h; body.scrollTop = 0; const h2 = $('h2', body); h2.innerHTML = h2.textContent.split(/(?<=[，：])/).map((q) => `<span>${q}</span>`).join(''); STEPS[n - 1].enter();
+  if (!base) { base = new C.Stock(.5); } S.setStock(base); base.dirty = [0, base.ny - 1]; S.pose(0, 0, 60, 2); body.innerHTML = STEPS[n - 1].h; body.scrollTop = 0; const h2 = $('h2', body); h2.innerHTML = h2.textContent.split(/(?<=[，：])/).map((q) => `<span>${q}</span>`).join(''); sheet.step(); STEPS[n - 1].enter();
   $$('[data-go]').forEach((b) => { b.onclick = () => go(+b.dataset.go, b.dataset.sub || null); });
   $$('button', nav).forEach((b) => { const on = +b.dataset.i === n; b.setAttribute('aria-current', on); if (on) nav.scrollTo({ left: b.offsetLeft - nav.offsetLeft - nav.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' }); });
   $('#prev').disabled = n === 1; $('#next').textContent = n === STEPS.length ? '从头再看' : '下一步：' + STEPS[n].t; history.replaceState(null, '', '#' + n + (k || ''));
@@ -145,6 +146,7 @@ function go(n, k = null, now) {
 $('#prev').onclick = () => go(cur - 1); $('#next').onclick = () => go(cur === STEPS.length ? 1 : cur + 1);
 new ResizeObserver(() => S.resize()).observe(wrap);
 const parse = () => { const m = location.hash.match(/^#(\d)(\w*)/); return m ? [+m[1], m[2] || null] : [1, null]; }; addEventListener('hashchange', () => { const [n, k] = parse(); if (n !== cur || (k && k !== sub)) go(n, k); });
+const sheet = phoneSheet({ stage: '#stage', panel: '#panel', scroll: '#body', foot: '#panel footer', top: 'header', title: '#body h2', mid: () => cur === 7 ? .66 : .42 });
 go(...parse(), true); $('#load').remove();
 const step = (dt) => S.frame(dt, tick(dt) || 0); let last = 0; const loop = (ms) => { const dt = Math.min(.1, (ms - last) / 1000 || 0); last = ms; if (!document.hidden) step(dt); requestAnimationFrame(loop); };
 if (!still) requestAnimationFrame(loop); else step(0);

@@ -1,5 +1,6 @@
 // three.js 舞台：把 Blender 导出的车摆出来，按仿真给的转速让零件动。
 // 坐标：Blender 里 x 向右、y 向车头、z 向上（毫米）；three 里 y 向上（米）。绕 x 轴的转角两边是同一个数。
+import { fitK, refit } from '../../../手机抽屉/sheet.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -381,7 +382,7 @@ export class Stage {
   lookAt(key) { this._goto(this.VIEWS[key]); }
 
   _goto(view, dur = .8) {
-    const k = !view.fp && this.aspect < 1.25 ? Math.pow(1.25 / this.aspect, .85) : 1;       // 竖屏：退远一点，别把车切掉
+    const k = !view.fp && this.aspect < 1.25 ? fitK(this.aspect, 1.15) : 1;       // 竖屏：退远一点，别把车切掉
     const pos = view.tgt.clone().add(view.pos.clone().sub(view.tgt).multiplyScalar(k));
     const fov = view.fp ? view.fov || this._fpFov() : FOV;
     if (!dur) { this.tween = null; this.camera.position.copy(pos); this.controls.target.copy(view.tgt); this._setFov(fov); this.controls.update(); return; }
@@ -392,6 +393,7 @@ export class Stage {
   resize() {
     if (!this.active) return;
     const w = this.canvas.clientWidth || 2, h = this.canvas.clientHeight || 2;
+    if (this.mode !== 'drive') refit(this.camera, this.controls, w / h, 1.15, this.tween);  // 手机抽屉改了画面高矮，镜头跟着退
     this.aspect = w / h;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = this.aspect; this.camera.updateProjectionMatrix();

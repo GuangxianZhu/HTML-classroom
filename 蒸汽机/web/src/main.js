@@ -1,3 +1,4 @@
+import { phoneSheet } from '../../../手机抽屉/sheet.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -574,6 +575,7 @@ function resize() {
   composer.setPixelRatio(pr); composer.setSize(w, h);
   PX_SCALE.value = (h * pr) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
 }
+phoneSheet({ stage: '#stage', panel: '#panel', top: '.cartouche', name: '控制台', mid: .4 });
 new ResizeObserver(resize).observe(stage);
 resize();
 

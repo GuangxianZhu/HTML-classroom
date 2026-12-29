@@ -1,3 +1,4 @@
+import { phoneSheet } from '../../../手机抽屉/sheet.js';
 import glb from '../dist/pumps.glb.gz';
 import spec from '../../blender/out/spec.json';
 import { Stage, B, RAMP_CSS } from './stage.js';
@@ -115,7 +116,7 @@ function go(i, push = true) {
   stage.setFlows([]); stage.paused = false; stage.speed = 1;
   curIdx = i;
   const ch = CHAPTERS[i], total = CHAPTERS.length;
-  side.scrollTop = 0;
+  side.scrollTop = 0; sheet.step();
   side.innerHTML = `
     <header><div class="chno">${String(i + 1).padStart(2, '0')} / ${total}</div><h2>${ch.title}</h2><p class="lead">${ch.lead}</p></header>
     <section class="lab" aria-label="实验">${ch.body()}</section>
@@ -176,6 +177,7 @@ function start() {
   requestAnimationFrame(loop);
 }
 
+const sheet = phoneSheet({ stage: '#stage', panel: '#side', bottom: '#nav', title: '#side h2, #side h1' });
 stage.init(glb).then(() => { $('loading').hidden = true; start(); }).catch((e) => {
   console.error(e);
   $('loading').firstElementChild.textContent = '三维模型载入失败。这个页面需要 WebGL，请换用支持硬件加速的浏览器，或打开浏览器的硬件加速设置。';

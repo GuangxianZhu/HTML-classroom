@@ -1,4 +1,5 @@
 // 十步：文字、控件、画面。数字都从 core.js 算，不在文案里写死
+import { phoneSheet } from '../../../手机抽屉/sheet.js';
 import { Stage } from './stage.js';
 import * as C from './core.js';
 import { PARTS, BLOCKS, SRC } from './parts.js';
@@ -94,15 +95,15 @@ const STEPS = [
   { nav: '零件表', title: `${Object.keys(PARTS).length} 个关键部件`, cam: [[3.6, 3.6, 15.2], [1.9, 1.75, -.6]], look: { hide: ['skin', 'floor'], exp: 1, cut: 1, light: 0 }, tags: ['laser', 'collector', 'field', 'mask', 'mirrors', 'wstage', 'whandler', 'chamber', 'computer', 'isolation'],
     html: () => `<p>机器拆开了。点名字，它会亮起来，镜头飞过去。</p><div class="list">${BLOCKS.map(([k, t, c]) => `<h3 style="--c:${c}">${t}</h3>${of(k).map((p) => `<button data-p="${p}" aria-pressed="false"><b>${PARTS[p].n}</b><span>${PARTS[p].t}</span></button>`).join('')}`).join('')}</div>
       <h3>这些数字从哪来</h3><ul class="src">${SRC.map(([a, b, c, u]) => `<li>${tag(a)}${b}${c ? `<br><a href="${u}" target="_blank" rel="noopener">${c}</a>` : ''}</li>`).join('')}</ul><p class="sm">“通识”是教科书和公开综述里都有的说法，没有逐条列出处。</p>`,
-    init() { $$('.list button').forEach((b) => { b.onclick = () => { S.select(b.dataset.p); const [g, p] = S.anch[b.dataset.p], v = p.clone().applyMatrix4(g.matrixWorld), d = ['chamber', 'computer', 'laser', 'isolation', 'maglev', 'mframe', 'cooling'].includes(b.dataset.p) ? 6 : 2.6; const lo = innerWidth <= 820 ? d * .3 : 0; S.view([v.x + d * .15, v.y + d * .28 - lo, v.z + d], [v.x, v.y - lo, v.z]); if (innerWidth <= 820) $('#stage').scrollIntoView(); }; }); } },
+    init() { $$('.list button').forEach((b) => { b.onclick = () => { S.select(b.dataset.p); const [g, p] = S.anch[b.dataset.p], v = p.clone().applyMatrix4(g.matrixWorld), d = ['chamber', 'computer', 'laser', 'isolation', 'maglev', 'mframe', 'cooling'].includes(b.dataset.p) ? 6 : 2.6; const lo = innerWidth <= 820 ? d * .3 : 0; S.view([v.x + d * .15, v.y + d * .28 - lo, v.z + d], [v.x, v.y - lo, v.z]); if (sheet.at === 'high') sheet.set('mid'); }; }); } },
 ];
 function setTags(l) { S._tl = l; S.setTags(tags ? l : [], names); }
-function startTour() { S.look({ ...base, focus: null, hide: ['skin', 'floor'] }); setTags([]); tour = 0; $('#tour').textContent = '■ 停下'; $('#tour').setAttribute('aria-pressed', 'true'); sync(); }
-function stopTour(q) { if (tour === null) return; tour = null; S.tourEnd(); cap(''); const b = $('#tour'); if (b) { b.textContent = '▶ 跟着光走一遍'; b.setAttribute('aria-pressed', 'false'); } if (!q) S.view([1.7, 2.4, 11], [1.75, 1.2, 0]); }
+function startTour() { sheet.play(); S.look({ ...base, focus: null, hide: ['skin', 'floor'] }); setTags([]); tour = 0; $('#tour').textContent = '■ 停下'; $('#tour').setAttribute('aria-pressed', 'true'); sync(); }
+function stopTour(q) { if (tour === null) return; tour = null; if (!q) sheet.step(); S.tourEnd(); cap(''); const b = $('#tour'); if (b) { b.textContent = '▶ 跟着光走一遍'; b.setAttribute('aria-pressed', 'false'); } if (!q) S.view([1.7, 2.4, 11], [1.75, 1.2, 0]); }
 function sync() { const k = S.to; for (const [t, v] of [['skin', k.skin], ['cut', k.cut], ['exp', k.exp], ['tags', tags]]) $(`#tools [data-t=${t}]`).setAttribute('aria-pressed', !!v); }
 function go(i, now) {
   STEPS[cur]?.leave?.(); cap(''); $('#tip').hidden = true; cur = Math.min(STEPS.length - 1, Math.max(0, i)); const s = STEPS[cur]; live = null; S.tin.slow = !!s.slow; S.tin.on = true; S.scan.on = !!s.scan; S.scan.speed = s.scan || .5; S.touched = false;
-  S.look({ ...base, ...s.look, light: s.look.light ?? s.light ?? 1 }, now); body.innerHTML = `<h2>${s.title}</h2>${s.html()}`; body.scrollTop = 0; s.init?.(); setTags(s.tags); S.view(...s.cam, now); live = s;
+  S.look({ ...base, ...s.look, light: s.look.light ?? s.light ?? 1 }, now); body.innerHTML = `<h2>${s.title}</h2>${s.html()}`; body.scrollTop = 0; s.init?.(); setTags(s.tags); sheet.step(); S.view(...s.cam, now); live = s;
   $$('#nav button').forEach((b, j) => { b.setAttribute('aria-current', j === cur); if (j === cur) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }); $('#prev').disabled = !cur; $('#next').disabled = cur === STEPS.length - 1; sync(); if (!still) history.replaceState(null, '', '#' + cur);
 }
 $('#nav').innerHTML = STEPS.map((s) => `<button>${s.nav}</button>`).join(''); $$('#nav button').forEach((b, i) => { b.onclick = () => go(i); }); $('#prev').onclick = () => go(cur - 1); $('#next').onclick = () => go(cur + 1);
@@ -110,6 +111,7 @@ addEventListener('keydown', (e) => { if (e.target.matches('input')) return; if (
 $$('#tools button').forEach((b) => { b.onclick = () => { const t = b.dataset.t; stopTour(); if (t === 'home') { S.touched = false; S.view(...STEPS[cur].cam); return; } if (t === 'tags') { tags = !tags; setTags(S._tl); } else { S.to[t] = S.to[t] ? 0 : 1; if (t === 'skin' && S.to.skin) { S.hide.delete('skin'); S.to.exp = 0; } if (t !== 'skin' && S.to[t]) S.to.skin = 0; if (t === 'exp' && S.to.exp) S.view([1.6, 3.9, 17.2], [1.75, 2.3, -.6]); S.paint(); } sync(); }; });
 S.onpick = (p) => { const e = $('#tip'); $$('.list button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.p === p)); if (!p) { e.hidden = true; return; } const q = PARTS[p], b = BLOCKS.find((x) => x[0] === q.b); e.innerHTML = `<button aria-label="关闭">×</button><b>${q.n}</b><span class="sm">${b[1]} ${tag(q.s)}</span><p>${q.t}</p><p>${q.y}</p>`; e.hidden = false; $('button', e).onclick = () => S.select(null); };
 new ResizeObserver(() => { S.resize(); if (still) S.render(); }).observe($('#stage'));
+const sheet = phoneSheet({ stage: '#stage', panel: '#panel', scroll: '#body', foot: '#panel footer', top: 'header', title: '#body h2', mid: .42 });
 $('#load').remove(); go(Math.min(STEPS.length - 1, +location.hash.slice(1) || 0), true);
 const step = (dt) => { live?.tick?.(dt); S.tick(dt); };
 if (!still) { let t0 = performance.now(); const loop = (t) => { const dt = Math.min(.05, (t - t0) / 1000); t0 = t; if (!document.hidden) step(dt); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }

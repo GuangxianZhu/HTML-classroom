@@ -60,6 +60,10 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/
   #bottom input[type=range]{width:90px}
   #info{top:auto;bottom:calc(44% + 14px);right:6px;width:min(300px,calc(100% - 12px))}
   #scale{display:none}
+  .ps-on #side header{display:none}
+  .ps-on #chaps{flex-wrap:nowrap;overflow-x:auto;flex:none;scrollbar-width:none;padding:4px 10px 6px}.ps-on #chaps button{flex:none;font-size:13px;padding:5px 10px}.ps-low #chaps{border:0}
+  .ps-on #info{bottom:calc(var(--ps-stage) + 8px)}
+  .ps-on #text{font-size:15px;line-height:1.7}
 }
 </style>
 <div id="view"></div>

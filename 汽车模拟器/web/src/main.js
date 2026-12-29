@@ -1,4 +1,5 @@
 // 页面：把仿真（core.js）、三维舞台（stage.js）和仪表、图、踏板接起来。
+import { phoneSheet } from '../../../手机抽屉/sheet.js';
 import { model } from './models.js';
 import spec from '../../blender/out/spec.json';
 import specE from '../../blender/out/spec_ehev.json';
@@ -858,7 +859,9 @@ function setUrl(route) {
 }
 let goN = 0;
 /** 去哪：'drive[/动力[/看法]]'、'take[/动力[/零件[/工况]]]'、'take/susp'、'learn[/章]'、'learn/ev[/章]'（电机十章）。模型没载完就等，等的时候又点了别处就作废 */
+let sheet = null;                                // 手机竖屏的说明抽屉
 async function go(route) {
+  if (sheet) sheet.step();
   const [to, a, b, c] = route.split('/'), n = ++goN;
   const course = a === 'ev' ? 'ev' : a ? 'ehev' : COURSE, ch = course === 'ev' && a ? b : a, susp = to === 'take' && (a ? a === 'susp' : TK === 'susp');
   let les = null;
@@ -969,6 +972,7 @@ async function boot() {
     throw err;
   }
   $('loading').hidden = true;
+  sheet = phoneSheet({ stage: '#stageWrap', panel: '.side', top: '#app > header', bottom: ['footer', '#nav'], title: '.side h2', name: '仪表和说明', mid: .42 });
   new ResizeObserver(() => { for (const x of [stage, rig, sus, lesson && lesson.stage]) if (x) x.resize(); }).observe($('stageWrap'));
   // 调试和自动检查用：advance(秒) 不等画面，直接把仿真往前推
   window.__sim = { get s() { return s; }, get o() { return o; }, get hs() { return hs; }, get pt() { return PT; }, stage, car, set, setThr, setBrk, setGear, setMode, setPT, reset, go, get view() { return GO; }, get lesson() { return lesson; }, get fit() { return fitOn() ? rig : null; }, get susp() { return suspOn() ? sus : null; }, get conds() { return solveConds(); }, setCond, setView, timer, advance(t) { for (let i = 0; i < t / .05; i++) tick(.05); } };

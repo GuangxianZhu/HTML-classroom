@@ -1,5 +1,6 @@
 // three.js 舞台：四个模型、剖切（切面上色）、透视外壳、拆开、气流小点、皮带实时生成、
 // 以及每个零件怎么动（曲柄连杆、配气、CVT 两个皮带轮、离合块、齿轮、车轮、整个总成上下摆）。
+import { fitK, refit } from '../../../手机抽屉/sheet.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -361,6 +362,7 @@ export class Stage {
   resize() {
     const w = this.canvas.clientWidth || 800, h = this.canvas.clientHeight || 600;
     this.renderer.setSize(w, h, false);
+    if (this.controls) refit(this.camera, this.controls, w / h, 1.2, this.fly);          // 手机抽屉改了画面高矮，镜头跟着退
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
     this.pxScale = h / (2 * Math.tan(this.camera.fov * Math.PI / 360));
   }
@@ -374,12 +376,13 @@ export class Stage {
     let pos, tgt;
     if (this.model === 'all') {
       tgt = B(-700, 0, 40);
-      const kk = Math.max(1, 1.45 / (this.camera.aspect || 1.2));
-      pos = tgt.clone().add(B(300, 5200, 1700).multiplyScalar(kk));
+      const tall = this.camera.aspect < 1.15, kk = tall ? 1.24 * fitK(this.camera.aspect, 1) : Math.max(1, 1.45 / (this.camera.aspect || 1.2));
+      if (tall) tgt.add(B(-120, 0, 0));
+      pos = tgt.clone().add((tall ? B(-2700, 3000, 2700) : B(300, 5200, 1700)).multiplyScalar(kk));     // 手机竖屏斜着看，一排变成一条斜线，每台都大一些
     } else {
       const S_ = this.spec.models[this.model];
       const vw = S_.views[v.view || 'home'] || S_.views.home;
-      pos = Bv(vw.pos); tgt = Bv(vw.tgt);
+      pos = Bv(vw.pos); tgt = Bv(vw.tgt); pos.sub(tgt).multiplyScalar(fitK(this.camera.aspect, 1.2)).add(tgt);
     }
     this.flyTo(pos, tgt, v.fov || 32, instant);
     this.setCut(v.cut || null);
