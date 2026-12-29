@@ -191,7 +191,7 @@ export const displayChar = (code7) => (code7 >= 32 && code7 < 127 ? String.fromC
 
 export const EXAMPLE_PROGRAM = `LD  $0, 0        # R0 = 0
 LD  $1, 1        # R1 = 1
-LD  $2, 3        # R2 = 3（显示时当 ASCII 的高位，见第 9 章）
+LD  $2, 3        # R2 = 3（显示时当 ASCII 的高位，见“屏幕”那一课）
 LD  $3, 3        # R3 = 3
 DISP $2, $3      # 显示 '3'
 MOV $4, $2       # R4 = R2 = 3

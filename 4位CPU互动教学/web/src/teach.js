@@ -1,4 +1,4 @@
-// 每一小步的文字说明 + 执行前的预测题（不依赖界面，node 里也能跑）。
+// 第三段“原电路”里每一小步的文字说明（不依赖界面，node 里也能跑）。
 import { MNEMONIC, RSS_NAMES, bits, hex, displayChar } from './core.js';
 
 export const PHASE_NAMES = ['① 取指令', '② 读懂指令', '③ 拿数据', '④ 计算', '⑤ 存结果'];
@@ -71,7 +71,7 @@ export function describePhase(t, phase) {
       const raw = c.SUB ? a - b : a + b;
       let s = `④ 计算：计算器（ALU）做${aluOpCn(c)}：${a} ${c.SUB ? '−' : '+'} ${b} = ${r}。`;
       if (raw !== r) {
-        s += `数学上应该是 ${raw}，但盒子只能放 0~15，${raw < 0 ? '没有负数' : '多出来的那一位被丢掉了'}，所以得到 ${r}（第 7 章讲为什么）。`;
+        s += `数学上应该是 ${raw}，但盒子只能放 0~15，${raw < 0 ? '没有负数' : '多出来的那一位被丢掉了'}，所以得到 ${r}（见“减法”那一课）。`;
       }
       return s;
     }
@@ -123,52 +123,4 @@ export function describeDetail(t, phase) {
     return s + `PC ← PC + 1 = ${t.pc + 1}。`;
   }
   return '';
-}
-
-// ─── 执行前的预测题 ───
-const randint = (rand, lo, hi) => lo + Math.floor(rand() * (hi - lo + 1));
-function shuffle(a, rand) {
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-function pickOpts(right, pool, rand, chars = false) {
-  const opts = [right];
-  for (const p of pool) if (!opts.includes(p) && opts.length < 4) opts.push(p);
-  while (opts.length < 4) {
-    const p = chars ? String.fromCharCode(randint(rand, 0x30, 0x5A)) : randint(rand, 0, 15);
-    if (!opts.includes(p)) opts.push(p);
-  }
-  return shuffle(opts, rand);
-}
-
-// 根据下一条指令出一道四选一的预测题：{q, options, answer, why}
-export function makePrediction(t, rand = Math.random) {
-  const f = t.fields, c = t.ctrl, al = t.alu;
-  if (c.WE) {
-    const right = t.write_data;
-    const pool = [];
-    if (c.AFS === 3 && c.RSS === 1) {
-      const raw = al.sub ? al.a - al.b : al.a + al.b;
-      if (raw !== right) pool.push(raw);   // 不懂溢出回绕的人最容易选的答案，放在最前面
-    }
-    pool.push(...al.candidates, t.old_value, t.a_val, t.b_val, f.Data);
-    const opts = pickOpts(right, pool, rand);
-    return {
-      q: `${t.text}（${meaning(t)}）。执行完以后，盒子 R${f.D} 里是多少？`,
-      options: opts.map(String), answer: opts.indexOf(right),
-      why: c.RSS === 1 ? describePhase(t, 3) : describePhase(t, 4),
-    };
-  }
-  if (c.DWE) {
-    const right = displayChar(t.disp_code);
-    const pool = [String(t.b_val % 10), displayChar(((t.b_val & 7) << 4) | t.a_val),
-      displayChar(t.disp_code + 1), displayChar(t.disp_code ^ 0x10)];
-    const opts = pickOpts(right, pool, rand, true);
-    return { q: `${t.text}（${meaning(t)}）。屏幕上会多出哪个字符？`, options: opts, answer: opts.indexOf(right), why: describePhase(t, 4) };
-  }
-  const opts = ['没有盒子改变（只是书签往下挪）', 'R0 变成 0', '所有盒子清零', `R${f.D} 加 1`];
-  return { q: `${t.text}：执行时会发生什么？`, options: opts, answer: 0, why: describePhase(t, 4) };
 }

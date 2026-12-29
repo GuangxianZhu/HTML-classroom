@@ -33,7 +33,7 @@ if not exist node_modules\esbuild (
   )
 )
 
-echo Self-check: CPU model and the 12 chapters...
+echo Self-check: CPU model and all lessons...
 node test_core.mjs
 if errorlevel 1 (
   echo [ERROR] Self-check failed, index.html not rebuilt.

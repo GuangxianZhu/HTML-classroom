@@ -1069,24 +1069,16 @@
     "selopt",
     [
      "#chap",
-     "7. 计算器（下）：加法和减法"
+     "10. 亲手开一次机器：算 3 + 1"
     ]
    ],
    [
     "wait",
-    500
-   ],
-   [
-    "jsclick",
-    "#quizOpts .opt:nth-child(3) input"
-   ],
-   [
-    "jsclick",
-    "#quizOk"
+    400
    ],
    [
     "scroll",
-    -3000
+    190
    ],
    [
     "wait",
@@ -1096,64 +1088,12 @@
     "mark"
    ],
    [
-    "jsclick",
-    "#bInstr"
-   ],
-   [
     "wait",
-    550
+    700
    ],
    [
     "jsclick",
-    "#bInstr"
-   ],
-   [
-    "wait",
-    550
-   ],
-   [
-    "jsclick",
-    "#bInstr"
-   ],
-   [
-    "wait",
-    550
-   ],
-   [
-    "jsclick",
-    "#bInstr"
-   ],
-   [
-    "wait",
-    550
-   ],
-   [
-    "jsclick",
-    "#bStep"
-   ],
-   [
-    "wait",
-    900
-   ],
-   [
-    "jsclick",
-    "#bStep"
-   ],
-   [
-    "wait",
-    900
-   ],
-   [
-    "jsclick",
-    "#bStep"
-   ],
-   [
-    "wait",
-    900
-   ],
-   [
-    "jsclick",
-    "#bStep"
+    "#stage [data-k=\"pre0\"]"
    ],
    [
     "wait",
@@ -1161,11 +1101,47 @@
    ],
    [
     "jsclick",
-    "#bStep"
+    "#stage [data-k=\"clk\"]"
    ],
    [
     "wait",
-    1600
+    1200
+   ],
+   [
+    "jsclick",
+    "#stage [data-k=\"pre1\"]"
+   ],
+   [
+    "wait",
+    1300
+   ],
+   [
+    "jsclick",
+    "#stage [data-k=\"clk\"]"
+   ],
+   [
+    "wait",
+    1200
+   ],
+   [
+    "jsclick",
+    "#stage [data-k=\"pre2\"]"
+   ],
+   [
+    "wait",
+    1300
+   ],
+   [
+    "jsclick",
+    "#stage [data-k=\"clk\"]"
+   ],
+   [
+    "wait",
+    1200
+   ],
+   [
+    "wait",
+    900
    ]
   ]
  },

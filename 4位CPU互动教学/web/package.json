@@ -9,5 +9,5 @@
   "devDependencies": {
     "esbuild": "^0.24.0"
   },
-  "description": "4 位 CPU 互动教学：CPU 模型 + 12 章课程 + SVG 数据通路，单文件离线页"
+  "description": "4 位 CPU 互动教学：基础 → 指令 → 原电路三段 26 课，单文件离线页"
 }

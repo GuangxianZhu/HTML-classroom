@@ -1,8 +1,10 @@
-// 4 位 CPU 互动教学：界面。数据通路用 SVG 画（坐标系 920 × 480），每次状态变化整张重画。
+// 4 位 CPU 互动教学：界面入口。前两段（基础、指令）交给 lesson.js；第三段“原电路”的大图和小工具在这里，
+// 数据通路用 SVG 画（坐标系 920 × 480），每次状态变化整张重画。
 import { CPU, EXAMPLE_PROGRAM, AsmError, alu, assemble, assembleLine, bits, hex, controlSignals,
   disassemble, displayChar, splitFields, MNEMONIC } from './core.js';
-import { CHAPTERS } from './chapters.js';
-import { OP_CN, PHASE_NAMES, aluOpCn, describeDetail, describePhase, makePrediction, meaning, uses } from './teach.js';
+import { COURSE, PARTS, PART_START, refs } from './course.js';
+import { openLesson, stopLesson, lessonKey, peek } from './lesson.js';
+import { OP_CN, PHASE_NAMES, aluOpCn, describeDetail, describePhase, meaning, uses } from './teach.js';
 
 // 颜色
 const ACTIVE = '#e8590c';   // 这一步正在用的通路
@@ -35,7 +37,7 @@ const S = {
   cpu: new CPU(), source: EXAMPLE_PROGRAM,
   trace: null,    // 正在执行的那条指令的“电路快照”
   phase: -1,      // -1 = 还没开始这一条；0~4 = 五小步
-  timer: null, pendingPred: null, chapter: 0,
+  timer: null, chapter: 0,
 };
 S.cpu.load(assemble(S.source));
 
@@ -285,15 +287,12 @@ function redraw(keepLabel = false) {
       $('detail').textContent = detail ? '电路细节：' + describeDetail(t, ph) : '';
     }
   }
-  $('bStep').disabled = $('bInstr').disabled = !!S.pendingPred;
 }
 
 // ─── 执行控制 ───
 function clearStep() {
   S.trace = null;
   S.phase = -1;
-  S.pendingPred = null;
-  $('pred').hidden = true;
 }
 
 function loadSource(src) {
@@ -313,7 +312,6 @@ function reset() {
 }
 
 function nextPhase() {
-  if (S.pendingPred) return;
   if (S.phase === 4 || !S.trace) {
     if (S.cpu.halted) {
       $('phase').textContent = '程序已经执行完了。点“重置”从头再来，或者“编辑程序…”写新的。';
@@ -321,10 +319,6 @@ function nextPhase() {
     }
     S.trace = S.cpu.preview();
     S.phase = -1;
-    if ($('cPred').checked && !S.timer) {
-      askPrediction();
-      return;
-    }
   }
   S.phase += 1;
   if (S.phase === 4) S.cpu.commit(S.trace);   // 时钟上升沿
@@ -332,10 +326,9 @@ function nextPhase() {
 }
 
 function finishInstruction() {
-  if (S.pendingPred) return;
   if (S.phase === 4 || !S.trace) {
     nextPhase();
-    if (S.pendingPred || !S.trace) return;
+    if (!S.trace) return;
   }
   while (S.phase < 4) nextPhase();
 }
@@ -359,40 +352,6 @@ function stopRun() {
   $('bRun').classList.remove('on');
 }
 
-// ─── 预测 ───
-function askPrediction() {
-  const p = makePrediction(S.trace);
-  S.pendingPred = p;
-  $('predQ').textContent = p.q;
-  $('predOpts').innerHTML = p.options.map((opt, i) =>
-    `<label><input type="radio" name="pred" value="${i}">${esc(opt)}</label>`).join('');
-  $('predFb').textContent = '';
-  $('predFb').className = 'fb';
-  $('pred').hidden = false;
-  $('phase').textContent = '先预测这条指令的结果，再一步步看电路是怎么算出来的。';
-  redraw(true);
-  $('pred').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-}
-
-function answerPrediction(skip = false) {
-  const p = S.pendingPred;
-  if (!p) return;
-  const sel = document.querySelector('input[name=pred]:checked');
-  const pick = sel ? +sel.value : -1;
-  if (!skip && pick < 0) { $('predFb').textContent = '先选一个。'; $('predFb').className = 'fb dim'; return; }
-  [...$('predOpts').children].forEach((l, i) => {
-    l.classList.add(i === p.answer ? 'right' : 'dim');
-    l.querySelector('input').disabled = true;
-  });
-  const right = p.options[p.answer];
-  const fb = $('predFb');
-  if (skip) { fb.textContent = `答案是 ${right}。接着点“下一小步”看它是怎么来的。`; fb.className = 'fb'; }
-  else if (pick === p.answer) { fb.textContent = '猜对了！点“下一小步”验证一下电路是不是这么算的。'; fb.className = 'fb ok'; }
-  else { fb.textContent = `答案是 ${right}。点“下一小步”，看看电路实际怎么走，哪里和你想的不一样。`; fb.className = 'fb bad'; }
-  S.pendingPred = null;
-  redraw(true);
-}
-
 // ─── 课程 ───
 function lessonHtml(body) {
   let html = '', pre = [];
@@ -401,7 +360,7 @@ function lessonHtml(body) {
     const cls = m.includes('源码') ? 'tag-src' : m.includes('推断') ? 'tag-inf' : 'tag-gen';
     return `<span class="${cls}">${m}</span>`;
   });
-  for (const line of body.split('\n')) {
+  for (const line of refs(body).split('\n')) {
     if (line.startsWith('    ')) { pre.push(line.slice(4)); continue; }
     flush();
     if (line.startsWith('## ')) html += `<h3>${esc(line.slice(3))}</h3>`;
@@ -411,56 +370,40 @@ function lessonHtml(body) {
   return html;
 }
 
-function setBody(body) {
-  $('body').innerHTML = body === null
-    ? '<p class="hint">先回答上面的选择题，讲解就会出现在这里。</p><p class="hint">猜错完全没关系：先有一个自己的预期，再看到结果，记得最牢。</p>'
-    : lessonHtml(body);
-  $('body').scrollTop = 0;
-}
-
 function showChapter(i) {
-  if (i < 0 || i >= CHAPTERS.length) return;
+  if (i < 0 || i >= COURSE.length) return;
+  stopRun();
   S.chapter = i;
-  const ch = CHAPTERS[i];
+  const { lesson: ch, part } = COURSE[i], deep = part === 2;
   $('chap').value = String(i);
   $('prev').disabled = i === 0;
-  $('nextCh').disabled = i === CHAPTERS.length - 1;
-  const q = ch.quiz;
-  $('quizQ').textContent = q.q;
-  $('quizOpts').innerHTML = q.options.map((opt, k) =>
-    `<label class="opt"><input type="radio" name="quiz" value="${k}"><span>${'ABCD'[k]}. ${esc(opt)}</span></label>`).join('');
-  $('quizFb').textContent = '';
-  $('quizOk').disabled = $('quizSkip').disabled = false;
-  setBody(null);
+  $('nextCh').disabled = i === COURSE.length - 1;
+  document.querySelectorAll('#parts button').forEach((b, k) => { b.classList.toggle('sel', k === part); b.setAttribute('aria-current', k === part ? 'step' : 'false'); });
+  $('no').textContent = `${PARTS[part].name} · 第 ${i + 1} 课`;
+  $('title').textContent = ch.title;
+  $('base').hidden = deep;
+  $('app').hidden = !deep;
+  for (const id of ['top', 'foot']) $(id).classList.toggle('wide', deep);
+  $('goNext').hidden = i === COURSE.length - 1;
+  if (i < COURSE.length - 1) $('goNext').textContent = `下一课：${COURSE[i + 1].lesson.title} ▶`;
+  if (!deep) openLesson(ch); else { stopLesson(); showDeep(ch); }
+  history.replaceState(null, '', `#${i + 1}`);
+}
+
+function showDeep(ch) {
+  $('one').innerHTML = ch.point;
+  $('body').innerHTML = lessonHtml(ch.body);
+  $('body').scrollTop = 0;
   const acts = $('actions');
   acts.innerHTML = '';
   const add = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; acts.append(b); };
-  if (ch.program) add('装载本章示例程序', () => loadSource(ch.program));
+  if (ch.program) add('装载本课示例程序', () => loadSource(ch.program));
   const tools = { decoder_tool: ['指令拆解器', openDecoder], alu_tool: ['ALU 实验台', openAlu], editor: ['编辑程序', openEditor] };
   for (const key of ch.actions || []) add(...tools[key]);
-  if (ch.program) loadSource(ch.program);
-  history.replaceState(null, '', `#${i}`);
+  if (ch.program) loadSource(ch.program); else redraw();
 }
-
-function answerQuiz(skip = false) {
-  const q = CHAPTERS[S.chapter].quiz;
-  const sel = document.querySelector('input[name=quiz]:checked');
-  const pick = sel ? +sel.value : -1;
-  const fb = $('quizFb');
-  if (!skip && pick < 0) { fb.textContent = '先选一个答案（猜错也没关系）。'; fb.className = 'fb dim'; return; }
-  [...$('quizOpts').children].forEach((l, k) => {
-    l.classList.add(k === q.answer ? 'right' : 'dim');
-    l.querySelector('input').disabled = true;
-  });
-  $('quizOk').disabled = $('quizSkip').disabled = true;
-  let head, cls;
-  if (skip) { head = `正确答案是 ${'ABCD'[q.answer]}。`; cls = 'fb'; }
-  else if (pick === q.answer) { head = '答对了！'; cls = 'fb ok'; }
-  else { head = `不对，正确答案是 ${'ABCD'[q.answer]}。`; cls = 'fb bad'; }
-  fb.textContent = head + q.why;
-  fb.className = cls;
-  setBody(CHAPTERS[S.chapter].body);
-}
+// 换课以后回到页顶，手机上才看得到新的标题
+const go = (i) => { showChapter(i); scrollTo(0, 0); };
 
 // ─── 小工具 ───
 const openModal = (id) => { $(id).hidden = false; };
@@ -550,36 +493,39 @@ function openAlu() { openModal('mAlu'); updateAlu(); }
 for (const id of ['aluA', 'aluB', 'aluOp']) $(id).oninput = updateAlu;
 
 // ─── 绑定 ───
-CHAPTERS.forEach((c, i) => {
-  const o = document.createElement('option');
-  o.value = String(i);
-  o.textContent = c.title;
-  $('chap').append(o);
+PARTS.forEach((p, k) => {
+  const g = document.createElement('optgroup');
+  g.label = `${p.name}：${p.say}`;
+  COURSE.forEach((c, i) => { if (c.part === k) g.append(new Option(`${i + 1}. ${c.lesson.title}`, String(i))); });
+  $('chap').append(g);
+  const b = document.createElement('button'), n = PART_START[k + 1] ?? COURSE.length;
+  b.innerHTML = `<b>${p.name}</b><small>第 ${PART_START[k] + 1}～${n} 课</small><span>${p.say}</span>`;
+  b.onclick = () => go(PART_START[k]);
+  $('parts').append(b);
 });
-$('chap').onchange = () => showChapter(+$('chap').value);
-$('prev').onclick = () => showChapter(S.chapter - 1);
-$('nextCh').onclick = () => showChapter(S.chapter + 1);
-$('quizOk').onclick = () => answerQuiz();
-$('quizSkip').onclick = () => answerQuiz(true);
+$('chap').onchange = () => go(+$('chap').value);
+$('prev').onclick = () => go(S.chapter - 1);
+$('nextCh').onclick = $('goNext').onclick = () => go(S.chapter + 1);
 $('bStep').onclick = nextPhase;
 $('bInstr').onclick = finishInstruction;
 $('bRun').onclick = toggleRun;
 $('bReset').onclick = reset;
 $('bEdit').onclick = openEditor;
-$('cDetail').onchange = () => redraw(!!S.pendingPred);
-$('predOk').onclick = () => answerPrediction();
-$('predSkip').onclick = () => answerPrediction(true);
+$('cDetail').onchange = () => redraw();
 window.addEventListener('keydown', (e) => {
   if (e.target.closest('input[type=text], input[type=number], textarea, select')) return;
-  if (!document.querySelector('.modal:not([hidden])') && (e.key === 'ArrowRight' || e.key === ' ')) {
-    e.preventDefault();
-    nextPhase();
+  if (document.querySelector('.modal:not([hidden])')) return;
+  const deep = COURSE[S.chapter].part === 2;
+  if (e.key === 'ArrowLeft' && !deep) { e.preventDefault(); lessonKey('back'); }
+  // 焦点在按钮上时，空格留给按钮自己
+  if (e.key === 'ArrowRight' || (e.key === ' ' && !e.target.closest('button'))) {
+    if (deep) { e.preventDefault(); nextPhase(); } else if (COURSE[S.chapter].part === 1) { e.preventDefault(); lessonKey('next'); }
   }
 });
 
-const start = parseInt(location.hash.slice(1), 10);
-showChapter(Number.isInteger(start) && start >= 0 && start < CHAPTERS.length ? start : 0);
-redraw();
+const fromHash = () => { const n = parseInt(location.hash.slice(1), 10); return n >= 1 && n <= COURSE.length ? n - 1 : 0; };
+window.addEventListener('hashchange', () => { if (fromHash() !== S.chapter) go(fromHash()); });
+showChapter(fromHash());
 
 // 给自动化测试用的入口
-window.CPU4 = { S, nextPhase, finishInstruction, showChapter, answerQuiz, loadSource, openDecoder, openAlu, openEditor };
+window.CPU4 = { S, COURSE, nextPhase, finishInstruction, showChapter, loadSource, openDecoder, openAlu, openEditor, peek };

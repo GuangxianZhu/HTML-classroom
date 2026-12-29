@@ -40,24 +40,69 @@ header small { color: #5c6470; }
 
 .panel { background: var(--box); border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; }
 .panel > .ttl { font-weight: 700; color: #343a40; margin-bottom: 4px; }
-#pred { margin-top: 10px; border-color: #f4a261; background: #fffaf3; }
-#predOpts { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
-#predOpts label { font: 700 16px var(--mono); border: 1px solid #e0c6a8; border-radius: 6px; padding: 3px 14px; background: #fff; cursor: pointer; }
-#predOpts label.right { border-color: var(--ok); color: var(--ok); }
-#predOpts label.dim { color: var(--muted); }
-#predOpts input { margin-right: 5px; }
-.fb { margin-top: 4px; }
-.fb.ok { color: var(--ok); } .fb.bad { color: var(--bad); } .fb.dim { color: var(--muted); }
+.sayone { font-size: 17px; line-height: 1.6; background: #fff; border-left: 5px solid var(--active); border-radius: 6px; padding: 9px 14px; margin: 6px 0 0; }
+.sayone b { color: var(--active); }
+
+/* 三段目录 + 课名 */
+#top { padding: 10px 14px 0; max-width: 1180px; margin: 0 auto; }
+#top.wide { max-width: none; }
+#parts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#parts button { text-align: left; padding: 6px 12px; line-height: 1.4; }
+#parts button b { font-size: 16px; margin-right: 8px; } #parts small { color: var(--muted); } #parts span { display: block; font-size: 13px; color: #5c6470; }
+#parts button.sel { border-color: var(--active); box-shadow: inset 0 0 0 1px var(--active); background: #fff8f0; }
+#nav { display: flex; gap: 6px; margin-top: 8px; }
+#nav button { min-width: 44px; min-height: 40px; }
+#nav select { flex: 1; min-width: 0; padding: 4px 6px; border-radius: 6px; border: 1px solid #c5ccd5; background: #fff; font-size: 16px; }
+#no { margin-top: 12px; color: var(--muted); font-size: 13px; }
+h2#title { margin: 0; font-size: 23px; line-height: 1.35; }
+
+/* 前两段：左边动手，右边讲解；手机上动手在前 */
+#base { display: grid; grid-template-columns: minmax(0, 500px) minmax(0, 1fr); gap: 16px; padding: 12px 14px 8px; max-width: 1180px; margin: 0 auto; align-items: start; }
+#base[hidden], #app[hidden] { display: none; }
+#hands { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+#stage svg { display: block; width: 100%; height: auto; margin: 4px 0; }
+#stage svg text, .place text { font-family: var(--font); } #stage svg text.m, .place text.m { font-family: var(--mono); }
+.tap { cursor: pointer; -webkit-tap-highlight-color: transparent; } .tap:focus { outline: none; } .tap:focus-visible > rect { stroke: #1971c2; stroke-width: 3.5; }
+#stage button { min-height: 40px; min-width: 40px; padding: 4px 11px; touch-action: manipulation; }
+#stage button.sel { background: #343a40; border-color: #343a40; color: #fff; }
+#stage button.main { background: var(--active); border-color: var(--active); color: #fff; font-weight: 700; flex: 1; }
+#stage button.big { flex: 1; min-height: 46px; font-size: 16px; }
+#stage button.hint { border: 2px solid var(--active); }
+#stage button.sq { font-size: 20px; }
+.ctl { display: flex; align-items: center; gap: 8px; margin: 7px 0; }
+.ctl .lb { flex: none; font-weight: 700; font-size: 14px; } .ctl .lb:empty { display: none; }
+.ctl .bs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex: 1; }
+.num { font-size: 22px; min-width: 34px; text-align: center; }
+.two { display: flex; flex-wrap: wrap; gap: 4px 24px; } .two .ctl { flex: 1; }
+.panelbox { border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 4px; } .panelbox .lb { width: 74px; } .panelbox .bs { gap: 4px; }
+#stage .panelbox button { min-width: 33px; padding: 4px 8px; } #stage .panelbox .bs:has(> :nth-child(8)) button { flex: 1; min-width: 0; padding: 4px 0; }
+.say { margin: 8px 0; background: #fff8f0; border-radius: 6px; padding: 8px 12px; font-size: 15.5px; }
+.two-line { min-height: 7.3em; line-height: 1.5; } .two-line span { color: #5c6470; font-size: 14.5px; }
+.cap { margin: 12px 0 2px; font-weight: 700; }
+.steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+#stage .steps button { padding: 3px 0; min-width: 0; font-size: 13px; line-height: 1.3; } .steps i { display: block; font-style: normal; font-size: 15px; }
+#stage .steps .past { background: #fde3cf; border-color: var(--used); } #stage .steps .sel { background: var(--active); border-color: var(--active); }
+.stick { position: sticky; bottom: 0; background: #fff; padding: 4px 0 calc(6px + env(safe-area-inset-bottom)); z-index: 2; box-shadow: 0 -5px 6px -5px rgba(0,0,0,.18); } .stick .say { margin: 0 0 6px; } .stick .bs { display: flex; gap: 6px; }
+#stage .stick button { min-height: 48px; font-size: 16px; }
+.anim .late { animation: late .25s .8s both; } @keyframes late { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .anim .late { animation: none; } }
+.tw { overflow-x: auto; margin: 6px 0; }
+table { border-collapse: collapse; background: #fff; font-size: 14px; } #stage table { width: 100%; }
+th, td { border: 1px solid #dee2e6; padding: 3px 7px; text-align: center; } th { background: #f1f3f5; font-weight: 700; } tr.cur td { background: #ffe3cc; font-weight: 700; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 8px 4px; } dt { color: var(--muted); } dd { margin: 0; font-weight: 700; } .mut { color: var(--muted); font-weight: 400; }
+code { font-family: var(--mono); background: #f1f3f5; border-radius: 3px; padding: 0 4px; }
+.todo { margin-top: 10px; padding: 8px 12px; background: #f3f8ff; border-radius: 6px; } .todo b { color: #1b4b91; }
+#tries { list-style: none; margin: 4px 0 0; padding: 0; } #tries li { padding: 2px 0 2px 26px; position: relative; }
+#tries li::before { content: "○"; position: absolute; left: 3px; color: var(--muted); } #tries li.now { font-weight: 700; } #tries li.now::before { content: "▶"; color: var(--active); font-size: 12px; top: 5px; }
+#tries li.ok { color: var(--ok); } #tries li.ok::before { content: "✓"; color: var(--ok); font-weight: 700; }
+#allok { color: var(--ok); font-weight: 700; margin: 4px 0 0; }
+#talk { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 18px 14px; font-size: 15.5px; line-height: 1.75; }
+#talk h3 { margin: 14px 0 2px; font-size: 17px; } #talk p { margin: 4px 0; } #talk ul, #talk ol { margin: 4px 0; padding-left: 24px; }
+.place { max-width: 300px; } .place svg { width: 100%; height: auto; } .cA { color: var(--active); } .cU { color: #d9822b; }
+#foot { max-width: 1180px; margin: 0 auto; padding: 6px 14px 30px; } #foot.wide { max-width: none; }
+#goNext { width: 100%; min-height: 50px; font-size: 16px; }
 
 #right { display: flex; flex-direction: column; gap: 8px; position: sticky; top: 10px; max-height: calc(100vh - 20px); }
-#nav { display: flex; gap: 6px; }
-#nav select { flex: 1; min-width: 0; padding: 4px 6px; border-radius: 6px; border: 1px solid #c5ccd5; }
-#quizQ { font-weight: 700; }
-.opt { display: flex; gap: 6px; align-items: flex-start; padding: 3px 8px; border: 1px solid #e6e9ee; border-radius: 5px; margin: 4px 0; cursor: pointer; background: #fff; }
-.opt:hover { background: #f4f7fc; }
-.opt input { margin-top: 5px; }
-.opt.right { border-color: var(--ok); color: var(--ok); background: #f1faf3; }
-.opt.dim { color: var(--muted); }
 .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 #actions:empty { display: none; }
 #body { flex: 1; min-height: 200px; overflow-y: auto; }
@@ -81,15 +126,43 @@ header small { color: #5c6470; }
 .modal .muted { color: var(--muted); font-size: 13px; }
 
 @media (max-width: 980px) {
-  #app { grid-template-columns: minmax(0, 1fr); padding: 10px 8px 20px; }
+  #app { grid-template-columns: minmax(0, 1fr); padding: 10px 8px 8px; }
   #right { position: static; max-height: none; }
   #body { max-height: none; }
+}
+@media (max-width: 760px) {
+  #base { grid-template-columns: minmax(0, 1fr); padding: 10px 8px 8px; }
+  #top { padding: 8px 8px 0; } #foot { padding: 6px 8px 24px; }
+}
+/* 电脑屏幕矮，机器图跟着缩，别让底边的按钮盖住 */
+@media (min-width: 561px) { #stage .board { max-height: max(400px, calc(100vh - 270px)); } }
+@media (max-width: 560px) {
+  header small { display: none; }
+  #parts { gap: 5px; } #parts button { padding: 5px 8px; } #parts span { display: none; } #parts small { display: block; }
+  h2#title { font-size: 21px; } .sayone { font-size: 16px; padding: 8px 12px; }
+  #hands { padding: 8px 7px; } .panelbox .lb { width: 62px; font-size: 13px; } .panelbox .bs { gap: 3px; } #stage th, #stage td { padding: 3px 2px; font-size: 13px; } #talk { padding: 4px 13px 12px; }
 }
 </style>
 </head>
 <body>
-<header><h1>4 位 CPU 互动教学</h1><small>一步步看懂一台 CPU：从整体架构到每一根线</small></header>
-<div id="app">
+<header><h1>4 位 CPU 互动教学</h1><small>从一根线开始，造出一台会算 3 + 1 的 CPU</small></header>
+<div id="top">
+  <div id="parts"></div>
+  <div id="nav"><button id="prev" title="上一课" aria-label="上一课">◀</button><select id="chap" aria-label="选一课"></select><button id="nextCh" title="下一课" aria-label="下一课">▶</button></div>
+  <div id="no"></div>
+  <h2 id="title"></h2>
+  <p id="one" class="sayone"></p>
+</div>
+
+<div id="base">
+  <section id="hands">
+    <div id="stage"></div>
+    <div class="todo"><b>动手试</b><ul id="tries"></ul><p id="allok" hidden>都试过了，可以去下一课。</p></div>
+  </section>
+  <section id="talk"></section>
+</div>
+
+<div id="app" hidden>
   <section id="left">
     <div id="svgWrap"><svg id="dp" viewBox="0 0 920 480"></svg></div>
     <div id="phase"></div>
@@ -101,30 +174,17 @@ header small { color: #5c6470; }
       <button id="bReset">重置</button>
       <button id="bEdit">编辑程序…</button>
       <span class="sep"></span>
-      <label class="chk"><input type="checkbox" id="cPred">执行前先让我预测</label>
       <label class="chk"><input type="checkbox" id="cDetail">显示电路细节</label>
-    </div>
-    <div id="pred" class="panel" hidden>
-      <div class="ttl">先猜一猜</div>
-      <div id="predQ"></div>
-      <div id="predOpts"></div>
-      <div class="row"><button id="predOk">确定</button><button id="predSkip">跳过</button><span id="predFb" class="fb"></span></div>
     </div>
   </section>
 
   <aside id="right">
-    <div id="nav"><button id="prev" title="上一章">◀</button><select id="chap"></select><button id="nextCh" title="下一章">▶</button></div>
-    <div class="panel" id="quiz">
-      <div class="ttl">先预测，再看讲解</div>
-      <div id="quizQ"></div>
-      <div id="quizOpts"></div>
-      <div class="row" style="margin-top:4px"><button id="quizOk">提交答案</button><button id="quizSkip">直接看讲解</button></div>
-      <div id="quizFb" class="fb"></div>
-    </div>
     <div id="actions" class="row"></div>
     <div class="panel" id="body"></div>
   </aside>
 </div>
+
+<div id="foot"><button id="goNext" class="primary"></button></div>
 
 <div id="mEdit" class="modal" hidden><div class="box">
   <h3><span>编辑程序</span><button data-close>关闭</button></h3>
