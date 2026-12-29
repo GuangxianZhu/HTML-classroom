@@ -13,6 +13,7 @@
 - **手机 / 电脑**：<https://guangxianzhu.github.io/HTML-classroom/%E7%9C%9F%E7%A9%BA%E6%84%9F%E5%BA%94%E7%86%94%E7%82%BC%E7%82%89/index.html>
 - **Windows**：双击 `启动.bat`，先从 `main` 拉更新，再用默认浏览器打开。
 - **离线**：`index.html` 是单文件，双击就能看。右上角「大字」给眼睛不好的人用。
+- **手机竖屏**：模型铺满屏幕，说明是底下一张能上下拉的抽屉。往下拖（或点「只看模型」）只留标题，往上拖（或点「展开全文」）全屏看字；点播放会自动收起。「曲线」打开压力、温度、功率三条记录，目录在右上角。
 
 ## 十二页
 
@@ -47,14 +48,15 @@ Windows 双击 `重新打包.bat`，要装 Node.js 22 以上。
 | `web/src/text.js` | 零件说明 `PARTS`、检查条目 `CHECKS`、依据 `SRC`，数字都从 `core.js` 算 |
 | `web/src/model.js` | 建模（three.js 程序化，无 Blender，单位米）。`put(组, 零件, 材质, 几何体, { cut: 1 })` 登记零件，最后按组 + 零件 + 材质合并 |
 | `web/src/stage.js` | 灯光、剖面、钢液和炉料、动作、毛病、标签、点选。`set(分钟)` 决定画面，不存过程状态 |
-| `web/src/main.js` | 十二页的文字和控件 `STEPS`、机位 `VW`、旁白和跟拍 `CAPS`、每段放几秒 `SEC`、记录曲线 |
+| `web/src/main.js` | 十二页的文字和控件 `STEPS`、机位 `VW`（竖屏另用 `VP`，没写的沿用 `VW`）、竖屏抽屉 `sheet`、换机位一律走 `look(名字)`、旁白和跟拍 `CAPS`、每段放几秒 `SEC`、记录曲线 |
 | `web/test.mjs` | 自检：能量对得上、500 kg 装得下、倾翻不碰炉壁、倾翻时枪和料篮已收回、过门时阀已开、文案齐全 |
 | `web/qa.mjs` | 逐页截图，查报错和溢出：`node qa.mjs 输出目录 pc` 或 `phone` |
-| `web/live.mjs` | 真点一遍：`node live.mjs pc a`，`a` / `b` / `c` 三段可以同时跑 |
+| `web/live.mjs` | 真点一遍：`node live.mjs pc a`，`a` / `b` / `c` 三段可以同时跑，`phone d` 查竖屏抽屉 |
 | `web/preview.mjs` | 重出 `preview/` 和首页动图 |
 
 - 坐标：x 向右（锭模室在右，真空机组在左），y 向上，剖面切在 z = 0。
 - `cut: 1` 的件要求网格封闭，切口靠背面填色，再画剖面线。两个件套在一起时，背面离镜头近的盖住远的，所以里面的件 z 方向要做得略窄。
+- 竖屏布局在 `style.css` 末尾的媒体查询里，抽屉高度是 `--sh`；`stage.setInset([上, 下])` 告诉镜头哪一块露在外面，取景和名字标签都按那一块算，被挡住的不画。
 - 师傅提了意见：数字改 `core.js`，说法改 `text.js` 和 `main.js`，再跑 `test.mjs`。
 - 截图用 `?still=1` + `window.__vim`（`snap(页, 分钟, 机位)`），没显卡再加 `&lite=1&dpr=.6`。
 

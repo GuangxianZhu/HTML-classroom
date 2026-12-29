@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 const at = (p) => fileURLToPath(new URL(p, import.meta.url)), [mode = 'stills', arg, k = 0, n = 1, last = 999] = process.argv.slice(2), anim = mode === 'frames';
 if (mode === 'webp') { execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', '6', '-i', arg + '/f%03d.jpg', '-vf', 'scale=440:-2:flags=lanczos', '-c:v', 'libwebp_anim', '-q:v', '68', '-compression_level', '6', '-loop', '0', at('../../docs/previews/vim-furnace.webp')]); process.exit(); }
-const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright'), [W, H] = anim ? [480, 300] : [1000, 620];
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright'), [W, H] = anim ? [640, 400] : [1000, 620];
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), pg = await b.newPage({ viewport: { width: W, height: H } }); pg.setDefaultTimeout(180000);
 await pg.addInitScript(() => addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'header,#panel,#dock,.labels,#cap,#tip,#gauge{display:none!important}#stage{flex:1!important;height:auto!important}'; document.head.append(s); }));
 await pg.goto(new URL('../index.html?still=1' + (anim ? '&lite=1&dpr=.92' : ''), import.meta.url).href); await pg.waitForFunction('window.__ready');

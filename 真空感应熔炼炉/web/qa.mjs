@@ -2,7 +2,7 @@
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright'), [out = 'qa', dev = 'pc', only] = process.argv.slice(2); mkdirSync(out, { recursive: true });
-const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), pg = await b.newPage({ viewport: dev === 'pc' ? { width: 1280, height: 720 } : { width: 375, height: 740 }, hasTouch: dev !== 'pc' }); pg.setDefaultTimeout(120000);
+const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), pg = await b.newPage({ viewport: dev === 'pc' ? { width: 1280, height: 720 } : { width: 430, height: 745 }, hasTouch: dev !== 'pc' }); pg.setDefaultTimeout(120000);
 const bad = []; pg.on('pageerror', (e) => bad.push('报错 ' + e.message)); pg.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver/.test(m.text())) bad.push('console ' + m.text().slice(0, 600)); });
 await pg.goto(new URL('../index.html?still=1' + (process.env.FULL ? '' : '&lite=1&dpr=' + (process.env.DPR || .5)), import.meta.url).href); await pg.waitForFunction('window.__ready'); if (process.env.BIG) await pg.click('#big');
 const K = (id, k) => `document.querySelector('#${id} [data-k="${k}"]').click()`;
