@@ -1263,5 +1263,26 @@
     14000
    ]
   ]
+ },
+ "clean-tool": {
+  "page": "单片清洗虚拟机台/index.html#2",
+  "loadWait": 1000,
+  "steps": [
+   [
+    "into",
+    ".see"
+   ],
+   [
+    "mark"
+   ],
+   [
+    "jsclick",
+    "#play"
+   ],
+   [
+    "wait",
+    9000
+   ]
+  ]
  }
 }

@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>单片清洗虚拟机台 · 为什么洗、怎么洗、要做到什么</title>
+<style>:root{--ink:#1c2733;--sub:#5b6875;--line:#d5dce3;--bg:#f4f6f8;--card:#fff;--acc:#1f5f99;--hot:#c2410c}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+header,main{max-width:1080px;margin:0 auto;padding:0 16px}
+header{padding-top:18px}
+h1{font-size:23px;margin:0;line-height:1.35}
+header p{margin:2px 0 10px;color:var(--sub);font-size:14px}
+h2{font-size:20px;line-height:1.4;margin:34px 0 10px}
+h3{font-size:17px;margin:22px 0 8px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+p{margin:8px 0}
+a{color:var(--acc)}
+#tabs{position:sticky;top:0;z-index:5;display:flex;background:var(--card);border-block:1px solid var(--line);justify-content:center}
+#tabs a{flex:1;max-width:220px;text-align:center;padding:11px 4px;text-decoration:none;color:var(--sub);font-size:15px;border-bottom:3px solid transparent}
+#tabs a.on{color:var(--ink);font-weight:600;border-color:var(--hot)}
+#edited{position:sticky;top:50px;z-index:4;background:#fff3d6;border-bottom:1px solid #e5c778;text-align:center;padding:6px;font-size:14px}
+#edited[hidden]{display:none}
+section{display:none;padding-bottom:50px}
+section.on{display:block}
+section>p,section>ul,section>details,.key{max-width:760px}
+.fig{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:8px}
+#c1 .fig,#left,#gap,#lanes{max-width:760px}
+.touch{touch-action:pan-y;cursor:crosshair}
+.big{font-size:17px}
+.key{border-left:4px solid var(--hot);background:#fff;padding:10px 14px}
+.note{font-size:14px;color:var(--sub)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.cards>div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.cards p{margin:4px 0;font-size:15px}.cards small{color:var(--sub);font-size:14px;line-height:1.6;display:block}
+.dot{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:7px;vertical-align:-1px}
+.when{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px;max-width:760px}
+.when>div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.when span{display:block;color:var(--sub);font-size:14px}.when ul{margin:6px 0 0;padding-left:20px;font-size:15px}
+.scroll{overflow-x:auto;max-width:100%}
+table{border-collapse:collapse;background:#fff;font-size:15px;line-height:1.55;min-width:min(100%,420px)}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#eaeff3;font-weight:600;white-space:nowrap}
+#recipe td,#cost td:not(:last-child),#params td:nth-child(-n+3){white-space:nowrap}
+#recipe{font-size:14px}
+sup{color:var(--sub);font-size:11px;margin-left:1px}
+details{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:12px 0}
+section>details:has(table){max-width:none}
+summary{cursor:pointer;font-weight:600}
+details ul{margin:8px 0;padding-left:20px}
+.walk{padding-top:14px}
+.see{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.see .fig{border:0;border-radius:0}
+.bar{display:flex;gap:8px;align-items:center;padding:8px 10px 0}
+button,select{font:inherit;font-size:15px;background:#fff;border:1px solid #b9c3cd;border-radius:6px;padding:7px 12px;color:var(--ink);cursor:pointer;min-height:40px}
+#play{background:var(--ink);color:#fff;border-color:var(--ink);min-width:92px;padding:7px 8px}
+#clock{margin-left:auto;color:var(--sub);font-size:14px;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--hot);height:32px;margin:0}
+.see input{width:calc(100% - 20px);margin:0 10px 4px}
+#chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 8px;scrollbar-width:thin}
+#chips button{flex:none;font-size:14px;padding:4px 10px;min-height:36px;border-left:5px solid #b9c3cd}
+#chips button.on{background:var(--ink);color:#fff}
+#card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:10px}
+#card h2{margin:0 0 4px;font-size:19px}#card p{margin:5px 0;font-size:15.5px}
+#card .n{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--sub);border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+#card .n b{color:var(--ink);font-weight:600}
+.lab{color:var(--hot);font-weight:600;margin-right:6px}
+.tag{display:inline-block;font-size:12px;line-height:1;padding:3px 5px;border-radius:4px;background:#e6ebf0;color:#334251;margin:0 2px;white-space:nowrap}
+.tag.资料{background:#dcebf8;color:#164a78}.tag.推断{background:#ece6f6;color:#4b2d7a}.tag.假设{background:#fcefd2;color:#744c00}
+.seg{display:inline-flex}.seg button{border-radius:0;margin-left:-1px;font-size:14px;padding:4px 12px;min-height:36px}
+.seg button.on{background:var(--ink);color:#fff}
+.seg.wrap{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.seg.wrap button{border-radius:18px;margin:0}
+.try{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;max-width:760px}
+.try label{display:block;margin-top:8px;font-size:15px}.try output{font-weight:600;margin-left:6px}
+#verdict{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:15px}
+.ok,.no{font-weight:600}.ok{color:#0b6b3a}.no{color:#b3261e}
+.req{background:#fff;border:1px solid var(--line);border-radius:8px;padding:11px 14px;margin:8px 0;max-width:860px;scroll-margin-top:100px}
+.req h4{margin:0;font-size:16px;line-height:1.5}.req h4 small{font-weight:400;color:var(--sub);margin-right:8px;font-variant-numeric:tabular-nums}
+.req p{margin:4px 0;font-size:15px}.req .why{color:#3d4a57}.req .st{font-size:14px}
+#score{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 14px;max-width:860px}
+#sources{padding-left:20px;font-size:15px}
+.src{font-size:14px;margin-left:4px}
+@media(min-width:900px){
+  .walk{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start}
+  .say{min-width:0}#chips{padding-top:0;flex-wrap:wrap;overflow:visible}
+}
+@media(max-width:899px){#c2{padding-top:0}.walk{padding-top:8px}h1{font-size:21px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>单片清洗虚拟机台</h1>
+  <p>阶段 1：为什么洗、怎么洗、要做到什么</p>
+</header>
+<nav id="tabs"><a href="#1">1 为什么洗</a><a href="#2">2 一片的流程</a><a href="#3">3 要求表</a></nav>
+<div id="edited" hidden>你改过数字，全页按新数字算。<button id="reset">恢复原样</button></div>
+
+<main>
+<section id="c1">
+  <h2>一粒灰，就能废掉一颗芯片</h2>
+  <canvas id="defect" class="fig" role="img" aria-label="一粒颗粒挡住刻蚀，底下的金属留下来，两根线短路"></canvas>
+  <p>芯片上的线，宽度只有几十纳米。一粒 {{wafer.dirt}} 纳米的灰落在两根线之间，就会挡住刻蚀。底下的金属留了下来，两根线连成短路。</p>
+  <p class="big">把 {{wafer.d}} 毫米的晶圆放大到 1 公里宽，这粒灰才 <b>{{=dirtMm}} 毫米</b>，和一根头发差不多粗。</p>
+
+  <h2>要洗掉的有四样</h2>
+  <div class="cards">
+    <div><i class="dot" style="background:#4a3b31"></i><b>颗粒</b><p>灰、磨下来的渣。害处是短路、断线。</p><small>靠 SC1：掏空脚下，再推开。</small></div>
+    <div><i class="dot" style="background:#b48a2c"></i><b>有机物</b><p>光刻胶残渣、手上和空气里的油。害处是下一层粘不牢。</p><small>靠 SC1 里的双氧水：把它氧化掉。大片光刻胶要用更强的药液。</small></div>
+    <div><i class="dot" style="background:#9aa5b1"></i><b>金属</b><p>铁、铜这类原子。害处是漏电。</p><small>通常靠另一种药液 SC2（盐酸 + 双氧水）。这条流程里没有它，DHF 只能带走一部分。</small></div>
+    <div><i class="dot" style="background:#d9c99a"></i><b>薄氧化层</b><p>硅放在空气里会自己“生锈”。害处是上下两层接触不良。</p><small>靠 DHF：把它溶掉。</small></div>
+  </div>
+  <details><summary>SC1、DHF、IPA 是什么</summary>
+    <ul>
+      <li><b>SC1</b>：氨水 + 双氧水 + 水，按 {{sc1.ratio}} 配。偏碱。</li>
+      <li><b>DHF</b>：稀氢氟酸，氢氟酸和水按 {{dhf.ratio}} 配。偏酸，能溶掉氧化硅。</li>
+      <li><b>IPA</b>：异丙醇，消毒酒精的近亲。易燃，能和水互溶，干得快。</li>
+    </ul></details>
+
+  <h2>什么时候洗：每做一层，前后都要洗</h2>
+  <div class="when">
+    <div class="after"><b>做完以后洗</b><span>去掉刚留下的脏东西</span><ul><li>刻蚀后：洗掉侧壁上的残渣</li><li>研磨后：洗掉磨料和磨屑</li><li>去胶后：洗掉胶的残渣</li></ul></div>
+    <div class="before"><b>做之前洗</b><span>给下一层准备干净的表面</span><ul><li>进高温炉之前：脏东西进炉会扩散</li><li>长新材料之前：要露出干净的硅</li></ul></div>
+  </div>
+  <p>这个项目走的 <b>SC1 → 水 → DHF → 水 → IPA → 甩干</b>，属于“做之前洗”：先去颗粒，再去氧化层，最后干着出来。洗完要在 {{lim.queue}} 小时内进下一道，不然硅又会“生锈”。</p>
+
+  <h2>槽式还是单片式</h2>
+  <canvas id="compare" class="fig" role="img" aria-label="左边槽式：一片脏片把颗粒传给整槽；右边单片：颗粒被甩出去"></canvas>
+  <p><b>槽式</b>把一批片子泡在同一槽药液里。<b>单片式</b>每次只转一片，药液从中间流下，带着脏东西甩出去。</p>
+  <div class="scroll"><table>
+    <tr><th></th><th>槽式更合适</th><th>单片更合适</th></tr>
+    <tr><td>一次几片</td><td>{{batch.n}} 片一起，产量高</td><td>一腔一片，约 {{=total}} 秒；要靠很多腔凑产量</td></tr>
+    <tr><td>互相污染</td><td>怕这个的工序不适合</td><td>片子不泡在一起；回收的药液要过滤后再用</td></tr>
+    <tr><td>药液</td><td>循环着用，很省。高温硫酸这类难回收的，首选槽式</td><td>贵的药液必须回收，不然很费</td></tr>
+    <tr><td>一致性</td><td>整批一起进出，先进后出有差别</td><td>每片的时间、温度、转速都能单独调</td></tr>
+    <tr><td>背面和边缘</td><td>两面一起泡，分不开</td><td>正面、背面、边缘可以分开洗</td></tr>
+  </table></div>
+  <p>所以现在两种都在用：图形细、怕交叉污染的放单片；时间长、药液贵又温度高的留在槽式。也有先槽式、再单片的混合做法。<a data-src="US12494360B2"></a></p>
+
+  <h2>单片最怕的一笔账：药液</h2>
+  <div class="scroll"><table class="nums" id="cost"></table></div>
+  <p>单片不回收，每片要用掉 {{=sc1Fed}} mL 的 SC1，槽式摊下来才 {{=batchMl}} mL。回收以后，白排的降到 {{=sc1Loss}} mL。</p>
+  <p class="key">单片机<b>必须回收药液</b>。一回收，就怕水混进回收罐。后面大半的要求，都是为了这一件事。</p>
+  <p class="note">槽式按一槽 {{batch.tank}} L、{{batch.life}} 小时换一次、每批泡 {{batch.soak}} 分钟、一直满产来算，没算中途补的药液。这些是假设，只用来比大小。</p>
+</section>
+
+<section id="c2">
+  <div class="walk">
+    <div class="see">
+      <canvas id="chamber" class="fig" role="img" aria-label="处理腔剖面：晶圆、喷嘴、四道挡液环、切换阀和排气"></canvas>
+      <div class="bar"><button id="prev" aria-label="上一步">◀</button><button id="play">▶ 播放</button><button id="next" aria-label="下一步">▶</button><select id="speed" aria-label="播放速度"><option value="1">原速</option><option value="4" selected>4 倍</option><option value="10">10 倍</option></select><output id="clock"></output></div>
+      <input id="scrub" type="range" min="0" step="0.05" value="0" aria-label="时间">
+    </div>
+    <div class="say">
+      <div id="chips"></div>
+      <div id="card"></div>
+      <canvas id="micro" class="fig" role="img" aria-label="片面放大示意"></canvas>
+    </div>
+  </div>
+  <h3>时序图 <span class="seg" id="zoom"><button data-z="0" class="on">整片</button><button data-z="1">前后 6 秒</button></span></h3>
+  <canvas id="lanes" class="fig touch" role="img" aria-label="喷液、转速、挡液环、切换阀、排气的时序"></canvas>
+  <p class="note">在图上按住拖动，也能换时间。“前后 6 秒”能看清谁先动、谁后动。这里是照流程理想走一遍，还没有控制程序，也没有故障。</p>
+
+  <h2>水洗头段，为什么是 {{step.rinse1head.sec}} 秒</h2>
+  <canvas id="left" class="fig touch" role="img" aria-label="开水后片上剩余 SC1 的百分比随时间下降"></canvas>
+  <p>片上那层液膜很薄，才 {{=film}} 微米左右，整片加起来只有 {{=vol}} mL。水每秒来 {{=flowS}} mL，所以 <b>{{=swap}} 秒就能换一遍</b>。</p>
+  <p>换一遍，旧药液还剩三分之一多。要换到只剩 {{lim.mix}}%，得 {{=need}} 秒。现在定 {{step.rinse1head.sec}} 秒，换了约 {{=headTimes}} 遍。</p>
+  <div class="try">
+    <b>自己调调看</b>
+    <label>水洗头段 <output id="o-sec"></output><input id="r-sec" type="range" min="0" max="5" step="0.5"></label>
+    <label>头段转速 <output id="o-rpm"></output><input id="r-rpm" type="range" min="200" max="1500" step="100"></label>
+    <label>水的流量 <output id="o-flow"></output><input id="r-flow" type="range" min="0.5" max="4" step="0.5"></label>
+    <div id="verdict"></div>
+  </div>
+  <p class="note">液膜厚度用公开的公式算，假设新旧液体一碰就混匀。真机的细沟里换得更慢，喷嘴里也有残液，所以这个数只能比长短，不能直接当真机的设定值。<a data-src="film"></a></p>
+
+  <h2>为什么不能断流</h2>
+  <canvas id="gap" class="fig touch" role="img" aria-label="断流后液膜厚度随时间变薄"></canvas>
+  <p>片子一直在转，水一停，液膜马上变薄。{{lim.gap}} 秒后剩 {{=gapLeft}}%，1 秒后只剩 {{=left1}}%。边缘最先干，干了就留痕迹。所以<b>下一种液体先流出来，上一种才能停</b>。</p>
+
+  <h2>为什么最后要用 IPA</h2>
+  <div class="scroll"><table class="nums">
+    <tr><th>沟里的液体</th><th>表面张力</th><th>拉扯沟壁的力</th></tr>
+    <tr><td>水</td><td>{{water.gamma}} mN/m</td><td>约 {{=pWater}} 个大气压</td></tr>
+    <tr><td>IPA</td><td>{{ipa.gamma}} mN/m</td><td>约 {{=pIpa}} 个大气压</td></tr>
+  </table></div>
+  <p>液体在 {{wafer.gap}} 纳米宽的沟里收干，会像湿头发粘在一起那样，把两边的墙往中间拉。换成 IPA，力气小到三成。<span class="tag 推断">推断</span></p>
+</section>
+
+<section id="c3">
+  <h2>要做到什么：<span id="count"></span> 条要求</h2>
+  <p>前两章讲的道理，在这里变成一条条能检查的数字。后面的机械、液路、电气、软件，都要对着这张表做。</p>
+  <div id="score"></div>
+  <div class="seg wrap" id="filter"></div>
+  <div id="reqs"></div>
+  <h2>全部数字和理由</h2>
+  <p>这个项目只有一份参数表，所有页面都从它读。<span class="tag 资料">资料</span>有公开出处，<span class="tag 通识">通识</span>是课本常识，<span class="tag 推断">推断</span>是算出来或推出来的，<span class="tag 假设">假设</span>是先定一个、以后要用真实数据换掉的。</p>
+  <details open><summary>流程表</summary><div class="scroll"><table class="nums" id="recipe"></table></div><p class="note">每个数字右上角的字是依据：资 = 资料，通 = 通识，推 = 推断，假 = 假设。</p></details>
+  <details><summary>参数表</summary><div class="scroll"><table class="nums" id="params"></table></div></details>
+  <h2>资料出处</h2>
+  <ul id="sources"></ul>
+  <p class="note">全部是虚构设备和公开资料，不能当真机的配方、设定值或操作规程用。洗净效果要靠真机实验，这里只做示意。</p>
+</section>
+</main>
+<script type="module">// core.js
+// 从 参数.json + 配方.json 算出整片流程的每一刻。浏览器和 Node 通用，不碰画面。
+// 这是“照流程理想地走一遍”，没有控制器、没有故障。阶段 2 起由控制器和虚拟设备代替。
+const MEDS = ['sc1', 'water', 'dhf', 'ipa'];
+const MED_NAME = { sc1: 'SC1', water: '纯水', dhf: 'DHF', ipa: 'IPA' };
+const RINGS = ['base', 'acid', 'water', 'org'];               // 从里到外
+const RING_NAME = { base: '碱环', acid: '酸环', water: '水环', org: '有机环', down: '全低' };
+const EXH_NAME = { base: '碱排气', acid: '酸排气', org: '有机排气' };
+const DEST_NAME = { sc1Rec: 'SC1 回收', baseWaste: '碱排废', dhfRec: 'DHF 回收', acidWaste: '酸排废', waterDrain: '水排放', orgWaste: '有机排废' };
+const DT = 0.05;
+
+const nu = (P, med) => (med === 'ipa' ? P['ipa.nu'].v : P['water.nu'].v) * 1e-6;
+const omega = (rpm) => rpm * 2 * Math.PI / 60;
+const area = (P) => Math.PI * (P['wafer.d'].v / 2000) ** 2;
+
+// 液体一直流时的液膜厚度（米）：离心力往外拉 = 黏性往回拖。r 是离中心的距离（米）
+function filmAt(P, med, rpm, lpm, r) {
+  return Math.cbrt(3 * nu(P, med) * (lpm / 60000) / (2 * Math.PI * r * r * omega(rpm) ** 2));
+}
+// 整片液膜的体积（mL）= 上式在整片上积分
+function filmVol(P, med, rpm, lpm) {
+  if (!rpm || !lpm) return 0;
+  const R = P['wafer.d'].v / 2000, C = Math.cbrt(3 * nu(P, med) * (lpm / 60000) / (2 * Math.PI * omega(rpm) ** 2));
+  return 2 * Math.PI * C * 0.75 * R ** (4 / 3) * 1e6;
+}
+// 停液之后液膜变薄（米）：h0 是停的那一刻的厚度
+function thin(P, med, rpm, h0, t) {
+  return h0 / Math.sqrt(1 + 4 * omega(rpm) ** 2 * h0 * h0 * t / (3 * nu(P, med)));
+}
+// 换一遍液膜要几秒；剩下 pct% 要几秒
+const swap = (P, med, rpm, lpm) => filmVol(P, med, rpm, lpm) / (lpm / 60 * 1000);
+const cleanTime = (P, med, rpm, lpm, pct) => swap(P, med, rpm, lpm) * Math.log(100 / pct);
+
+const inSet = (ring) => { const i = RINGS.indexOf(ring); return RINGS.map((_, k) => (i >= 0 && k >= i ? 1 : 0)); };
+
+function timeline(P, R) {
+  let t = 0;
+  return R.steps.map((s) => {
+    const sec = typeof s.sec === 'string' ? P[s.sec].v : s.sec, o = { ...s, sec, t0: t, t1: t + sec };
+    t += sec; return o;
+  });
+}
+
+// 走一遍，返回按 DT 采样的数组。所有画面都从这里读，自己不存状态
+function simulate(P, R) {
+  const steps = timeline(P, R), T = steps.at(-1).t1, n = Math.round(T / DT);
+  const mv = P['ring.move'].v, vm = P['valve.move'].v, em = P['exh.move'].v, mg = P['prep.margin'].v;
+  // 1. 动作表：环（换环时先动外面的，最后动里面的，不会路过别的槽）、阀、排气
+  const ringEv = RINGS.map(() => []), valveEv = { base: [], acid: [] }, exhEv = [];
+  let cur = [0, 0, 0, 0], exh = steps[0].exh;
+  const moveRing = (to, t) => {                                   // 返回走完的时刻
+    const want = inSet(to); let at = t;
+    const up = RINGS.map((_, k) => k).filter((k) => want[k] > cur[k]), dn = RINGS.map((_, k) => k).filter((k) => want[k] < cur[k]).reverse();
+    for (const k of up) ringEv[k].push([at, 1]);                  // 升：一起升，里面的升起就由它接
+    if (up.length) at += mv;
+    for (const k of dn) { ringEv[k].push([at, 0]); at += mv; }     // 降：从外到里，一道一道来
+    cur = want; return at;
+  };
+  const ringTime = (to) => { const w = inSet(to), d = w.filter((x, k) => x < cur[k]).length, u = w.some((x, k) => x > cur[k]); return (u ? mv : 0) + d * mv; };
+  const stopAt = (s, rpm0) => s.t0 + rpm0 / P['spin.down'].v;
+  steps.forEach((s, i) => {
+    const prev = steps[i - 1];
+    if (i) moveRing(s.ring, s.key === 'unload' ? stopAt(s, prev.rpm) + mg : s.t0);
+    if (s.exh !== exh) { exhEv.push([s.t0, s.exh]); exh = s.exh; }
+    for (const g of ['base', 'acid']) {
+      const w = s.drain === 'rec' && s.ring === g ? 1 : 0, l = valveEv[g];
+      if ((l.length ? l.at(-1)[1] : 0) !== w) l.push([s.t0, w]);
+    }
+    if (s.end) {
+      const need = Math.max(s.end.ring ? ringTime(s.end.ring) : 0, s.end.exh ? em : 0) + mg;
+      s.prep = s.t1 - need;
+      if (s.end.ring) moveRing(s.end.ring, s.prep);
+      if (s.end.exh) { exhEv.push([s.prep, s.end.exh]); exh = s.end.exh; }
+    }
+  });
+  const ramp = (ev, t, d) => { let p = 0; for (const [t0, to] of ev) if (t >= t0) { const from = p, k = Math.min(1, (t - t0) / d + 1e-9); p = from + (to - from) * k; } return p; };
+  const exhAt = (t) => { let from = steps[0].exh, to = from, k = 1; for (const [t0, x] of exhEv) if (t >= t0) { from = to; to = x; k = Math.min(1, (t - t0) / em + 1e-9); } return { from, to, k }; };
+
+  // 2. 液膜和液体去向
+  const Vof = (h) => h * area(P) * 1e6, S = [], ledger = {};
+  for (const d in DEST_NAME) ledger[d] = Object.fromEntries(MEDS.map((m) => [m, 0]));
+  const fed = Object.fromEntries(MEDS.map((m) => [m, 0])), on = { sc1: 0, water: 0, dhf: 0, ipa: 0 };
+  let rpm = 0, i = 0, dryAt = null, evap = 0, lift = 0, ox = P['wafer.oxide'].v;
+  for (let j = 0; j <= n; j++) {
+    const t = j * DT;
+    while (i < steps.length - 1 && t >= steps[i].t1 - 1e-9) i++;
+    const s = steps[i], tgt = s.rpm;
+    rpm += Math.max(-P['spin.down'].v * DT, Math.min(P['spin.up'].v * DT, tgt - rpm)); if (j === 0) rpm = 0;
+    const ring = ringEv.map((e) => ramp(e, t, mv)), valve = { base: ramp(valveEv.base, t, vm), acid: ramp(valveEv.acid, t, vm) }, ex = exhAt(t);
+    const gi = ring.findIndex((x) => x > 0.5), gap = gi < 0 ? 'down' : RINGS[gi];
+    // 阀没走完时按“坏的那一边”算：往回收走，到位才算回收；往排废走，到位才算排废
+    const rec = (g) => (s.drain === 'rec' && s.ring === g ? valve[g] > 0.999 : valve[g] > 0.001);
+    const dest = gap === 'base' ? (rec('base') ? 'sc1Rec' : 'baseWaste') : gap === 'acid' ? (rec('acid') ? 'dhfRec' : 'acidWaste') : gap === 'water' ? 'waterDrain' : gap === 'org' ? 'orgWaste' : null;
+    const Q = s.flow / 60 * 1000;                                   // mL/s
+    let V = MEDS.reduce((a, m) => a + on[m], 0), out = 0;
+    const main = MEDS.reduce((a, m) => (on[m] > on[a] ? m : a), 'water');
+    if (s.med && rpm > 1) {
+      const Vt = Math.min(40, filmVol(P, s.med, rpm, s.flow));
+      out = Math.max(0, Q + (V - Vt) / 0.15);
+    } else if (V > 0 && rpm > 1) {
+      const h = V / Vof(1), h2 = thin(P, main, rpm, h, DT);
+      out = (V - Vof(h2)) / DT;
+      const ev = Math.min(V - out * DT, Vof(P['ipa.evap'].v * 1e-6 * DT));
+      if (ev > 0 && V > 0) { evap += ev; for (const m of MEDS) on[m] -= ev * on[m] / V; V -= ev; }
+    }
+    const take = Math.min(V, out * DT), f = V > 1e-9 ? Object.fromEntries(MEDS.map((m) => [m, on[m] / V])) : null;
+    if (f && take > 0) for (const m of MEDS) { on[m] -= take * f[m]; if (dest) ledger[dest][m] += take * f[m]; }
+    if (s.med) { on[s.med] += Q * DT; fed[s.med] += Q * DT; }
+    V = MEDS.reduce((a, m) => a + on[m], 0);
+    if (V < 1e-6 && dryAt === null && t > steps[2].t0) dryAt = t;
+    if (V > 1e-6) dryAt = null;
+    // 示意量：颗粒松动比例、氧化层厚度
+    const fr = MEDS.reduce((o, m) => ((o[m] = V > 1e-6 ? on[m] / V : 0), o), {});
+    lift = Math.min(1, lift + fr.sc1 * DT / 24); ox = Math.max(0, ox - fr.dhf * DT * P['wafer.oxide'].v / P['dhf.ref'].v);
+    S.push({ t, step: i, rpm, ring, gap, valve, exh: ex, med: s.med, flow: s.flow, vol: V, frac: fr, dest: take > 1e-6 ? dest : null, out: take / DT, h: V / Vof(1), lift, ox, led: Object.fromEntries(Object.entries(ledger).map(([k, v]) => [k, MEDS.map((m) => v[m])])) });
+  }
+  return { P, R, steps, T, S, ledger, fed, left: on, evap, dryAt, stopT: stopAt(steps.at(-1), steps.at(-2).rpm) };
+}
+const stateAt = (sim, t) => sim.S[Math.max(0, Math.min(sim.S.length - 1, Math.round(t / DT)))];
+
+// 页面文案里用到的算出来的数。文案写 {{=名字}}
+function derived(sim) {
+  const { P, steps, ledger } = sim, st = (k) => steps.find((s) => s.key === k), sum = (o) => MEDS.reduce((a, m) => a + o[m], 0);
+  const h1 = st('rinse1head'), r = P['wafer.d'].v / 2000, h0 = filmAt(P, 'water', h1.rpm, h1.flow, r / 2);
+  const left = (t) => thin(P, 'water', h1.rpm, h0, t) / h0;
+  const mixIn = (k) => { return stateAt(sim, st(k).t1 - DT).frac; };
+  const edge = (rpm) => omega(rpm) * r, gapN = P['wafer.gap'].v * 1e-9, press = (g) => 2 * g * 1e-3 / gapN / 101325;
+  const sc1Fed = sim.fed.sc1, sc1Rec = ledger.sc1Rec.sc1;
+  return {
+    total: sim.T, film: h0 * 1e6, vol: filmVol(P, 'water', h1.rpm, h1.flow), swap: swap(P, 'water', h1.rpm, h1.flow), flowS: h1.flow / 60 * 1000,
+    need: cleanTime(P, 'water', h1.rpm, h1.flow, P['lim.mix'].v), headLeft: mixIn('rinse1head').sc1 * 100, headLeft2: mixIn('rinse2head').dhf * 100, headMl: sum(ledger.baseWaste), headTimes: h1.sec / swap(P, 'water', h1.rpm, h1.flow),
+    gapLeft: left(P['lim.gap'].v) * 100, left1: left(1) * 100, left5: thin(P, 'water', h1.rpm, h0, 5) * 1e6,
+    edge1: edge(h1.rpm), edge2: edge(st('dry2').rpm), dirtMm: P['wafer.dirt'].v * 1e-9 / (P['wafer.d'].v * 1e-3) * 1e3 * 1e3,
+    pWater: press(P['water.gamma'].v), pIpa: press(P['ipa.gamma'].v), dhfTouch: st('dhfhead').sec + st('dhf').sec + st('dhftail').sec, sc1Touch: st('sc1head').sec + st('sc1').sec + st('sc1tail').sec,
+    sc1Fed, sc1Rec, sc1Loss: sc1Fed - sc1Rec, recPct: sc1Rec / sc1Fed * 100, waterMl: sim.fed.water, ipaMl: sim.fed.ipa,
+    batchMl: P['batch.tank'].v * 1000 / (P['batch.life'].v * 60 / P['batch.soak'].v * P['batch.n'].v), batchWafers: P['batch.life'].v * 60 / P['batch.soak'].v * P['batch.n'].v,
+    perHour: 3600 / sim.T, dry: sim.dryAt === null ? NaN : sim.dryAt - st('dry1').t0, ipaPpm: P['ipa.lel'].v * P['ipa.alarm'].v / 100, ringStep: P['ring.move'].v * 2, prep: st('rinse1').t1 - st('rinse1').prep,
+    closed: sum(sim.fed) - sim.evap - sum(sim.left) - Object.values(ledger).reduce((a, o) => a + sum(o), 0),
+  };
+}
+
+// 能在理想流程上直接核对的要求。返回 { 编号: { ok, got } }
+function checks(sim) {
+  const { P, S, steps } = sim, d = derived(sim), st = (k) => steps.find((s) => s.key === k), at = (t) => stateAt(sim, t), lim = P['lim.mix'].v, f = (x, n = 1) => (Number.isFinite(x) ? +x.toFixed(n) : '—'), o = {};
+  const worst = (dest, meds) => S.reduce((a, x) => (x.dest === dest ? Math.max(a, meds.reduce((q, m) => q + x.frac[m], 0) * 100) : a), 0);
+  const put = (id, ok, got) => (o[id] = { ok: !!ok, got });
+  const pc = (x) => (x < 0.001 ? '不到 0.001%' : `最多 ${x < 0.1 ? x.toFixed(3) : f(x)}%`);
+  let w = worst('sc1Rec', ['water', 'dhf', 'ipa']); put('REQ-001', w <= lim, pc(w));
+  w = worst('dhfRec', ['water', 'sc1', 'ipa']); put('REQ-002', w <= lim, pc(w));
+  w = worst('waterDrain', ['sc1', 'dhf', 'ipa']); put('REQ-003', w <= lim, pc(w));
+  put('REQ-004', st('rinse1head').sec >= d.need && st('rinse2head').sec >= d.need, `实际 ${st('rinse1head').sec} 秒，至少要 ${f(d.need)} 秒`);
+  const v1 = at(st('rinse1head').t0).valve.base, v2 = at(st('rinse2head').t0).valve.acid; put('REQ-005', v1 < 0.01 && v2 < 0.01, v1 < 0.01 && v2 < 0.01 ? '开水时两只阀都已在排废' : '开水时阀还没走完');
+  const bad = S.filter((x) => x.dest && ((x.gap === 'acid' && steps[x.step].key === 'rinse1' && x.t < steps[x.step].prep) || (x.gap === 'org' && x.med !== 'ipa' && x.med && x.t < (steps[x.step].prep ?? 1e9)))); put('REQ-006', !bad.length, bad.length ? `路过别的槽 ${f(bad.length * DT, 2)} 秒` : '没有路过别的槽');
+  const ready = (k, ring, ex) => { const x = at(st(k).t0 - DT); return x.gap === ring && x.exh.to === ex && x.exh.k > 0.99 && x.ring.every((r) => r < 0.01 || r > 0.99); };
+  put('REQ-007', ready('dhfhead', 'acid', 'acid'), ready('dhfhead', 'acid', 'acid') ? `提前 ${f(d.prep)} 秒开始换，来得及` : '药液来时还没换好');
+  put('REQ-008', ready('ipa', 'org', 'org'), ready('ipa', 'org', 'org') ? `提前 ${f(st('rinse2').t1 - st('rinse2').prep)} 秒开始换，来得及` : 'IPA 来时还没换好');
+  let run = 0, gap = 0; for (const x of S) if (x.t >= st('sc1head').t0 && x.t < st('ipa').t1 - 1e-6) { run = x.med ? 0 : run + DT; gap = Math.max(gap, run); } put('REQ-009', gap <= P['lim.gap'].v, gap ? `最长断 ${f(gap, 2)} 秒` : '没有断过');
+  const ab = st('dhfhead').t0 - st('rinse1head').t0; put('REQ-010', ab >= P['lim.acidbase'].v, `隔了 ${f(ab)} 秒`);
+  put('REQ-012', d.dhfTouch >= P['dhf.ref'].v, `连头带尾 ${f(d.dhfTouch)} 秒`);
+  put('REQ-018', st('dry1').rpm <= P['lim.dry1'].v && st('dry2').rpm >= P['lim.dry2'].v, `先 ${st('dry1').rpm}，后 ${st('dry2').rpm} 转/分`);
+  const early = S.filter((x) => x.step >= steps.indexOf(st('dry1')) && x.rpm > 0 && x.ring[3] < 0.99); put('REQ-019', !early.length, early.length ? '还在转就开始降环' : `停稳后 ${f(P['prep.margin'].v)} 秒才降环`);
+  put('REQ-020', d.dry <= st('dry1').sec + st('dry2').sec, Number.isFinite(d.dry) ? `算出来 ${f(d.dry)} 秒干` : '到最后还没干');
+  put('REQ-026', d.sc1Loss <= P['lim.loss'].v, `每片排掉 ${f(d.sc1Loss, 0)} mL`);
+  return o;
+}
+
+// 把 {{参数名}} 和 {{=算出来的数}} 换成数字
+const DIG = { film: 0, vol: 1, swap: 1, need: 1, headLeft: 3, headLeft2: 3, headTimes: 0, gapLeft: 0, left1: 0, left5: 0, edge1: 0, edge2: 0, dirtMm: 2, pWater: 0, pIpa: 0, dhfTouch: 1, sc1Touch: 1, sc1Fed: 0, sc1Rec: 0, sc1Loss: 0, recPct: 0, waterMl: 0, ipaMl: 0, batchMl: 0, batchWafers: 0, perHour: 0, dry: 0, ipaPpm: 1, total: 0, flowS: 0, ringStep: 1, prep: 1, headMl: 0 };
+const num = (k, v) => (typeof v !== 'number' ? v : Number.isFinite(v) ? String(+v.toFixed(DIG[k] ?? 2)) : '—');
+function fill(s, sim, d = derived(sim)) {
+  return String(s).replace(/\{\{(=?)([^}]+)\}\}/g, (_, q, k) => {
+    if (q) { if (!(k in d)) throw new Error('没有这个算出来的数：' + k); return num(k, d[k]); }
+    const m = k.match(/^step\.(\w+)\.(rpm|flow|sec)$/); if (m) { const s2 = sim.steps.find((x) => x.key === m[1]); if (!s2) throw new Error('没有这一步：' + k); return String(s2[m[2]]); }
+    if (!sim.P[k]) throw new Error('没有这个参数：' + k); return String(sim.P[k].v);
+  });
+}
+
+// draw.js
+// 全部画面。每个函数只看传进来的 sim 和 t，自己不存状态；a 是动画用的秒数（飞沫、转动），暂停时不变
+
+
+const COL = { sc1: '#8a3fc0', water: '#2f8fe0', dhf: '#d9562b', ipa: '#12936a' };
+const INK = '#1c2733', SUB = '#5b6875', LINE = '#c9d1d9', FONT = 'system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const blend = (fr, a = 1) => { const c = [0, 0, 0]; let s = 0; for (const m of MEDS) { const w = fr[m] || 0, k = rgb(COL[m]); s += w; for (let i = 0; i < 3; i++) c[i] += k[i] * w; } return s ? `rgba(${c.map((x) => Math.round(x / s)).join(',')},${a})` : `rgba(120,140,160,${a})`; };
+const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const pick = (fr, r) => { for (const m of MEDS) { r -= fr[m] || 0; if (r <= 0) return m; } return 'water'; };
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+
+// 画布按逻辑尺寸 W × H 画，自动适应宽度和清晰度
+function begin(cv, W, H) {
+  const w = cv.clientWidth || W, d = Math.min(3, window.devicePixelRatio || 1), pw = Math.round(w * d), ph = Math.round(w * H / W * d);
+  if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; cv.style.aspectRatio = `${W}/${H}`; }
+  const g = cv.getContext('2d'); g.setTransform(pw / W, 0, 0, pw / W, 0, 0); g.clearRect(0, 0, W, H); g.lineJoin = g.lineCap = 'round'; return g;
+}
+const text = (g, s, x, y, o = {}) => { g.font = `${o.b ? 600 : 400} ${o.s || 12}px ${FONT}`; g.textAlign = o.a || 'center'; g.textBaseline = 'middle'; if (o.halo) { g.lineWidth = 3; g.strokeStyle = o.halo; g.strokeText(s, x, y); } g.fillStyle = o.c || INK; g.fillText(s, x, y); };
+const rr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+const steel = (g, x0, y0, x1, y1) => { const q = g.createLinearGradient(x0, y0, x1, y1); [[0, '#8f9aa5'], [.25, '#e9eef2'], [.5, '#b3bcc5'], [.75, '#dfe5ea'], [1, '#7d8893']].forEach(([k, c]) => q.addColorStop(k, c)); return q; };
+
+const CX = 170, WY = 112, RW = 70, RAD = (k) => 84 + 13 * k, TR = (k) => 77 + 13 * k;
+const ringTop = (k, p) => 80 + 2 * k + (1 - p) * 40;
+// 手臂伸到片子上方几成：用到它的那几步之前 1.2 秒开始伸，之后收
+function arm(sim, t, use) { let d = 99; for (const s of sim.steps) if (use(s)) d = Math.min(d, Math.max(s.t0 - t, t - s.t1, 0)); const x = clamp(1 - d / 1.2); return x * x * (3 - 2 * x); }
+
+function chamber(cv, sim, t, a) {
+  const W = 400, H = 334, g = begin(cv, W, H), x = stateAt(sim, t), s = sim.steps[x.step], sp = x.rpm / 60;
+  // 腔体
+  let q = g.createLinearGradient(0, 18, 0, 226); q.addColorStop(0, '#f3f6f8'); q.addColorStop(1, '#d5dce3');
+  rr(g, 16, 16, 308, 212, 8); g.fillStyle = steel(g, 16, 0, 324, 0); g.fill(); rr(g, 21, 21, 298, 202, 5); g.fillStyle = q; g.fill();
+  // 顶上的过滤器和往下吹的干净空气
+  rr(g, 60, 21, 220, 13, 2); g.fillStyle = '#aeb9c3'; g.fill(); g.strokeStyle = '#8794a0'; g.lineWidth = .8; for (let i = 0; i < 22; i++) { g.beginPath(); g.moveTo(64 + i * 10, 23); g.lineTo(69 + i * 10, 32); g.stroke(); }
+  g.strokeStyle = 'rgba(90,130,170,.35)'; g.lineWidth = 1; for (let i = 0; i < 9; i++) { const u = (a * .5 + hash(i)) % 1, X = 78 + i * 23, Y = 38 + u * 34; g.beginPath(); g.moveTo(X, Y); g.lineTo(X, Y + 8); g.moveTo(X - 2, Y + 5); g.lineTo(X, Y + 8); g.lineTo(X + 2, Y + 5); g.stroke(); }
+  // 电机、主轴、托盘
+  rr(g, 146, 196, 48, 26, 3); g.fillStyle = steel(g, 146, 0, 194, 0); g.fill(); g.strokeStyle = '#6d7883'; for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(146 + i * 8, 199); g.lineTo(146 + i * 8, 219); g.stroke(); }
+  g.fillStyle = steel(g, 162, 0, 178, 0); g.fillRect(162, 130, 16, 66); rr(g, CX - 46, 122, 92, 9, 3); g.fillStyle = steel(g, CX - 46, 0, CX + 46, 0); g.fill();
+  // 后侧的槽底和隔板
+  for (const d of [-1, 1]) for (let k = 0; k < 4; k++) {
+    const l = CX + d * (RAD(k) - 13 + 1), r = CX + d * (RAD(k) - 1), lo = Math.min(l, r); rr(g, lo, 196, 11, 14, 2); g.fillStyle = '#c3ccd4'; g.fill(); g.strokeStyle = '#8b97a2'; g.lineWidth = 1; g.beginPath(); g.moveTo(lo, 180); g.lineTo(lo, 210); g.lineTo(lo + 11, 210); g.lineTo(lo + 11, 180); g.stroke();
+  }
+  // 挡液环（剖面）
+  const ring = (k, d) => { const X = CX + d * RAD(k), y = ringTop(k, x.ring[k]), on = RINGS[k] === x.gap; g.beginPath(); g.moveTo(X - d * 11, y); g.lineTo(X, y + 11); g.lineTo(X, y + 86); g.strokeStyle = '#5f6b77'; g.lineWidth = 4.6; g.stroke(); g.strokeStyle = on ? '#f4b63f' : '#dfe6ec'; g.lineWidth = 2.6; g.stroke(); };
+  for (const d of [-1, 1]) for (let k = 3; k >= 0; k--) ring(k, d);
+  // 飞出去的液滴：打到接液的环，顺着环流进槽
+  const gi = RINGS.indexOf(x.gap);
+  if (x.out > .4 && x.vol > .05) {
+    const N = Math.round(clamp(x.out / 33, .15, 1) * 34), xo = gi < 0 ? 140 : RAD(gi) - 4;
+    for (let i = 0; i < N; i++) for (const d of [-1, 1]) {
+      const u = (a * 1.1 + hash(i + d * 50)) % 1, fly = .42; g.fillStyle = COL[pick(x.frac, hash(i * 7.3 + d))]; let X, Y;
+      if (u < fly) { const v = u / fly; X = RW + (xo - RW) * v; Y = WY + 5 * v * v + (hash(i * 3.1) - .5) * 5 * v; } else { const v = (u - fly) / (1 - fly); X = xo - v * 3; Y = WY + 5 + v * v * 86; }
+      g.beginPath(); g.arc(CX + d * X, Y, 1.7, 0, 7); g.fill();
+    }
+  }
+  // 晶圆、夹爪、液膜
+  g.save(); g.translate(CX, WY); g.beginPath(); g.ellipse(0, 3, RW, 7.5, 0, 0, 7); g.fillStyle = '#4e5a66'; g.fill(); q = g.createLinearGradient(-RW, 0, RW, 0); q.addColorStop(0, '#8d99b0'); q.addColorStop(.35, '#d9e0ee'); q.addColorStop(.55, '#a9b2c9'); q.addColorStop(1, '#78839b'); g.beginPath(); g.ellipse(0, 0, RW, 7.5, 0, 0, 7); g.fillStyle = q; g.fill();
+  const ang = a * Math.min(sp, 2.2) * 2.4; g.strokeStyle = 'rgba(50,60,85,.5)'; g.lineWidth = .8; for (let i = 0; i < 4; i++) { const c = ang + i * Math.PI / 2; g.beginPath(); g.moveTo(Math.cos(c) * 12, Math.sin(c) * 1.3); g.lineTo(Math.cos(c) * (RW - 6), Math.sin(c) * 6.8); g.stroke(); }
+  if (x.vol > .02) { const th = clamp(x.h * 1e6 / 95 * 5, .8, 7); g.fillStyle = blend(x.frac, .62); g.beginPath(); g.ellipse(0, 0, RW, 7.5, 0, 0, Math.PI); g.lineTo(-RW, -th); g.ellipse(0, -th, RW, 7.5, 0, Math.PI, 0, true); g.closePath(); g.fill(); g.fillStyle = blend(x.frac, .45); g.beginPath(); g.ellipse(0, -th, RW, 7.5, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = 1; g.beginPath(); g.ellipse(-8, -th - .5, RW - 18, 5, 0, 3.4, 4.9); g.stroke(); }
+  for (const d of [-1, 1]) { rr(g, d * RW - 2.5, -4, 5, 16, 1.5); g.fillStyle = '#39434e'; g.fill(); } g.restore();
+  // 两支手臂
+  const armOf = (side, pos, on, label, second) =>   // 一支手臂两个喷嘴，两种液体不共用
+    { const c = side < 0 ? 31 : 309, n = CX + side * (5 + (1 - pos) * 96); g.fillStyle = steel(g, c - 5, 0, c + 5, 0); g.fillRect(c - 5, 56, 10, 166); g.strokeStyle = '#66727e'; g.lineWidth = 8; g.beginPath(); g.moveTo(c, 56); g.lineTo(n, 56); g.stroke(); g.strokeStyle = '#d3dbe2'; g.lineWidth = 5; g.stroke(); for (const z of [n, n + side * 10]) { g.beginPath(); g.moveTo(z - 4, 58); g.lineTo(z + 4, 58); g.lineTo(z + 2, 75); g.lineTo(z - 2, 75); g.closePath(); g.fillStyle = '#4a5561'; g.fill(); } if (on) { const z = n + (second ? side * 10 : 0); g.strokeStyle = on; g.lineWidth = 3.2; g.beginPath(); g.moveTo(z, 75); g.lineTo(z, WY - 5); g.stroke(); } if (label) text(g, label, n + side * 26, 46, { b: 1, halo: '#eef2f5' }); };
+  const dry = s.key.startsWith('dry');
+  armOf(-1, arm(sim, t, (k) => k.med === 'sc1' || k.med === 'dhf'), x.med === 'sc1' || x.med === 'dhf' ? COL[x.med] : null, x.med === 'sc1' || x.med === 'dhf' ? MED_NAME[x.med] : '', x.med === 'dhf');
+  armOf(1, arm(sim, t, (k) => k.med === 'water' || k.med === 'ipa' || k.key.startsWith('dry')), x.med === 'water' || x.med === 'ipa' ? COL[x.med] : dry ? 'rgba(110,130,150,.45)' : null, x.med === 'water' || x.med === 'ipa' ? MED_NAME[x.med] : dry ? '氮气' : '', x.med === 'ipa' || dry);
+  text(g, x.gap === 'down' ? '环全低' : `${{ base: '碱', acid: '酸', water: '水', org: '有机' }[x.gap]}环在接液`, CX, 176, { s: 12, b: 1, halo: '#dde3e9' });
+  // 排液管、切换阀、去向
+  const BX = { orgWaste: 35, waterDrain: 101, acidWaste: 167, dhfRec: 233, baseWaste: 299, sc1Rec: 365 }, act = x.dest, tube = (pts, on) => { g.beginPath(); pts.forEach(([X, Y], i) => (i ? g.lineTo(X, Y) : g.moveTo(X, Y))); g.strokeStyle = '#7f8b96'; g.lineWidth = 6.5; g.stroke(); g.strokeStyle = on ? blend(x.frac) : '#eef2f5'; g.lineWidth = 4; g.stroke(); if (on) { g.setLineDash([3, 9]); g.lineDashOffset = -a * 40; g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2; g.stroke(); g.setLineDash([]); } };
+  const px = (k) => CX - TR(k), A = act === 'acidWaste' || act === 'dhfRec', B = act === 'baseWaste' || act === 'sc1Rec';
+  tube([[px(3), 210], [px(3), 256], [35, 256], [35, 288]], act === 'orgWaste'); tube([[px(2), 210], [px(2), 256], [101, 256], [101, 288]], act === 'waterDrain');
+  for (const [k, y, vx, w, r, on, v] of [[1, 244, 200, 'acidWaste', 'dhfRec', A, x.valve.acid], [0, 234, 332, 'baseWaste', 'sc1Rec', B, x.valve.base]]) {
+    tube([[vx, 262], [BX[w], 272], [BX[w], 288]], act === w); tube([[vx, 262], [BX[r], 272], [BX[r], 288]], act === r); tube([[px(k), 210], [px(k), y], [vx, y], [vx, 262]], on);
+    g.beginPath(); g.arc(vx, 262, 9, 0, 7); g.fillStyle = '#f7f9fb'; g.fill(); g.strokeStyle = '#4a5561'; g.lineWidth = 2; g.stroke(); const an = Math.PI / 2 + .95 - v * 1.9; g.beginPath(); g.moveTo(vx, 262); g.lineTo(vx + Math.cos(an) * 7, 262 + Math.sin(an) * 7); g.lineWidth = 3; g.strokeStyle = '#c2410c'; g.stroke();
+  }
+  for (const d in BX) {
+    const X = BX[d], v = x.led[d], sum = v.reduce((p, c) => p + c, 0), on = act === d; rr(g, X - 31, 286, 62, 44, 5); g.fillStyle = on ? '#fff7e6' : '#fff'; g.fill(); g.strokeStyle = on ? '#e59a12' : LINE; g.lineWidth = on ? 2 : 1; g.stroke();
+    text(g, DEST_NAME[d], X, 297, { b: on }); text(g, sum < .5 ? '0 mL' : `${sum.toFixed(0)} mL`, X, 312, { c: SUB });
+    let b = X - 27; v.forEach((q2, i) => { if (sum > .5 && q2 / sum > .004) { const w = 54 * q2 / sum; g.fillStyle = COL[MEDS[i]]; g.fillRect(b, 321, Math.max(1, w - 1), 5); b += w; } });
+  }
+  // 排气：一根管，三个风门
+  const du = (pts, w) => { g.beginPath(); pts.forEach(([X, Y], i) => (i ? g.lineTo(X, Y) : g.moveTo(X, Y))); g.strokeStyle = '#84909b'; g.lineWidth = w + 2.5; g.stroke(); g.strokeStyle = '#dfe5ea'; g.lineWidth = w; g.stroke(); };
+  du([[322, 190], [341, 190], [341, 60]], 8); const EY = { base: 60, acid: 105, org: 150 };
+  for (const e in EY) { const o = (x.exh.to === e ? x.exh.k : 0) + (x.exh.from === e && x.exh.to !== e ? 1 - x.exh.k : 0), y = EY[e]; du([[341, y], [358, y]], 6); g.strokeStyle = o > .5 ? '#c2410c' : '#3d4852'; g.lineWidth = 2.4; g.beginPath(); const an = Math.PI / 2 * (1 - o); g.moveTo(352 - Math.cos(an) * 5, y - Math.sin(an) * 5); g.lineTo(352 + Math.cos(an) * 5, y + Math.sin(an) * 5); g.stroke(); text(g, EXH_NAME[e], 373, y + 15, { b: o > .5, c: o > .5 ? INK : SUB }); if (o > .5) for (let i = 0; i < 3; i++) { const u = (a * .9 + i / 3) % 1; g.fillStyle = `rgba(80,110,140,${.7 * (1 - u)})`; g.beginPath(); g.arc(360 + u * 30, y, 2.4, 0, 7); g.fill(); } }
+}
+
+// 片面放大：颗粒、氧化层、液体
+const PT = [[52, 7], [104, 5], [150, 8], [212, 6], [262, 5], [318, 8], [356, 5]];
+function micro(cv, sim, t, a) {
+  const W = 400, H = 156, g = begin(cv, W, H), x = stateAt(sim, t), top = 112, ox = 10 * x.ox / sim.P['wafer.oxide'].v; let q;
+  g.fillStyle = '#eef3f7'; g.fillRect(0, 0, W, H);
+  if (x.vol > .001) { const h = clamp(x.h * 1e6 / 95, .05, 1) * 92; q = g.createLinearGradient(0, top - h, 0, top); q.addColorStop(0, blend(x.frac, .22)); q.addColorStop(1, blend(x.frac, .42)); g.fillStyle = q; g.fillRect(0, top - h, W, h); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.2; for (let i = 0; i < 14; i++) { const Y = top - h * (.12 + .8 * hash(i)), v = (h > 5 ? (top - Y) / h : 0) * 70, X = (hash(i + 9) * W + a * v) % (W + 30) - 30; if (h > 8) { g.beginPath(); g.moveTo(X, Y); g.lineTo(X + 6 + v * .25, Y); g.stroke(); } } }
+  // 硅：斜格子像晶格
+  q = g.createLinearGradient(0, top, 0, H); q.addColorStop(0, '#8792a8'); q.addColorStop(1, '#5d6880'); g.fillStyle = q; g.fillRect(0, top, W, H - top); g.fillStyle = 'rgba(255,255,255,.22)'; for (let r = 0; r < 4; r++) for (let c = 0; c < 34; c++) { g.beginPath(); g.arc(6 + c * 12 + (r % 2) * 6, top + 9 + r * 11, 1.8, 0, 7); g.fill(); }
+  if (ox > .3) { g.fillStyle = '#e6d9b8'; g.fillRect(0, top - ox, W, ox); g.strokeStyle = '#b79d5f'; g.lineWidth = .8; g.beginPath(); g.moveTo(0, top - ox); g.lineTo(W, top - ox); g.stroke(); }
+  else for (let c = 0; c < 20; c++) { g.strokeStyle = '#46536b'; g.lineWidth = 1; g.beginPath(); g.moveTo(12 + c * 20, top); g.lineTo(12 + c * 20, top - 5); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(12 + c * 20, top - 7, 2.6, 0, 7); g.fill(); g.stroke(); }
+  PT.forEach(([X, r], i) => {
+    const th = .25 + i * .1; let td = sim._td?.[i]; if (td === undefined) { (sim._td ||= [])[i] = td = sim.S.find((k) => k.lift >= th)?.t ?? 1e9; }
+    const u = t - td, y0 = top - ox - r; if (u > 3.2) return; const Y = u > 0 ? y0 - 14 * Math.min(u, 2.4) : y0, XX = u > 0 ? X + 40 * u * u : X; g.globalAlpha = u > 2.4 ? clamp(1 - (u - 2.4) / .8) : 1;
+    q = g.createRadialGradient(XX - r * .3, Y - r * .4, 1, XX, Y, r); q.addColorStop(0, '#9b8776'); q.addColorStop(1, '#3f322a'); g.fillStyle = q; g.beginPath(); for (let k = 0; k < 9; k++) { const c = k / 9 * 6.283, rr2 = r * (.85 + .25 * hash(i * 9 + k)); g.lineTo(XX + Math.cos(c) * rr2, Y + Math.sin(c) * rr2); } g.closePath(); g.fill(); g.globalAlpha = 1;
+  });
+  text(g, '硅', 14, 140, { c: '#fff', b: 1 }); if (ox > 5) text(g, '薄氧化层', 372, top - ox - 9, { halo: '#fff' }); if (ox <= .3) text(g, '氢封住的硅面，不沾水', 330, 134, { c: '#fff' });
+  text(g, '片面放大（示意，不按比例）', 8, 11, { a: 'left', c: SUB, halo: '#eef3f7' });
+}
+
+// 时序图。z 为真时只看当前时刻前后 6 秒
+const LX = 52;
+function lanes(cv, sim, t, z) {
+  const W = 400, H = 214, g = begin(cv, W, H), T = sim.T, t0 = z ? clamp(t - 6, 0, T - 12) : 0, t1 = z ? t0 + 12 : T, X = (k) => LX + (k - t0) / (t1 - t0) * (W - LX - 6);
+  const rows = [['喷液', 6], ['转速', 40], ['接液环', 82], ['SC1 阀', 114], ['DHF 阀', 142], ['排气', 170]], pad = 2;
+  for (const [n, y] of rows) { const h = n === '转速' ? 34 : 22; g.fillStyle = '#f1f4f7'; g.fillRect(LX, y, W - LX - 6, h); text(g, n, LX - 6, y + h / 2, { a: 'right', c: SUB }); }
+  const run = (get) => { const o = []; let p = null; for (const s of sim.S) { const v = get(s); if (!p || p.v !== v) { p && (p.b = s.t); o.push(p = { v, a: s.t, b: T }); } } return o; };
+  const bar = (y, r, fill, label, ink = '#fff') => { const a = Math.max(LX, X(r.a)), b = Math.min(W - 6, X(r.b)); if (b <= a) return; g.fillStyle = fill; rr(g, a, y, Math.max(1, b - a - (b - a > 6 ? pad : 0)), 22, Math.min(4, (b - a) / 3)); g.fill(); g.font = `600 12px ${FONT}`; if (label && b - a > g.measureText(label).width + 6) text(g, label, (a + b) / 2 - 1, y + 11.5, { b: 1, c: ink }); else if (label && y === 6 && b - a > 12) text(g, label, b + 4, y + 11.5, { a: 'left', b: 1 }); };
+  const R = (sim._runs ||= { med: run((s) => s.med), gap: run((s) => (s.ring.some((r) => r > .01 && r < .99) ? 'mv' : s.gap)), vb: run((s) => (s.valve.base > .999 ? 1 : s.valve.base < .001 ? 0 : .5)), va: run((s) => (s.valve.acid > .999 ? 1 : s.valve.acid < .001 ? 0 : .5)), ex: run((s) => (s.exh.k < .99 ? 'mv' : s.exh.to)) });
+  for (const r of R.med) if (r.v) bar(6, r, COL[r.v], MED_NAME[r.v]);
+  const mx = 2000; g.beginPath(); sim.S.forEach((s, i) => { if (s.t >= t0 - .1 && s.t <= t1 + .1) { const x = clamp(X(s.t), LX, W - 6), y = 71 - s.rpm / mx * 27; i && s.t > t0 ? g.lineTo(x, y) : g.moveTo(x, y); } }); g.strokeStyle = '#3b4856'; g.lineWidth = 2; g.stroke();
+  const now = stateAt(sim, t); text(g, `${Math.round(now.rpm)} 转/分`, X(t) > 300 ? X(t) - 6 : X(t) + 6, 48, { a: X(t) > 300 ? 'right' : 'left', b: 1, halo: '#f1f4f7' });
+  const RC = { base: ['碱', COL.sc1], acid: ['酸', COL.dhf], water: ['水', COL.water], org: ['有机', COL.ipa], down: ['', '#d5dce3'], mv: ['', '#4a5561'] };
+  for (const r of R.gap) bar(82, r, RC[r.v][1], z && r.v === 'mv' ? '换' : z && r.v !== 'mv' && r.v !== 'down' ? RC[r.v][0] + '环' : RC[r.v][0]);
+  for (const [y, k] of [[114, 'vb'], [142, 'va']]) for (const r of R[k]) bar(y, r, r.v === 1 ? '#1f2d3a' : r.v === 0 ? '#d5dce3' : '#8793a0', r.v === 1 ? '回收' : r.v === 0 ? '排废' : z ? '走' : '', r.v === 0 ? INK : '#fff');
+  for (const r of R.ex) bar(170, r, RC[r.v][1], z && r.v === 'mv' ? '换' : RC[r.v][0]);
+  const st = z ? 2 : 30; for (let k = Math.ceil(t0 / st) * st; k <= t1; k += st) if (X(k) < W - 14) { text(g, `${k}`, X(k), 204, { c: SUB }); } text(g, '秒', LX - 6, 204, { a: 'right', c: SUB });
+  g.strokeStyle = '#c2410c'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(t), 2); g.lineTo(X(t), 196); g.stroke();
+  return { t0, t1 };
+}
+
+// 一条曲线 + 手指划过的读数。pts: [x, y]；mark: [{ x, label }]
+function curve(cv, o) {
+  const W = 400, H = 190, g = begin(cv, W, H), L = 44, B = 158, X = (v) => L + v / o.xm * (W - L - 12), Y = (v) => B - v / o.ym * (B - 16);
+  for (const k of o.yt) { g.strokeStyle = '#e3e8ed'; g.lineWidth = 1; g.beginPath(); g.moveTo(L, Y(k)); g.lineTo(W - 12, Y(k)); g.stroke(); text(g, `${k}${o.yu}`, L - 5, Y(k), { a: 'right', c: SUB }); }
+  for (const k of o.xt) text(g, `${k}`, X(k), B + 12, { c: SUB }); text(g, o.xl, (L + W - 12) / 2, B + 26, { c: SUB });
+  for (const m of o.mark) if (m.x <= o.xm) { g.strokeStyle = m.c || '#5b6875'; g.lineWidth = 1.5; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(X(m.x), 14); g.lineTo(X(m.x), B); g.stroke(); g.setLineDash([]); text(g, m.label, X(m.x) + (X(m.x) > 290 ? -5 : 5), m.y ?? 22, { a: X(m.x) > 290 ? 'right' : 'left', b: 1, halo: '#fff' }); }
+  g.beginPath(); for (let i = 0; i <= 160; i++) { const v = o.xm * i / 160; g.lineTo(X(v), Y(o.f(v))); } g.strokeStyle = o.c; g.lineWidth = 2.2; g.stroke();
+  if (o.hx != null) { const v = clamp((o.hx * W - L) / (W - L - 12)) * o.xm, y = o.f(v); g.strokeStyle = '#8793a0'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(v), 14); g.lineTo(X(v), B); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(X(v), Y(y), 6, 0, 7); g.fill(); g.fillStyle = o.c; g.beginPath(); g.arc(X(v), Y(y), 4, 0, 7); g.fill(); text(g, `${v.toFixed(2)} 秒：${y < .1 ? y.toFixed(3) : y.toFixed(1)}${o.yu || ' μm'}`, X(v) > 230 ? X(v) - 9 : X(v) + 9, 92, { a: X(v) > 230 ? 'right' : 'left', b: 1, halo: '#fff' }); }
+}
+function leftCurve(cv, sim, hx) {
+  const k = sim.steps.find((s) => s.key === 'rinse1head'), tau = swap(sim.P, 'water', k.rpm, k.flow), need = tau * Math.log(100 / sim.P['lim.mix'].v);
+  curve(cv, { f: (t) => 100 * Math.exp(-t / tau), xm: 4, ym: 100, yt: [0, 25, 50, 75, 100], xt: [0, 1, 2, 3, 4], yu: '%', xl: '开水以后的时间（秒）', c: COL.sc1, hx, mark: [{ x: need, label: '换干净', c: '#12936a' }, { x: k.sec, label: '换到水环', c: '#c2410c', y: 40 }] });
+}
+function gapCurve(cv, sim, hx) {
+  const P = sim.P, k = sim.steps.find((s) => s.key === 'rinse1head'), h0 = filmAt(P, 'water', k.rpm, k.flow, P['wafer.d'].v / 4000), ym = Math.ceil(h0 * 1e6 / 50) * 50;
+  curve(cv, { f: (t) => thin(P, 'water', k.rpm, h0, t) * 1e6, xm: 2, ym, yt: [0, ym / 2, ym], xt: [0, .5, 1, 1.5, 2], yu: '', xl: '断流以后的时间（秒）· 竖轴：液膜厚度 μm', c: COL.water, hx, mark: [{ x: P['lim.gap'].v, label: '断流上限', c: '#c2410c' }] });
+}
+
+// 第 1 章：一粒颗粒怎么让两根线短路。灰挡住刻蚀，底下那块金属留了下来
+function defect(cv) {
+  const W = 400, H = 158, g = begin(cv, W, H), names = [['① 铺好金属', '落了一粒灰'], ['② 刻出一根根线', '灰底下刻不到'], ['③ 把灰洗掉', '两根线连上了']];
+  const al = (x, y, w, h) => { const q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, '#f2f5f8'); q.addColorStop(.45, '#c3ccd6'); q.addColorStop(1, '#8b97a5'); g.fillStyle = q; g.fillRect(x, y, w, h); };
+  const blob = (x, y, r) => { g.beginPath(); for (let k = 0; k < 11; k++) { const c = k / 11 * 6.283, R = r * (.82 + .3 * hash(k + 3)); g.lineTo(x + Math.cos(c) * R, y + Math.sin(c) * R); } g.closePath(); };
+  for (let i = 0; i < 3; i++) {
+    const x = 6 + i * 132; g.save(); rr(g, x, 6, 124, 116, 6); g.clip(); g.fillStyle = '#4b5a78'; g.fillRect(x, 6, 124, 116);
+    if (i === 0) al(x, 6, 124, 116); else { for (const y of [16, 54, 92]) al(x, y, 124, 18); blob(x + 62, 44, 21); g.fillStyle = '#c3ccd6'; g.fill(); }
+    if (i < 2) { blob(x + 62, 44, 21); const q = g.createRadialGradient(x + 55, 37, 1, x + 62, 44, 22); q.addColorStop(0, '#8d7b6c'); q.addColorStop(1, '#2f2520'); g.fillStyle = q; g.fill(); }
+    g.restore(); if (i === 2) { g.strokeStyle = '#e23b2e'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(x + 62, 44, 33, 29, 0, 0, 7); g.stroke(); }
+    names[i].forEach((n, k) => text(g, n, x + 62, 134 + k * 15));
+  }
+}
+
+// 第 1 章：槽式和单片的脏东西各往哪走
+function compare(cv, sim, a) {
+  const W = 400, H = 226, g = begin(cv, W, H), u = (a % 12) / 12, waf = (x, y, w, h) => { const q = g.createLinearGradient(x, 0, x + w, 0); q.addColorStop(0, '#7f8aa2'); q.addColorStop(.5, '#dbe2ef'); q.addColorStop(1, '#8c97ae'); g.fillStyle = q; rr(g, x, y, w, h, 2); g.fill(); };
+  text(g, '槽式：一起泡', 98, 12, { b: 1, s: 13 }); text(g, '单片：一片一片冲', 300, 12, { b: 1, s: 13 });
+  rr(g, 8, 34, 180, 150, 6); g.fillStyle = 'rgba(225,235,242,.9)'; g.fill(); g.strokeStyle = '#7d8995'; g.lineWidth = 4; g.stroke(); g.fillStyle = 'rgba(138,63,192,.20)'; g.fillRect(11, 52, 174, 129); g.strokeStyle = 'rgba(138,63,192,.5)'; g.lineWidth = 1.2; g.beginPath(); for (let i = 0; i <= 29; i++) g.lineTo(11 + i * 6, 52 + Math.sin(i * .8 + a * 2) * 1.2); g.stroke();
+  for (let i = 0; i < 9; i++) waf(26 + i * 17, 66, 5, 96); rr(g, 18, 163, 158, 7, 2); g.fillStyle = '#f7f9fa'; g.fill(); g.strokeStyle = '#8b97a2'; g.stroke();
+  for (let i = 0; i < 44; i++) { const far = (hash(i) - .5) * 2, sp = clamp(u * 1.35 - hash(i + 70) * .25), X = 98 + far * 78 * sp + Math.sin(a * .9 + i) * 2.5 * sp, Y = 72 + hash(i * 5.3) * 84 + Math.cos(a * .7 + i * 2) * 3 * sp; g.fillStyle = '#b3261e'; g.beginPath(); g.arc(clamp(X, 16, 180), Y, 1.9, 0, 7); g.fill(); }
+  text(g, `${sim.P['batch.dirty'].v} 片脏，别的片也沾上`, 98, 202, { b: 1 }); text(g, '药液泡完还留着，下一批接着用', 98, 218, { c: SUB, s: 11.5 });
+  // 单片
+  for (const d of [-1, 1]) { g.beginPath(); g.moveTo(300 + d * 76, 88); g.lineTo(300 + d * 88, 100); g.lineTo(300 + d * 88, 176); g.strokeStyle = '#5f6b77'; g.lineWidth = 5; g.stroke(); g.strokeStyle = '#dfe6ec'; g.lineWidth = 2.6; g.stroke(); }
+  g.fillStyle = steel(g, 293, 0, 307, 0); g.fillRect(293, 122, 14, 58); g.save(); g.translate(300, 114); g.beginPath(); g.ellipse(0, 3, 62, 8, 0, 0, 7); g.fillStyle = '#4e5a66'; g.fill(); const q = g.createLinearGradient(-62, 0, 62, 0); q.addColorStop(0, '#8d99b0'); q.addColorStop(.4, '#dde4f0'); q.addColorStop(1, '#78839b'); g.beginPath(); g.ellipse(0, 0, 62, 8, 0, 0, 7); g.fillStyle = q; g.fill(); g.beginPath(); g.ellipse(0, -2, 62, 8, 0, 0, 7); g.fillStyle = 'rgba(138,63,192,.3)'; g.fill(); g.strokeStyle = 'rgba(50,60,85,.5)'; g.lineWidth = .8; for (let i = 0; i < 3; i++) { const c = a * 4 + i * 2.1; g.beginPath(); g.moveTo(Math.cos(c) * 10, Math.sin(c) * 1.3); g.lineTo(Math.cos(c) * 56, Math.sin(c) * 7); g.stroke(); } g.restore();
+  g.fillStyle = '#4a5561'; g.beginPath(); g.moveTo(294, 40); g.lineTo(306, 40); g.lineTo(302, 62); g.lineTo(298, 62); g.closePath(); g.fill(); g.strokeStyle = COL.sc1; g.lineWidth = 3.4; g.beginPath(); g.moveTo(300, 62); g.lineTo(300, 108); g.stroke(); text(g, '干净药液', 340, 50, {});
+  for (let i = 0; i < 40; i++) { const d = i % 2 ? 1 : -1, v = (a * .55 + hash(i)) % 1; g.fillStyle = i % 4 === 0 ? '#b3261e' : COL.sc1; let X, Y; if (v < .6) { X = 8 + v / .6 * 76; Y = X < 62 ? 113 : 113 + ((X - 62) / 22) ** 2 * 4; } else { X = 84; Y = 117 + ((v - .6) / .4) * 60; } g.beginPath(); g.arc(300 + d * X, Y, 1.9, 0, 7); g.fill(); }
+  text(g, '脏东西直接甩出去', 300, 202, { b: 1 }); text(g, '不会再落回这一片', 300, 218, { c: SUB, s: 11.5 });
+}
+
+// main.js
+// 界面：把 JSON 里的字和数填进页面，管播放、拖动、滑块
+
+
+
+const SPEC = {"P":{"_说明":"全项目唯一的数字来源。v 数值，u 单位，b 依据（资料 / 通识 / 推断 / 假设），why 理由，src 指向要求.json 里 sources 的编号。改这里，跑 node build.mjs，全页跟着变。","wafer.d":{"name":"晶圆直径","v":300,"u":"mm","b":"通识","why":"主流大尺寸晶圆"},"wafer.dirt":{"name":"要洗掉的颗粒","v":20,"u":"nm","b":"假设","why":"取和线宽差不多大，最容易看出它为什么要命"},"wafer.gap":{"name":"细沟宽度","v":20,"u":"nm","b":"假设","why":"算表面张力用的示意尺寸"},"wafer.oxide":{"name":"SC1 留下的氧化层","v":1,"u":"nm","b":"资料","src":"rca","why":"SC1 里的双氧水会把硅表面氧化出一薄层"},"sc1.ratio":{"name":"SC1 配比（氨水 : 双氧水 : 水）","v":"1 : 1 : 5","u":"","b":"资料","src":"rca","why":"经典配比，实际常调得更稀"},"sc1.temp":{"name":"SC1 温度","v":60,"u":"℃","b":"假设","why":"经典做法是 75～80 ℃ 泡 10 分钟；这里每片都用新鲜药液，取低一点"},"sc1.tempTol":{"name":"SC1 温度允许偏差","v":2,"u":"℃","b":"假设","why":"温度越高腐蚀越快，片和片之间要一致"},"dhf.ratio":{"name":"DHF 配比（氢氟酸 : 水）","v":"1 : 100","u":"","b":"资料","src":"rca","why":"公开资料写 1:100 或 1:50"},"dhf.temp":{"name":"DHF 温度","v":25,"u":"℃","b":"资料","src":"rca","why":"常温就够，不用加热"},"dhf.ref":{"name":"公开资料里去掉薄氧化层的时间","v":15,"u":"s","b":"资料","src":"rca","why":"1:100 或 1:50、25 ℃ 的泡法"},"water.nu":{"name":"水的运动黏度","v":1,"u":"mm²/s","b":"通识","why":"20 ℃ 左右；SC1 和 DHF 大部分是水，也按这个算"},"ipa.nu":{"name":"IPA 的运动黏度","v":2.6,"u":"mm²/s","b":"通识","why":"25 ℃ 左右，比水黏"},"water.gamma":{"name":"水的表面张力","v":72,"u":"mN/m","b":"通识","why":"25 ℃ 左右"},"ipa.gamma":{"name":"IPA 的表面张力","v":21,"u":"mN/m","b":"通识","why":"25 ℃ 左右，不到水的三分之一"},"ipa.flash":{"name":"IPA 的闪点","v":12,"u":"℃","b":"通识","why":"室温就能冒出点得着的蒸气"},"ipa.lel":{"name":"IPA 的爆炸下限","v":2,"u":"%","b":"通识","why":"空气里的蒸气到这个浓度，遇火花会爆"},"ipa.alarm":{"name":"IPA 气体报警点（占爆炸下限）","v":25,"u":"%","b":"假设","why":"离危险还差四倍时就动作"},"ipa.evap":{"name":"薄液膜的蒸发速度","v":0.3,"u":"μm/s","b":"假设","why":"只影响算出来“几秒干”"},"ring.move":{"name":"一道挡液环升或降","v":0.6,"u":"s","b":"假设","why":"气缸小行程的常见量级"},"valve.move":{"name":"切换阀动作","v":0.5,"u":"s","b":"假设","why":"气动阀的常见量级"},"exh.move":{"name":"排气切换","v":1,"u":"s","b":"假设","why":"风门比液阀大，动得慢"},"prep.margin":{"name":"提前准备的余量","v":0.5,"u":"s","b":"假设","why":"到位后再等一小会儿才来药液"},"spin.up":{"name":"主轴加速","v":500,"u":"转/分每秒","b":"假设","why":""},"spin.down":{"name":"主轴减速","v":400,"u":"转/分每秒","b":"假设","why":"太急片子会在夹爪里打滑"},"lim.mix":{"name":"混合液算“换干净”的界线","v":0.1,"u":"%","b":"假设","why":"片上旧药液少于千分之一"},"lim.gap":{"name":"断流上限","v":0.2,"u":"s","b":"推断","why":"停这么久，液膜还剩原来的 {{=gapLeft}}%"},"lim.acidbase":{"name":"碱和酸之间至少隔的冲水时间","v":15,"u":"s","b":"假设","why":"先把片面和腔里的氨气带走"},"lim.time":{"name":"药液接触时间允许偏差","v":0.5,"u":"s","b":"假设","why":"约为 DHF 主段的四十分之一"},"lim.rpm":{"name":"转速允许偏差","v":2,"u":"%","b":"假设","why":""},"lim.flow":{"name":"流量允许偏差","v":10,"u":"%","b":"假设","why":""},"lim.flowTime":{"name":"流量偏差持续多久算异常","v":0.5,"u":"s","b":"假设","why":"太短会误报，太长片子已经受影响"},"lim.flowOn":{"name":"开阀后多久要看到流量","v":0.8,"u":"s","b":"假设","why":""},"lim.valve":{"name":"切换阀到位超时","v":1,"u":"s","b":"假设","why":"正常动作时间的两倍"},"lim.ring":{"name":"挡液环到位超时","v":1.5,"u":"s","b":"假设","why":"正常动作时间的两倍多"},"lim.dry1":{"name":"IPA 刚停时的转速上限","v":1000,"u":"转/分","b":"资料","src":"US5882433A","why":"一上来就高速，液滴撞环弹回，颗粒变多"},"lim.dry2":{"name":"最后甩干的转速下限","v":2000,"u":"转/分","b":"资料","src":"US5882433A","why":"够快，来不及留下水痕"},"lim.loss":{"name":"每片白白排掉的 SC1 上限","v":100,"u":"mL","b":"假设","why":"头段越长越安全，也越费药液"},"lim.queue":{"name":"洗完到进下一道的时限","v":2,"u":"h","b":"假设","why":"露出来的硅会慢慢再氧化"},"batch.n":{"name":"槽式一批片数","v":50,"u":"片","b":"通识","why":"两盒并一批"},"batch.tank":{"name":"槽式一槽药液","v":40,"u":"L","b":"假设","why":""},"batch.soak":{"name":"槽式泡一次","v":10,"u":"分钟","b":"资料","src":"rca","why":"经典 SC1 时间"},"batch.life":{"name":"槽式多久换一次药液","v":12,"u":"h","b":"假设","why":""},"batch.dirty":{"name":"演示里混进来的脏片","v":1,"u":"片","b":"假设","why":""}},"R":{"_说明":"一片晶圆的工序。med 喷什么；ring 接液的环；drain 环下切换阀接 rec 回收还是 waste 排废；exh 排气接哪根；end 是这一步末尾提前换好的东西。sec 写 valve.move 表示“切换阀走完为止”。b 是转速 / 流量 / 时间各自的依据，src 是转速和流量的出处。","steps":[{"id":10,"key":"load","name":"装片、夹紧","med":null,"rpm":0,"flow":0,"sec":8,"ring":"down","drain":"waste","exh":"base","end":{"ring":"base"},"b":{"rpm":"通识","flow":"通识","sec":"假设"},"do":"机械手把片子放到夹爪上，夹爪夹紧。四道环都在低位，给机械手让路。","why":"夹紧了才能转。走之前，四道环全部升起，准备接第一种药液。","skip":"没夹紧就转，片子会飞出去。"},{"id":20,"key":"sc1head","name":"SC1 头段","med":"sc1","rpm":500,"flow":1.5,"sec":2,"ring":"base","drain":"waste","exh":"base","b":{"rpm":"资料","flow":"资料","sec":"假设"},"src":["US8906165B2","US8042560B2","US7749333B2"],"do":"SC1 从片子中心流下，靠旋转铺满整片。头几秒甩出来的先排掉。","why":"管子里放凉的药液、第一批冲下来的脏东西，都在这几秒里。","skip":"直接回收，脏东西会跟着药液转回来，洗下一片。"},{"id":30,"key":"sc1","name":"SC1 主段","med":"sc1","rpm":500,"flow":1.5,"sec":30,"ring":"base","drain":"rec","exh":"base","b":{"rpm":"资料","flow":"资料","sec":"假设"},"src":["US8906165B2","US8042560B2"],"do":"双氧水把硅表面氧化，氨水再把氧化层慢慢吃掉。颗粒脚下被掏空，就松开了。","why":"碱性液体里，颗粒和片面都带负电，互相推开，松开的颗粒不会再粘回去。","skip":"只用水冲，水贴着片面的那一层几乎不动，小颗粒冲不走。"},{"id":40,"key":"sc1tail","name":"SC1 收尾","med":"sc1","rpm":500,"flow":1.5,"sec":"valve.move","ring":"base","drain":"waste","exh":"base","b":{"rpm":"资料","flow":"资料","sec":"推断"},"src":["US8906165B2","US8042560B2","US9601358B2"],"do":"药液照喷，环不动。只把环下面的阀从“回收”转到“排废”。","why":"阀先到位，再开水。这样水来的时候，回收那条路已经关了。","skip":"水和药液一起流回回收罐，整罐 SC1 被冲稀。"},{"id":50,"key":"rinse1head","name":"水洗 1 头段","med":"water","rpm":500,"flow":2,"sec":2,"ring":"base","drain":"waste","exh":"base","b":{"rpm":"资料","flow":"资料","sec":"推断"},"src":["US8906165B2","US7749333B2","US9601358B2"],"do":"水接着 SC1 流下来，中间不断。环还是碱环，混合液走碱排废。","why":"片上还有一层 SC1，头几秒甩出来的是混合液。","skip":"一开水就换到水环，混合液会进水排放。"},{"id":60,"key":"rinse1","name":"水洗 1 后段","med":"water","rpm":1000,"flow":2,"sec":20,"ring":"water","drain":"waste","exh":"base","end":{"ring":"acid","exh":"acid"},"b":{"rpm":"资料","flow":"资料","sec":"假设"},"src":["US8906165B2","US7749333B2"],"do":"片上已经换成水，这时才换到水环。转快一点，把沟里残留的碱带出来。","why":"快结束时，环和排气先换到酸那边，水照样流着。下一步的氢氟酸一来就有正确的路。","skip":"残留的氨碰上氢氟酸，会生成氟化铵，变成新的颗粒。"},{"id":70,"key":"dhfhead","name":"DHF 头段","med":"dhf","rpm":500,"flow":1.5,"sec":2,"ring":"acid","drain":"waste","exh":"acid","b":{"rpm":"资料","flow":"资料","sec":"假设"},"src":["US8906165B2","US8042560B2","US7749333B2"],"do":"稀氢氟酸接着水流下来。头几秒是被水冲稀的酸，先排掉。","why":"片上还有一层水，要等它被换走。","skip":"水进了 DHF 回收，罐里越来越稀，后面的片子就洗不够。"},{"id":80,"key":"dhf","name":"DHF 主段","med":"dhf","rpm":500,"flow":1.5,"sec":20,"ring":"acid","drain":"rec","exh":"acid","b":{"rpm":"资料","flow":"资料","sec":"推断"},"src":["US8906165B2","US8042560B2"],"do":"氢氟酸把 SC1 留下的那层薄氧化膜溶掉，露出干净的硅。","why":"公开资料里泡 {{dhf.ref}} 秒就能去掉。这里连头段共 {{=dhfTouch}} 秒，留了余量。","skip":"氧化膜留着，下一层材料就接不到硅上。"},{"id":90,"key":"dhftail","name":"DHF 收尾","med":"dhf","rpm":500,"flow":1.5,"sec":"valve.move","ring":"acid","drain":"waste","exh":"acid","b":{"rpm":"资料","flow":"资料","sec":"推断"},"src":["US8906165B2","US8042560B2","US9601358B2"],"do":"和 SC1 收尾一样：药液照喷，环不动，阀先转到排废。","why":"同一条规矩，换一种药液再用一次。","skip":"水会冲稀 DHF 回收罐。"},{"id":100,"key":"rinse2head","name":"水洗 2 头段","med":"water","rpm":500,"flow":2,"sec":2,"ring":"acid","drain":"waste","exh":"acid","b":{"rpm":"资料","flow":"资料","sec":"推断"},"src":["US8906165B2","US7749333B2","US9601358B2"],"do":"水接上，环还是酸环，混合液走酸排废。","why":"含氢氟酸的废水要单独处理，不能混进普通水排放。","skip":"氢氟酸进了水排放，是环保事故。"},{"id":110,"key":"rinse2","name":"水洗 2 后段","med":"water","rpm":1000,"flow":2,"sec":25,"ring":"water","drain":"waste","exh":"acid","end":{"ring":"org","exh":"org"},"b":{"rpm":"资料","flow":"资料","sec":"假设"},"src":["US8906165B2","US7749333B2"],"do":"把酸冲干净。快结束时，环和排气换到有机那边。","why":"现在的硅面不沾水，水会缩成一颗颗水珠，所以这段更不能断水。","skip":"残留的酸会继续腐蚀，干了还会留下痕迹。"},{"id":120,"key":"ipa","name":"IPA 置换","med":"ipa","rpm":300,"flow":0.3,"sec":10,"ring":"org","drain":"waste","exh":"org","b":{"rpm":"假设","flow":"假设","sec":"资料"},"src":["US9601358B2"],"do":"异丙醇（IPA）慢慢把水换掉。它和水能互溶，又容易挥发。","why":"它的表面张力只有 {{ipa.gamma}} mN/m，水是 {{water.gamma}}。液体收干时，拉扯细沟的力就小很多。","skip":"直接甩干水，会留水痕，细的图形还可能被拉倒。"},{"id":130,"key":"dry1","name":"甩干 · 低速","med":null,"rpm":1000,"flow":0,"sec":5,"ring":"org","drain":"waste","exh":"org","b":{"rpm":"资料","flow":"通识","sec":"假设"},"src":["US5882433A"],"do":"停 IPA，吹氮气，先用不高于 {{lim.dry1}} 转/分甩掉大部分液体。","why":"液体还多的时候转太快，液滴撞上环会弹回片子。","skip":"一上来就高速，片上的颗粒反而变多。"},{"id":135,"key":"dry2","name":"甩干 · 高速","med":null,"rpm":2000,"flow":0,"sec":15,"ring":"org","drain":"waste","exh":"org","b":{"rpm":"资料","flow":"通识","sec":"资料"},"src":["US5882433A"],"do":"加到 {{lim.dry2}} 转/分，把最后一层薄膜甩掉、吹干。","why":"有机环一直留在高位，挡住飞出来的液滴。","skip":"干得慢，硅、水、氧气凑在一起，就长出水痕。"},{"id":140,"key":"unload","name":"停稳、降环、卸片","med":null,"rpm":0,"flow":0,"sec":13,"ring":"down","drain":"waste","exh":"org","end":{"exh":"base"},"b":{"rpm":"通识","flow":"通识","sec":"假设"},"do":"主轴停稳，再降环，再松夹爪，机械手取片。","why":"三件事有先后：还在转就降环，液滴会溅出去；还在转就松爪，片子会飞。","skip":""}]},"Q":{"_说明":"req 要求；why 理由；b 依据（资料 / 通识 / 推断 / 假设）；src 出处；live=true 表示现在就能在理想流程上核对（core.js 的 checks），否则写 later：哪个阶段用什么办法验证。","groups":{"液体去向":"哪种液进哪根管","换液":"先后顺序和时间","工艺":"洗得够不够、伤不伤片","甩干":"怎么停、怎么干","安全":"人、气体、断电","故障":"没做到怎么办"},"items":[{"id":"REQ-001","g":"液体去向","name":"SC1 回收里不混别的液体","req":"接回收的时候，甩出来的液体里别的成分不超过 {{lim.mix}}%。","why":"SC1 要循环用。每片混进一点水，几百片以后整罐就稀了。","b":"推断","src":["US8042560B2","US7749333B2"],"live":true},{"id":"REQ-002","g":"液体去向","name":"DHF 回收里不混别的液体","req":"接回收的时候，别的成分不超过 {{lim.mix}}%。","why":"酸变稀，去氧化膜就变慢，后面的片子洗不够。","b":"推断","src":["US8042560B2","US7749333B2"],"live":true},{"id":"REQ-003","g":"液体去向","name":"水排放里不混药液","req":"换到水环以后，甩出来的水里药液不超过 {{lim.mix}}%。","why":"水排放走普通废水。氢氟酸混进去，后面的处理接不住。","b":"推断","src":["US8042560B2"],"live":true},{"id":"REQ-004","g":"换液","name":"头段够长","req":"水洗头段的时间，要长过“把片上旧药液换到只剩 {{lim.mix}}%”的时间。","why":"按液膜厚度和流量算，至少要 {{=need}} 秒。现在定 {{step.rinse1head.sec}} 秒，留了余量，因为真机的沟里换得更慢。","b":"推断","src":["film","US7749333B2"],"live":true},{"id":"REQ-005","g":"换液","name":"先切阀，再开水","req":"收到“阀已在排废位”，才许开水。","why":"阀走完要 {{valve.move}} 秒。同时动作的话，这段时间的混合液会进回收。","b":"资料","src":["US9601358B2"],"live":true},{"id":"REQ-006","g":"换液","name":"换环不路过别的槽","req":"从碱环换到水环，先降外面的酸环，再降里面的碱环。","why":"碱环在最里面。它先降的话，水会先甩进酸槽。按顺序来只多花 {{ring.move}} 秒。","b":"推断","live":true},{"id":"REQ-007","g":"换液","name":"DHF 来之前，路已经换好","req":"酸环到位、排气接到酸排气，才许开 DHF。","why":"氨气碰上氢氟酸会生成氟化铵，干了就是颗粒。","b":"资料","src":["US8906165B2"],"live":true},{"id":"REQ-008","g":"换液","name":"IPA 来之前，路已经换好","req":"有机环到位、排气接到有机排气，才许开 IPA。","why":"IPA 能点着，不能进酸和碱的管路。","b":"通识","live":true},{"id":"REQ-009","g":"换液","name":"片面不断流","req":"从第一滴药液到 IPA 结束，断流不超过 {{lim.gap}} 秒。","why":"断流 {{lim.gap}} 秒，液膜只剩 {{=gapLeft}}%；断 1 秒只剩 {{=left1}}%。边缘先干，干了就留痕迹。","b":"推断","src":["film"],"live":true},{"id":"REQ-010","g":"换液","name":"碱和酸之间隔够水","req":"SC1 停到 DHF 开，中间至少冲 {{lim.acidbase}} 秒水。","why":"片面和腔里的氨都要带走，光看片面不够。","b":"假设","src":["US8906165B2"],"live":true},{"id":"REQ-011","g":"工艺","name":"SC1 温度稳","req":"喷嘴出口 {{sc1.temp}} ± {{sc1.tempTol}} ℃。","why":"热一点腐蚀就快一点。每片都要一样。","b":"假设","src":["rca"],"later":"阶段 3：供液罐建好后，查每一步的出口温度"},{"id":"REQ-012","g":"工艺","name":"DHF 接触时间够","req":"头段、主段、收尾加起来不少于 {{dhf.ref}} 秒，每片偏差不超过 {{lim.time}} 秒。","why":"短了氧化膜去不干净，长了会啃掉不该动的氧化物。","b":"资料","src":["rca"],"live":true},{"id":"REQ-013","g":"工艺","name":"转速准","req":"稳定后偏差不超过 {{lim.rpm}}%。","why":"转速决定液膜厚薄，也决定液体甩多远、进哪道环。","b":"假设","later":"阶段 2：控制器读转速反馈，超了就报警"},{"id":"REQ-014","g":"工艺","name":"流量准","req":"偏差超过 {{lim.flow}}% 并持续 {{lim.flowTime}} 秒，就算异常。","why":"流量小了，换液变慢，头段就不够长。","b":"假设","src":["film"],"later":"阶段 2：把流量调小，看能不能抓到"},{"id":"REQ-015","g":"液体去向","name":"背面水不许稀释回收","req":"接回收的时候，背面不许喷水，改用氮气护着。","why":"背面甩出来的水进的是同一道环，会直接冲稀回收罐。这条很容易漏。","b":"推断","later":"阶段 3：加上背面水后，查回收里的水量"},{"id":"REQ-016","g":"换液","name":"关阀以后喷嘴不滴","req":"停液后把喷嘴里的液体往回吸一小段。","why":"手臂移开时滴一滴 SC1 在洗干净的片面上，前面就白洗了。","b":"通识","later":"阶段 3：查喷嘴残液有没有落到片上"},{"id":"REQ-017","g":"甩干","name":"IPA 接着水来","req":"水停之前 IPA 已经流出，中间不甩干。","why":"DHF 之后的硅不沾水，水会缩成珠子。硅、水、氧气凑在一起就长水痕。","b":"资料","src":["US5882433A"],"later":"阶段 4：在时序表里把 IPA 推迟，看能不能标红"},{"id":"REQ-018","g":"甩干","name":"甩干先慢后快","req":"IPA 刚停时不高于 {{lim.dry1}} 转/分，之后不低于 {{lim.dry2}} 转/分。","why":"一上来太快，液滴撞环弹回，颗粒变多；后面太慢，会留水痕。","b":"资料","src":["US5882433A"],"live":true},{"id":"REQ-019","g":"甩干","name":"停稳了才降环、松爪","req":"主轴零速以后，才许降有机环、松夹爪、开门。","why":"最快时片边每秒跑 {{=edge2}} 米。这时松开，片子就飞了。","b":"推断","live":true},{"id":"REQ-020","g":"甩干","name":"停转之前要干透","req":"甩干结束时，片面上没有液膜。","why":"带着液体出去，会滴在机械手上，也会留水痕。","b":"推断","src":["film"],"live":true},{"id":"REQ-021","g":"安全","name":"IPA 气体报警就断供","req":"蒸气到爆炸下限的 {{ipa.alarm}}%（约 {{=ipaPpm}}% 浓度），立刻断 IPA，排气不停。","why":"IPA 闪点只有 {{ipa.flash}} ℃，室温就点得着。走独立的硬件回路，普通程序坏了也要管用。","b":"假设","later":"阶段 5：注入气体报警，看供液是不是当拍关掉"},{"id":"REQ-022","g":"安全","name":"断电断气时停在安全的一边","req":"喷嘴阀全关，切换阀弹回排废，夹爪保持夹紧，排气不停。","why":"断电那一刻不知道片上是什么。排废最多浪费一点，回收可能毁掉整罐。","b":"推断","later":"阶段 5：每一步都断一次电，查每个阀停在哪"},{"id":"REQ-023","g":"故障","name":"阀没到位，不开水","req":"切换阀 {{lim.valve}} 秒没到位就报警，这路水不开，转救片判断。","why":"先保住回收罐，再想办法救片子。片子可以走别的排废路继续冲。","b":"推断","src":["US9601358B2"],"later":"阶段 2：让阀卡住，查回收罐进了多少水"},{"id":"REQ-024","g":"故障","name":"环没到位，不换液","req":"挡液环 {{lim.ring}} 秒没到位就报警，先继续流现在的液体。","why":"停在半路的环接不住液。继续流水，片子至少不会干。","b":"推断","later":"阶段 5：让每道环各卡一次"},{"id":"REQ-025","g":"故障","name":"只看阀不算数，要看到流量","req":"开阀后 {{lim.flowOn}} 秒没看到流量，就当没有液体。","why":"阀开了，管路可能是空的、堵的。以为在冲水，其实片子在干转。","b":"推断","later":"阶段 2：阀正常开、流量为零，看能不能抓到"},{"id":"REQ-026","g":"液体去向","name":"药液不白排","req":"每片白白排掉的 SC1 不超过 {{lim.loss}} mL。","why":"头段和收尾越长越安全，也越费药液。这条管住另一头，免得头段越加越长。","b":"假设","live":true}],"sources":{"rca":{"t":"RCA 清洗（维基百科）","u":"https://en.wikipedia.org/wiki/RCA_clean","note":"SC1 配比、温度、时间，留下的氧化层厚度；稀氢氟酸的配比和时间"},"US8906165B2":{"t":"专利 US8906165B2","u":"https://patents.google.com/patent/US8906165B2/en","note":"SC1 → 水 → DHF → 水 → IPA 的整套顺序和转速；氨和氢氟酸生成氟化铵"},"US8042560B2":{"t":"专利 US8042560B2","u":"https://patents.google.com/patent/US8042560B2/en","note":"酸和碱各分回收、排废；药液流量和转速范围"},"US9601358B2":{"t":"专利 US9601358B2","u":"https://patents.google.com/patent/US9601358B2/en","note":"水洗开头环不动、只切阀；IPA 停留约十秒"},"US7749333B2":{"t":"专利 US7749333B2","u":"https://patents.google.com/patent/US7749333B2/en","note":"药液头几秒先排废；水洗的流量和转速范围"},"US5882433A":{"t":"专利 US5882433A","u":"https://patents.google.com/patent/US5882433A/en","note":"IPA 之后先低速、再高速；水痕怎么来的"},"US12494360B2":{"t":"专利 US12494360B2","u":"https://patents.google.com/patent/US12494360B2/en","note":"槽式和单片式各自的优缺点"},"film":{"t":"旋转圆盘上的液膜（论文）","u":"https://arxiv.org/abs/2412.12730","note":"液膜厚度公式；它也说明真实液膜有波纹，比公式乱"}}}};
+const $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)], Q = new URLSearchParams(location.search), still = Q.has('still');
+const copy = (o) => JSON.parse(JSON.stringify(o));
+let P = SPEC.P, R = copy(SPEC.R), sim, D, C, t = 0, a = 0, playing = false, zoom = 0, group = '', tab = '1', dirty = true, last = -1;
+const hov = { left: null, gap: null };
+const tag = (b) => `<span class="tag ${b}">${b}</span>`;
+const link = (k) => { const s = SPEC.Q.sources[k]; return `<a class="src" href="${s.u}" target="_blank" rel="noopener">${s.t}</a>`; };
+const F = (s) => fill(s, sim, D);
+
+// 静态文字里的 {{…}}：第一次记住模板，之后每次改参数都重填
+const tpl = []; { const w = document.createTreeWalker($('main'), NodeFilter.SHOW_TEXT); while (w.nextNode()) if (w.currentNode.data.includes('{{')) tpl.push([w.currentNode, w.currentNode.data]); }
+$$('[data-src]').forEach((e) => (e.outerHTML = link(e.dataset.src)));
+
+function rebuild() {
+  sim = simulate(P, R); D = derived(sim); C = checks(sim);
+  for (const [n, s] of tpl) n.data = F(s);
+  $('#scrub').max = sim.T; t = Math.min(t, sim.T);
+  const mL = (x) => `${x.toFixed(0)} mL`;
+  $('#cost').innerHTML = `<tr><th>每片用掉的 SC1</th><th>数量</th><th>怎么算的</th></tr>
+    <tr><td>单片，用完就排</td><td>${mL(D.sc1Fed)}</td><td>流量 × 时间</td></tr>
+    <tr><td>单片，主段回收</td><td><b>${mL(D.sc1Loss)}</b></td><td>只有头段、收尾和片上那层膜白排</td></tr>
+    <tr><td>槽式</td><td>${mL(D.batchMl)}</td><td>一槽药液摊给 ${D.batchWafers.toFixed(0)} 片</td></tr>`;
+  $('#chips').innerHTML = sim.steps.map((s, i) => `<button data-i="${i}" style="border-left-color:${COL[s.med] || '#b9c3cd'}">${s.name}</button>`).join('');
+  const sup = (b) => `<sup title="${b}">${b[0]}</sup>`, dr = { base: ['SC1 回收', '碱排废'], acid: ['DHF 回收', '酸排废'], water: ['水排放', '水排放'], org: ['有机排废', '有机排废'], down: ['', ''] };
+  const to = (s) => (s.med || s.key.startsWith('dry') ? dr[s.ring][s.drain === 'rec' ? 0 : 1] : '');
+  $('#recipe').innerHTML = '<tr><th>步</th><th>名称</th><th>喷什么</th><th>转/分</th><th>L/min</th><th>秒</th><th>环</th><th>液体去哪</th><th>排气</th></tr>' + sim.steps.map((s) => `<tr><td>${s.id}</td><td>${s.name}</td><td>${s.med ? MED_NAME[s.med] : s.key.startsWith('dry') ? '氮气' : ''}</td><td>${s.rpm}${sup(s.b.rpm)}</td><td>${s.flow}${sup(s.b.flow)}</td><td>${s.sec}${sup(s.b.sec)}</td><td>${RING_NAME[s.ring]}${s.end?.ring ? ` → ${RING_NAME[s.end.ring]}` : ''}</td><td>${to(s)}</td><td>${EXH_NAME[s.exh]}${s.end?.exh ? ` → ${EXH_NAME[s.end.exh]}` : ''}</td></tr>`).join('');
+  $('#params').innerHTML = '<tr><th>名称</th><th>数值</th><th>依据</th><th>理由</th></tr>' + Object.values(P).filter((p) => p.name).map((p) => `<tr><td>${p.name}</td><td>${p.v} ${p.u}</td><td>${tag(p.b)}</td><td>${F(p.why)}${p.src ? link(p.src) : ''}</td></tr>`).join('');
+  $('#sources').innerHTML = Object.entries(SPEC.Q.sources).map(([k, s]) => `<li id="src-${k}">${link(k)}：${s.note}</li>`).join('');
+  reqs(); verdict(); last = -1; dirty = true;
+  $('#edited').hidden = JSON.stringify(R) === JSON.stringify(SPEC.R);
+}
+
+function reqs() {
+  const it = SPEC.Q.items, live = it.filter((r) => r.live), bad = live.filter((r) => !C[r.id].ok);
+  $('#count').textContent = it.length;
+  $('#score').innerHTML = `现在能核对的 ${live.length} 条：${bad.length ? `<span class="no">✕ ${bad.length} 条没做到</span>：${bad.map((r) => `<a href="#${r.id}">${r.id}</a>`).join('、')}` : '<span class="ok">✓ 全部做到</span>'}<br>其余 ${it.length - live.length} 条要等控制程序和故障注入做好才能查，每条都写了在哪个阶段、怎么查。`;
+  const gs = ['', ...Object.keys(SPEC.Q.groups)];
+  $('#filter').innerHTML = gs.map((g) => `<button data-g="${g}" class="${g === group ? 'on' : ''}">${g || '全部'} ${it.filter((r) => !g || r.g === g).length}</button>`).join('');
+  $('#reqs').innerHTML = it.filter((r) => !group || r.g === group).map((r) => `<div class="req" id="${r.id}"><h4><small>${r.id}</small>${r.name} ${tag(r.b)}</h4><p>${F(r.req)}</p><p class="why"><span class="lab">为什么</span>${F(r.why)}${(r.src || []).map(link).join('')}</p><p class="st">${r.live ? (C[r.id].ok ? `<span class="ok">✓ 做到</span>　${C[r.id].got}` : `<span class="no">✕ 没做到</span>　${C[r.id].got}`) : `<span class="lab">以后查</span>${r.later}`}</p></div>`).join('');
+}
+
+// 滑块：两处水洗头段一起改
+const heads = () => R.steps.filter((s) => s.key === 'rinse1head' || s.key === 'rinse2head');
+function verdict() {
+  const h = heads()[0]; $('#r-sec').value = h.sec; $('#r-rpm').value = h.rpm; $('#r-flow').value = h.flow;
+  $('#o-sec').textContent = `${h.sec} 秒`; $('#o-rpm').textContent = `${h.rpm} 转/分`; $('#o-flow').textContent = `${h.flow} L/min`;
+  const w = sim.ledger.waterDrain, ml = w.sc1 + w.dhf, ids = ['REQ-003', 'REQ-004'], ok = ids.every((i) => C[i].ok);
+  $('#verdict').innerHTML = `${ok ? '<span class="ok">✓ 够长</span>' : '<span class="no">✕ 不够</span>'}　换干净要 ${D.need.toFixed(1)} 秒，现在给了 ${h.sec} 秒。换环以后，混进水排放的药液有 <b>${ml < .01 ? '不到 0.01' : ml.toFixed(2)} mL</b>。`;
+}
+for (const [id, k] of [['#r-sec', 'sec'], ['#r-rpm', 'rpm'], ['#r-flow', 'flow']]) $(id).addEventListener('input', (e) => { heads().forEach((s) => (s[k] = +e.target.value)); rebuild(); });
+$('#reset').onclick = () => { R = copy(SPEC.R); rebuild(); };
+
+function card(i) {
+  const s = sim.steps[i], ex = [];
+  if (s.med) ex.push(`${MED_NAME[s.med]} <b>${s.flow}</b> L/min ${tag(s.b.flow)}`);
+  ex.unshift(`<b>${s.rpm}</b> 转/分 ${tag(s.b.rpm)}`); ex.push(`<b>${s.sec}</b> 秒 ${tag(s.b.sec)}`);
+  $('#card').innerHTML = `<h2>${s.name}</h2><p>${F(s.do)}</p><p><span class="lab">为什么</span>${F(s.why)}</p>${s.skip ? `<p><span class="lab">不这样做</span>${F(s.skip)}</p>` : ''}<div class="n">${ex.map((x) => `<span>${x}</span>`).join('')}</div>${s.src ? `<div class="n" style="border:0;margin:0;padding-top:2px">出处${s.src.map(link).join('')}</div>` : ''}`;
+  $$('#chips button').forEach((b, k) => b.classList.toggle('on', k === i));
+  const b = $$('#chips button')[i], c = $('#chips'); if (c.scrollWidth > c.clientWidth) c.scrollTo({ left: b.offsetLeft - c.offsetLeft - 60, behavior: still ? 'auto' : 'smooth' });
+}
+function draw() {
+  if (tab === '1') { compare($('#compare'), sim, a); if (dirty) defect($('#defect')); }
+  if (tab === '2') {
+    chamber($('#chamber'), sim, t, a); micro($('#micro'), sim, t, a); lanes($('#lanes'), sim, t, zoom);
+    if (dirty) { leftCurve($('#left'), sim, hov.left); gapCurve($('#gap'), sim, hov.gap); }
+    const i = stateAt(sim, t).step; if (i !== last) card(last = i);
+    $('#clock').textContent = `${t.toFixed(1)} 秒`; if (document.activeElement !== $('#scrub') || playing) $('#scrub').value = t;
+  }
+  dirty = false;
+}
+const setPlay = (v) => { playing = v; $('#play').textContent = v ? '❚❚ 暂停' : '▶ 播放'; dirty = true; };
+const seek = (v) => { t = Math.max(0, Math.min(sim.T, v)); dirty = true; };
+// 换步时停在这一步稍后一点，画面上已经是这一步的样子
+const goStep = (i) => { i = Math.max(0, Math.min(sim.steps.length - 1, i)); const s = sim.steps[i]; seek(s.t0 + Math.min(1, s.sec / 2)); };
+$('#play').onclick = () => { if (!playing && t >= sim.T - .1) t = 0; setPlay(!playing); };
+$('#prev').onclick = () => goStep(stateAt(sim, t).step - 1); $('#next').onclick = () => goStep(stateAt(sim, t).step + 1);
+$('#scrub').oninput = (e) => { setPlay(false); seek(+e.target.value); };
+$('#chips').onclick = (e) => { const b = e.target.closest('button'); if (b) goStep(+b.dataset.i); };
+$('#zoom').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; zoom = +b.dataset.z; $$('#zoom button').forEach((x) => x.classList.toggle('on', x === b)); dirty = true; };
+$('#filter').onclick = (e) => { const b = e.target.closest('button'); if (b) { group = b.dataset.g; reqs(); } };
+{ // 时序图上拖动换时间：窗口在按下时定住，不然“前后 6 秒”会跟着手指跑
+  const cv = $('#lanes'); let win = null; const at = (e) => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 400; seek(win.t0 + (x - LX) / (400 - LX - 6) * (win.t1 - win.t0)); };
+  cv.addEventListener('pointerdown', (e) => { setPlay(false); win = lanes(cv, sim, t, zoom); cv.setPointerCapture(e.pointerId); at(e); }); cv.addEventListener('pointermove', (e) => win && at(e)); for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, () => (win = null));
+}
+for (const k of ['left', 'gap']) { const cv = $('#' + k), f = (e) => { const r = cv.getBoundingClientRect(); hov[k] = (e.clientX - r.left) / r.width; dirty = true; }; cv.addEventListener('pointermove', f); cv.addEventListener('pointerdown', f); cv.addEventListener('pointerleave', () => { hov[k] = null; dirty = true; }); }
+
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1)) || '1', req = h.startsWith('REQ-'), was = tab; tab = req ? '3' : '123'.includes(h[0]) ? h[0] : '1';
+  $$('main>section').forEach((s) => s.classList.toggle('on', s.id === 'c' + tab)); $$('#tabs a').forEach((x) => x.classList.toggle('on', x.hash === '#' + tab));
+  dirty = true; last = -1; if (tab !== '2') setPlay(false);
+  if (req) { group = ''; reqs(); document.getElementById(h)?.scrollIntoView(); } else { if (h[1] === '-') { const i = sim.steps.findIndex((s) => s.key === h.slice(2)); if (i >= 0) goStep(i); } if (was !== tab) scrollTo(0, 0); }
+}
+addEventListener('hashchange', route); addEventListener('resize', () => (dirty = true));
+rebuild(); goStep(1); route(); draw();
+let pt = 0; const slow = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function frame(now) {
+  const dt = Math.min(.1, (now - pt) / 1000 || 0); pt = now;
+  if (playing) { a += dt; t += dt * $('#speed').value; if (t >= sim.T) { t = sim.T; setPlay(false); } }
+  else if (tab === '1' && !slow) { const r = $('#compare').getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) { a += dt; compare($('#compare'), sim, a); } }
+  if (playing || dirty) draw(); requestAnimationFrame(frame);
+}
+if (!still) requestAnimationFrame(frame);
+window.__spm = { snap(time, anim = 3, z) { if (z != null) zoom = z; t = time; a = anim; dirty = true; draw(); }, get sim() { return sim; }, get checks() { return C; }, get d() { return D; } };
+</script>
+</body>
+</html>

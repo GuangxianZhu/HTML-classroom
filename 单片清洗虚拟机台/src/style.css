@@ -1,0 +1,81 @@
+:root{--ink:#1c2733;--sub:#5b6875;--line:#d5dce3;--bg:#f4f6f8;--card:#fff;--acc:#1f5f99;--hot:#c2410c}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+header,main{max-width:1080px;margin:0 auto;padding:0 16px}
+header{padding-top:18px}
+h1{font-size:23px;margin:0;line-height:1.35}
+header p{margin:2px 0 10px;color:var(--sub);font-size:14px}
+h2{font-size:20px;line-height:1.4;margin:34px 0 10px}
+h3{font-size:17px;margin:22px 0 8px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+p{margin:8px 0}
+a{color:var(--acc)}
+#tabs{position:sticky;top:0;z-index:5;display:flex;background:var(--card);border-block:1px solid var(--line);justify-content:center}
+#tabs a{flex:1;max-width:220px;text-align:center;padding:11px 4px;text-decoration:none;color:var(--sub);font-size:15px;border-bottom:3px solid transparent}
+#tabs a.on{color:var(--ink);font-weight:600;border-color:var(--hot)}
+#edited{position:sticky;top:50px;z-index:4;background:#fff3d6;border-bottom:1px solid #e5c778;text-align:center;padding:6px;font-size:14px}
+#edited[hidden]{display:none}
+section{display:none;padding-bottom:50px}
+section.on{display:block}
+section>p,section>ul,section>details,.key{max-width:760px}
+.fig{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:8px}
+#c1 .fig,#left,#gap,#lanes{max-width:760px}
+.touch{touch-action:pan-y;cursor:crosshair}
+.big{font-size:17px}
+.key{border-left:4px solid var(--hot);background:#fff;padding:10px 14px}
+.note{font-size:14px;color:var(--sub)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.cards>div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.cards p{margin:4px 0;font-size:15px}.cards small{color:var(--sub);font-size:14px;line-height:1.6;display:block}
+.dot{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:7px;vertical-align:-1px}
+.when{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px;max-width:760px}
+.when>div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.when span{display:block;color:var(--sub);font-size:14px}.when ul{margin:6px 0 0;padding-left:20px;font-size:15px}
+.scroll{overflow-x:auto;max-width:100%}
+table{border-collapse:collapse;background:#fff;font-size:15px;line-height:1.55;min-width:min(100%,420px)}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#eaeff3;font-weight:600;white-space:nowrap}
+#recipe td,#cost td:not(:last-child),#params td:nth-child(-n+3){white-space:nowrap}
+#recipe{font-size:14px}
+sup{color:var(--sub);font-size:11px;margin-left:1px}
+details{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:12px 0}
+section>details:has(table){max-width:none}
+summary{cursor:pointer;font-weight:600}
+details ul{margin:8px 0;padding-left:20px}
+.walk{padding-top:14px}
+.see{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.see .fig{border:0;border-radius:0}
+.bar{display:flex;gap:8px;align-items:center;padding:8px 10px 0}
+button,select{font:inherit;font-size:15px;background:#fff;border:1px solid #b9c3cd;border-radius:6px;padding:7px 12px;color:var(--ink);cursor:pointer;min-height:40px}
+#play{background:var(--ink);color:#fff;border-color:var(--ink);min-width:92px;padding:7px 8px}
+#clock{margin-left:auto;color:var(--sub);font-size:14px;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--hot);height:32px;margin:0}
+.see input{width:calc(100% - 20px);margin:0 10px 4px}
+#chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 8px;scrollbar-width:thin}
+#chips button{flex:none;font-size:14px;padding:4px 10px;min-height:36px;border-left:5px solid #b9c3cd}
+#chips button.on{background:var(--ink);color:#fff}
+#card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:10px}
+#card h2{margin:0 0 4px;font-size:19px}#card p{margin:5px 0;font-size:15.5px}
+#card .n{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--sub);border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+#card .n b{color:var(--ink);font-weight:600}
+.lab{color:var(--hot);font-weight:600;margin-right:6px}
+.tag{display:inline-block;font-size:12px;line-height:1;padding:3px 5px;border-radius:4px;background:#e6ebf0;color:#334251;margin:0 2px;white-space:nowrap}
+.tag.资料{background:#dcebf8;color:#164a78}.tag.推断{background:#ece6f6;color:#4b2d7a}.tag.假设{background:#fcefd2;color:#744c00}
+.seg{display:inline-flex}.seg button{border-radius:0;margin-left:-1px;font-size:14px;padding:4px 12px;min-height:36px}
+.seg button.on{background:var(--ink);color:#fff}
+.seg.wrap{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.seg.wrap button{border-radius:18px;margin:0}
+.try{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;max-width:760px}
+.try label{display:block;margin-top:8px;font-size:15px}.try output{font-weight:600;margin-left:6px}
+#verdict{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:15px}
+.ok,.no{font-weight:600}.ok{color:#0b6b3a}.no{color:#b3261e}
+.req{background:#fff;border:1px solid var(--line);border-radius:8px;padding:11px 14px;margin:8px 0;max-width:860px;scroll-margin-top:100px}
+.req h4{margin:0;font-size:16px;line-height:1.5}.req h4 small{font-weight:400;color:var(--sub);margin-right:8px;font-variant-numeric:tabular-nums}
+.req p{margin:4px 0;font-size:15px}.req .why{color:#3d4a57}.req .st{font-size:14px}
+#score{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 14px;max-width:860px}
+#sources{padding-left:20px;font-size:15px}
+.src{font-size:14px;margin-left:4px}
+@media(min-width:900px){
+  .walk{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start}
+  .say{min-width:0}#chips{padding-top:0;flex-wrap:wrap;overflow:visible}
+}
+@media(max-width:899px){#c2{padding-top:0}.walk{padding-top:8px}h1{font-size:21px}}

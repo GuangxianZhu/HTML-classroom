@@ -1,5 +1,5 @@
-import {objects,points,types,alarm,alarms,Controller} from './control.js'
-import {states,phases,events,transition,E,actionNames,eventGroups} from './sequence.js'
+import {objects,points,types,alarm,alarms,Controller,startOf} from './control.js'
+import {states,phases,plan,events,transition,E,actionNames,eventGroups} from './sequence.js'
 import {alarmPage,alarmTab,updateAlarms,answerKey} from './alarm-tables.js'
 const $=id=>document.getElementById(id)
 const item=id=>points.find(p=>p.id===id)
@@ -25,9 +25,9 @@ export function lab(c,scene,refresh,view){
  function eventGrid(){
   const process='<div class="matrix"><table><thead><tr><th>步骤</th><th>进入命令</th><th>同时成立的完成条件</th><th>超时或监视</th><th>表面</th></tr></thead><tbody>'+
    phases.slice(1).map((row,i)=>'<tr data-phase="'+(i+1)+'"><td><button data-phase="'+(i+1)+'">P'+(i+1)+' '+row[0]+'</button></td>'+row.slice(1).map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
-  return '<h3>'+(alarmEvents?'工序层 · P1 至 P14':'设备层 · 9 个状态，什么事会让它换状态')+'</h3>'+tabs+
+  return '<h3>'+(alarmEvents?'工序层 · P1 至 P20':'设备层 · 9 个状态，什么事会让它换状态')+'</h3>'+tabs+
   '<div id="rule" class="matrixNote"></div>'+(alarmEvents?process:matrix())+
-  '<p class="guide">'+(alarmEvents?'D2、D3 才推进工序。P12 先升速后计时，P14 先松开再等待移交。点步骤看判据。':'有箭头的格子才换状态，点它看理由。「·」是不用管，「拒」是按了也不接受。提示报警和「确认报警」在哪个状态都不换状态，所以没占列。绿色行是当前状态。')+'</p>'+
+  '<p class="guide">'+(alarmEvents?'D2、D3 才推进工序。规则只有一条：片上可能有混合液时，环先不动，切换阀先到排废。P18 先升速后计时，P20 先松开再等待移交。点步骤看判据。':'有箭头的格子才换状态，点它看理由。「·」是不用管，「拒」是按了也不接受。提示报警和「确认报警」在哪个状态都不换状态，所以没占列。绿色行是当前状态。')+'</p>'+
   '<div class="ops">'+btn('trials','查看报警')+btn('end','本片后停')+btn('abort','中止本片')+'</div>'+
   '<details><summary>同一扫描出现多个事件怎么办？</summary><p>保留全部报警。先处理停法 1，再处理停法 2，最后判断能不能救援。完成与 W02 同拍则本片结束并禁启。停止超时单独锁定。矩阵只描述课堂模型。</p></details>'
  }
@@ -128,7 +128,7 @@ export function lab(c,scene,refresh,view){
   if(!tab)return
   const status=c.preview?'教学快照':c.d===4?'救援执行':c.d===7?c.auto?'可申请自动卸片':'需受控处置':heavy?'已锁存':c.hold?'维护禁启':c.completed?'本片完成':c.moving?'连续演示':'观察暂停'
   const meter=(label,s)=>'<div><small>'+label+'</small><strong>'+s+'</strong></div>'
-  show('live','<div class="bar"><b>D'+c.d+' '+states[c.d]+'　'+(c.normal||c.d===4||c.d===7?c.phase:'')+'</b><span class="'+(heavy?'bad':'good')+'">'+status+'</span></div><div class="meters">'+meter('实测 / 给定 · rpm',q.AI01+' / '+q.AO01)+meter('实测 / 给定 · L/min',(Number.isFinite(q.AI02)?q.AI02:'无效')+' / '+q.AO02)+meter('选通命令',q.DO07?'A 回收':q.DO08?'纯水排废':q.DO09?'B 回收':'已关阀')+'</div>')
+  show('live','<div class="bar"><b>D'+c.d+' '+states[c.d]+'　'+(c.normal||c.d===4||c.d===7?c.phase:'')+'</b><span class="'+(heavy?'bad':'good')+'">'+status+'</span></div><div class="meters">'+meter('实测 / 给定 · rpm',q.AI01+' / '+q.AO01)+meter('实测 / 给定 · L/min',(Number.isFinite(q.AI02)?q.AI02:'无效')+' / '+q.AO02)+meter('选通命令',q.DO07?'A → '+(q.DI19?'回收':'排废'):q.DO09?'B → '+(q.DI21?'回收':'排废'):q.DO08?'纯水 → '+(q.DI08?'水排放':q.DI10?'B 排废':'A 排废'):'已关阀')+'</div>')
   $('response').hidden=!any
   $('response').classList.toggle('heavy',heavy)
   const pending=[...c.sources].filter(id=>!ids.includes(id)).map(id=>({water:'救援水断供',pool:'模拟积液',common:'共用路径断供'}[id]||id))
@@ -146,12 +146,12 @@ export function lab(c,scene,refresh,view){
   op('recover',c.d===7&&c.r===2);op('manualDone',c.d===7&&c.r===4)
   op('end',c.d===2);op('abort',c.normal||c.d===4||c.d===7)
   const current=c.normal||c.d===4
-  const progress=current?c.phase+'　步骤 '+c.elapsed.toFixed(1)+' s'+(c.demand||c.stage&&[7,12].includes(c.d===4?c.s:c.p)?' · 有效 '+c.effective.toFixed(1)+' s':'')+'　':''
+  const progress=current?c.phase+'　步骤 '+c.elapsed.toFixed(1)+' s'+(c.demand||c.stage&&(c.d===4?c.s===7:c.p===18)?' · 有效 '+c.effective.toFixed(1)+' s':'')+'　':''
   show('latest',progress+'最近事件　'+c.history[0].text)
   if(tab===1){
    const summaries={chuck:q.DI02?'已夹紧':q.DI03?'已松开':'未确认',motor:value('AI01'),arm:q.DI06?'中心位':q.DI07?'退避位':'未确认',
     ring:[['DI08','DI09'],['DI10','DI11'],['DI12','DI13']].map(([hi,lo])=>q[hi]?'高':q[lo]?'低':'—').join(' / '),
-    feed:value('AI02'),back:q.DO11?'下阀开':'下阀关',exhaust:value('AI03'),protect:heavy?'已锁存':any?'预警':'正常'}
+    feed:value('AI02'),back:q.DO11?'下阀开':'下阀关',exhaust:value('AI03')+' · A '+(q.DI19?'回收':q.DI20?'排废':'切换中')+' / B '+(q.DI21?'回收':q.DI22?'排废':'切换中'),protect:heavy?'已锁存':any?'预警':'正常'}
    for(const [k,v] of Object.entries(summaries))show('sum'+k,v)
   }
   if(tab===2)for(const p of points){
@@ -208,8 +208,8 @@ export function lab(c,scene,refresh,view){
    const groupKey=alarm(selected).obj
    scene.highlight(groupKey);view(objects[groupKey][3])
    if(fault){
-    const seek={T01:3.2,T02:48.5,T03:4.3,T04:40,T05:16.7,T06:42,T07:46.6,T08:0,T09:49.65}
-    if(c.canSeek&&fault in seek)c.select(seek[fault])
+    const seek={T01:[2],T02:[20],T03:[3],T04:[17],T05:[7],T06:[18],T07:[19],T08:[1],T09:[20,1.25],T12:[5]}[fault]
+    if(c.canSeek&&seek)c.select(startOf(seek[0])+(seek[1]||0))
     if(c.canSeek&&fault==='T10'){teach('H09');c.tick(1)}
     if(c.canSeek&&fault==='T11'){teach('unknown');c.reset();c.recover();c.toggle(fault);c.manualDone();refresh();return}
     c.toggle(fault)

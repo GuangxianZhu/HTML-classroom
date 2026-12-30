@@ -38,7 +38,7 @@ h2{font-size:24px;line-height:1.35;margin-bottom:8px}
 #cut{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 14px}
 #cut .row{justify-content:space-between}
 #dest{color:var(--fluid);font-size:13px;font-weight:600}
-#section{display:block;width:100%;max-height:155px;margin:5px auto}
+#section{display:block;width:100%;max-height:187px;margin:5px auto}
 #heights{display:flex;justify-content:space-around;font-size:13px;border-top:1px solid var(--line);padding-top:7px;color:var(--sub)}
 #heights b{font-weight:500;color:var(--ink)}
 #lesson{font-size:14px;color:var(--text);min-height:3.2em}
@@ -85,7 +85,7 @@ main{display:contents}#stage{min-height:360px;height:min(57dvh,560px);grid-row:2
 <div aria-live="polite"><h2 id="title"></h2><p id="intro"></p></div>
 <div id="cut">
 <div class="row"><small>片缘局部剖面</small><span id="dest"></span></div>
-<svg id="section" viewBox="0 0 290 151" role="img" aria-label="晶圆右缘及三个环形通道"></svg>
+<svg id="section" viewBox="0 0 290 182" role="img" aria-label="晶圆右缘及三个环形通道"></svg>
 <div id="heights"></div>
 </div>
 <div><h3>从槽式看单片</h3><p id="lesson"></p></div>
@@ -109,13 +109,14 @@ main{display:contents}#stage{min-height:360px;height:min(57dvh,560px);grid-row:2
 <dialog id="notes">
 <form method="dialog"><button class="btn">关闭</button></form>
 <h2>先看晶圆，再追液路</h2>
-<p>先点「药液 A」，切到俯视观察液膜向边缘更新。再切到侧剖，依次点「药液 A」「水洗 1」「药液 B」，盯住晶圆右边同一高度。哪一道挡液环最先拦住飞出的液体？</p>
+<p>先点「药液 A」，切到俯视观察液膜向边缘更新。再切到侧剖，依次点「药液 A」「水洗 1」「药液 B」，盯住晶圆右边同一高度，看哪一道挡液环最先拦住飞出的液体，再看环下面的切换阀指向回收还是排废。</p>
 <h3>为什么要旋转？</h3>
 <p>喷嘴持续补液，晶圆通过黏性作用带动液体旋转，液膜在旋转和供液共同作用下向外流动。化学作用取决于药液和表面状态。旋转有助于更新液膜、带走反应产物，停液后再加速甩除余水。示踪点只表示流向，离开片缘的液滴还保留切向速度。</p>
 <h3>公开资料与模型边界</h3>
 <p><a href="https://www.screen.co.jp/spe/en/products/su-3400" target="_blank" rel="noopener">SCREEN SU-3400 产品页</a>公开了 300 mm 规格、喷嘴和药液循环方面的信息。本页只讲一个处理腔，内部机构采用公开专利实施例作教学参考，无法据此确认量产机的实际配置。</p>
 <p><a href="https://patents.google.com/patent/US8313609B2/en" target="_blank" rel="noopener">SCREEN 专利 US8313609B2</a> 的图 1～3 展示夹持与正背面供液，图 7～10 展示装片、第一药液、漂洗、第二药液时的挡液环位置。外回收槽 52 接 A，内回收槽 27 接 B，排液槽 26 接漂洗液并抽气。上喷嘴采用文中列出的摆臂形式。</p>
-<p>教学版把集液槽简化为固定环槽，省略机械手、整机搬送、阀组和回收后的处理系统。环高、夹爪、膜厚、转速和时间均为示意。A、B 为两种假想介质，颜色用于追踪去向。动画没有模拟流体、化学反应或实际干燥终点，不能用作设备配方或操作规程。</p>
+<p>换液的顺序没有照这份专利。它先升环再开水，混合液进排液槽。本页改用 <a href="https://patents.google.com/patent/US9601358B2/en" target="_blank" rel="noopener">专利 US9601358B2</a> 的思路：开始水洗时挡液环不动，只把阀从回收切到排液，甩干时也留一道环对着片缘。中途再换到水环，是本课按槽式设备的做法加的。药液头段先排废，参考 <a href="https://patents.google.com/patent/US7749333B2/en" target="_blank" rel="noopener">专利 US7749333B2</a>。2 秒是本课取值。</p>
+<p>教学版把集液槽简化为固定环槽，省略机械手、整机搬送、供液阀组和回收后的处理系统。A、B、水共用一个上喷嘴，管里的残液没有算。收臂的 2 秒停了水，真机要防止片子在这时局部变干。环高、夹爪、膜厚、转速和时间均为示意。A、B 为两种假想介质，颜色用于追踪去向。动画没有模拟流体、化学反应或实际干燥终点，不能用作设备配方或操作规程。</p>
 <h3>控制练习的范围</h3>
 <p>点号、量程示例、报警等级、延时和停机响应由本课假设。仅模拟单腔，不连接 PLC。旋转和液膜采用慢动作。参考 <a href="https://www.hse.gov.uk/eci/functional.htm" target="_blank" rel="noopener">HSE 对报警、基本控制和安全系统的区分</a>。页面不能代替实机风险评估、安全回路或异常处置规程。</p>
 <p>点工序查看独立快照，启动后由反馈推进。故障演练期间不能拖动绕过锁定。到 D6 后排除模拟原因、确认并复位。有片需单独授权回收。冲洗、甩干和质量判定独立记录。</p>

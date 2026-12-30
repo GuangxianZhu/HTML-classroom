@@ -1,5 +1,5 @@
 import {Plant,dt,duration} from './cycle.js'
-import {E,states,transition,liquid,exposure,routes,lessonStep,phases,rescueSteps,recoverySteps} from './sequence.js'
+import {E,states,transition,plan,headTime,routes,lessonStep,phases,rescueSteps,recoverySteps} from './sequence.js'
 import {alarms,alarm} from './alarms.js'
 export {states,transition,events} from './sequence.js'
 export {alarms,alarm} from './alarms.js'
@@ -7,19 +7,19 @@ export const objects={
  chuck:['晶圆与夹爪','卡盘','夹爪闭合命令发出后，还要等闭合反馈。主轴有转速时不能松爪。',0],
  motor:['主轴驱动','主轴','运行使能和转速给定送给驱动器。比较实测转速和零速反馈，观察减速时的差别。',3],
  arm:['上喷嘴摆臂','摆臂','进位与退避各有一个限位。运动途中两个限位都可能为 0。',1],
- ring:['三道挡液环','挡液环','用内、中、外三组高低位反馈选路。A 低低高，水 高高高，B 低高高。移动时先关液。',3],
+ ring:['三道挡液环','挡液环','用内、中、外三组高低位反馈选路。A 低低高，水 高高高，B 低高高。药液换水时环先不动，片上换成水以后，边冲水边换环。甩干时留在高位挡水。',3],
  feed:['介质选择与上喷嘴','上供液','A、B、纯水三选一。选液后同时打开上下支路，用总流量反馈检查是否真的出液。',0],
  back:['下喷嘴与背供液','下供液','下阀打开后，液体经中空主轴送往背面。总流量计无法单独证明每个喷嘴都通畅。',4],
- exhaust:['排气与集液','排气','排气请求和抽力反馈分开。漏液检测与排废通道状态参与工艺许可。',0],
+ exhaust:['排气与集液','排气','排气请求和抽力反馈分开。A 环和 B 环下面各有一只切换阀，一头去回收，一头去排废。断电弹回排废。没确认在排废位，不开纯水，也不换环。',0],
  protect:['防护与公用工程','防护','门、急停回路、漏液、液源及过滤器均为模拟信号。模型仅显示状态，没有真实安全回路。',0]
 }
 const groups=[
  ['DI','chuck','晶圆在位|夹爪闭合|夹爪松开'],['DI','motor','驱动就绪|主轴零速'],
  ['DI','arm','喷嘴在中心|喷嘴在退避位'],['DI','ring','内环高|内环低|中环高|中环低|外环高|外环低'],
- ['DI','protect','防护门闭合|急停回路正常|检出漏液|药液 A 库存低'],['DI','exhaust','排废通畅'],
+ ['DI','protect','防护门闭合|急停回路正常|检出漏液|药液 A 库存低'],['DI','exhaust','排废通畅|A 切换阀在回收位|A 切换阀在排废位|B 切换阀在回收位|B 切换阀在排废位'],
  ['DO','chuck','夹紧请求'],['DO','motor','主轴运行使能'],['DO','arm','摆臂进位请求'],
  ['DO','ring','内环升起|中环升起|外环升起'],['DO','feed','选通 A 阀|选通纯水阀|选通 B 阀|上喷嘴阀'],
- ['DO','back','下喷嘴阀'],['DO','exhaust','排气请求'],['DO','protect','报警指示灯'],
+ ['DO','back','下喷嘴阀'],['DO','exhaust','排气请求'],['DO','protect','报警指示灯'],['DO','exhaust','A 切换阀切到回收|B 切换阀切到回收'],
  ['AI','motor','实测转速,rpm'],['AI','feed','上下总流量,L/min'],['AI','exhaust','抽力幅值,Pa'],['AI','protect','过滤器压差,kPa'],
  ['AO','motor','转速给定,rpm'],['AO','feed','总流量给定,L/min']
 ]
@@ -33,14 +33,17 @@ for(const [type,object,list] of groups)for(const str of list.split('|')){
 
 const high=['DI08','DI10','DI12'],low=['DI09','DI11','DI13']
 const fits=(q,r)=>routes[r].every((x,i)=>q[x?high[i]:low[i]]&&!q[x?low[i]:high[i]])
+const divHi=['DI19','DI21'],divLo=['DI20','DI22'],drained=[0,0]
+const divFits=(q,div=drained,skip=-1)=>div.every((x,i)=>i===skip||q[x?divHi[i]:divLo[i]]&&!q[x?divLo[i]:divHi[i]])
+const armOut=q=>q.DI07&&!q.DI06
 const inBand=(rpm,target)=>Math.abs(rpm-target)<=target*.05
 const round=n=>Math.round(n*1000)/1000
 const clock=(v,step)=>round((v||0)+step)
 const limits=id=>alarm(id).delay
-const pairFault=q=>q.DI02&&q.DI03||q.DI06&&q.DI07||high.some((k,i)=>q[k]&&q[low[i]])
-const home=q=>q.DI07&&!q.DI06&&fits(q,'park')
+const pairFault=q=>q.DI02&&q.DI03||q.DI06&&q.DI07||high.some((k,i)=>q[k]&&q[low[i]])||divHi.some((k,i)=>q[k]&&q[divLo[i]])
+const home=q=>armOut(q)&&fits(q,'park')
 const stopped=q=>q.DI05&&q.AI01===0
-const zeroCmd={freeze:true,clamp:false,center:false,speed:0,route:routes.park}
+const zeroCmd={freeze:true,clamp:false,center:false,speed:0,route:routes.park,div:drained}
 
 export class Controller{
  constructor(initial={}){
@@ -49,7 +52,7 @@ export class Controller{
   this.sources=new Set();this.latched=new Set();this.active=[];this.ack=new Set()
   this.history=[];this.snapshots={};this.timers={};this.age={};this.invalid=new Set()
   this.stop=null;this.hold=false;this.completed=false;this.preview=false;this.moving=false
-  this.cmd={...zeroCmd};this.q={};this.entry=0;this.stage=0;this.good=0;this.elapsed=0;this.effective=0;this.carry=0;this.overflow=false;this.pressure=null
+  this.cmd={...zeroCmd};this.q={};this.entry=0;this.stage=0;this.good=0;this.elapsed=0;this.effective=0;this.pour=0;this.keep='A';this.carry=0;this.overflow=false;this.pressure=null
   this.surface='未处理';this.quality='未投片';this.rescued=false;this.uncertain=false
   this.safety={water:true,isolation:true,branches:true,compatible:true,doorLock:true}
   this.boot(initial)
@@ -118,8 +121,8 @@ export class Controller{
   return this.start()
  }
  finishRinse(){
-  if(!this.normal||![6,10].includes(this.p)||!this.qualified||!Object.values(this.safety).every(Boolean)||this.effective<=0)return false
-  const valid=this.effective
+  if(!this.normal||plan[this.p].liq!=='W'||!plan[this.p].dose||!this.qualified||!Object.values(this.safety).every(Boolean)||this.effective<=0)return false
+  const valid=this.effective+(plan[this.p].route==='W'?headTime:0)
   this.trip('工艺中断',3)
   this.s=5;this.effective=valid;this.log('水路连续，已完成 '+valid+' s，仅补足有效冲洗')
   this.output();return true
@@ -147,7 +150,7 @@ export class Controller{
   this.latched.clear();this.ack.clear();this.stop=null;this.r=1;this.s=0
   this.goto('复位',{permit:true,occupied:this.occupied})
   this.moving=false
-  if(this.d===7){this.auto=this.rescued&&this.surface==='干燥已演示'&&!this.uncertain&&this.q.DI01&&this.q.DI02&&home(this.q)
+  if(this.d===7){this.auto=this.rescued&&this.surface==='干燥已演示'&&!this.uncertain&&this.q.DI01&&this.q.DI02&&armOut(this.q)
    this.log(this.auto?'冲洗与干燥完成，待授权卸片':'需受控处置，禁止自行启动');this.r=2}
   else this.p=0
   this.output();return true
@@ -191,7 +194,7 @@ export class Controller{
   // Input filter: a fault source acts on the logic only after it has lasted alarm(id).filter seconds.
   const x=this.plant,has=k=>this.has(k)
   const rpm=Math.round(x.rpm)
-  const zeroFault=has('T07')&&(this.p===13||[5,8].includes(this.d))
+  const zeroFault=has('T07')&&(this.p===19||[5,8].includes(this.d))
   const q=this.q={
    DI01:x.lift===0&&!has('H11'),DI02:x.open===0&&!has('H05'),DI03:x.open===1,
    DI04:!has('H01')&&!has('H02')&&!has('H06'),DI05:!zeroFault&&(!rpm||has('falseZero')),
@@ -207,13 +210,18 @@ export class Controller{
   q.DI16=raw.has('H03')||!!this.overflow;q.DI18=!raw.has('H10')
   this.rawOK=!q.DI16&&q.DI18&&q.AI03>=60
   x.rings.forEach((r,i)=>{q[high[i]]=r===1;q[low[i]]=r===0})
+  x.div.forEach((r,i)=>{q[divHi[i]]=r===1;q[divLo[i]]=r===0})
   if(has('H08'))q.DI12=false
   if(has('H14'))q.DI08=q.DI09=true
   this.basic=q.DI14&&q.DI15&&!this.leak&&this.drain&&this.air>=60&&q.DI04&&!pairFault(q)&&this.safety.doorLock&&!has('H15')&&!has('H13')
   this.held=q.DI01&&q.DI02&&!q.DI03
   this.wash=inBand(q.AI01,500)
-  this.demand=this.normal?liquid[this.p]:this.d===4&&[4,5].includes(this.s)?'W':null
-  this.flowOK=!!(this.demand&&this.basic&&this.held&&this.wash&&q.DI06&&fits(q,this.demand))
+  const now=this.normal?plan[this.p]:this.d===4?{route:this.keep}:{route:'park'}
+  this.demand=this.normal?now.liq:this.d===4&&[4,5].includes(this.s)?'W':null
+  // While the rings swap under running water, the outer ring stays up and both diverters stay on drain.
+  this.ringsOK=now.move?q.DI12&&!q.DI13:fits(q,now.route)
+  this.divOK=divFits(q,now.div,now.turn)
+  this.flowOK=!!(this.demand&&this.basic&&this.held&&this.wash&&q.DI06&&this.ringsOK&&this.divOK)
   const blocked=has('common')||has('H09')&&(this.d!==4||this.demand!=='W')||has('water')&&this.demand==='W'
   this.target=this.demand==='W'?1.8:1.2
   this.flow=this.flowOK&&!blocked&&!has('H15')?(has('H16') ? .5 : this.target):0
@@ -221,7 +229,7 @@ export class Controller{
   this.qualified=this.flowOK&&this.safety.branches&&Math.abs(q.AI02-this.target)<=this.target*.1
  }
  get canRescue(){
-  return this.normal&&[4,8].includes(this.p)&&this.surface==='带 '+liquid[this.p]&&this.sources.has('H09')&&
+  return this.normal&&['A','B'].includes(plan[this.p].liq)&&this.surface==='带 '+plan[this.p].liq&&this.sources.has('H09')&&
    !this.sources.has('common')&&this.basic&&this.held&&this.wash&&!this.sources.has('water')&&this.q.DI06&&Object.values(this.safety).every(Boolean)
  }
 
@@ -234,11 +242,11 @@ export class Controller{
    return condition&&this.timers[k]>=limits(k)
   }
   const was=id=>active.includes(id)
-  const needsGrip=normal&&p>=3&&p<=13||d===4||d===5&&!stopped(q)
-  const monitorSpeed=normal&&p>=4&&p<=11||d===4&&s<=6
-  const spin=(normal&&p===12||d===4&&s===7)&&stage===1
+  const needsGrip=normal&&p>=3&&p<=19||d===4||d===5&&!stopped(q)
+  const monitorSpeed=normal&&p>=4&&p<=17||d===4&&s<=6
+  const spin=(normal&&p===18||d===4&&s===7)&&stage===1
   const flowWindow=this.demand&&this.flowOK
-  const validFlow=flowWindow&&this.qualified&&t>=.2
+  const validFlow=flowWindow&&this.qualified&&(normal?this.pour:t)>=.2
   const w1=on('W01',q.DI17)||was('W01')
   this.timers.clear=q.DI17?0:clock(this.timers.clear,sec)
   const air=this.air,weak=air>=60&&air<80
@@ -249,11 +257,11 @@ export class Controller{
    H01:!q.DI15,H02:!q.DI14||!this.safety.doorLock,H03:this.leak,
    H04:air<(was('H04')?65:60),H05:needsGrip&&!q.DI02,H06:!q.DI04,
    H07:(this.demand||d===4&&s<=5)&&!q.DI06,
-   H08:this.demand&&!fits(q,this.demand)||d===4&&s<=3&&has('H08'),
+   H08:this.demand&&!(this.ringsOK&&this.divOK)||(d===4&&s<=7||normal&&(p===17||p===18))&&!this.ringsOK,
    H09:on('H09',flowWindow&&q.AI02<.3),
-   H10:!this.drain,H11:(needsGrip||normal&&(p===2||p===14&&!stage)||d===7&&this.r===3&&!stage)&&!q.DI01,
+   H10:!this.drain,H11:(needsGrip||normal&&(p===2||p===20&&!stage)||d===7&&this.r===3&&!stage)&&!q.DI01,
    H12:monitorSpeed&&!this.wash||spin&&!inBand(q.AI01,1900)||q.AI01>1995||
-    (normal&&p===12||d===4&&s===7)&&!home(q),
+    (normal&&p===18||d===4&&s===7)&&!armOut(q),
    H13:!this.flowOK&&q.AI02>0,H14:pairFault(q),H15:!Number.isFinite(q.AI02),
    H16:on('H16',flowWindow&&q.AI02>=.3&&!this.qualified)
   }
@@ -264,20 +272,23 @@ export class Controller{
     cause.T03=t>=3&&!q.DI06
     cause.T05=t>=3&&!fits(q,'A')
     cause.T06=t>=5&&good<.2
+    cause.T12=t>=1&&!divFits(q,plan[3].div)
    }
-   if([5,7,9].includes(p))cause.T05=t>=1.5&&!fits(q,p===7?'B':'W')
-   if(p===11){cause.T04=t>=3&&!q.DI07;cause.T05=t>=3&&!fits(q,'park')}
-   if(p===12)cause.T06=!stage&&t>=5&&!inBand(q.AI01,1900)
-   if(p===14){
+   if(plan[p].move)cause.T05=t>=1.5&&!fits(q,plan[p].route)
+   if(plan[p].turn!=null)cause.T12=t>=1&&!divFits(q,plan[p].div)
+   if(p===17)cause.T04=t>=3&&!q.DI07
+   if(p===19)cause.T05=stage&&t>=1.5&&!fits(q,'park')
+   if(p===18)cause.T06=!stage&&t>=5&&!inBand(q.AI01,1900)
+   if(p===20){
     cause.T02=!stage&&t>=2&&!q.DI03
     cause.T09=stage&&t>=5&&(this.plant.lift!==1||!home(q)||!stopped(q)||!q.DI03)
    }
   }
-  if(normal&&p===13||d===5)cause.T07=t>=8&&!stopped(q)||q.DI05&&q.AI01!==0
+  if(normal&&p===19&&!stage||d===5)cause.T07=t>=8&&!stopped(q)||q.DI05&&q.AI01!==0
   if(d===4){
    const valid=Object.values(this.safety).every(Boolean)
-   const timeout=s===3&&t>=1.5&&!fits(q,'W')||s===4&&t>=.8&&!this.qualified||
-    s===5&&!this.qualified||s===6&&t>=3&&!home(q)||s===7&&!stage&&t>=5&&!inBand(q.AI01,1900)
+   const timeout=s===3&&t>=1&&!divFits(q)||s===4&&t>=.8&&!this.qualified||
+    s===5&&!this.qualified||s===6&&t>=3&&!armOut(q)||s===7&&!stage&&t>=5&&!inBand(q.AI01,1900)
    cause.T10=!valid||timeout
   }
   if(d===7&&[3,5].includes(this.r))cause.T11=t>=5&&this.occupied
@@ -314,35 +325,39 @@ export class Controller{
   if(this.d===4){this.log('救援中止于 '+this.phase);this.rescued=false}
   if(this.d===7){this.r=6;this.log('回收失败，重新判定');this.rescued=false}
   const event=kind===1?'停机报警':this.d===4?'救援失败':this.d===7?'回收失败':kind===3?'申请救援':'停机报警'
-  if(kind===3)this.s=1
+  if(kind===3){this.s=1;this.keep=plan[this.p].route}
   this.goto(event,{canRescue:kind===3})
   this.moving=this.d===4||this.d===5
   if(this.d===5&&stopped(this.q))this.goto('停稳确认')
  }
  enter(p){
+  if(plan[p].liq!==plan[p-1]?.liq)this.pour=0
   this.p=p;this.elapsed=this.stage=this.good=this.effective=0
   this.log('进入 '+this.phase)
  }
  process(sec){
-  const {p,q,elapsed:t,stage}=this
+  const {p,q,stage}=this,{liq,dose,route,div,move:swap,turn}=plan[p]
   let done=false
   if(p===1)done=q.DI01&&q.DI03&&!q.DI02
   if(p===2)done=this.held
   if(p===3)done=this.good>=.2
-  if(liquid[p]){
+  if(liq){
    if(this.qualified&&sec){
-    if(this.demand!=='W')this.surface='带 '+this.demand
-    else this.surface=p===6?'置换 A':'置换 B'
-    if(t>.2)this.effective=clock(this.effective,sec)
+    this.pour=clock(this.pour,sec)
+    if(liq!=='W')this.surface='带 '+liq
+    else if(this.surface!=='已冲洗')this.surface=p<=9?'置换 A':'置换 B'
+    if(dose&&this.pour>.2)this.effective=clock(this.effective,sec)
    }
-   done=this.effective>=exposure[p]&&this.qualified
-   if(done&&this.demand==='W')this.surface='已冲洗'
+   done=this.qualified&&(dose?this.effective>=dose:swap?fits(q,route):divFits(q,div))
+   if(done&&liq==='W'&&dose&&route==='W')this.surface='已冲洗'
   }
-  if([5,7,9].includes(p))done=fits(q,p===7?'B':'W')
-  if(p===11)done=home(q)
-  if(p===12)done=this.dry(sec)
-  if(p===13)done=stopped(q)
-  if(p===14){
+  if(p===17)done=armOut(q)&&q.AI02===0
+  if(p===18)done=this.dry(sec)
+  if(p===19){
+   if(!stage&&stopped(q)){this.stage=1;this.elapsed=0;this.log('已停稳，三环降下')}
+   done=stage&&home(q)
+  }
+  if(p===20){
    if(!stage&&q.DI03&&!q.DI02){this.stage=1;this.elapsed=0;this.log('夹爪已松开，等待取片')}
    if(stage&&this.plant.lift===1&&!q.DI01&&q.DI03&&home(q)&&stopped(q)){
     this.quality='正常完成';this.completed=true;this.t=duration
@@ -365,15 +380,15 @@ export class Controller{
   let next=false
   if(s===1)next=t>=.25
   if(s===2)next=t>=.25&&this.safety.isolation&&q.AI02===0
-  if(s===3)next=fits(q,'W')
+  if(s===3)next=divFits(q)
   if(s===4)next=this.qualified&&t>=.2
   if(s===5&&this.qualified){
    this.effective=clock(this.effective,sec)
-   this.surface=this.p<=6?'置换 A':'置换 B'
+   this.surface=this.p<=9?'置换 A':'置换 B'
    next=this.effective>=6
    if(next)this.surface='已冲洗'
   }
-  if(s===6)next=home(q)&&q.AI02===0
+  if(s===6)next=armOut(q)&&q.AI02===0
   if(s===7)next=this.dry(sec)
   if(s===8){
    this.rescued=true;this.log('冲洗、甩干完成，质量待判定')
@@ -413,53 +428,61 @@ export class Controller{
   else if(this.d===5&&stopped(this.q))this.goto('停稳确认')
   else if(this.d===7)this.recovery()
   else if(this.d===8&&!this.plant.rpm)this.moving=false
-  if(sec)this.plant.fluid(this.demand,this.flow,this.stage&&(this.d===4&&this.s===7||this.normal&&this.p===12)||this.surface==='干燥已演示')
+  if(sec)this.plant.fluid(this.demand,this.flow,this.stage&&(this.d===4&&this.s===7||this.normal&&this.p===18)||this.surface==='干燥已演示')
   this.output()
  }
 
  output(){
   this.read()
   const {p,s,d,q,plant:x,stage}=this
-  const dry=d===4?s===7:this.normal&&p===12
+  const dry=d===4?s===7:this.normal&&p===18
   const normal=this.normal
-  let cmd={...this.cmd,load:false,unload:false,freeze:true,speed:0,preparing:false,coast:!q.DI04}
+  let cmd={...this.cmd,load:false,unload:false,freeze:true,speed:0,div:drained,preparing:false,coast:!q.DI04}
   if(normal){
-   const route=p<3||p>=11?'park':p<=4?'A':p===7||p===8?'B':'W'
-   cmd={freeze:false,load:p===1,unload:p===14&&!!stage,clamp:p>=2&&p<=13,
-    center:p>=3&&p<=10,route:routes[route],preparing:p===3,speed:p<3||p>=13?0:dry?1900:500}
+   cmd={freeze:false,load:p===1,unload:p===20&&!!stage,clamp:p>=2&&p<=19,div:plan[p].div||drained,
+    center:p>=3&&p<=16,route:routes[p===19&&stage?'park':plan[p].route],preparing:p===3,speed:p<3||p>=19?0:dry?1900:500}
   }else if(d===4){
-   cmd={freeze:false,clamp:true,center:s<=5,speed:s<=6?500:dry?1900:0,
-    route:s<3?this.cmd.route:s<=5?routes.W:routes.park}
-  }else if(d===7&&this.r===3)cmd={...zeroCmd,freeze:false,unload:!!stage}
+   cmd={freeze:false,clamp:true,center:s<=5,speed:s<=6?500:dry?1900:0,route:routes[this.keep],div:drained}
+  }else if(d===7&&this.r===3)cmd={...zeroCmd,freeze:false,clamp:!home(q),unload:!!stage}
   else if(d===1)cmd={...zeroCmd}
-  if(!this.basic||!this.held||dry&&!home(q))cmd.speed=0
+  if(!this.basic||!this.held||dry&&!(armOut(q)&&this.ringsOK))cmd.speed=0
   cmd.rescue=d===4
   cmd.recovery=d===7
-  cmd.ramping=normal&&(p===3||p===12&&!stage)||d===4&&s===7&&!stage
+  cmd.ramping=normal&&(p===3||p===18&&!stage)||d===4&&s===7&&!stage
   this.cmd=cmd
   const selected=this.flowOK?this.demand:null
   Object.assign(q,{
    DO01:cmd.clamp,DO02:cmd.speed>0,DO03:cmd.center,
    DO04:!!cmd.route[0],DO05:!!cmd.route[1],DO06:!!cmd.route[2],
    DO07:selected==='A',DO08:selected==='W',DO09:selected==='B',DO10:!!selected,DO11:!!selected,
-   DO12:true,DO13:!!(this.latched.size||this.active.length),AO01:cmd.speed,AO02:selected?this.target:0
+   DO12:true,DO13:!!(this.latched.size||this.active.length),DO14:!!cmd.div[0],DO15:!!cmd.div[1],AO01:cmd.speed,AO02:selected?this.target:0
   })
   this.invalid=new Set(this.active.flatMap(id=>alarm(id).key.split(' ')))
   const route=x.rings[0]>.5?0:x.rings[1]>.5?1:2
   this.pose={t:this.t,step:d===1&&this.completed?7:lessonStep[p]||0,lift:x.lift*73,open:x.open,
    swing:x.swing,rings:x.rings,speed:x.rpm/500,supply:this.flow/this.target,fluid:selected||'off',film:this.flow?selected:x.film,
-   previous:x.previous,wet:x.wet,replaced:x.replaced,blocked:!this.flow&&!dry,route,dry,
-   switching:normal&&[5,7,9].includes(p)||d===4&&s===3,exhaust:q.AI03/105}
+   previous:x.previous,wet:x.wet,replaced:x.replaced,route,dry,div:x.div,fling:x.wet>.04&&x.rpm>0,
+   switching:normal&&(plan[p].move||plan[p].turn!=null)||d===4&&s===3,exhaust:q.AI03/105}
   const fixed=this.basic&&this.held
   this.locks=[
    ['启动周期',this.startOK,'D1、空腔、已停稳、防护正常、无锁存或维护禁启','DI01 DI05 DI14 DI15 DI16 DI18 AI03',false],
    ['旋转',fixed&&!!cmd.speed,'执行阶段允许且夹持在位、驱动就绪、排气及防护正常','DI01 DI02 DI04 DI14 DI15 AI03',q.DO02],
-   ...['A','W','B'].map(k=>[k==='W'?'纯水供液':'药液 '+k,this.flowOK&&this.demand===k,'供液请求、洗速、夹持、中心位与完整环位组合 '+routes[k].map(n=>n?'高':'低').join(''),'DI06 AI01 DI08 DI09 DI10 DI11 DI12 DI13',selected===k]),
-   ['高速甩干',fixed&&home(q)&&!selected&&dry,'有效冲洗、停液、退臂、三环低、处于甩干段','DI07 DI09 DI11 DI13 DO10 DO11',cmd.speed===1900],
-   ['松爪',this.basic&&stopped(q)&&home(q)&&(normal&&p===14||d===7&&this.r===3),'停稳、退避、低位且已获卸片授权','DI05 AI01 DI07 DI09 DI11 DI13',!cmd.clamp&&!cmd.freeze],
+   ...['A','W','B'].map(k=>[k==='W'?'纯水供液':'药液 '+k,this.flowOK&&this.demand===k,'供液请求、洗速、夹持、中心位，环位和切换阀都符合本步。'+(k==='W'?'两只切换阀必须都在排废位':'只有主段才接回收，环位 '+routes[k].map(n=>n?'高':'低').join('')),'DI06 AI01 DI08 DI09 DI10 DI11 DI12 DI13 DI19 DI20 DI21 DI22',selected===k]),
+   ['高速甩干',fixed&&armOut(q)&&this.ringsOK&&!selected&&dry,'有效冲洗、停液、退臂、环留在高位挡水、处于甩干段','DI07 DI12 DO10 DO11',cmd.speed===1900],
+   ['松爪',this.basic&&stopped(q)&&home(q)&&(normal&&p===20||d===7&&this.r===3),'停稳、退避、低位且已获卸片授权','DI05 AI01 DI07 DI09 DI11 DI13',!cmd.clamp&&!cmd.freeze],
    ['救援申请',this.canRescue,'仅已沾药、H09 支路断供。另需虚拟水路、隔离、双支路、相容性和门锁许可','DI01 DI02 DI06 DI18 AI03',d===4],
    ['报警复位',!this.resetReason,'故障源消除、停稳、确认。复位不触发回收动作','DI05 AI01 DO13',false]
   ]
   this.reasons=this.locks.map(([,ok,desc],i)=>ok?[]:[i===8?this.resetReason:i===0&&this.hold?'W02 维护禁启':!this.basic?'防护、排气或测点异常':i>=2&&i<=4&&!this.demand?'当前无供液请求':'阶段或反馈未满足'])
  }
+}
+
+// Start time of each process step, found by running one wafer. The fault buttons jump by step, not by a fixed second.
+let starts
+export function startOf(p){
+ if(!starts){
+  starts={};const c=new Controller();c.start()
+  for(;c.normal;c.step(dt))starts[c.p]??=c.t
+ }
+ return starts[p]
 }

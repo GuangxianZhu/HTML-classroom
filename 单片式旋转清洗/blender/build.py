@@ -1,4 +1,4 @@
-"""Blender 5.2  •  Single-wafer wet station.  Design units: mm."""
+"""Blender 4.0 or later  •  Single-wafer wet station.  Design units: mm."""
 import bpy, math, os
 from math import sin, cos, pi
 from mathutils import Color, Vector
@@ -53,6 +53,9 @@ def obj(n,p,m,v,f,smooth=()):
     return attach(o,n,p,m=m)
 def bevel(o,b):
     if b:
+        if hasattr(o.data,'use_auto_smooth'): # before Blender 4.1
+            o.data.use_auto_smooth=True
+            o.data.auto_smooth_angle=pi
         mod=o.modifiers.new('Radius','BEVEL')
         mod.width=b
         mod.segments=3
@@ -123,9 +126,26 @@ for i,(n,r,z,m) in enumerate([('Inner',187,27,blue),('Middle',218,39,violet),('O
 # Fixed drains and one illustrative mist extraction port.
 for n,r,m,y in [('Waste',175,blue,16),('ReturnB',214,violet,16),('ReturnA',244,amber,16),('Exhaust',-175,mint,16)]:
     cyl(n+'Port',base,dark,10,-237,12,r,y)
-    cyl(n+'Pipe',base,m,6,-261,38,r,y)
+    long=n=='Waste'
+    cyl(n+'Pipe',base,m,6,-289 if long else -261,94 if long else 38,r,y)
     cyl(n+'Union',base,steel,9,-253,10,r,y,steps=8)
-    cyl(n+'Tip',base,white,7,-278,5,r,y)
+    if n in ('Waste','Exhaust'):cyl(n+'Tip',base,white,7,-334 if long else -278,5,r,y)
+# Three-way diverter under each chemical port: straight down = recovery, sideways = drain.
+# Spring return, so the rest position is drain. The pointer turns about the Blender Y axis.
+for k,r,side,m in [('A',244,1,amber),('B',214,-1,violet)]:
+    y,z=16,-292
+    p=group('Valve'+k,base)
+    box('ValveBody'+k,p,steel,(r,y,z),(22,22,24),2)
+    cyl('ValveCoil'+k,p,dark,8,z+4,34,r,y+18)
+    cyl('Recover'+k,p,m,5,z-28,32,r,y)
+    cyl('RecoverTip'+k,p,white,7,z-42,5,r,y)
+    x=r+side*22
+    pipe('Drain'+k,p,pale,[(r+side*10,y,z),(x-side*4,y,z),(x,y,z-4),(x,y,z-44)],5)
+    cyl('DrainTip'+k,p,white,7,z-42,5,x,y)
+    flap=group('Flap'+k,p,(r,y-12.5,z))
+    box('Pointer'+k,flap,white,(0,0,-5),(4,2,13),.6)
+    o=cyl('Pivot'+k,flap,dark,3.5,0,3)
+    o.rotation_euler.x=pi/2
 # Stationary hollow motor and lower feed.
 motor=group('Motor')
 for half in [0,1]:
@@ -188,6 +208,6 @@ for o in bpy.context.screen.areas:
         o.spaces.active.shading.color_type='MATERIAL'
 bpy.ops.object.select_all(action='DESELECT')
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out,'chamber.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out,'chamber.blend'),compress=True)
 bpy.ops.export_scene.gltf(filepath=os.path.join(out,'chamber.glb'),export_format='GLB',
-                           export_apply=True,export_yup=True,export_cameras=False,export_lights=False)
+                           export_apply=True,export_texcoords=False,export_yup=True,export_cameras=False,export_lights=False)

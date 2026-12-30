@@ -4,7 +4,7 @@ import {Controller,states} from './control.js'
 import {lab} from './lab.js'
 const el=id=>document.getElementById(id)
 const names=['内环','中环','外环']
-const dest=['排废','B 回收','A 回收']
+const outlet=s=>s.route===0?'水排放':'AB'[2-s.route]+(s.div[2-s.route]>.5?' 回收':' 排废')
 // Darker inks keep the liquid labels legible on light panels.
 const fluidInk={A:'#995000',B:'#7043AA',W:'#006C93',off:'#344653'}
 const inks=[fluidInk.W,fluidInk.B,fluidInk.A]
@@ -15,10 +15,10 @@ function select(container,i){
  })
 }
 function section(s){
- const flowing=s.supply>.05
+ const flowing=s.supply>.05||s.dry&&s.fling
  const current=flowing?s.route:-1
  const ink=inks[current]||'#a2bccd'
- el('dest').textContent=flowing?'→ '+dest[current]:s.switching?'切换中':'停止供液'
+ el('dest').textContent=flowing?'→ '+outlet(s):'停止供液'
  const svg=['<path fill="#385770" d="M4 43H75V49H4Z"/><text x="7" y="34" fill="#4D5963" font-size="12">晶圆右缘</text>']
  for(let k=0;k<3;k++){
   const x=140+k*56,y=68-k*8-46*s.rings[k]
@@ -26,7 +26,16 @@ function section(s){
   svg.push('<path d="M'+(86+k*10)+' '+y+' L'+x+' '+(y+10+k*5)+' V110" stroke="#98A4AD" fill="none" stroke-linejoin="round" stroke-width="5"/>',
     '<path d="M'+(84+k*10)+' '+y+'h8" stroke="'+inks[k]+'" stroke-width="6"/>',
     '<path d="M'+(x-46)+' 97v25h56v-25" fill="none" stroke="#75818C" stroke-width="3"/>',
-    '<text x="'+(x-18)+'" y="142" fill="'+col+'" text-anchor="middle" font-size="12">'+dest[k]+'</text>')
+    '<text x="'+(x-18)+'" y="'+(k?176:142)+'" fill="'+col+'" text-anchor="middle" font-size="12">'+(k?'AB'[2-k]:'水排放')+'</text>')
+  // Diverter below the A and B channels: left leg drains, right leg recovers.
+  if(k){
+   const on=s.div[2-k]>.5,here=current===k
+   for(const [side,name,open] of [[-1,'废',!on],[1,'收',on]]){
+    const c=open?(here?ink:'#4D5963'):'#C9D1D7'
+    svg.push('<path d="M'+(x-18)+' 122v7l'+side*13+' 9v8" stroke="'+c+'" stroke-width="'+(open?4:2)+'" fill="none"/>',
+     '<text x="'+(x-18+side*13)+'" y="159" fill="'+(open?c:'#586573')+'" text-anchor="middle" font-size="11">'+name+'</text>')
+   }
+  }
  }
  if(flowing){
   const end=133+current*56
@@ -40,7 +49,7 @@ async function init(){
  const scene=await model(el('stage'))
  el('msg').hidden=true
  const c=new Controller()
- c.select(11.6)
+ c.select(11.6);window.__spin={c,scene}
  let clock=0,angle=0,rate=1,prev=-1,diagram='',dirty=true,update=()=>{}
  function refresh(){
   const s=c.pose,i=s.step,{t:time,moving,run}=c
@@ -54,10 +63,10 @@ async function init(){
    document.body.style.setProperty('--fluid',fluidInk[s.fluid])
    select('steps',c.ready&&!c.completed?-1:i);prev=stateKey
   }
-  const sig=[stateKey,c.state,s.route,s.supply>.05,s.switching,...s.rings.map(x=>x.toFixed(2)),s.speed.toFixed(1)].join()
+  const sig=[stateKey,c.state,s.route,s.supply>.05,s.switching,s.fling,...s.div.map(x=>x>.5),...s.rings.map(x=>x.toFixed(2)),s.speed.toFixed(1)].join()
   if(sig!==diagram){
    section(s)
-   el('phase').textContent=c.locked||c.ready||c.d===3?states[c.state]:s.switching?'切换中':s.speed<.01?'主轴停止':s.speed>1.1?'加速甩干':s.fluid==='off'?'主轴旋转':!s.supply?'未出液':s.fluid==='W'?'DIW · 漂洗':'药液 '+s.fluid+' · 供液'
+   el('phase').textContent=c.locked||c.ready||c.d===3?states[c.state]:s.switching&&s.supply?(s.fluid==='W'?'边冲水边换环':'供液中 · 切阀'):s.speed<.01?'主轴停止':s.speed>1.1?'加速甩干':s.fluid==='off'?'主轴旋转':!s.supply?'未出液':s.fluid==='W'?'DIW · 漂洗':'药液 '+s.fluid+' · 供液'
    diagram=sig
   }
   el('play').disabled=!c.startOK&&!(c.preview&&c.canSeek)
@@ -71,7 +80,7 @@ async function init(){
   update();dirty=true
  }
  function jump(i){
-  c.select(times[i]+steps[i][4]*[.84,.93,.57,.57,.57,.57,.4,.96][i]);refresh()
+  c.select(times[i]+steps[i][4]*[.84,.93,.57,.17,.57,.7,.47,.96][i]);refresh()
  }
  steps.forEach(([name],i)=>{
   const b=document.createElement('button')
@@ -97,9 +106,10 @@ async function init(){
  }
  update=lab(c,scene,refresh,camera)
  refresh()
- let last=performance.now()
+ const gap=new URLSearchParams(location.search).has('lite')?200:0
+ let last=performance.now(),drawn=-gap
  function tick(now){
-  const dt=Math.min((now-last)/1000,.1)*rate;last=now
+  const dt=Math.min((now-last)/1000,gap?.5:.1)*rate;last=now
   const active=c.moving&&!el('notes').open&&!document.hidden
   if(active){
    c.tick(dt)
@@ -107,7 +117,7 @@ async function init(){
   }
   const s=c.pose
   if(active){clock+=dt;angle+=dt*1.75*s.speed}
-  if(dirty||(active&&s.speed>0)){scene.draw(s,clock,angle);dirty=false}
+  if((dirty||(active&&s.speed>0))&&now-drawn>=gap){scene.draw(s,clock,angle);dirty=false;drawn=now}
   requestAnimationFrame(tick)
  }
  requestAnimationFrame(tick)

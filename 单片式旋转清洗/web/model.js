@@ -7,14 +7,16 @@ import {fluids} from './cycle.js'
 const V=(...xyz)=>new T.Vector3(...xyz)
 const tau=Math.PI*2
 export async function model(stage){
- const renderer=new T.WebGLRenderer({canvas:stage.querySelector('canvas'),alpha:true,antialias:true})
- renderer.setPixelRatio(Math.min(devicePixelRatio,2))
+ // ?lite=1 draws a coarse picture for machines without a graphics card. Everything else is unchanged.
+ const lite=new URLSearchParams(location.search).has('lite')
+ const renderer=new T.WebGLRenderer({canvas:stage.querySelector('canvas'),alpha:true,antialias:!lite})
+ renderer.setPixelRatio(lite?.3:Math.min(devicePixelRatio,2))
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,1,4000)
  const controls=new OrbitControls(camera,renderer.domElement)
  controls.enablePan=false;controls.minZoom=.65;controls.maxZoom=3.8
  const pm=new T.PMREMGenerator(renderer)
  const room=new RoomEnvironment()
- scene.environment=pm.fromScene(room,.04).texture
+ if(!lite)scene.environment=pm.fromScene(room,.04).texture
  scene.environmentIntensity=.42; room.dispose();pm.dispose()
  scene.add(new T.HemisphereLight(0xf9fbff,0xd5d8dc,.58))
  function light(x,y,z,intensity,color){
@@ -22,8 +24,10 @@ export async function model(stage){
   l.position.set(x,y,z);scene.add(l)
  }
  light(320,460,380,1.04,0xfff8ef);light(-240,135,-430,.92,0xe9f3ff)
- const gltf=await new GLTFLoader().parseAsync(data.buffer,'')
+ const raw=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+ const gltf=await new GLTFLoader().parseAsync(raw,'')
  const root=gltf.scene;scene.add(root)
+ if(lite)root.traverse(o=>{if(o.isMesh)o.material=new T.MeshLambertMaterial({color:o.material.color})})
  const part=n=>root.getObjectByName(n)
  const fronts=['Bowl','Motor','Inner','Middle','Outer'].map(n=>part(n+'Front'))
  const rings=['Inner','Middle','Outer'].map(part)
@@ -80,7 +84,9 @@ export async function model(stage){
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false
   scene.add(mesh);return mesh
  }
- const spray=cloud(600,1.35,jetMat),mist=cloud(60,1.3,new T.MeshBasicMaterial({color:0x66eece}))
+ // Droplets carry the colour of what is on the wafer now, so a mixture looks like one.
+ const sprayMat=new T.MeshBasicMaterial(),oldInk=new T.Color()
+ const spray=cloud(700,1.35,sprayMat),mist=cloud(60,1.3,new T.MeshBasicMaterial({color:0x66eece}))
  const tracer=cloud(24,1.65,new T.MeshBasicMaterial({color:0xfffbe2}))
  function point(mesh,i,x,y,z,r=1){
   dummy.position.set(x,y,z);dummy.scale.setScalar(r);dummy.updateMatrix()
@@ -90,9 +96,9 @@ export async function model(stage){
  const names=[
   ['上喷嘴',-1,.19],['300 mm 晶圆',1,.23],['边缘夹爪',-1,.39],
   ['挡液环',1,.45],['中空主轴',-1,.61],['背面供液',-1,.77],['集液槽',1,.72],['排气',-1,.89],
-  ['下喷嘴',-1,.38],['旋转台',1,.56],['晶圆背面',1,.23]
+  ['下喷嘴',-1,.38],['旋转台',1,.56],['晶圆背面',1,.23],['回收 / 排废阀',1,.86]
  ]
- const keys=['arm','chuck','chuck','ring','motor','back','exhaust','exhaust','back','motor','chuck']
+ const keys=['arm','chuck','chuck','ring','motor','back','exhaust','exhaust','back','motor','chuck','exhaust']
  const tags=names.map(([name,side,h])=>{
   const el=document.createElement('button');el.className='tag';el.textContent=name;labels.append(el)
   const g=document.createElementNS('http://www.w3.org/2000/svg','g')
@@ -119,16 +125,18 @@ export async function model(stage){
   const pin=grips.map(o=>o.localToWorld(V(153,4,0))).sort((a,b)=>a.x-b.x+.25*(a.z-b.z))[0]
   const anchors=[part('Arm').localToWorld(V(222,58,186)),V(92,s.lift,mode===1?-60:64),pin,
    V(205,33-64*(1-s.rings[2]),-10),V(24,mode===4?-49:-88,0),V(0,mode===4?-63:-219,0),V(216,-217,-5),V(-175,-264,-16),
-   V(-5,-13,0),V(53,-23,0),V(29,s.lift-1,0)]
+   V(-5,-13,0),V(53,-23,0),V(29,s.lift-1,0),V(256,-292,-16)]
   const narrow=width<600
   tags.forEach(({el,side,h,g},i)=>{
    const p=anchors[i].project(camera)
    const x=(p.x+1)*width/2,y=(1-p.y)*height/2
    const visible=x>0&&x<width&&y>45&&y<height-20&&
-    (mode===4?[0,4,5,8,9,10].includes(i):((mode===1||mode===2)?[0,1,2,3].includes(i):i<8)&&
-    (!narrow||[0,1,3,5,6].includes(i)))
+    (mode===4?[0,4,5,8,9,10].includes(i):((mode===1||mode===2)?[0,1,2,3].includes(i):i<8||i===11)&&
+    (!narrow||[0,1,3,5,11].includes(i)))
    el.hidden=!visible;g.style.display=visible?'':'none'
    if(!visible)return
+   // On a phone the diverters sit in the lower right corner, so their label goes to the left.
+   if(narrow&&i===11)side=-1
    const left=side===-1
    const ey=h*height,ex=left?width*.035:width*.965
    el.style.left=ex+'px';el.style.top=ey+'px'
@@ -155,11 +163,23 @@ export async function model(stage){
   tracer.visible=s.supply>.01&&mode!==1&&mode!==2
   for(let i=0;i<24;i++)point(tracer,i,0,-267+(i*10.5+clock*70)%252,5.1)
   tracer.instanceMatrix.needsUpdate=true
-  spray.visible=mode!==4&&!s.blocked
+  sprayMat.color.set(fluids[s.film])
+  if(s.replaced<1)sprayMat.color.lerp(oldInk.set(fluids[s.previous]),1-s.replaced)
+  s.div.forEach((v,i)=>{
+   part('Flap'+'AB'[i]).rotation.z=(1-v)*(i?-1:1)*Math.PI/2
+   const here=s.fling&&s.route===2-i
+   for(const [name,on] of [['Recover',v>.99],['Drain',v<.01]]){
+    const m=part(name+'AB'[i]).material
+    m.userData.base??=m.color.clone()
+    m.color.copy(m.userData.base);if(here&&on)m.color.copy(sprayMat.color)
+   }
+  })
+  spray.visible=mode!==4&&s.fling
   for(const j of jets){j.visible=s.supply>.02;j.scale.x=j.scale.z=s.supply}
   let count=0
   // Droplets leave with both radial and tangential velocity.
-  if(s.wet>.04&&s.supply>0){
+  if(s.fling){
+   const strong=s.supply>0?1:.55
    const wall=[181,212,243][s.route],port=[175,214,244][s.route]
    const limit=(-150+Math.sqrt(22500+1.81*(wall*wall-22500)))/1.81
    for(let i=0;i<102;i++){
@@ -167,21 +187,23 @@ export async function model(stage){
     for(let j=0;j<4;j++){
      const f=((clock*1.9+i*.618)%1+j)*.25,d=limit*f
      const y=(i%3?1.5:-1.5)-d*d*.001
-     point(spray,count++,(150+d)*Math.cos(a)+.9*d*Math.sin(a),y,(150+d)*Math.sin(a)-.9*d*Math.cos(a),s.wet)
+     point(spray,count++,(150+d)*Math.cos(a)+.9*d*Math.sin(a),y,(150+d)*Math.sin(a)-.9*d*Math.cos(a),s.wet*strong)
     }
    }
    for(let k=0;k<9;k++){
     const a=-(.05+k*.37)
     for(let j=0;j<16;j++){
      const f=(j+(clock*15+k*.6)%1)/16
-     point(spray,count++,wall*Math.cos(a),-4-216*f,wall*Math.sin(a),1.45)
+     point(spray,count++,wall*Math.cos(a),-4-216*f,wall*Math.sin(a),1.45*strong)
     }
    }
-   for(let j=0;j<12;j++)point(spray,count++,port,-227-((j+clock*17)%12)*4.4,-9,1.6)
-  }else if(s.dry&&s.wet>.04){
-   for(let i=0;i<180;i++){
-    const f=(i*.618+clock*1.35)%1,a=i*2.4+clock*.42,r=150+Math.min(30,44*f)
-    point(spray,count++,r*Math.cos(a),-215*f*f,r*Math.sin(a),s.wet*1.6)
+   // Down the port, then through the diverter: straight on to recovery, sideways to drain.
+   const v=s.route?s.div[2-s.route]:1,side=s.route===2?1:-1
+   for(let j=0;j<24;j++){
+    const f=(j+clock*17)%24/24,y=-227-f*112
+    const bend=v<.5?Math.min(1,Math.max(0,(y+280)/-14)):0
+    if(f>.45)point(spray,count++,port+side*22*bend,y,-9,1.6*strong)
+    else point(spray,count++,port,y,-9,1.6*strong)
    }
   }
   spray.count=count;spray.instanceMatrix.needsUpdate=true

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>单片清洗虚拟机台 · 为什么洗、怎么洗、要做到什么</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+  <h1>单片清洗虚拟机台</h1>
+  <p>阶段 1：为什么洗、怎么洗、要做到什么</p>
+</header>
+<nav id="tabs"><a href="#1">1 为什么洗</a><a href="#2">2 一片的流程</a><a href="#3">3 要求表</a></nav>
+<div id="edited" hidden>你改过数字，全页按新数字算。<button id="reset">恢复原样</button></div>
+
+<main>
+<section id="c1">
+  <h2>一粒灰，就能废掉一颗芯片</h2>
+  <canvas id="defect" class="fig" role="img" aria-label="一粒颗粒挡住刻蚀，底下的金属留下来，两根线短路"></canvas>
+  <p>芯片上的线，宽度只有几十纳米。一粒 {{wafer.dirt}} 纳米的灰落在两根线之间，就会挡住刻蚀。底下的金属留了下来，两根线连成短路。</p>
+  <p class="big">把 {{wafer.d}} 毫米的晶圆放大到 1 公里宽，这粒灰才 <b>{{=dirtMm}} 毫米</b>，和一根头发差不多粗。</p>
+
+  <h2>要洗掉的有四样</h2>
+  <div class="cards">
+    <div><i class="dot" style="background:#4a3b31"></i><b>颗粒</b><p>灰、磨下来的渣。害处是短路、断线。</p><small>靠 SC1：掏空脚下，再推开。</small></div>
+    <div><i class="dot" style="background:#b48a2c"></i><b>有机物</b><p>光刻胶残渣、手上和空气里的油。害处是下一层粘不牢。</p><small>靠 SC1 里的双氧水：把它氧化掉。大片光刻胶要用更强的药液。</small></div>
+    <div><i class="dot" style="background:#9aa5b1"></i><b>金属</b><p>铁、铜这类原子。害处是漏电。</p><small>通常靠另一种药液 SC2（盐酸 + 双氧水）。这条流程里没有它，DHF 只能带走一部分。</small></div>
+    <div><i class="dot" style="background:#d9c99a"></i><b>薄氧化层</b><p>硅放在空气里会自己“生锈”。害处是上下两层接触不良。</p><small>靠 DHF：把它溶掉。</small></div>
+  </div>
+  <details><summary>SC1、DHF、IPA 是什么</summary>
+    <ul>
+      <li><b>SC1</b>：氨水 + 双氧水 + 水，按 {{sc1.ratio}} 配。偏碱。</li>
+      <li><b>DHF</b>：稀氢氟酸，氢氟酸和水按 {{dhf.ratio}} 配。偏酸，能溶掉氧化硅。</li>
+      <li><b>IPA</b>：异丙醇，消毒酒精的近亲。易燃，能和水互溶，干得快。</li>
+    </ul></details>
+
+  <h2>什么时候洗：每做一层，前后都要洗</h2>
+  <div class="when">
+    <div class="after"><b>做完以后洗</b><span>去掉刚留下的脏东西</span><ul><li>刻蚀后：洗掉侧壁上的残渣</li><li>研磨后：洗掉磨料和磨屑</li><li>去胶后：洗掉胶的残渣</li></ul></div>
+    <div class="before"><b>做之前洗</b><span>给下一层准备干净的表面</span><ul><li>进高温炉之前：脏东西进炉会扩散</li><li>长新材料之前：要露出干净的硅</li></ul></div>
+  </div>
+  <p>这个项目走的 <b>SC1 → 水 → DHF → 水 → IPA → 甩干</b>，属于“做之前洗”：先去颗粒，再去氧化层，最后干着出来。洗完要在 {{lim.queue}} 小时内进下一道，不然硅又会“生锈”。</p>
+
+  <h2>槽式还是单片式</h2>
+  <canvas id="compare" class="fig" role="img" aria-label="左边槽式：一片脏片把颗粒传给整槽；右边单片：颗粒被甩出去"></canvas>
+  <p><b>槽式</b>把一批片子泡在同一槽药液里。<b>单片式</b>每次只转一片，药液从中间流下，带着脏东西甩出去。</p>
+  <div class="scroll"><table>
+    <tr><th></th><th>槽式更合适</th><th>单片更合适</th></tr>
+    <tr><td>一次几片</td><td>{{batch.n}} 片一起，产量高</td><td>一腔一片，约 {{=total}} 秒；要靠很多腔凑产量</td></tr>
+    <tr><td>互相污染</td><td>怕这个的工序不适合</td><td>片子不泡在一起；回收的药液要过滤后再用</td></tr>
+    <tr><td>药液</td><td>循环着用，很省。高温硫酸这类难回收的，首选槽式</td><td>贵的药液必须回收，不然很费</td></tr>
+    <tr><td>一致性</td><td>整批一起进出，先进后出有差别</td><td>每片的时间、温度、转速都能单独调</td></tr>
+    <tr><td>背面和边缘</td><td>两面一起泡，分不开</td><td>正面、背面、边缘可以分开洗</td></tr>
+  </table></div>
+  <p>所以现在两种都在用：图形细、怕交叉污染的放单片；时间长、药液贵又温度高的留在槽式。也有先槽式、再单片的混合做法。<a data-src="US12494360B2"></a></p>
+
+  <h2>单片最怕的一笔账：药液</h2>
+  <div class="scroll"><table class="nums" id="cost"></table></div>
+  <p>单片不回收，每片要用掉 {{=sc1Fed}} mL 的 SC1，槽式摊下来才 {{=batchMl}} mL。回收以后，白排的降到 {{=sc1Loss}} mL。</p>
+  <p class="key">单片机<b>必须回收药液</b>。一回收，就怕水混进回收罐。后面大半的要求，都是为了这一件事。</p>
+  <p class="note">槽式按一槽 {{batch.tank}} L、{{batch.life}} 小时换一次、每批泡 {{batch.soak}} 分钟、一直满产来算，没算中途补的药液。这些是假设，只用来比大小。</p>
+</section>
+
+<section id="c2">
+  <div class="walk">
+    <div class="see">
+      <canvas id="chamber" class="fig" role="img" aria-label="处理腔剖面：晶圆、喷嘴、四道挡液环、切换阀和排气"></canvas>
+      <div class="bar"><button id="prev" aria-label="上一步">◀</button><button id="play">▶ 播放</button><button id="next" aria-label="下一步">▶</button><select id="speed" aria-label="播放速度"><option value="1">原速</option><option value="4" selected>4 倍</option><option value="10">10 倍</option></select><output id="clock"></output></div>
+      <input id="scrub" type="range" min="0" step="0.05" value="0" aria-label="时间">
+    </div>
+    <div class="say">
+      <div id="chips"></div>
+      <div id="card"></div>
+      <canvas id="micro" class="fig" role="img" aria-label="片面放大示意"></canvas>
+    </div>
+  </div>
+  <h3>时序图 <span class="seg" id="zoom"><button data-z="0" class="on">整片</button><button data-z="1">前后 6 秒</button></span></h3>
+  <canvas id="lanes" class="fig touch" role="img" aria-label="喷液、转速、挡液环、切换阀、排气的时序"></canvas>
+  <p class="note">在图上按住拖动，也能换时间。“前后 6 秒”能看清谁先动、谁后动。这里是照流程理想走一遍，还没有控制程序，也没有故障。</p>
+
+  <h2>水洗头段，为什么是 {{step.rinse1head.sec}} 秒</h2>
+  <canvas id="left" class="fig touch" role="img" aria-label="开水后片上剩余 SC1 的百分比随时间下降"></canvas>
+  <p>片上那层液膜很薄，才 {{=film}} 微米左右，整片加起来只有 {{=vol}} mL。水每秒来 {{=flowS}} mL，所以 <b>{{=swap}} 秒就能换一遍</b>。</p>
+  <p>换一遍，旧药液还剩三分之一多。要换到只剩 {{lim.mix}}%，得 {{=need}} 秒。现在定 {{step.rinse1head.sec}} 秒，换了约 {{=headTimes}} 遍。</p>
+  <div class="try">
+    <b>自己调调看</b>
+    <label>水洗头段 <output id="o-sec"></output><input id="r-sec" type="range" min="0" max="5" step="0.5"></label>
+    <label>头段转速 <output id="o-rpm"></output><input id="r-rpm" type="range" min="200" max="1500" step="100"></label>
+    <label>水的流量 <output id="o-flow"></output><input id="r-flow" type="range" min="0.5" max="4" step="0.5"></label>
+    <div id="verdict"></div>
+  </div>
+  <p class="note">液膜厚度用公开的公式算，假设新旧液体一碰就混匀。真机的细沟里换得更慢，喷嘴里也有残液，所以这个数只能比长短，不能直接当真机的设定值。<a data-src="film"></a></p>
+
+  <h2>为什么不能断流</h2>
+  <canvas id="gap" class="fig touch" role="img" aria-label="断流后液膜厚度随时间变薄"></canvas>
+  <p>片子一直在转，水一停，液膜马上变薄。{{lim.gap}} 秒后剩 {{=gapLeft}}%，1 秒后只剩 {{=left1}}%。边缘最先干，干了就留痕迹。所以<b>下一种液体先流出来，上一种才能停</b>。</p>
+
+  <h2>为什么最后要用 IPA</h2>
+  <div class="scroll"><table class="nums">
+    <tr><th>沟里的液体</th><th>表面张力</th><th>拉扯沟壁的力</th></tr>
+    <tr><td>水</td><td>{{water.gamma}} mN/m</td><td>约 {{=pWater}} 个大气压</td></tr>
+    <tr><td>IPA</td><td>{{ipa.gamma}} mN/m</td><td>约 {{=pIpa}} 个大气压</td></tr>
+  </table></div>
+  <p>液体在 {{wafer.gap}} 纳米宽的沟里收干，会像湿头发粘在一起那样，把两边的墙往中间拉。换成 IPA，力气小到三成。<span class="tag 推断">推断</span></p>
+</section>
+
+<section id="c3">
+  <h2>要做到什么：<span id="count"></span> 条要求</h2>
+  <p>前两章讲的道理，在这里变成一条条能检查的数字。后面的机械、液路、电气、软件，都要对着这张表做。</p>
+  <div id="score"></div>
+  <div class="seg wrap" id="filter"></div>
+  <div id="reqs"></div>
+  <h2>全部数字和理由</h2>
+  <p>这个项目只有一份参数表，所有页面都从它读。<span class="tag 资料">资料</span>有公开出处，<span class="tag 通识">通识</span>是课本常识，<span class="tag 推断">推断</span>是算出来或推出来的，<span class="tag 假设">假设</span>是先定一个、以后要用真实数据换掉的。</p>
+  <details open><summary>流程表</summary><div class="scroll"><table class="nums" id="recipe"></table></div><p class="note">每个数字右上角的字是依据：资 = 资料，通 = 通识，推 = 推断，假 = 假设。</p></details>
+  <details><summary>参数表</summary><div class="scroll"><table class="nums" id="params"></table></div></details>
+  <h2>资料出处</h2>
+  <ul id="sources"></ul>
+  <p class="note">全部是虚构设备和公开资料，不能当真机的配方、设定值或操作规程用。洗净效果要靠真机实验，这里只做示意。</p>
+</section>
+</main>
+<script type="module">/*JS*/</script>
+</body>
+</html>

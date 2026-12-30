@@ -4,18 +4,21 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import assert from 'node:assert/strict'
 const browser=await chromium.launch({executablePath:[process.env.CHROME,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','/usr/bin/chromium'].find(x=>x&&existsSync(x)),args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
-const errors=[]
+const errors=[],slow=process.env.LITE?3:1
 try{
  const p=await browser.newPage({viewport:{width:1360,height:820},offline:true})
- p.setDefaultTimeout(12000)
+ p.setDefaultTimeout(12000*slow)
  p.on('pageerror',e=>{console.error(e);errors.push(e.message)})
  p.on('console',e=>{if(e.type()==='error')errors.push(e.text())})
  p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())})
- await p.goto(new URL('../index.html',import.meta.url).href)
+ await p.goto(new URL('../index.html'+(process.env.LITE?'?lite=1':''),import.meta.url).href)
+ await p.locator('#steps button').last().waitFor()
+ // The first frame compiles shaders, which can take many seconds without a graphics card. Start the clocks after it.
+ await p.evaluate(()=>new Promise(r=>{let n=0;const f=()=>++n<6?requestAnimationFrame(f):r();f()}))
  const tab=i=>p.locator('#nav button').nth(i).click()
  const op=x=>p.click('[data-op="'+x+'"]')
  const fault=id=>p.click('[data-fault="'+id+'"]')
- const wait=text=>p.waitForFunction(v=>document.querySelector('#live').innerText.includes(v),text,{timeout:35000})
+ const wait=text=>p.waitForFunction(v=>document.querySelector('#live').innerText.includes(v),text,{timeout:35000*slow})
  async function shot(name){
   await p.mouse.move(2,2);await p.waitForTimeout(420)
   await p.screenshot({path:join(tmpdir(),'spin-'+name+'.png'),fullPage:true})
@@ -24,15 +27,15 @@ try{
  await tab(1);await shot('objects')
  await p.click('[data-object="ring"]')
  assert.equal(await p.locator('.points tr[id]').count(),9)
- await tab(2);assert.equal(await p.locator('.points tr[id]').count(),37)
+ await tab(2);assert.equal(await p.locator('.points tr[id]').count(),43)
  await p.click('[data-type="AO"]');assert.equal(await p.innerText('#vAO01'),'500 rpm')
  await tab(3);assert.equal(await p.locator('[data-cell]').count(),135)
  await p.click('[data-cell="2-6"]');assert.match(await p.innerText('#rule'),/D4/)
  await shot('matrix');await op('detail')
- assert.equal(await p.locator('[data-phase] button').count(),14)
- await p.click('button[data-phase="12"]');assert.match(await p.innerText('#rule'),/达速/)
+ assert.equal(await p.locator('[data-phase] button').count(),20)
+ await p.click('button[data-phase="18"]');assert.match(await p.innerText('#rule'),/达速/)
  await tab(4);await shot('quiz');await op('causes');await shot('list')
- assert.equal(await p.locator('#faultGrid tbody tr').count(),30)
+ assert.equal(await p.locator('#faultGrid tbody tr').count(),31)
  await fault('H04');await wait('D6')
  assert.match(await p.innerText('#reason'),/H04/)
  await op('locks');await shot('locks');assert(await p.isVisible('[data-point="AI03"].abnormal'))
@@ -47,8 +50,10 @@ try{
  await op('recover');await op('manualDone');await wait('D1')
  await p.locator('#speed button').last().click()
  await tab(4);await p.click('[data-answer="0-1"]');await wait('D4')
- await op('route');await wait('S5');await shot('rescue')
- assert(await p.locator('[data-op="water"]').isEnabled())
+ await op('route');await wait('S5')
+ // Hold the clock while looking, or a slow screenshot outlasts the rinse.
+ await p.locator('#pause').click();await shot('rescue')
+ assert(await p.locator('[data-op="water"]').isEnabled());await p.locator('#pause').click()
  await wait('D6');assert.match(await p.innerText('#reason'),/干燥已演示/)
  await op('confirm');await op('clear');await op('reset');await wait('D7')
  await op('recover');await wait('D1')

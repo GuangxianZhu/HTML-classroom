@@ -1,5 +1,5 @@
 import {alarms,alarm,waitText} from './alarms.js'
-import {actionNames,stops,autoDo,rescueSteps,recoverySteps} from './sequence.js'
+import {plan,actionNames,stops,autoDo,rescueSteps,recoverySteps} from './sequence.js'
 const $=k=>document.getElementById(k)
 const tabs={quiz:'先猜再试',causes:'报警一览',effects:'四种停法',route:'救援与回收',history:'事件记录',events:'状态事件'}
 // Question, options with their own feedback, right index, injected fault, what to watch.
@@ -8,7 +8,7 @@ export const quizzes=[
   ['关液，马上甩干','甩得掉大部分药液，甩不掉贴着表面的那一层。它还在继续反应。'],
   ['切到纯水冲一遍，再甩干','对。先把药液换成水，反应停下来，再甩干。'],
   ['等流量恢复，继续做完','断了多久、这段时间片上发生了什么都不知道，补时间也补不准。']],1,'H09',
-  '看三道挡液环：先升到排废位，纯水阀才开。顺序反过来，水会冲进药液回收槽。','资料：专利 JP2010109347A 写了药液留在片上会反应过头、损伤基板，所以异常时先冲洗。'],
+  '看环下面的切换阀：先指到排废，纯水阀才开，挡液环一直不动。顺序反过来，水会冲进药液回收。','资料：专利 JP2010109347A 写了药液留在片上会反应过头、损伤基板，所以异常时先冲洗。'],
  ['还是第 4 秒，这次流量正常，排气突然不够了。也冲水再甩干吗？',[
   ['不冲，关液停下','对。这台教学机没有备用排气，所以宁可牺牲这一片。'],
   ['也冲水，片最重要','冲水和 1900 rpm 甩干都会起雾。没有排气，带药的雾会散在腔里。'],
@@ -44,8 +44,8 @@ function matrix(){
 const path=(prefix,names,details)=>names.slice(1).map((name,i)=>'<div class="path" id="'+prefix+(i+1)+'"><b>'+prefix+(i+1)+'　'+name+'</b><span>'+details[i]+'</span></div>').join('')
 function route(){
  return '<div class="routeIntro">模拟保障可用时才申请救援。已开水后可注入断水，观察失败出口。</div><div class="ops rescueTools">'+b('water','救援水断供')+b('T10','救援机构卡滞')+b('H08','丢环位')+b('H01','急停')+b('T11','回收卡滞')+'</div>'+
- '<div id="rinseExercise"><div class="ops">'+b('finishRinse','模拟独立工艺中断 · 续冲')+'</div><p class="guide">在正常水洗且水路连续时，可注入独立工艺中断，仅补足有效时间。水路本身失效时不允许续冲。</p></div><h3>救援 D4</h3>'+path('S',rescueSteps,['已沾药，夹持、门锁、洗速与排气均有效','验证药液已隔离，保持关水','三环全高，限时 1.5 s','纯水流量达到给定范围，限时 0.8 s','有效冲洗 6 s，失流即中止','关水后退臂、三环降下，限时 3 s','升速限时 5 s，达速后甩干 3 s','在 D5 统一确认停稳，超时进 D8'])+
- '<h3>回收 D7</h3>'+path('R',recoverySteps,['确认机械、表面及质量状态','复位不产生动作，等待独立授权','仅冲洗及甩干完成且可交接时允许','模拟外部受控处置，不演示实机取片','验证空腔后返回待机','回收超时或故障，退回停止与锁定'])+
+ '<div id="rinseExercise"><div class="ops">'+b('finishRinse','模拟独立工艺中断 · 续冲')+'</div><p class="guide">在正常水洗且水路连续时，可注入独立工艺中断，仅补足有效时间。水路本身失效时不允许续冲。</p></div><h3>救援 D4</h3>'+path('S',rescueSteps,['已沾药，夹持、门锁、洗速与排气均有效','验证药液已隔离，保持关水','环不动，A、B 两只切换阀都确认在排废位，限时 1 s','纯水流量达到给定范围，限时 0.8 s','有效冲洗 6 s，失流即中止','关水后只退臂，环留着挡水，限时 3 s','升速限时 5 s，达速后甩干 3 s','在 D5 统一确认停稳，超时进 D8'])+
+ '<h3>回收 D7</h3>'+path('R',recoverySteps,['确认机械、表面及质量状态','复位不产生动作，等待独立授权','仅冲洗及甩干完成且可交接时允许。先降环，再松爪、取片','模拟外部受控处置，不演示实机取片','验证空腔后返回待机','回收超时或故障，退回停止与锁定'])+
  '<p class="guide">本模型额外假设纯水能力、化学相容性、上下支路、门锁和药液隔离可独立验证。总流量计无法证明两面均有水。已冲洗不代表晶圆合格。</p>'
 }
 export function alarmTab(c,mode,selected,answer){
@@ -89,7 +89,7 @@ export function updateAlarms(c,mode,selected){
    '<div class="ops">'+b('effects','看停法 '+meta(a))+b('route','救援与回收')+b('locks','核对互锁')+'</div>'
   if(focus.dataset.msg!==msg){focus.innerHTML=msg;focus.dataset.msg=msg}
  }else if(mode==='effects'){
-  const kind=c.stop?.first===selected?c.stop.kind:a.id==='H09'&&(![4,8].includes(c.p)||c.sources.has('common'))?2:a.stop
+  const kind=c.stop?.first===selected?c.stop.kind:a.id==='H09'&&(!['A','B'].includes(plan[c.p]?.liq)||c.sources.has('common'))?2:a.stop
   for(let i=0;i<5;i++)$('kind'+i).classList.toggle('chosen',kind===i)
   text(focus,selected+' · '+actionNames[kind]+'　实际命令：'+(q.DO10?'上下阀开':'关液')+'，主轴 '+q.AI01+' rpm，排气请求 '+Number(q.DO12)+'，抽力 '+q.AI03+' Pa。')
  }else if(mode==='route'){
@@ -104,7 +104,7 @@ export function updateAlarms(c,mode,selected){
    }
    el.classList.toggle('here',here)
   }
-  for(const el of $('alarmBody').querySelectorAll('[data-op]'))el.disabled=el.dataset.op==='finishRinse'?!(c.normal&&[6,10].includes(c.p)&&c.qualified&&c.effective>0):el.dataset.op==='T11'?c.d!==7:el.dataset.op==='water'?c.d!==4||c.s>5:el.dataset.op==='T10'?c.d!==4||c.s>6:el.dataset.op!=='H01'&&c.d!==4
+  for(const el of $('alarmBody').querySelectorAll('[data-op]'))el.disabled=el.dataset.op==='finishRinse'?!(c.normal&&plan[c.p].liq==='W'&&plan[c.p].dose&&c.qualified&&c.effective>0):el.dataset.op==='T11'?c.d!==7:el.dataset.op==='water'?c.d!==4||c.s>5:el.dataset.op==='T10'?c.d!==4||c.s>6:el.dataset.op!=='H01'&&c.d!==4
  }else if(mode==='history'){
   text(focus,'保留原始输入和报警时序。历史不会随复位清空。')
   const h=$('history')

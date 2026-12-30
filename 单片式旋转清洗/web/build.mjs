@@ -1,6 +1,9 @@
 import {build} from 'esbuild'
 import fs from 'node:fs'
-const res = await build({entryPoints:['main.js'],bundle:true,minify:true,write:false,format:'iife',target:'es2020',loader:{'.glb':'binary'},legalComments:'none'})
+import zlib from 'node:zlib'
+// 模型先 gzip 再内嵌，网页里用 DecompressionStream 还原（model.js）
+const glbGzip={name:'glb-gzip',setup(b){b.onLoad({filter:/\.glb$/},a=>({contents:zlib.gzipSync(fs.readFileSync(a.path),{level:9}),loader:'binary'}))}}
+const res = await build({entryPoints:['main.js'],bundle:true,minify:true,write:false,format:'iife',target:'es2020',plugins:[glbGzip],legalComments:'none'})
 const js = res.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')
 const license = fs.readFileSync('node_modules/three/LICENSE','utf8')
 const css=fs.readFileSync('lab.css','utf8')
