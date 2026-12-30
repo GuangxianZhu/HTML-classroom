@@ -5,7 +5,8 @@ import { runAction, recAt, CFG } from './run.js';
 import { actChamber, actLanes, ACT_LX } from './draw-act.js';
 
 export function mountAct({ SPEC, F, still }) {
-  const $ = (q) => document.querySelector(q), { P, R, Q, T: TT, IO, V } = SPEC, HEAD = R.steps.find((s) => s.key === 'rinse1head').sec, LONG = Object.fromEntries(Q.items.map((r) => [r.id, r.name]));
+  const V = { faults: Object.fromEntries(Object.entries(SPEC.V.faults).filter(([, f]) => !f.whole)), tests: SPEC.V.tests.filter((s) => !s.whole) }, OPTS = SPEC.T.opts.filter((o) => o.ch.includes('4'));
+  const $ = (q) => document.querySelector(q), { P, R, Q, T: TT, IO } = SPEC, HEAD = R.steps.find((s) => s.key === 'rinse1head').sec, LONG = Object.fromEntries(Q.items.map((r) => [r.id, r.name]));
   let cfg = { ...CFG, head: HEAD }, fault = 'none', run = null, t = 0, a = 0, playing = false, dirty = true, all = null, lastEv = -1;
   const same = (s) => s.fault === fault && ['order', 'off', 'ring', 'head'].every((k) => (s.cfg[k] ?? (k === 'head' ? HEAD : CFG[k])) === cfg[k]);
   const jump = (v) => `<button class="jump" data-t="${v}">${v.toFixed(2)} 秒</button>`, sec = (v) => v.toFixed(2);
@@ -13,10 +14,10 @@ export function mountAct({ SPEC, F, still }) {
 
   // 固定的表：故障名单、点表、报警表、全部场景
   $('#a-fault').innerHTML = Object.entries(V.faults).map(([k, f]) => `<option value="${k}">${f.name}${f.say ? '：' + F(f.say) : ''}</option>`).join('');
-  $('#a-opts').innerHTML = TT.opts.map((o) => `<label>${o.name}<select data-k="${o.key}">${o.pick.map(([v, n]) => `<option value="${v}">${F(n)}</option>`).join('')}</select></label>`).join('');
+  $('#a-opts').innerHTML = OPTS.map((o) => `<label>${o.name}<select data-k="${o.key}">${o.pick.map(([v, n]) => `<option value="${v}">${F(n)}</option>`).join('')}</select></label>`).join('');
   $('#a-chips').innerHTML = V.tests.map((s) => `<button data-id="${s.id}">${s.name}</button>`).join('');
-  $('#a-alarms').innerHTML = '<tr><th>编号</th><th>什么时候响</th><th>响了以后做什么</th></tr>' + Object.entries(TT.alarms).map(([k, v]) => `<tr><td>${k}<br>${v.name}</td><td>${F(v.when)}</td><td>${F(v.do)}</td></tr>`).join('');
-  $('#a-io').innerHTML = '<tr><th>点名</th><th>类型</th><th>是什么</th><th>亮 / 单位</th><th>灭</th></tr>' + IO.points.map((p) => `<tr><td>${p.tag}</td><td>${p.k}</td><td>${p.name}</td><td>${p.on}</td><td>${p.off || ''}</td></tr>`).join('');
+  $('#a-alarms').innerHTML = '<tr><th>编号</th><th>什么时候响</th><th>响了以后做什么</th></tr>' + Object.entries(TT.alarms).slice(0, 6).map(([k, v]) => `<tr><td>${k}<br>${v.name}</td><td>${F(v.when)}</td><td>${F(v.do)}</td></tr>`).join('');
+  $('#a-io').innerHTML = '<tr><th>点名</th><th>类型</th><th>是什么</th><th>亮 / 单位</th><th>灭</th></tr>' + IO.points.filter((p) => p.act).map((p) => `<tr><td>${p.tag}</td><td>${p.k}</td><td>${p.name}</td><td>${p.on}</td><td>${p.off || ''}</td></tr>`).join('');
   $('#a-layers').innerHTML = TT.layers.map(([n, w]) => `<div><b>${n}</b><p>${F(w)}</p><p class="now"></p></div>`).join('');
   const live = [...document.querySelectorAll('#a-layers .now')];
 
@@ -33,7 +34,7 @@ export function mountAct({ SPEC, F, still }) {
   // 九层对照：每一层现在是什么样
   const lamp = (n, v) => `<span class="lamp ${v ? 'on' : ''}">${n}</span>`, pos = (p) => (p > .999 ? '高位' : p < .001 ? '低位' : '半路');
   function layers(r) {
-    const x = r.x, st = r.st, l = x.led, flow = x.flow.sc1 + x.flow.water, wait = { main: '主段计时', tail: cfg.order === 'gate' ? '等 X_DV_WST 亮、X_DV_REC 灭' : '等时间到，不看到位', hold: `已等 ${sec(st.ts)} / ${P['rescue.hold'].v} 秒，等阀到位`, reroute: '等 X_RB_DN 亮', water: '等 F_WTR 有读数', head: `已冲 ${sec(st.ts)} / ${cfg.head} 秒，${st.ml.toFixed(0)} / ${st.needMl.toFixed(0)} mL`, ring1: `等 ${r.O.Y_RB ? 'X_RA_DN' : 'X_RB_DN'} 亮`, ring2: '等第二道环到低位', rinse: '往下走', wait: '不自动往下走' }[st.step], al = Object.keys(st.alm).sort();
+    const x = r.x, st = r.st, l = x.led, flow = x.flow.sc1 + x.flow.water, wait = { main: '主段计时', tail: cfg.order === 'gate' ? '等 X_DV_WST 亮、X_DV_REC 灭' : '等时间到，不看到位', hold: `已等 ${sec(st.ts)} / ${P['rescue.hold'].v} 秒，等阀到位`, reroute: '等 X_RB_DN 亮', water: '等 F_WTR 有读数', head: `已冲 ${sec(st.ts)} / ${cfg.head + (st.moved ? P['rescue.flush'].v : 0)} 秒，${st.ml.toFixed(0)} / ${st.needMl.toFixed(0)} mL`, ring1: `等 ${r.O.Y_RB ? 'X_RA_DN' : 'X_RB_DN'} 亮`, ring2: '等第二道环到低位', rinse: '往下走', wait: '不自动往下走' }[st.step], al = Object.keys(st.alm).sort();
     const tm = [['切换阀到位', st.tm.dv, 'lim.valve', !r.O.Y_DV], ['等水流', st.seen ? 0 : st.tm.water, 'lim.flowOn', r.O.Y_WTR], ['流量偏差', st.tm.flow, 'lim.flowTime', 1], ['转速偏差', st.tm.rpm, 'lim.rpmTime', 1], ['环到位', st.tm.ring, 'lim.ring', 1]].filter((k) => k[3] && k[1] > 0 && k[1] < P[k[2]].v).map((k) => `${k[0]} ${sec(k[1])} / ${P[k[2]].v} 秒`);
     const rec = l.sc1Rec?.water || 0, dr = l.waterDrain?.sc1 || 0, ml = (q) => (q < .001 ? '0' : q < .1 ? '不到 0.1' : q.toFixed(1)), stuck = fault === 'valveStuck' || fault === 'lsLie';
     return [`SC1 占 ${(x.frac.sc1 * 100).toFixed(x.frac.sc1 > .02 ? 0 : 1)}%，水占 ${(x.frac.water * 100).toFixed(0)}%${flow ? '' : '。<b class="no">没有液体在流，膜正在变薄</b>'}`,

@@ -36,6 +36,7 @@ export function chamber(cv, sim, t, a) {
   // 电机、主轴、托盘
   rr(g, 146, 196, 48, 26, 3); g.fillStyle = steel(g, 146, 0, 194, 0); g.fill(); g.strokeStyle = '#6d7883'; for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(146 + i * 8, 199); g.lineTo(146 + i * 8, 219); g.stroke(); }
   g.fillStyle = steel(g, 162, 0, 178, 0); g.fillRect(162, 130, 16, 66); rr(g, CX - 46, 122, 92, 9, 3); g.fillStyle = steel(g, CX - 46, 0, CX + 46, 0); g.fill();
+  if (x.back) backside(g, x, a);
   // 后侧的槽底和隔板
   for (const d of [-1, 1]) for (let k = 0; k < 4; k++) {
     const l = CX + d * (RAD(k) - 13 + 1), r = CX + d * (RAD(k) - 1), lo = Math.min(l, r); rr(g, lo, 196, 11, 14, 2); g.fillStyle = '#c3ccd4'; g.fill(); g.strokeStyle = '#8b97a2'; g.lineWidth = 1; g.beginPath(); g.moveTo(lo, 180); g.lineTo(lo, 210); g.lineTo(lo + 11, 210); g.lineTo(lo + 11, 180); g.stroke();
@@ -54,16 +55,16 @@ export function chamber(cv, sim, t, a) {
     }
   }
   // 晶圆、夹爪、液膜
-  g.save(); g.translate(CX, WY); g.beginPath(); g.ellipse(0, 3, RW, 7.5, 0, 0, 7); g.fillStyle = '#4e5a66'; g.fill(); q = g.createLinearGradient(-RW, 0, RW, 0); q.addColorStop(0, '#8d99b0'); q.addColorStop(.35, '#d9e0ee'); q.addColorStop(.55, '#a9b2c9'); q.addColorStop(1, '#78839b'); g.beginPath(); g.ellipse(0, 0, RW, 7.5, 0, 0, 7); g.fillStyle = q; g.fill();
+  g.save(); g.translate(CX, WY); if (x.wafer === false) g.globalAlpha = .15; g.beginPath(); g.ellipse(0, 3, RW, 7.5, 0, 0, 7); g.fillStyle = '#4e5a66'; g.fill(); q = g.createLinearGradient(-RW, 0, RW, 0); q.addColorStop(0, '#8d99b0'); q.addColorStop(.35, '#d9e0ee'); q.addColorStop(.55, '#a9b2c9'); q.addColorStop(1, '#78839b'); g.beginPath(); g.ellipse(0, 0, RW, 7.5, 0, 0, 7); g.fillStyle = q; g.fill();
   const ang = a * Math.min(sp, 2.2) * 2.4; g.strokeStyle = 'rgba(50,60,85,.5)'; g.lineWidth = .8; for (let i = 0; i < 4; i++) { const c = ang + i * Math.PI / 2; g.beginPath(); g.moveTo(Math.cos(c) * 12, Math.sin(c) * 1.3); g.lineTo(Math.cos(c) * (RW - 6), Math.sin(c) * 6.8); g.stroke(); }
   if (x.vol > .02) { const th = clamp(x.h * 1e6 / 95 * 5, .8, 7); g.fillStyle = blend(x.frac, .62); g.beginPath(); g.ellipse(0, 0, RW, 7.5, 0, 0, Math.PI); g.lineTo(-RW, -th); g.ellipse(0, -th, RW, 7.5, 0, Math.PI, 0, true); g.closePath(); g.fill(); g.fillStyle = blend(x.frac, .45); g.beginPath(); g.ellipse(0, -th, RW, 7.5, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = 1; g.beginPath(); g.ellipse(-8, -th - .5, RW - 18, 5, 0, 3.4, 4.9); g.stroke(); }
   for (const d of [-1, 1]) { rr(g, d * RW - 2.5, -4, 5, 16, 1.5); g.fillStyle = '#39434e'; g.fill(); } g.restore();
   // 两支手臂
   const armOf = (side, pos, on, label, second) =>   // 一支手臂两个喷嘴，两种液体不共用
     { const c = side < 0 ? 31 : 309, n = CX + side * (5 + (1 - pos) * 96); g.fillStyle = steel(g, c - 5, 0, c + 5, 0); g.fillRect(c - 5, 56, 10, 166); g.strokeStyle = '#66727e'; g.lineWidth = 8; g.beginPath(); g.moveTo(c, 56); g.lineTo(n, 56); g.stroke(); g.strokeStyle = '#d3dbe2'; g.lineWidth = 5; g.stroke(); for (const z of [n, n + side * 10]) { g.beginPath(); g.moveTo(z - 4, 58); g.lineTo(z + 4, 58); g.lineTo(z + 2, 75); g.lineTo(z - 2, 75); g.closePath(); g.fillStyle = '#4a5561'; g.fill(); } if (on) { const z = n + (second ? side * 10 : 0); g.strokeStyle = on; g.lineWidth = 3.2; g.beginPath(); g.moveTo(z, 75); g.lineTo(z, WY - 5); g.stroke(); } if (label) text(g, label, n + side * 26, 46, { b: 1, halo: '#eef2f5' }); };
-  const dry = s.key.startsWith('dry'), on = (m) => (x.on ? x.on[m] : x.med === m);      // x.on：两种液体同时在流（第 4 章换液那一刻）
-  armOf(-1, arm(sim, t, (k) => k.med === 'sc1' || k.med === 'dhf'), on('sc1') ? COL.sc1 : on('dhf') ? COL.dhf : null, on('sc1') ? 'SC1' : on('dhf') ? 'DHF' : '', on('dhf'));
-  armOf(1, arm(sim, t, (k) => k.med === 'water' || k.med === 'ipa' || k.key.startsWith('dry')), on('water') ? COL.water : on('ipa') ? COL.ipa : dry ? 'rgba(110,130,150,.45)' : null, on('water') ? '纯水' : on('ipa') ? 'IPA' : dry ? '氮气' : '', on('ipa') || dry);
+  const dry = x.n2 ?? s.key.startsWith('dry'), on = (m) => (x.on ? x.on[m] : x.med === m);      // x.on：两种液体同时在流（第 4 章换液那一刻）
+  armOf(-1, x.arms ? x.arms[0] : arm(sim, t, (k) => k.med === 'sc1' || k.med === 'dhf'), on('sc1') ? COL.sc1 : on('dhf') ? COL.dhf : null, on('sc1') ? 'SC1' : on('dhf') ? 'DHF' : '', on('dhf'));
+  armOf(1, x.arms ? x.arms[1] : arm(sim, t, (k) => k.med === 'water' || k.med === 'ipa' || k.key.startsWith('dry')), on('water') ? COL.water : on('ipa') ? COL.ipa : dry ? 'rgba(110,130,150,.45)' : null, on('water') ? '纯水' : on('ipa') ? 'IPA' : dry ? '氮气' : '', on('ipa') || dry);
   text(g, x.gap === 'down' ? '环全低' : `${{ base: '碱', acid: '酸', water: '水', org: '有机' }[x.gap]}环在接液`, CX, 176, { s: 12, b: 1, halo: '#dde3e9' });
   // 排液管、切换阀、去向
   const BX = { orgWaste: 35, waterDrain: 101, acidWaste: 167, dhfRec: 233, baseWaste: 299, sc1Rec: 365 }, act = x.dest, tube = (pts, on) => { g.beginPath(); pts.forEach(([X, Y], i) => (i ? g.lineTo(X, Y) : g.moveTo(X, Y))); g.strokeStyle = '#7f8b96'; g.lineWidth = 6.5; g.stroke(); g.strokeStyle = on ? blend(x.frac) : '#eef2f5'; g.lineWidth = 4; g.stroke(); if (on) { g.setLineDash([3, 9]); g.lineDashOffset = -a * 40; g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2; g.stroke(); g.setLineDash([]); } };
@@ -81,7 +82,13 @@ export function chamber(cv, sim, t, a) {
   // 排气：一根管，三个风门
   const du = (pts, w) => { g.beginPath(); pts.forEach(([X, Y], i) => (i ? g.lineTo(X, Y) : g.moveTo(X, Y))); g.strokeStyle = '#84909b'; g.lineWidth = w + 2.5; g.stroke(); g.strokeStyle = '#dfe5ea'; g.lineWidth = w; g.stroke(); };
   du([[322, 190], [341, 190], [341, 60]], 8); const EY = { base: 60, acid: 105, org: 150 };
-  for (const e in EY) { const o = (x.exh.to === e ? x.exh.k : 0) + (x.exh.from === e && x.exh.to !== e ? 1 - x.exh.k : 0), y = EY[e]; du([[341, y], [358, y]], 6); g.strokeStyle = o > .5 ? '#c2410c' : '#3d4852'; g.lineWidth = 2.4; g.beginPath(); const an = Math.PI / 2 * (1 - o); g.moveTo(352 - Math.cos(an) * 5, y - Math.sin(an) * 5); g.lineTo(352 + Math.cos(an) * 5, y + Math.sin(an) * 5); g.stroke(); text(g, EXH_NAME[e], 373, y + 15, { b: o > .5, c: o > .5 ? INK : SUB }); if (o > .5) for (let i = 0; i < 3; i++) { const u = (a * .9 + i / 3) % 1; g.fillStyle = `rgba(80,110,140,${.7 * (1 - u)})`; g.beginPath(); g.arc(360 + u * 30, y, 2.4, 0, 7); g.fill(); } }
+  for (const e in EY) { const o = x.dmp ? x.dmp[e] : (x.exh.to === e ? x.exh.k : 0) + (x.exh.from === e && x.exh.to !== e ? 1 - x.exh.k : 0), y = EY[e]; du([[341, y], [358, y]], 6); g.strokeStyle = o > .5 ? '#c2410c' : '#3d4852'; g.lineWidth = 2.4; g.beginPath(); const an = Math.PI / 2 * (1 - o); g.moveTo(352 - Math.cos(an) * 5, y - Math.sin(an) * 5); g.lineTo(352 + Math.cos(an) * 5, y + Math.sin(an) * 5); g.stroke(); text(g, EXH_NAME[e], 373, y + 15, { b: o > .5, c: o > .5 ? INK : SUB }); if (o > .5) for (let i = 0; i < 3; i++) { const u = (a * .9 + i / 3) % 1; g.fillStyle = `rgba(80,110,140,${.7 * (1 - u)})`; g.beginPath(); g.arc(360 + u * 30, y, 2.4, 0, 7); g.fill(); } }
+}
+
+// 背面：水从转轴中间喷上来，沿背面甩出去；不喷水的时候吹氮气护着
+function backside(g, x, a) {
+  if (x.back.vol > .4) { g.fillStyle = COL.water; g.globalAlpha = .75; g.fillRect(CX - 3, 121, 6, 6); g.beginPath(); g.ellipse(CX, 119, RW - 3, 5, 0, 0, Math.PI); g.fill(); g.globalAlpha = 1; const gi = Math.max(0, RINGS.indexOf(x.gap)); for (let i = 0; i < 12; i++) for (const d of [-1, 1]) { const u = (a * 1.3 + hash(i + d * 9)) % 1, xo = RAD(gi) - 4 - RW; g.beginPath(); g.arc(CX + d * (RW + xo * Math.min(1, u * 1.6)), 120 + Math.max(0, u - .62) * 190, 1.6, 0, 7); g.fillStyle = COL.water; g.fill(); } }
+  else if (x.bsn) { g.strokeStyle = 'rgba(90,110,130,.7)'; g.lineWidth = 1.2; for (const d of [-1, 1]) for (let i = 0; i < 3; i++) { const X = CX + d * (14 + ((a * 30 + i * 20) % 58)); g.beginPath(); g.moveTo(X, 120.5); g.lineTo(X + d * 8, 120.5); g.stroke(); } }
 }
 
 // 片面放大：颗粒、氧化层、液体

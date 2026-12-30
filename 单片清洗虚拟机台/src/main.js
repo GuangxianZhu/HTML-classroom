@@ -1,6 +1,7 @@
 // 界面：把 JSON 里的字和数填进页面，管播放、拖动、滑块
 import { simulate, stateAt, derived, checks, fill, MED_NAME, RING_NAME, EXH_NAME, DEST_NAME } from './core.js';
 import { mountAct } from './act.js';
+import { mountWafer } from './wafer.js';
 import { chamber, micro, lanes, leftCurve, gapCurve, defect, compare, COL, LX, begin } from './draw.js';
 
 const SPEC = /*SPEC*/null;
@@ -14,7 +15,7 @@ const sim0 = simulate(P, R), D0 = derived(sim0);                    // 第 4 章
 const F = (s) => fill(s, sim, D);
 
 // 静态文字里的 {{…}}：第一次记住模板，之后每次改参数都重填
-const act = mountAct({ SPEC, F: (s) => fill(s, sim0, D0), still });
+const act = mountAct({ SPEC, F: (s) => fill(s, sim0, D0), still }), waf = mountWafer({ SPEC, F: (s) => fill(s, sim0, D0), still, ideal: sim0.steps, busy: () => playing || act.playing, onResults: () => { if (tab === '3') reqs(); } });
 const tpl = []; { const w = document.createTreeWalker($('main'), NodeFilter.SHOW_TEXT); while (w.nextNode()) if (w.currentNode.data.includes('{{')) tpl.push([w.currentNode, w.currentNode.data]); }
 $$('[data-src]').forEach((e) => (e.outerHTML = link(e.dataset.src)));
 
@@ -38,12 +39,13 @@ function rebuild() {
 }
 
 function reqs() {
-  const it = SPEC.Q.items, live = it.filter((r) => r.live), inAct = it.filter((r) => r.act), seen = (id) => act.results().filter((k) => k.r.J.req[id]?.ok).map((k) => k.s.id), bad = live.filter((r) => !C[r.id].ok);
+  const it = SPEC.Q.items, live = it.filter((r) => r.live), inAct = it.filter((r) => r.act), seen = (id) => [...act.results(), ...waf.results()].filter((k) => k.r.J.req[id]?.ok).map((k) => k.s.id), chap = (id) => (id > 'TST-016' ? 5 : 4), prog = waf.results()[0]?.r.J.req, bad = live.filter((r) => !C[r.id].ok);
   $('#count').textContent = it.length;
-  $('#score').innerHTML = `现在能核对的 ${live.length} 条：${bad.length ? `<span class="no">✕ ${bad.length} 条没做到</span>：${bad.map((r) => `<a href="#${r.id}">${r.id}</a>`).join('、')}` : '<span class="ok">✓ 全部做到</span>'}<br>另有 ${inAct.length} 条管的是“出了毛病怎么办”，在<a href="#4">第 4 章</a>注入故障来查。<br>其余 ${it.length - live.length - inAct.length} 条要等后面的阶段，每条都写了怎么查。`;
+  $('#score').innerHTML = `现在能核对的 ${live.length} 条：${bad.length ? `<span class="no">✕ ${bad.length} 条没做到</span>：${bad.map((r) => `<a href="#${r.id}">${r.id}</a>`).join('、')}` : '<span class="ok">✓ 全部做到</span>'}<br>另有 ${inAct.length} 条管的是“出了毛病怎么办”，在<a href="#4">第 4 章</a>和<a href="#5">第 5 章</a>跑场景来查。<br>其余 ${it.length - live.length - inAct.length} 条要等后面的阶段，每条都写了怎么查。`;
+  const some = (L) => L.slice(0, 4).map((k) => `<a href="#${chap(k)}-${k}">${k}</a>`).join('、') + (L.length > 4 ? ` 等 ${L.length} 个` : '');
   const gs = ['', ...Object.keys(SPEC.Q.groups)];
   $('#filter').innerHTML = gs.map((g) => `<button data-g="${g}" class="${g === group ? 'on' : ''}">${g || '全部'} ${it.filter((r) => !g || r.g === g).length}</button>`).join('');
-  $('#reqs').innerHTML = it.filter((r) => !group || r.g === group).map((r) => `<div class="req" id="${r.id}"><h4><small>${r.id}</small>${r.name} ${tag(r.b)}</h4><p>${F(r.req)}</p><p class="why"><span class="lab">为什么</span>${F(r.why)}${(r.src || []).map(link).join('')}</p><p class="st">${r.live ? (C[r.id].ok ? `<span class="ok">✓ 做到</span>　${C[r.id].got}` : `<span class="no">✕ 没做到</span>　${C[r.id].got}`) : r.act ? (seen(r.id).length ? `<span class="ok">✓ 故障场景里做到了</span>　${seen(r.id).map((k) => `<a href="#4-${k}">${k}</a>`).join('、')}` : '<span class="no">✕ 没有场景能证明</span>') : `<span class="lab">以后查</span>${r.later}`}</p></div>`).join('');
+  $('#reqs').innerHTML = it.filter((r) => !group || r.g === group).map((r) => `<div class="req" id="${r.id}"><h4><small>${r.id}</small>${r.name} ${tag(r.b)}</h4><p>${F(r.req)}</p><p class="why"><span class="lab">为什么</span>${F(r.why)}${(r.src || []).map(link).join('')}</p><p class="st">${r.live ? (C[r.id].ok ? `<span class="ok">✓ 理想流程做到</span>　${C[r.id].got}${prog?.[r.id]?.ok ? `<br><span class="ok">✓ 程序跑整片也做到</span>　${prog[r.id].got}` : ''}` : `<span class="no">✕ 没做到</span>　${C[r.id].got}`) : r.act ? (seen(r.id).length ? `<span class="ok">✓ 场景里做到了</span>　${some(seen(r.id))}` : waf.ready() ? '<span class="no">✕ 没有场景能证明</span>' : '正在跑场景…') : `<span class="lab">以后查</span>${r.later}`}</p></div>`).join('');
 }
 
 // 滑块：两处水洗头段一起改
@@ -66,7 +68,7 @@ function card(i) {
   const b = $$('#chips button')[i], c = $('#chips'); if (c.scrollWidth > c.clientWidth) c.scrollTo({ left: b.offsetLeft - c.offsetLeft - 60, behavior: still ? 'auto' : 'smooth' });
 }
 function draw() {
-  if (tab === '4') act.draw();
+  if (tab === '4') act.draw(); if (tab === '5') waf.draw();
   if (tab === '1') { compare($('#compare'), sim, a); if (dirty) defect($('#defect')); }
   if (tab === '2') {
     chamber($('#chamber'), sim, t, a); micro($('#micro'), sim, t, a); lanes($('#lanes'), sim, t, zoom);
@@ -93,19 +95,19 @@ $('#filter').onclick = (e) => { const b = e.target.closest('button'); if (b) { g
 for (const k of ['left', 'gap']) { const cv = $('#' + k), f = (e) => { const r = cv.getBoundingClientRect(); hov[k] = (e.clientX - r.left) / r.width; dirty = true; }; cv.addEventListener('pointermove', f); cv.addEventListener('pointerdown', f); cv.addEventListener('pointerleave', () => { hov[k] = null; dirty = true; }); }
 
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1)) || '1', req = h.startsWith('REQ-'), was = tab; tab = req ? '3' : '1234'.includes(h[0]) ? h[0] : '1';
+  const h = decodeURIComponent(location.hash.slice(1)) || '1', req = h.startsWith('REQ-'), was = tab; tab = req ? '3' : '12345'.includes(h[0]) ? h[0] : '1';
   $$('main>section').forEach((s) => s.classList.toggle('on', s.id === 'c' + tab)); $$('#tabs a').forEach((x) => x.classList.toggle('on', x.hash === '#' + tab));
-  dirty = true; last = -1; if (tab !== '2') setPlay(false); act.setPlay(false); if (tab === '4') act.show();
-  if (req) { group = ''; reqs(); document.getElementById(h)?.scrollIntoView(); } else if (tab === '4') { if (h[1] === '-') act.load(h.slice(2)); if (was !== tab || h[1] === '-') scrollTo(0, 0); } else { if (h[1] === '-') { const i = sim.steps.findIndex((s) => s.key === h.slice(2)); if (i >= 0) goStep(i); } if (was !== tab) scrollTo(0, 0); }
+  dirty = true; last = -1; if (tab !== '2') setPlay(false); act.setPlay(false); waf.setPlay(false); if (tab === '4') act.show(); if (tab === '5') waf.show(); if (tab === '3') waf.calc();
+  if (req) { group = ''; reqs(); document.getElementById(h)?.scrollIntoView(); } else if (tab === '4' || tab === '5') { if (h[1] === '-') (tab === '4' ? act : waf).load(h.slice(2)); if (was !== tab || h[1] === '-') scrollTo(0, 0); } else { if (h[1] === '-') { const i = sim.steps.findIndex((s) => s.key === h.slice(2)); if (i >= 0) goStep(i); } if (was !== tab) scrollTo(0, 0); }
 }
-addEventListener('hashchange', route); addEventListener('resize', () => { dirty = true; act.redraw(); });
+addEventListener('hashchange', route); addEventListener('resize', () => { dirty = true; act.redraw(); waf.redraw(); });
 rebuild(); goStep(1); route(); draw();
 let pt = 0; const slow = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function frame(now) {
   const dt = Math.min(.1, (now - pt) / 1000 || 0); pt = now;
   if (playing) { a += dt; t += dt * $('#speed').value; if (t >= sim.T) { t = sim.T; setPlay(false); } }
   else if (tab === '1' && !slow) { const r = $('#compare').getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) { a += dt; compare($('#compare'), sim, a); } }
-  if (tab === '4') act.frame(dt); else if (playing || dirty) draw(); requestAnimationFrame(frame);
+  if (tab === '4') act.frame(dt); else if (tab === '5') waf.frame(dt); else if (playing || dirty) draw(); requestAnimationFrame(frame);
 }
 if (!still) requestAnimationFrame(frame);
-window.__spm = { act,  snap(time, anim = 3, z) { if (z != null) zoom = z; t = time; a = anim; dirty = true; draw(); }, get sim() { return sim; }, get checks() { return C; }, get d() { return D; } };
+window.__spm = { act, waf, snap(time, anim = 3, z) { if (z != null) zoom = z; t = time; a = anim; dirty = true; draw(); }, get sim() { return sim; }, get checks() { return C; }, get d() { return D; } };

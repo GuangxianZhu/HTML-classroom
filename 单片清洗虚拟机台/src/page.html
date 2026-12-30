@@ -11,7 +11,7 @@
   <h1>单片清洗虚拟机台</h1>
   <p>为什么洗、怎么洗、要做到什么、程序怎么做到</p>
 </header>
-<nav id="tabs"><a href="#1">1 为什么洗</a><a href="#2">2 一片的流程</a><a href="#3">3 要求表</a><a href="#4">4 一个动作</a></nav>
+<nav id="tabs"><a href="#1">1 为什么洗</a><a href="#2">2 流程</a><a href="#3">3 要求</a><a href="#4">4 换水</a><a href="#5">5 整片</a></nav>
 <div id="edited" hidden>你改过数字，全页按新数字算。<button id="reset">恢复原样</button></div>
 
 <main>
@@ -77,7 +77,7 @@
   </div>
   <h3>时序图 <span class="seg" id="zoom"><button data-z="0" class="on">整片</button><button data-z="1">前后 6 秒</button></span></h3>
   <canvas id="lanes" class="fig touch" role="img" aria-label="喷液、转速、挡液环、切换阀、排气的时序"></canvas>
-  <p class="note">在图上按住拖动，也能换时间。“前后 6 秒”能看清谁先动、谁后动。这里是照流程理想走一遍，动作都准时完成。带控制程序和故障的在<a href="#4">第 4 章</a>。</p>
+  <p class="note">在图上按住拖动，也能换时间。“前后 6 秒”能看清谁先动、谁后动。这里是照流程理想走一遍，动作都准时完成。带控制程序和故障的在<a href="#4">第 4 章</a>和<a href="#5">第 5 章</a>。</p>
 
   <h2>水洗头段，为什么是 {{step.rinse1head.sec}} 秒</h2>
   <canvas id="left" class="fig touch" role="img" aria-label="开水后片上剩余 SC1 的百分比随时间下降"></canvas>
@@ -175,7 +175,7 @@
     <tr><td>水排放</td><td><span class="no">✕</span></td><td>药液进普通废水，后面处理不了</td></tr>
     <tr><td>有机排废</td><td><span class="no">✕</span></td><td>双氧水碰上 IPA，有起火的危险</td></tr>
   </table></div>
-  <p>酸管里进过氨，碰到残留的氢氟酸会生成盐。所以救完以后<b>停在水洗，等人决定</b>：先把酸管冲干净，再判断片子还能不能往下走。<span class="tag 推断">推断</span></p>
+  <p>酸管里进过氨，碰到残留的氢氟酸会生成盐。所以改道以后，头段<b>多冲 {{rescue.flush}} 秒，先把酸管冲干净</b>，再换到水环，停下来等人决定片子还能不能往下走。<span class="tag 推断">推断</span></p>
   <p class="note">如果 DHF 那边的阀也不在排废位，这条路也不能走，程序会一直用 SC1 保湿等人。两处同时坏的情况，后面的阶段再细做。</p>
 
   <h2><span id="a-count"></span> 个场景一次跑完</h2>
@@ -186,6 +186,75 @@
   <details><summary>报警表</summary><div class="scroll"><table class="nums" id="a-alarms"></table></div></details>
   <details><summary>点表：程序和设备之间只有这些</summary><div class="scroll"><table class="nums" id="a-io"></table></div><p class="note">DO 是开关量输出，DI 是开关量输入，AO 和 AI 是模拟量。“灭”那一栏写的也是断电时的位置。</p></details>
   <p class="note">点名、秒数、流量都是虚构的。阀没完全走到排废位之前，一律按还在往回收漏来算，比真机严。</p>
+</section>
+<section id="c5">
+  <h2>一整片，全交给程序</h2>
+  <p>从机械手放片，到可以取片，每一条命令都由控制程序来发。从第一滴 SC1 到甩干，一共 <span id="w-total">…</span> 秒，比第 2 章的理想流程多 <span id="w-more">…</span> 秒，多出来的都花在<b>等回信</b>上。</p>
+  <p class="key">比第 4 章多了四样东西：<b>供液罐、背面、回吸、排气风门</b>。换水那一段程序没有重写，SC1 和 DHF 用的是同一段。</p>
+
+  <h3>选一个场景</h3>
+  <div id="w-chips" class="chips"></div>
+  <div class="walk">
+    <div class="see">
+      <canvas id="w-chamber" class="fig" role="img" aria-label="处理腔剖面，跟着控制程序走完一整片"></canvas>
+      <div id="w-stat"></div><div id="w-now"></div>
+      <div class="bar"><button id="w-prev" aria-label="上一件事">◀</button><button id="w-play">▶ 播放</button><button id="w-next" aria-label="下一件事">▶</button><select id="w-speed" aria-label="播放速度"><option value="0.5">慢 2 倍</option><option value="1">原速</option><option value="4" selected>4 倍</option><option value="10">10 倍</option></select><output id="w-clock"></output></div>
+      <input id="w-scrub" type="range" min="0" step="0.05" value="0" aria-label="时间">
+      <canvas id="w-supply" class="fig" role="img" aria-label="SC1 罐和 DHF 罐：泵出去、收回来、补新液、加热"></canvas>
+    </div>
+    <div class="say">
+      <div id="w-see"></div>
+      <div id="w-sum"></div>
+      <div id="w-steps" class="chips"></div>
+      <h3>时序图 <span class="seg" id="w-zoom"><button data-z="0" class="on">整片</button><button data-z="1">前后 6 秒</button></span></h3>
+      <canvas id="w-lanes" class="fig touch" role="img" aria-label="整片时序：液体、背面、回吸、转速、环、阀、排气、手臂、报警、液体去向"></canvas>
+      <p class="note">按住图拖动能换时间。◀ ▶ 一件事一件事地走。</p>
+    </div>
+  </div>
+
+  <h2>液体账本</h2>
+  <canvas id="w-bars" class="fig" role="img" aria-label="每种液体按去向切成几段"></canvas>
+  <p id="w-diff"></p>
+  <div class="scroll"><table class="nums" id="w-ledger"></table></div>
+  <p class="note">账本跟着上面的时间走，拖到最后就是整片的总账。纯水那一行，正面和背面加在一起。红字是跑错地方的。</p>
+
+  <h2>新加的四样，各管一件事</h2>
+  <div class="cards">
+    <div><b>供液罐</b><p>SC1 转一圈回来，从 {{sc1.temp}} ℃ 凉到 {{ret.temp}} ℃，要加热补回来。每片白排的那一点，用新液补上。</p><small>开药液之前先查温度和液位。查不过就不开始，片子还是干的。</small></div>
+    <div><b>背面</b><p>水环接液的时候，背面也冲水。其余时间吹氮气，不让药液绕到背面。</p><small>背面甩出来的水，进的是正面同一道环。接回收时开着，罐就被冲稀了。</small></div>
+    <div><b>回吸</b><p>关阀以后，喷嘴口还挂着约 {{noz.tip}} mL。马上往回吸 {{suck.time}} 秒，吸完手臂才许动。</p><small>代价是下次开阀，要等 {{noz.on}} 秒液体才落下来。</small></div>
+    <div><b>排气风门</b><p>先开新的，看到全开，再关旧的。抽气一刻不停。</p><small>两趟要 {{exh.move}} + {{exh.move}} 秒，所以水洗快结束时就要提前动手。</small></div>
+  </div>
+  <div class="scroll"><table class="nums" id="w-tanks"></table></div>
+
+  <h2>两种药液，阀卡住了怎么救</h2>
+  <div class="scroll"><table class="rowh">
+    <tr><th></th><th>SC1 切换阀卡在回收</th><th>DHF 切换阀卡在回收</th></tr>
+    <tr><td>先保湿</td><td>继续流 SC1，最多 {{rescue.hold}} 秒</td><td>继续流 DHF，最多 {{rescue.hold}} 秒</td></tr>
+    <tr><td>再改道</td><td>降碱环，改走酸排废</td><td>升碱环，改走碱排废</td></tr>
+    <tr><td>动手前查什么</td><td>酸环升着、DHF 阀在排废位</td><td>SC1 阀在排废位</td></tr>
+    <tr><td>借完要还</td><td colspan="2">头段多冲 {{rescue.flush}} 秒，把借用的管子冲干净，再换到水环</td></tr>
+    <tr><td>片子怎么样</td><td>SC1 多洗几秒，影响小</td><td>DHF 多蚀几秒，超出允许偏差，要由人判断</td></tr>
+  </table></div>
+  <p>两边都一样：<b>先保回收罐，片子不干，最后停在水洗等人</b>。<span class="tag 推断">推断</span></p>
+
+  <h3>自己改时序，自己弄坏它</h3>
+  <div class="try" id="w-try">
+    <label>药液头段 <output id="w-cheadv"></output><input id="w-chead" type="range" min="0" max="5" step="0.5"></label>
+    <div id="w-opts"></div>
+    <label>故障<select id="w-fault"></select></label>
+  </div>
+  <h3>裁判怎么说</h3>
+  <div id="w-judge"></div>
+  <details><summary>事情发生的先后</summary><ol id="w-log"></ol></details>
+
+  <h2><span id="w-count"></span> 个整片场景</h2>
+  <p id="w-match"></p>
+  <div class="scroll"><table class="nums" id="w-all"></table></div>
+  <p>最该留意的是“背面水一直开”：正面的时序全对，<b>一条报警都不响</b>，两只罐却都被冲稀了。</p>
+  <details><summary>报警表</summary><div class="scroll"><table class="nums" id="w-alarms"></table></div></details>
+  <details><summary>点表：一共 <span id="w-ion"></span> 点</summary><div class="scroll"><table class="nums" id="w-io"></table></div><p class="note">“灭”那一栏写的也是断电时的位置。</p></details>
+  <p class="note">罐的大小、温度、加热功率都是虚构的。算法假设罐里一搅就匀。急停、门锁、气体报警、断电，留到后面的阶段。</p>
 </section>
 </main>
 <script type="module">/*JS*/</script>
