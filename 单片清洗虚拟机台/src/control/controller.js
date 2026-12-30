@@ -3,49 +3,30 @@
 // “换成水”这一段（收尾 → 保湿 / 改道 → 开水 → 头段 → 降环 → 后段）只写一遍，SC1 和 DHF 共用。
 // cfg 是时序表里能改的几处：order 什么时候开水、off 什么时候关旧液、head / chead 水和药液的头段秒数、ring 先降哪道环、
 // back 背面水、suck 回吸、ready 换路确不确认、stop 停稳没停稳
+import { LQ, BK, RING, makeWatch } from './watch.js';
 export const STEP_NAME = { place: '等片子', clamp: '夹紧', ready: '准备：环、手臂、转速、罐', chem: '开药液，等流量', chead: '药液头段', main: '药液主段', tail: '药液收尾', hold: '药液保湿', reroute: '改道', water: '开水，等水流', head: '水洗头段', ring1: '降第一道环', ring2: '降第二道环', rinse: '水洗后段', prep: '换到下一种的路', wait: '停在水洗，等人', ipaopen: '开 IPA，等流量', ipa: 'IPA 置换', dry1: '甩干 · 低速', dry2: '甩干 · 高速', stop: '等主轴停稳', down: '降环、收臂', release: '松夹爪', done: '可以取片' };
-const LQ = { sc1: { y: 'Y_SC1', a: 'A_SC1', f: 'F_SC1', sb: 'Y_SB_S', n: 'SC1' }, dhf: { y: 'Y_DHF', a: 'A_DHF', f: 'F_DHF', sb: 'Y_SB_D', n: 'DHF' }, water: { y: 'Y_WTR', a: 'A_WTR', f: 'F_WTR', sb: 'Y_SB_W', n: '水' }, ipa: { y: 'Y_IPA', a: 'A_IPA', f: 'F_IPA', sb: 'Y_SB_I', n: 'IPA' } };
-const BK = {
-  sc1: { dv: 'Y_DV', rec: 'X_DV_REC', wst: 'X_DV_WST', alm: 'ALM-001', tm: 'dv', head: 'sc1head', main: 'sc1', tail: 'sc1tail', rh: 'rinse1head', r: 'rinse1', way: '酸排废' },
-  dhf: { dv: 'Y_DA', rec: 'X_DA_REC', wst: 'X_DA_WST', alm: 'ALM-007', tm: 'da', head: 'dhfhead', main: 'dhf', tail: 'dhftail', rh: 'rinse2head', r: 'rinse2', way: '碱排废' },
-};
-const RING = { Y_RB: ['X_RB', '碱'], Y_RA: ['X_RA', '酸'], Y_RW: ['X_RW', '水'], Y_RO: ['X_RO', '有机'] };
-
 export function makeController(P, set, cfg, from = 'load') {
   const v = (k) => P[k].v, dt = v('scan'), mid = from === 'main', on = mid ? 1 : 0, alm = {}, log = [];
   const O = { Y_SC1: on, Y_DHF: 0, Y_WTR: 0, Y_IPA: 0, Y_SB_S: 0, Y_SB_D: 0, Y_SB_W: 0, Y_SB_I: 0, Y_DV: on, Y_DA: 0, Y_RB: on, Y_RA: on, Y_RW: on, Y_RO: on, Y_A1: on, Y_A2: on, Y_UCL: 1 - on, Y_SRV: on, Y_BSW: 0, Y_BSN: on, Y_N2: 0, Y_EB: 1, Y_EA: 0, Y_EO: 0, Y_H1: 0, Y_F1: 0, Y_F2: 0, A_RPM: mid ? set.rpm.sc1 : 0, A_SC1: mid ? set.flow.sc1 : 0, A_DHF: 0, A_WTR: 0, A_IPA: 0 };
   const needMl = cfg.head * set.flow.water / 60 * 1000 * (1 - v('lim.flow') / 100), ge = (a, b) => a >= b - 1e-9;
-  const tm = { dv: 0, da: 0, rec: 0, water: 0, flow: 0, rpm: 0, ring: 0, arm: 0, exh: 0, tank: 0 }, open = { sc1: 9, dhf: 0, water: 0, ipa: 0 }, seen = { sc1: mid, dhf: false, water: false, ipa: false }, sb = {}, dry = {};
-  let step = mid ? 'main' : 'place', rk = mid ? 'sc1' : 'load', chem = 'sc1', prep = false, t = -dt, ts = -dt, tr = 0, ml = 0, ref = O.A_RPM, moved = false, q = [], ex = { from: null, to: 'Y_EB', ok: true };
+  const W = makeWatch(P, O, mid), { tm, open, seen, at, ringOk, ringsOk, tankOk } = W, sb = {}, dry = {};
+  let step = mid ? 'main' : 'place', rk = mid ? 'sc1' : 'load', chem = 'sc1', prep = false, t = -dt, ts = -dt, tr = 0, ml = 0, moved = false, q = [], ex = { from: null, to: 'Y_EB', ok: true };
   const note = (text, a, b) => log.push({ t, text, from: a, to: b }), raise = (id, a) => { if (!alm[id]) { alm[id] = t; log.push({ t, alm: id, from: a }); } }, has = () => Object.keys(alm).length > 0;
   const goto = (s, text, a, b, key) => { step = s; ts = 0; if (key) rk = key; if (text) note(text, a, b); };
   const flowOn = (m) => { const l = LQ[m]; O[l.y] = 1; O[l.a] = set.flow[m]; open[m] = 0; seen[m] = false; };
   // 关阀以后马上往回吸，吸完手臂才许动
   const flowOff = (m) => { const l = LQ[m]; if (!O[l.y]) return; O[l.y] = 0; O[l.a] = 0; seen[m] = false; dry[m] = cfg.suck === 'no'; if (cfg.suck !== 'no') { O[l.sb] = 1; sb[m] = 0; } };
-  const at = (I, b) => I[b.wst] && !I[b.rec];                              // 只有排废位亮，才算到位
   const openWater = (text, a) => { flowOn('water'); if (cfg.off === 'same') flowOff(chem); goto('water', text, a, 'Y_WTR'); };
-  const down = (r) => { O[r] = 0; tm.ring = 0; }, up = (r) => { O[r] = 1; tm.ring = 0; }, ringOk = (I, r) => (O[r] ? I[RING[r][0] + '_UP'] : I[RING[r][0] + '_DN']), ringsOk = (I) => Object.keys(RING).every((r) => ringOk(I, r));
+  const down = (r) => { O[r] = 0; tm[r] = 0; }, up = (r) => { O[r] = 1; tm[r] = 0; };
   // 排气先开新的、再关旧的，抽气一刻不停
-  const exhTo = (to) => { ex = { from: ex.to, to, ok: false }; O[to] = 1; tm.exh = 0; }, tankOk = (I) => Math.abs(I.T_TK1 - v('sc1.temp')) <= v('sc1.tempTol') && I.L_TK1 >= v('tank.low') && I.L_TK2 >= v('tank.low');
+  const exhTo = (to) => { ex = { from: ex.to, to, ok: false }; O[to] = 1; };
   const quit = (text, a) => { goto('wait', text, a, null); }, back = (w) => { if (cfg.back === 'always') w = O.Y_SRV; O.Y_BSW = w ? 1 : 0; O.Y_BSN = w ? 0 : 1; };
 
   return {
     scan(I) {
       t += dt; ts += dt; const b = BK[chem];
-      // —— 一直在看的报警 ——
-      if (I.X_DV_WST && I.X_DV_REC) raise('ALM-002', 'X_DV_WST');
-      for (const k of ['sc1', 'dhf']) { const c = BK[k]; if (!O[c.dv]) { tm[c.tm] = at(I, c) ? 0 : tm[c.tm] + dt; if (ge(tm[c.tm], v('lim.valve'))) raise(c.alm, c.wst); } }
-      { const c = O.Y_DV ? BK.sc1 : O.Y_DA ? BK.dhf : null; tm.rec = c && !I[c.rec] ? tm.rec + dt : 0; if (c && ge(tm.rec, v('lim.valve'))) raise('ALM-008', c.rec); }
-      let off = false; for (const m in LQ) { const l = LQ[m]; if (!O[l.y]) continue; open[m] += dt; if (I[l.f] >= O[l.a] * v('lim.seen') / 100) seen[m] = true; if (!seen[m] && ge(open[m], v('lim.flowOn'))) raise(m === 'water' ? 'ALM-003' : 'ALM-011', l.f); if (seen[m] && Math.abs(I[l.f] - O[l.a]) > O[l.a] * v('lim.flow') / 100) off = l.f; }
-      tm.water = O.Y_WTR ? open.water : 0; tm.flow = off ? tm.flow + dt : 0; if (ge(tm.flow, v('lim.flowTime'))) raise('ALM-004', off);
-      const same = Math.abs(ref - O.A_RPM) < 1; ref += Math.max(-v('spin.down') * dt, Math.min(v('spin.up') * dt, O.A_RPM - ref));   // 加速途中不判
-      tm.rpm = same && O.A_RPM && Math.abs(I.N_RPM - O.A_RPM) > O.A_RPM * v('lim.rpm') / 100 ? tm.rpm + dt : 0; if (ge(tm.rpm, v('lim.rpmTime'))) raise('ALM-005', 'N_RPM');
-      { const r = Object.keys(RING).find((k) => !ringOk(I, k)); tm.ring = r ? tm.ring + dt : 0; if (r && ge(tm.ring, v('lim.ring'))) raise('ALM-006', RING[r][0] + (O[r] ? '_UP' : '_DN')); }
-      { const a = O.Y_A1 !== +I.X_A1_IN || O.Y_A1 === +I.X_A1_OUT ? 'X_A1_IN' : O.Y_A2 !== +I.X_A2_IN || O.Y_A2 === +I.X_A2_OUT ? 'X_A2_IN' : null; tm.arm = a ? tm.arm + dt : 0; if (a && ge(tm.arm, v('lim.arm'))) raise('ALM-012', a); }
-      if (!ex.ok) { tm.exh += dt; const n = ex.to.replace('Y', 'X'), o = ex.from.replace('Y', 'X'); if (I[n + '_OP'] && O[ex.from]) { O[ex.from] = 0; tm.exh = 0; } else if (I[n + '_OP'] && I[o + '_CL']) ex.ok = true; else if (ge(tm.exh, v('lim.exh'))) raise('ALM-009', n + '_OP'); }
-      // —— 供液罐自己管自己：加热、补液 ——
-      if (I.T_TK1 < v('sc1.temp') - v('tank.hys')) O.Y_H1 = 1; else if (I.T_TK1 >= v('sc1.temp')) O.Y_H1 = 0;
-      for (const [y, l] of [['Y_F1', 'L_TK1'], ['Y_F2', 'L_TK2']]) if (I[l] < v('tank.fill')) O[y] = 1; else if (I[l] >= v('tank.vol')) O[y] = 0;
+      W.scan(I, raise);                                                     // 一直在看的报警、供液罐
+      if (!ex.ok) { const n = ex.to.replace('Y', 'X'), o = ex.from.replace('Y', 'X'); if (I[n + '_OP'] && O[ex.from]) O[ex.from] = 0; else if (I[n + '_OP'] && I[o + '_CL']) ex.ok = true; }
       // —— 回吸计时 ——
       for (const m in sb) if (O[LQ[m].sb]) { sb[m] += dt; if (ge(sb[m], v('suck.time'))) { O[LQ[m].sb] = 0; dry[m] = true; } }
 

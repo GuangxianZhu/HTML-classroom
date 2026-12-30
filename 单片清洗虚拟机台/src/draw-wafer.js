@@ -42,8 +42,9 @@ const ROWS = [['step', '程序在做'], ['sc1', 'SC1'], ['dhf', 'DHF'], ['water'
 const H1 = 19, TOP = 6;
 export const W_LX = 68;
 const W_H = TOP + ROWS.length * H1 + 18;
-const pos = (p) => (p > .999 ? 1 : p < .001 ? 0 : .5), GAP = { base: ['碱', '#7a35ad'], acid: ['酸', '#c4491f'], water: ['水', '#2f7fc8'], org: ['有机', '#12805e'], down: ['', GREY], mv: ['换', '#4a5561'] };
-const GET = {
+const pos = (p) => (p > .999 ? 1 : p < .001 ? 0 : .5);
+export const GAP = { base: ['碱', '#7a35ad'], acid: ['酸', '#c4491f'], water: ['水', '#2f7fc8'], org: ['有机', '#12805e'], down: ['', GREY], mv: ['换', '#4a5561'] };
+export const GET = {
   step: (r) => r.st.step, back: (r) => (r.O.Y_BSW ? 'w' : r.O.Y_BSN ? 'n' : ''), sb: (r) => (r.O.Y_SB_S ? 'sc1' : r.O.Y_SB_D ? 'dhf' : r.O.Y_SB_W ? 'water' : r.O.Y_SB_I ? 'ipa' : ''), gap: (r) => ([r.x.base, r.x.acid, r.x.water, r.x.org].some((p) => p > .001 && p < .999) ? 'mv' : r.x.gap), dv: (r) => pos(r.x.dv), da: (r) => pos(r.x.da), a1: (r) => pos(r.x.a1), a2: (r) => pos(r.x.a2), dest: (r) => r.x.last.dest || '',
   ex: (r) => (r.x.eb > .999 && r.x.ea < .001 && r.x.eo < .001 ? 'base' : r.x.ea > .999 && r.x.eb < .001 && r.x.eo < .001 ? 'acid' : r.x.eo > .999 && r.x.ea < .001 && r.x.eb < .001 ? 'org' : 'mv'), alm: (r) => Object.keys(r.st.alm).at(-1) || '',
 }; for (const m of MEDS) GET[m] = (r) => (r.x.flow[m] > 0 ? 1 : 0);

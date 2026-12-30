@@ -2,6 +2,7 @@
 import { simulate, stateAt, derived, checks, fill, MED_NAME, RING_NAME, EXH_NAME, DEST_NAME } from './core.js';
 import { mountAct } from './act.js';
 import { mountWafer } from './wafer.js';
+import { mountBench } from './bench.js';
 import { chamber, micro, lanes, leftCurve, gapCurve, defect, compare, COL, LX, begin } from './draw.js';
 
 const SPEC = /*SPEC*/null;
@@ -15,7 +16,7 @@ const sim0 = simulate(P, R), D0 = derived(sim0);                    // 第 4 章
 const F = (s) => fill(s, sim, D);
 
 // 静态文字里的 {{…}}：第一次记住模板，之后每次改参数都重填
-const act = mountAct({ SPEC, F: (s) => fill(s, sim0, D0), still }), waf = mountWafer({ SPEC, F: (s) => fill(s, sim0, D0), still, ideal: sim0.steps, busy: () => playing || act.playing, onResults: () => { if (tab === '3') reqs(); } });
+const act = mountAct({ SPEC, F: (s) => fill(s, sim0, D0), still }), waf = mountWafer({ SPEC, F: (s) => fill(s, sim0, D0), still, ideal: sim0.steps, busy: () => playing || act.playing, onResults: () => { if (tab === '3') reqs(); } }), ben = mountBench({ SPEC, F: (s) => fill(s, sim0, D0), still });
 const tpl = []; { const w = document.createTreeWalker($('main'), NodeFilter.SHOW_TEXT); while (w.nextNode()) if (w.currentNode.data.includes('{{')) tpl.push([w.currentNode, w.currentNode.data]); }
 $$('[data-src]').forEach((e) => (e.outerHTML = link(e.dataset.src)));
 
@@ -68,7 +69,7 @@ function card(i) {
   const b = $$('#chips button')[i], c = $('#chips'); if (c.scrollWidth > c.clientWidth) c.scrollTo({ left: b.offsetLeft - c.offsetLeft - 60, behavior: still ? 'auto' : 'smooth' });
 }
 function draw() {
-  if (tab === '4') act.draw(); if (tab === '5') waf.draw();
+  if (tab === '4') act.draw(); if (tab === '5') waf.draw(); if (tab === '6') ben.draw();
   if (tab === '1') { compare($('#compare'), sim, a); if (dirty) defect($('#defect')); }
   if (tab === '2') {
     chamber($('#chamber'), sim, t, a); micro($('#micro'), sim, t, a); lanes($('#lanes'), sim, t, zoom);
@@ -95,19 +96,19 @@ $('#filter').onclick = (e) => { const b = e.target.closest('button'); if (b) { g
 for (const k of ['left', 'gap']) { const cv = $('#' + k), f = (e) => { const r = cv.getBoundingClientRect(); hov[k] = (e.clientX - r.left) / r.width; dirty = true; }; cv.addEventListener('pointermove', f); cv.addEventListener('pointerdown', f); cv.addEventListener('pointerleave', () => { hov[k] = null; dirty = true; }); }
 
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1)) || '1', req = h.startsWith('REQ-'), was = tab; tab = req ? '3' : '12345'.includes(h[0]) ? h[0] : '1';
+  const h = decodeURIComponent(location.hash.slice(1)) || '1', req = h.startsWith('REQ-'), was = tab; tab = req ? '3' : '123456'.includes(h[0]) ? h[0] : '1';
   $$('main>section').forEach((s) => s.classList.toggle('on', s.id === 'c' + tab)); $$('#tabs a').forEach((x) => x.classList.toggle('on', x.hash === '#' + tab));
-  dirty = true; last = -1; if (tab !== '2') setPlay(false); act.setPlay(false); waf.setPlay(false); if (tab === '4') act.show(); if (tab === '5') waf.show(); if (tab === '3') waf.calc();
+  dirty = true; last = -1; if (tab !== '2') setPlay(false); act.setPlay(false); waf.setPlay(false); ben.setPlay(false); if (tab === '6') { ben.show(h[1] === '-' ? h.slice(2) : ''); if (was !== tab) scrollTo(0, 0); return; } if (tab === '4') act.show(); if (tab === '5') waf.show(); if (tab === '3') waf.calc();
   if (req) { group = ''; reqs(); document.getElementById(h)?.scrollIntoView(); } else if (tab === '4' || tab === '5') { if (h[1] === '-') (tab === '4' ? act : waf).load(h.slice(2)); if (was !== tab || h[1] === '-') scrollTo(0, 0); } else { if (h[1] === '-') { const i = sim.steps.findIndex((s) => s.key === h.slice(2)); if (i >= 0) goStep(i); } if (was !== tab) scrollTo(0, 0); }
 }
-addEventListener('hashchange', route); addEventListener('resize', () => { dirty = true; act.redraw(); waf.redraw(); });
+addEventListener('hashchange', route); addEventListener('resize', () => { dirty = true; act.redraw(); waf.redraw(); ben.redraw(); });
 rebuild(); goStep(1); route(); draw();
 let pt = 0; const slow = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function frame(now) {
   const dt = Math.min(.1, (now - pt) / 1000 || 0); pt = now;
   if (playing) { a += dt; t += dt * $('#speed').value; if (t >= sim.T) { t = sim.T; setPlay(false); } }
   else if (tab === '1' && !slow) { const r = $('#compare').getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) { a += dt; compare($('#compare'), sim, a); } }
-  if (tab === '4') act.frame(dt); else if (tab === '5') waf.frame(dt); else if (playing || dirty) draw(); requestAnimationFrame(frame);
+  if (tab === '4') act.frame(dt); else if (tab === '5') waf.frame(dt); else if (tab === '6') ben.frame(dt); else if (playing || dirty) draw(); requestAnimationFrame(frame);
 }
 if (!still) requestAnimationFrame(frame);
-window.__spm = { act, waf, snap(time, anim = 3, z) { if (z != null) zoom = z; t = time; a = anim; dirty = true; draw(); }, get sim() { return sim; }, get checks() { return C; }, get d() { return D; } };
+window.__spm = { act, waf, ben, snap(time, anim = 3, z) { if (z != null) zoom = z; t = time; a = anim; dirty = true; draw(); }, get sim() { return sim; }, get checks() { return C; }, get d() { return D; } };

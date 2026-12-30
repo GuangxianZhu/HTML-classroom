@@ -11,7 +11,7 @@
   <h1>单片清洗虚拟机台</h1>
   <p>为什么洗、怎么洗、要做到什么、程序怎么做到</p>
 </header>
-<nav id="tabs"><a href="#1">1 为什么洗</a><a href="#2">2 流程</a><a href="#3">3 要求</a><a href="#4">4 换水</a><a href="#5">5 整片</a></nav>
+<nav id="tabs"><a href="#1">1 为什么洗</a><a href="#2">2 流程</a><a href="#3">3 要求</a><a href="#4">4 换水</a><a href="#5">5 整片</a><a href="#6">6 验证台</a></nav>
 <div id="edited" hidden>你改过数字，全页按新数字算。<button id="reset">恢复原样</button></div>
 
 <main>
@@ -255,6 +255,61 @@
   <details><summary>报警表</summary><div class="scroll"><table class="nums" id="w-alarms"></table></div></details>
   <details><summary>点表：一共 <span id="w-ion"></span> 点</summary><div class="scroll"><table class="nums" id="w-io"></table></div><p class="note">“灭”那一栏写的也是断电时的位置。</p></details>
   <p class="note">罐的大小、温度、加热功率都是虚构的。算法假设罐里一搅就匀。急停、门锁、气体报警、断电，留到后面的阶段。</p>
+</section>
+<section id="c6">
+  <h2>自己写时序表，机器照着做</h2>
+  <div class="four"><div><small>从哪一行算起</small><b>50-1 开水</b></div><i>→</i><div><small>等几秒</small><b>0 秒</b></div><i>→</i><div><small>看到什么信号</small><b>水流出来了</b></div><i>→</i><div><small>做什么</small><b>关 SC1</b></div></div>
+  <p>表里的一行，就是时序图上的一个动作。改哪一格都行，改完马上重算：<b>哪条要求没做到、第几秒、差多少</b>。</p>
+  <div class="try"><label style="margin-top:0">从一张表开始<select id="b-chips"></select></label><label>设备的状态<select id="b-fault"></select></label></div>
+  <div id="b-bar"><div id="b-short"></div><button id="b-undo">↶ 撤销</button></div>
+  <div class="walk">
+    <div class="see">
+      <canvas id="b-chamber" class="fig" role="img" aria-label="处理腔剖面，照着时序表走"></canvas>
+      <div id="b-now"></div>
+      <div class="bar"><button id="b-play">▶ 播放</button><select id="b-speed" aria-label="播放速度"><option value="1">原速</option><option value="4" selected>4 倍</option><option value="10">10 倍</option></select><output id="b-clock"></output></div>
+      <input id="b-scrub" type="range" min="0" step="0.05" value="0" aria-label="时间">
+    </div>
+    <div class="say">
+      <div id="b-see"></div>
+      <div id="b-sum"></div>
+      <h3>问题清单</h3>
+      <div class="scroll"><table id="b-prob"></table></div>
+    </div>
+  </div>
+  <h3>时序图 <span class="seg" id="b-mode"><button data-z="0" class="on">看过程</button><button data-z="1">看信号</button></span><span class="seg" id="b-zoom"><button data-z="0" class="on">整片</button><button data-z="1">前后 6 秒</button></span></h3>
+  <canvas id="b-lanes" class="fig touch" role="img" aria-label="照时序表跑出来的时序图，细条是对照版"></canvas>
+  <p class="note">按住图拖动能换时间。“看信号”是一点一行，黑色是输出，绿色是输入。绿虚线是表里选中的那一行，浅绿色是它等了多久。存了对照版以后，每行下面的细条就是对照版。</p>
+
+  <h2>时序表</h2>
+  <p>点一道工序展开，点一行就能改。右边的秒数是它真正动作的时刻。</p>
+  <p id="b-msg" class="note" role="status"></p>
+  <div id="b-table"></div>
+
+  <h2>连故障一起跑</h2>
+  <p>正常跑全过，还不能放心。把同一张表放到每一种故障里再跑一遍，才知道联锁有没有漏。</p>
+  <button id="b-all" class="main">▶ 连故障一起跑</button>
+  <div id="b-sweep"></div>
+  <p class="note">表里只写了正常怎么走。出了故障，合格的标准是<b>停得住，不违反要求</b>。停着等人的时候药液可能还在流，片子会洗过头，要人马上来处理。改道救片那种动作，要靠第 4、5 章的程序。</p>
+
+  <h2>两版时序，差在哪</h2>
+  <p><button id="b-keep">把现在这版存成对照</button> <button id="b-drop" hidden>不比了</button></p>
+  <div id="b-cmp"></div>
+
+  <h2>拿出去，拿进来</h2>
+  <div class="btns"><button id="b-csv">导出时序表 CSV</button><button id="b-pcsv">导出问题清单 CSV</button><button id="b-png">导出时序图 PNG</button><label class="btn">读入时序表 CSV<input id="b-in" type="file" accept=".csv,.txt,text/csv"></label></div>
+  <p class="note">CSV 能用表格软件改完再读进来。行号前面的 # 别删，不然会被当成日期。最后两列说明只给人看，读入时不管。</p>
+  <h3>换成你自己的参数</h3>
+  <p>阀走多久、流量多大、报警等几秒，都在一份参数文件里。先下载，在自己电脑上改好数字，再读进来。</p>
+  <div class="btns"><button id="b-ptpl">下载参数文件</button><label class="btn">读入参数文件<input id="b-pin" type="file" accept=".json,application/json"></label><span id="b-local" hidden><button id="b-off">换回自带的参数</button></span></div>
+  <p class="note">文件只在你的浏览器里读，<b>不上传，也不保存</b>，关掉网页就没了。改过的时序表会存在这个浏览器里，下次打开接着改。</p>
+  <p id="b-io" role="status"></p>
+  <details><summary>动手改之前，先知道这几条</summary><ul>
+    <li>起点行做完那一刻开始计时。等够秒数，而且信号全部看到，这一行才做。</li>
+    <li>信号一直不来，这一行就一直等，{{lim.row}} 秒后响 ALM-013。已经开着的阀继续开着，片子不会干。</li>
+    <li>“做什么”可以空着，只当计时的起点。比如“看到 SC1 流出来”这一刻。</li>
+    <li>供液罐的加热、补液，还有一直在看的报警，不用写进表里。</li>
+    <li>要求里的数字都是虚构设备的。换上真参数以前，结论只能用来比较写法，不能直接用到真机。</li>
+  </ul></details>
 </section>
 </main>
 <script type="module">/*JS*/</script>

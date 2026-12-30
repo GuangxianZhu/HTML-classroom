@@ -1,5 +1,5 @@
 {
-  "_说明": "faults 能注入的故障；tests 是验证场景：cfg 只写和“照要求做”不同的地方，red 是裁判必须标红的要求，alm 是控制器必须响的报警，两样多一条少一条自检都会报。see 是看点。whole 是第 5 章整片流程用的，没写的是第 4 章的。",
+  "_说明": "faults 能注入的故障，hard 是按表执行时怎么写都会标红的；tests 是验证场景：cfg 只写和“照要求做”不同的地方，red 是裁判必须标红的要求，alm 是控制器必须响的报警，两样多一条少一条自检都会报。see 是看点。whole 是第 5 章整片流程用的，没写的是第 4 章的。",
   "faults": {
     "none": { "name": "没有故障", "say": "" },
     "valveSlow": { "name": "切换阀变慢", "say": "走完要 {{fault.slow}} 秒，还没超时" },
@@ -10,7 +10,7 @@
     "rpmLow": { "name": "转速上不去", "say": "只有设定的 {{fault.rpm}}%" },
     "ringStuck": { "name": "酸环降不下来", "say": "卡在高位" },
     "dhfStuck": { "name": "DHF 切换阀卡在回收", "say": "断了电也不动", "whole": 1 },
-    "recStuck": { "name": "SC1 切换阀卡在排废", "say": "通了电也不动", "whole": 1 },
+    "recStuck": { "name": "SC1 切换阀卡在排废", "say": "通了电也不动", "whole": 1, "hard": ["REQ-026"] },
     "exhStuck": { "name": "酸排气的风门打不开", "say": "一直关着", "whole": 1 },
     "tankCold": { "name": "SC1 罐的加热器坏了", "say": "罐里只有 {{fault.cold}} ℃", "whole": 1 },
     "armStuck": { "name": "药液臂伸不到中心", "say": "停在半路", "whole": 1 },
@@ -36,7 +36,7 @@
     { "id": "TST-017", "whole": 1, "name": "照要求做", "cfg": {}, "fault": "none", "red": [], "alm": [], "see": "从放片到取片，全由程序来做。两个回收罐都没进别的液体，喷出去的每一毫升都有去处。" },
     { "id": "TST-018", "whole": 1, "name": "DHF 阀卡在回收", "cfg": {}, "fault": "dhfStuck", "red": ["REQ-012"], "alm": ["ALM-007"], "see": "和 SC1 那次一样救：先用 DHF 保湿，再升碱环，改走碱排废。回收罐保住了，但是 DHF 多冲了几秒，所以这片要标红，由人决定能不能用。" },
     { "id": "TST-019", "whole": 1, "name": "SC1 阀卡在排废", "cfg": {}, "fault": "recStuck", "red": ["REQ-026"], "alm": ["ALM-008"], "see": "这一头坏了不伤片子，也不脏回收罐，只是整片用的 SC1 全白排了。所以断电时要让阀停在排废。" },
-    { "id": "TST-020", "whole": 1, "name": "背面水一直开", "cfg": { "back": "always" }, "fault": "none", "red": ["REQ-001", "REQ-002", "REQ-015", "REQ-020"], "alm": [], "see": "正面一点没错，背面的水却进了同一道环，两个回收罐都被冲稀，还没有一条报警。最后背面也没干。" },
+    { "id": "TST-020", "whole": 1, "name": "背面水一直开", "cfg": { "back": "always" }, "fault": "none", "red": ["REQ-001", "REQ-002", "REQ-015", "REQ-020", "REQ-029"], "alm": [], "see": "正面一点没错，背面的水却进了同一道环，两个回收罐都被冲稀，还没有一条报警。最后背面也没干，降环以后还溅了出来。" },
     { "id": "TST-021", "whole": 1, "name": "关阀以后不回吸", "cfg": { "suck": "no" }, "fault": "none", "red": ["REQ-002", "REQ-016"], "alm": [], "see": "每次关阀，喷嘴口都挂着一小段。水喷嘴那一滴落下来的时候，DHF 正要开始回收，罐里就混进了一点水。" },
     { "id": "TST-022", "whole": 1, "name": "酸排气打不开", "cfg": {}, "fault": "exhStuck", "red": [], "alm": ["ALM-009"], "see": "新风门没开，旧风门就不关，抽气没停过。DHF 不开，水一直流着等人。" },
     { "id": "TST-023", "whole": 1, "name": "酸排气打不开，程序又不看", "cfg": { "ready": "timer" }, "fault": "exhStuck", "red": ["REQ-007", "REQ-027"], "alm": ["ALM-009"], "see": "氢氟酸的气进了碱排气管，和里面的氨生成盐。报警响了，可是药液照开。" },

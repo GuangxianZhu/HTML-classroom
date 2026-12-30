@@ -3,7 +3,7 @@
 export function makeJudge(P, nom) {
   const v = (k) => P[k].v, lim = v('lim.mix') / 100, late = v('scan') * 2 + 1e-6, bad = {}, ml = { rec: 0, recD: 0, drain: 0, acid: 0, base: 0, loss: 0 };
   const hit = (id, t) => { if (!(id in bad)) bad[id] = t; }, c = { dry: 0 }, max = { dry: 0 }, met = {}, alarmAt = {}, LIQ = ['sc1', 'water', 'dhf', 'ipa'], AO = { sc1: 'A_SC1', water: 'A_WTR', dhf: 'A_DHF', ipa: 'A_IPA' }, YO = { sc1: 'Y_SC1', water: 'Y_WTR', dhf: 'Y_DHF', ipa: 'Y_IPA' };
-  let head = null, watered = false, path = 0, setT = 0, was = null, wet = false, f0 = {}, sc1End = null, gapAB = null, hot = [99, 0], back = 0, drips = 0, offs = 0, late17 = false, dhfT = 0, dhfDone = false, dry1 = 0, dry2 = null, fast = 0, left = null, dryRec = 0, flushed = null, badT = 0, ready = {};
+  let head = null, watered = false, path = 0, setT = 0, was = null, wet = false, f0 = {}, sc1End = null, gapAB = null, hot = [99, 0], back = 0, drips = 0, offs = 0, late17 = false, dhfT = 0, dhfDone = false, dry1 = 0, dry2 = null, fast = 0, left = null, dryRec = 0, flushed = null, badT = 0, ready = {}, sc1T = 0, dhfEnd = null, gapDI = null, ipaW = null, dryT = null, used = false;
   // 真的出了问题 limit 秒以后，对应的报警必须已经响了
   const must = (id, name, cond, dt, limit, t, alm) => { c[name] = cond ? (c[name] || 0) + dt : 0; if (c[name] > limit + late && !(id in met)) met[id] = t; if (c[name] > limit + late && !alm) hit(id, t); };
   return {
@@ -16,6 +16,12 @@ export function makeJudge(P, nom) {
       if (l.dest === 'waterDrain') { const k = F('sc1') + F('dhf') + F('ipa'); ml.drain += l.sc1 + l.dhf + l.ipa; if (k > lim) hit('REQ-003', t); if (was !== 'waterDrain') { head = Math.max(head || 0, k); if (k > lim) hit('REQ-004', t); const p = x.pipe[was]; if (st.moved && p !== undefined) { flushed = p; if (p > lim) hit('REQ-028', t); } } }
       if (x.flow.water > 0) { watered = true; if (/Rec$/.test(l.dest)) hit('REQ-005', t); }
       if (l.dest === 'acidWaste') { ml.acid += l.sc1; if (st.chem === 'sc1' && !st.moved && !st.prep && st.step !== 'wait') { path += dt; hit('REQ-006', t); } } if (l.dest === 'baseWaste') ml.base += l.dhf; if (l.dest) was = l.dest;
+      if (l.dest === 'spill' && tot > 1e-6) hit('REQ-029', t); if (tot > 1e-6) used = true;
+      if (l.dest === 'orgWaste' && F('sc1') + F('dhf') > lim) hit('REQ-006', t); if (/acidWaste|baseWaste/.test(l.dest) && F('ipa') > lim) hit('REQ-008', t);
+      if ((x.rpm > 1 && x.clamp < .999 && st.rk !== 'unload') || ((x.flow.sc1 > 0 || x.flow.dhf > 0) && x.a1 < .999) || ((x.flow.water > 0 || x.flow.ipa > 0) && x.a2 < .999)) hit('REQ-030', t);
+      if (Math.max(x.eb, x.ea, x.eo) < .999) hit('REQ-031', t);
+      if (x.flow.sc1 > 0) sc1T += dt; if (stop('dhf')) dhfEnd = t; if (start('ipa') && dhfEnd !== null) { gapDI = t - dhfEnd; if (gapDI < v('lim.rinse2')) hit('REQ-033', t); }
+      if (stop('ipa')) { ipaW = x.frac.water + x.frac.sc1 + x.frac.dhf; dryT = t; if (ipaW > v('lim.ipaWater') / 100) hit('REQ-034', t); } if (dryT !== null && t - dryT < v('lim.dry1t') && x.rpm > v('lim.dry1') * 1.001) hit('REQ-018', t);
       // 换液
       if (start('dhf')) { ready.dhf = x.gap === 'acid' && x.acid > .999 && x.base < .001 && x.ea > .999 && x.eb < .001; if (!ready.dhf) hit('REQ-007', t); if (sc1End !== null) { gapAB = t - sc1End; if (gapAB < v('lim.acidbase')) hit('REQ-010', t); } }
       if (start('ipa')) { ready.ipa = x.gap === 'org' && x.water < .001 && x.eo > .999 && x.ea < .001; if (!ready.ipa) hit('REQ-008', t); if (!(f0.water > 0)) { late17 = true; hit('REQ-017', t); } }
@@ -45,9 +51,9 @@ export function makeJudge(P, nom) {
       put('REQ-003', head !== null, '换到水环时已经换干净', () => `${f(ml.drain)} mL 药液进了水排放`);
       put('REQ-004', head !== null, '换环时片上只剩千分之一以下', () => `换环时片上还有 ${(head * 100).toFixed(head > .01 ? 0 : 1)}% 是药液`);
       put('REQ-005', watered, '水来的时候，回收那条路已经关了', () => '水已经来了，液体还在流向回收');
-      put('REQ-006', head !== null, '没有路过酸槽', () => `水甩进酸槽 ${path.toFixed(1)} 秒`);
+      put('REQ-006', head !== null, '没有路过酸槽', () => (path ? `水甩进酸槽 ${path.toFixed(1)} 秒` : '药液进了有机排废'));
       put('REQ-007', ready.dhf !== undefined, 'DHF 来之前，环和排气都换好了', () => 'DHF 来了，环或者排气还没换好');
-      put('REQ-008', ready.ipa !== undefined, 'IPA 来之前，环和排气都换好了', () => 'IPA 来了，环或者排气还没换好');
+      put('REQ-008', ready.ipa !== undefined, 'IPA 来之前，环和排气都换好了', () => (ready.ipa ? 'IPA 进了酸或碱的排废' : 'IPA 来了，环或者排气还没换好'));
       put('REQ-009', wet, max.dry > .001 ? `最长断 ${max.dry.toFixed(2)} 秒` : '没有断过', () => `断流 ${max.dry.toFixed(1)} 秒`);
       put('REQ-010', gapAB !== null, `隔了 ${f(gapAB || 0)} 秒`, () => `只隔了 ${f(gapAB || 0)} 秒`);
       put('REQ-011', hot[1] > 0, `回收的那段，喷嘴出口 ${hot[0].toFixed(1)}～${hot[1].toFixed(1)} ℃`, () => `有 ${badT.toFixed(1)} 秒，出来的 SC1 只有 ${hot[0].toFixed(0)} ℃，也进了回收`);
@@ -67,7 +73,21 @@ export function makeJudge(P, nom) {
       put('REQ-026', sc1End !== null, `白排 ${f(ml.loss, 0)} mL`, () => `这片白排了 ${f(ml.loss, 0)} mL`);
       put('REQ-027', Object.keys(alarmAt).length > 0, '没有自动往下走', () => '响过报警，还是自动往下走了');
       put('REQ-028', flushed !== null, `借用的管子冲到只剩 ${(flushed * 100).toFixed(3)}%`, () => `借用的管子里还有 ${(flushed * 100).toFixed(1)}% 是别的药液`);
+      put('REQ-029', used, '没有溅到环外', () => '没有环接着，液体溅出去了'); put('REQ-030', used, '夹紧了才转，手臂到位才喷', () => '没夹紧就转，或者手臂没到位就喷'); put('REQ-031', used, '抽气没有断过', () => '三个风门没有一个全开，抽气断了');
+      if (sc1End !== null && sc1T < v('sc1.min') - 1e-6) hit('REQ-032', sc1End);
+      put('REQ-032', sc1End !== null, `流了 ${sc1T.toFixed(1)} 秒`, () => `只流了 ${sc1T.toFixed(1)} 秒`); put('REQ-033', gapDI !== null, `冲了 ${f(gapDI || 0)} 秒`, () => `只冲了 ${f(gapDI || 0)} 秒`); put('REQ-034', ipaW !== null, `片上只剩 ${((ipaW || 0) * 100).toFixed(2)}% 不是 IPA`, () => `甩干前片上还有 ${((ipaW || 0) * 100).toFixed(1)}% 不是 IPA`);
       return { req: o, ml, red: Object.keys(o).filter((k) => o[k].ok === false) };
     },
+  };
+}
+
+// 第 6 章的表可以随便改，不能听它自己说“我在哪一步”。裁判按真实发生的事，自己认工序
+export function makeScene(P) {
+  let chem = 'sc1', drain = false, dhf = false, ipa = false, rk = 'load';
+  return (x, O, st) => {
+    if (x.flow.dhf > 0) { chem = 'dhf'; dhf = true; } if (x.last.dest === 'waterDrain') drain = true;
+    if (ipa && !O.Y_IPA) { if (!/dry|unload/.test(rk)) rk = 'dry1'; if (rk === 'dry1' && O.A_RPM > P['lim.dry1'].v) rk = 'dry2'; if (!O.A_RPM || !O.Y_RO || O.Y_UCL) rk = 'unload'; }
+    else if (x.flow.ipa > 0 || (dhf && !O.Y_DHF && (O.Y_IPA || (rk === 'rinse2' && !O.Y_WTR)))) { rk = 'ipa'; if (x.flow.ipa > 0) ipa = true; } else if (dhf && !O.Y_DHF && x.flow.water > 0) rk = 'rinse2'; else if (x.flow.sc1 > 0) rk = 'sc1';
+    return { ...st, rk, chem, prep: chem === 'sc1' && drain, moved: false };
   };
 }
