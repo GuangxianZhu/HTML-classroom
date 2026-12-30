@@ -1,7 +1,7 @@
 // 界面：十二页的文字、控件、机位、记录曲线、播放。工艺各页的画面都来自同一张时间表 core.heatAt(分钟)
 import { Stage } from './stage.js';
 import * as C from './core.js';
-import { PARTS, CHECKS, SRC } from './text.js';
+import { PARTS, CHECKS, SRC, REV } from './text.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], Q = new URLSearchParams(location.search), still = Q.has('still'), { G } = C, tag = (t) => `<span class="tag">${t}</span>`, F = (v, d = 0) => v.toFixed(d);
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('vim-' + k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('vim-' + k, JSON.stringify(v)); } catch { /* 无痕模式存不了就算了 */ } } };
 
@@ -28,7 +28,7 @@ const L = { // 标签：[字, 位置, 跟着哪个组动, 零件]
 // ───────── 放一遍：每一段真实多少分钟、放几秒；旁白 ─────────
 const SEC = { pump: 11, leak: 5, melt1: 12, charge: 10, melt2: 9, refine: 12, alloy: 15, sample: 6, argon: 6, pour: 17, cool: 6, out: 9 };
 const rate = (t) => { const p = C.phaseAt(t); return (p[2] - p[1]) / SEC[p[0]]; };
-const CAPS = [[0, 7, '滑阀泵先抽，从大气压抽到 1000 Pa', 'pump1'], [7, 14, '罗茨泵接上，越抽越稀', 'pump2'], [14, 22, '油增压泵喷油蒸气，抽到 1 Pa 以下', 'pump3'], [22, 27, '关主阀，看压力回升多快：测压升率', 'pumps'], [27, 50, '送电。功率一档一档加，让潮气先跑掉', 'crucible'], [50, 72, '底下先化，上面的料慢慢往下沉', 'crucible'], [72, 75, '开闸板，第二篮料往下送', 'top'], [75, 80, '活底打开，料落进钢液', 'top'], [80, 125, '加大功率，全部化清', 'crucible'], [125, 183, '精炼：碳抓走氧，变成一氧化碳冒泡跑掉', 'mouth'], [183, 188, '停电，让钢液降一降温', 'mouth'], [188, 194, '加铝', 'top'], [194, 199, '加钛', 'top'], [199, 207, '加铌，送小功率搅匀', 'top'], [207, 213, '枪插下去：测温、取样', 'top'], [213, 215, '充氩气，加一点点镁', 'mould'], [215, 219.4, '隔离阀打开，锭模车开进来', 'mould'], [219.4, 226, '倾翻浇注：过挡渣墙、过滤片，再进锭模', 'pour'], [226, 240, '不动它，等锭子凝固', 'pour'], [240, 250, '锭模车退回锭模室，关阀', 'mould'], [250, 262.1, '锭模室放气，开门出锭', 'out']];
+const CAPS = [[0, 7, '滑阀泵先抽，从大气压抽到 1000 Pa', 'pump1'], [7, 14, '罗茨泵接上，越抽越稀', 'pump2'], [14, 22, '油增压泵喷油蒸气，抽到 1 Pa 以下', 'pump3'], [22, 27, '关主阀，看压力回升多快：测压升率', 'pumps'], [27, 50, '送电。功率一档一档加，让潮气先跑掉', 'crucible'], [50, 72, '底下先化，上面的料慢慢往下沉', 'crucible'], [72, 75, '开闸板，第二篮料往下送', 'top'], [75, 80, '活底打开，料落进钢液', 'top'], [80, 125, '功率再加上来，全部化清', 'crucible'], [125, 183, '精炼：碳抓走氧，变成一氧化碳冒泡跑掉', 'mouth'], [183, 188, '停电，让钢液降一降温', 'mouth'], [188, 194, '加铝', 'top'], [194, 199, '加钛', 'top'], [199, 207, '加铌，送小功率搅匀', 'top'], [207, 213, '枪插下去：测温、取样', 'top'], [213, 215, '充氩气，加一点点镁', 'mould'], [215, 219.4, '隔离阀打开，锭模车开进来', 'mould'], [219.4, 226, '倾翻浇注：过挡渣墙、过滤片，再进锭模', 'pour'], [226, 240, '不动它，等锭子凝固', 'pour'], [240, 250, '锭模车退回锭模室，关阀', 'mould'], [250, 262.1, '锭模室放气，开门出锭', 'out']];
 
 // ───────── 十二页 ─────────
 const slider = (id, name, min, max, step, val) => `<label class="s" for="${id}">${name}<output id="${id}-o"></output></label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}">`;
@@ -43,20 +43,20 @@ export const STEPS = [
     <button class="act main" id="run">从头炼一炉</button><p>钢罐先抽成真空，再给坩埚里的金属加热。坩埚外面绕着线圈，线圈一通电，里面的金属自己发热，一直到化成钢液。</p>
     <p>为什么要抽真空？铝、钛这些元素碰到空气就烧掉，还会变成渣夹在钢里。抽空以后它们才留得住，钢里原来溶着的氧和氮也会跑出来。航空发动机的高温合金就是这样炼的。</p>
     <p class="sm">一炉 ${F(C.END / 60, 1)} 小时，压成大约两分钟。画面底下的时间条能左右拖，拖到哪，炉子就到哪。</p>
-    <h3>这一炉</h3><div class="out"><div>装炉量<b>${C.TOTAL} kg</b></div><div>牌号<b>GH4169</b></div><div>电源<b>500 kW</b></div><div>最高温度<b>${C.key(C.KT, 160)} ℃</b></div></div>
+    <h3>这一炉</h3><div class="out"><div>装炉量<b>${C.TOTAL} kg</b></div><div>牌号<b>GH4169</b></div><div>电源<b>${C.RATED} kW、${C.FREQ} Hz</b></div><div>熔化时实际用<b>${C.MELT} kW</b></div><div>最高温度<b>${C.key(C.KT, 160)} ℃</b></div></div>
     <p class="sm">炉型是三室半连续式：加料室、熔炼室、锭模室各隔着一道阀。尺寸参照公开专利和厂家规格表画成一台示意炉，不对应任何一台真炉子。</p>
     <p class="say">懂行的师傅请直接翻到「请师傅检查」，每个数字都能打勾打叉。</p>`, bind() { $('#run').onclick = () => tour(); } },
   { nav: '线圈', title: '线圈不烫，烫的是钢', view: 'crucible', cut: 1, labels: L.coil, t: 170, range: [0, C.END], html: `
-    <p>线圈里的电流一秒钟来回一千次，磁场也跟着变。变化的磁场在金属里推出电流，金属就被自己的电流烧热。铜管里一直通着水，摸上去是凉的。</p>
+    <p>线圈里的电流一秒钟来回 ${C.FREQ} 次，磁场也跟着变。变化的磁场在金属里推出电流，金属就被自己的电流烧热。铜管里一直通着水，摸上去是凉的。</p>
     <p>磁场还有一股往里挤的劲。四周往里推，中间没处去，就鼓起来，同时上下翻两个圈。钢液不用搅拌棒也能搅匀。</p>
-    ${slider('fq', '频率', 150, 2500, 50, 1000)}${slider('pw', '功率', 20, 500, 10, 240)}
+    ${slider('fq', '频率', 150, 4000, 50, C.FREQ)}${slider('pw', '功率', 20, C.RATED, 10, C.MELT)}<p class="sm">一开始停在这台炉子熔化时的位置：${C.FREQ} Hz、${C.MELT} kW。${tag('师傅')}</p>
     <canvas class="c" id="pen"></canvas><p class="sm">坩埚的横切面，从左壁到右壁，颜色越深发热越多。${tag('估算')}</p>
     <div class="out"><div>发热集中在外圈<b id="o-d"></b></div><div>中间鼓起<b id="o-h"></b></div><div>线圈端电压<b id="o-v"></b></div><div>线圈电流<b id="o-a"></b></div></div>
     <p class="say" id="o-s"></p>
     <h3>电压为什么不能高</h3><p>空气抽到几十、几百 Pa 的时候，最容易放电。电压一高，线圈对着炉架冒紫光，绝缘就烧了。所以这种炉子宁可用大电流、低电压。1957 年的美国专利里写，早先只敢用 300～400 V。${tag('资料')}</p>
-    <p>办法是把 ${G.turns} 匝分成两组并联，每组只有 ${G.turns / 2} 匝，电压低一半。</p>`, bind() {
+    <p>办法是把 ${G.turns} 匝分成两组并联，每组只有 ${G.turns / 2} 匝，电压低一半。</p><p>频率越高，发热越贴着表面，搅得越轻，电压也越高。这一页按 ${G.turns} 匝算，${C.FREQ} Hz 熔化时有 ${F(C.coilV(C.MELT, C.FREQ) / 10) * 10} V 左右，比常说的 ${C.VOLT} V 高。算法粗，也可能是真炉子匝数更少，这一条还等师傅看。${tag('估算')}</p>`, bind() {
       const run = () => { const f = +$('#fq').value, p = +$('#pw').value, d = C.skin(f), h = C.hump(p, f), v = C.coilV(p, f); $('#fq-o').textContent = f + ' Hz'; $('#pw-o').textContent = p + ' kW'; $('#o-d').textContent = F(d * 1000) + ' mm'; $('#o-h').textContent = F(h * 1000) + ' mm'; $('#o-v').textContent = F(v / 10) * 10 + ' V'; $('#o-a').textContent = F(C.coilA(p, f) / 100) * 100 + ' A';
-        $('#o-s').textContent = v > 750 ? '电压太高，真空里容易放电。要么降频率，要么减匝数。' : h > .075 ? '鼓得太高、翻得太凶：钢液冲刷坩埚壁，渣皮也会卷进去。' : h < .012 ? '几乎不动，加进去的合金不容易搅匀。' : '搅得动，电压也压得住，是能用的范围。';
+        $('#o-s').textContent = (h > .075 ? '鼓得太高、翻得太凶：钢液冲刷坩埚壁，渣皮也会卷进去。' : h < .008 ? '几乎不动，加进去的合金不容易搅匀。' : '搅得动，也不算太凶。') + (v > C.VOLT * 1.1 ? `算出来的电压比 ${C.VOLT} V 高，真空里容易放电。要压下来，就减匝数、多并几组，或者降频率。` : `电压压在 ${C.VOLT} V 上下，放电的危险小。`);
         const [x, w, H] = cv2('pen', 70), R = G.R; for (let i = 0; i < w; i++) { const r = (i / w - .5) * 2 * R, k = Math.exp(-2 * (R - Math.abs(r)) / d); x.fillStyle = `rgb(${255 - 50 * k},${226 - 165 * k},${190 - 165 * k})`; x.fillRect(i, 0, 1.5, H); } x.fillStyle = '#1d2628'; x.textAlign = 'center'; x.fillText('中间主要靠搅动传热', w / 2, H / 2 + 5);
         S.force = { hump: h, kW: p }; S.cid = 0; S.set(170); hud(); }; $('#fq').oninput = $('#pw').oninput = run; run(); } },
   { nav: '坩埚', title: '坩埚是砂打出来的，靠第一炉烧硬', view: 'wall', cut: 1, labels: L.wall, t: 170, range: [0, C.END], mark: 'sinter', html: `
@@ -100,8 +100,8 @@ export const STEPS = [
     ${goBtn}<p>翻转的轴心就在炉嘴尖上。这样从头倒到尾，出钢点几乎不动，中间包才接得住。</p>
     <div class="out"><div>倾角<b id="r-a"></b></div><div>坩埚里还剩<b id="r-m"></b></div></div>
     <h3>一路上的三道关</h3><ol><li><b>挡渣墙</b>：渣轻，浮在上面，被墙拦住，干净的钢液从墙底下钻过去。</li><li><b>过滤片</b>：像海绵的陶瓷，拦住小渣。</li><li><b>水口</b>：孔径约 ${F(G.nozzle * 1000)} mm，三个一样大，三支锭子一起涨。</li></ol>
-    <p>浇的时候线圈还留着一点电。钢液中间是鼓的，浮渣就滑到坩埚壁上贴着，不跟着钢流出来。${tag('假设')}</p>
-    <h3>快慢怎么定</h3><p>浇太慢，钢液在路上就凉了，锭子表面起皱、分层。浇太快，会溅、会卷渣，缩孔也深。这一炉 ${C.TOTAL} kg 浇 ${C.POUR[1] - C.POUR[0]} 分钟，出钢 ${C.key(C.KT, 221)} ℃，比开始凝固的温度高 ${C.key(C.KT, 221) - C.LIQ} ℃。${tag('估算')}</p>
+    <p>浇的时候线圈还留着一点电。磁场把浮渣推向坩埚后侧，不跟着钢流出来，钢液温度也更匀。${tag('资料')} 功率给多少没查到，这里画的是 ${F(C.key(C.KW, C.POUR[0]))} kW 慢慢降到 ${F(C.key(C.KW, C.POUR[1]))} kW。${tag('假设')}</p>
+    <h3>快慢怎么定</h3><p>浇太慢，钢液在路上就凉了，锭子表面起皱、分层。浇太快，会溅、会卷渣，缩孔也深。这一炉 ${C.TOTAL} kg 浇 ${C.POURMIN} 分钟，${tag('资料')} 出钢 ${C.key(C.KT, C.POUR[0])} ℃，比开始凝固的温度高 ${C.key(C.KT, C.POUR[0]) - C.LIQ} ℃。${tag('假设')}</p>
     <h3>浇之前要做的</h3><ul><li>中间包烤到发红。凉的、潮的都会让第一股钢液炸溅。</li><li>锭模干净、干燥，对准水口。</li><li>隔离阀开到位，锭模车锁住。</li></ul>` },
   { nav: '出锭', title: '锭子红着的时候不能见空气', view: 'mould', cut: 1, labels: L.mould, t: 226, range: [226, C.END], run: 1, html: `
     ${goBtn}<p>浇完先不动。锭子从外往里、从下往上凝固，最后缩的地方在头上，留下一个坑，叫缩孔。保温帽就是为了把缩孔赶到最上头，回头切掉。</p>
@@ -115,9 +115,9 @@ export const STEPS = [
       const T = { bridge: ['底下化了，上面的料互相卡住，架成一座桥。桥和钢液中间是空的，热传不上去。功率还照样给，底下那点钢液就越烧越烫，能把坩埚底烧穿。', ['看得出来：压力和料面都不动，观察孔里看见料壳', '马上降功率，不要硬加', '用捣料杆捅，或者把坩埚往前倾一点，让热钢液去化它', '根子在装料：大料横着放、装太紧']], leak: ['烧结层裂了，钢液顺着缝往外钻，碰到铜管就把它烧穿，管里的水喷进来。', ['看得出来：漏炉报警（线圈对钢液的绝缘突然掉下来），真空忽然变坏，电流乱跳', '立刻停电', '还能倾翻就赶快把钢液倒进锭模或接盘', '按本厂规程处理线圈水：铜管已经破了就切断，没破就保住冷却']], arc: ['炉压在几十到几百 Pa 这一段，气体最容易导电。线圈和炉架之间冒紫光，接着就打火，把绝缘烧成黑道。', ['看得出来：观察孔里有紫光，功率表乱跳，电源跳闸', '降电压，或者停电继续抽', '清掉线圈上的金属粉和水汽，破损的绝缘重新包', '充氩以后也要小心这一段压力']] };
       const run = (k) => { $('#ft-t').innerHTML = `<p>${T[k][0]}</p><ul>${T[k][1].map((s) => `<li>${s}</li>`).join('')}</ul>`; S.cid = 0; S.set(k === 'bridge' ? 60 : k === 'arc' ? 45 : 170, k); cur.t = S.s.t; hud(); look(k === 'leak' ? [[-.05, 1.35, 2.1], [-.38, 1.15, 0], 1] : 'crucible'); }; bindSeg('ft', run); run('bridge'); } },
   { nav: '请师傅检查', title: '请师傅挑毛病', view: 'body', cut: 1, labels: L.main, t: 160, range: [0, C.END], html: `
-    <p>页面是照专利和公开资料做的，做的人没炼过钢。下面 ${CHECKS.length} 条是页面里用到的说法和数字，请您一条一条看，不对的写上该是多少。写了就存在这台设备上，关掉再开还在。</p>
-    <p class="sm">依据分四种：${tag('资料')} 专利、厂家表里有；${tag('通识')} 书上常见；${tag('估算')} 按公式算的；${tag('假设')} 查不到，先按常见做法填的，最需要您看。</p>
-    <p id="ck-n" class="say"></p>${seg('ck-f', [['all', '全部'], ['假设', '只看假设的'], ['left', '还没看的']], 'all')}<div id="ck"></div>
+    <p>页面是照专利和公开资料做的，做的人没炼过钢。上次您指出来的已经改好，您认可的不用再看。这次只剩 ${CHECKS.filter((c) => c.todo).length} 条，不对的写上该是多少。写了就存在这台设备上，关掉再开还在。</p>
+    <p class="sm">依据分五种：${tag('师傅')} 照您说的改的；${tag('资料')} 专利、厂家表里有；${tag('通识')} 书上常见；${tag('估算')} 按公式算的；${tag('假设')} 查不到，先按常见做法填的，最需要您看。</p>
+    <p id="ck-n" class="say"></p>${seg('ck-f', [['todo', '这次要看的'], ['left', '还没看的'], ['all', '全部']], 'todo')}<div id="ck"></div>
     <h3>还有什么漏了、画错了</h3><textarea id="ck-all" rows="4" placeholder="比如：缺了哪个零件，哪一步顺序反了，您当年的炉子是怎么做的"></textarea>
     <div class="row"><button class="act main" id="ck-copy">复制检查结果</button></div><p class="sm" id="ck-m">复制以后粘贴到微信或邮件，发回来就能照着改。</p><textarea id="all" hidden readonly rows="8" aria-label="检查结果"></textarea>`, bind() { checks(); } },
   { nav: '依据', title: '东西是照什么做的', view: 'all', cut: 0, labels: L.main, t: 160, range: [0, C.END], html: `
@@ -127,15 +127,17 @@ export const STEPS = [
 ];
 
 // ───────── 请师傅检查 ─────────
-const data = store.get('check', { a: {}, n: {}, all: '' }); let filt = 'all';
+const data = store.get('check', { a: {}, n: {}, all: '' }); let filt = 'todo';
+{ const old = data.rev || {}; let ch = false; for (const [n, v] of Object.entries(REV)) if (old[n] !== v) { delete data.a[n - 1]; delete data.n[n - 1]; ch = true; } if (ch) { data.rev = { ...REV }; store.set('check', data); } } // 改过数字的条目，旧答案作废
+const seen = (i) => data.a[i] || !CHECKS[i].todo;
 function checks() {
-  const W = { ok: '对', no: '不对', q: '说不准' }, count = () => { const v = Object.values(data.a); $('#ck-n').textContent = v.length ? `看了 ${v.length} / ${CHECKS.length} 条，不对的 ${v.filter((x) => x === 'no').length} 条` : `一共 ${CHECKS.length} 条，还没开始`; }, save = () => { store.set('check', data); count(); };
-  const draw = () => { let g = ''; $('#ck').innerHTML = CHECKS.map((c, i) => { if (filt === '假设' && c.tag !== '假设' || filt === 'left' && data.a[i]) return ''; const h = c.g !== g ? `<h3>${g = c.g}</h3>` : ''; return `${h}<div class="chk" data-i="${i}"><p>${c.q}</p><p class="v">${c.v}${tag(c.tag)}</p><div class="row">${Object.entries(W).map(([k, t]) => `<button data-a="${k}" aria-pressed="${data.a[i] === k}">${t}</button>`).join('')}</div><textarea rows="1" aria-label="该是多少" placeholder="该是多少，为什么" ${data.a[i] && data.a[i] !== 'ok' || data.n[i] ? '' : 'hidden'}></textarea></div>`; }).join('') || '<p>这一类都看完了。</p>';
+  const W = { ok: '对', no: '不对', q: '说不准' }, count = () => { const td = CHECKS.map((_, i) => i).filter((i) => CHECKS[i].todo), k = td.filter((i) => data.a[i]).length; $('#ck-n').textContent = k ? `这次要看的，看了 ${k} / ${td.length} 条，不对的 ${td.filter((i) => data.a[i] === 'no').length} 条` : `这次要看 ${td.length} 条，还没开始`; }, save = () => { store.set('check', data); count(); };
+  const draw = () => { let g = ''; $('#ck').innerHTML = CHECKS.map((c, i) => { if (filt === 'todo' && !c.todo || filt === 'left' && seen(i)) return ''; const h = c.g !== g ? `<h3>${g = c.g}</h3>` : ''; return `${h}<div class="chk" data-i="${i}"><p>${i + 1}. ${c.q}</p><p class="v">${c.v}${tag(c.tag)}${c.todo ? '' : tag('师傅认可')}</p>${c.why ? `<p class="sm">${c.why}</p>` : ''}<div class="row">${Object.entries(W).map(([k, t]) => `<button data-a="${k}" aria-pressed="${data.a[i] === k}">${t}</button>`).join('')}</div><textarea rows="1" aria-label="该是多少" placeholder="该是多少，为什么" ${data.a[i] && data.a[i] !== 'ok' || data.n[i] ? '' : 'hidden'}></textarea></div>`; }).join('') || '<p>这一类都看完了。</p>';
     $$('#ck .chk').forEach((el) => { const i = el.dataset.i, ta = $('textarea', el); ta.value = data.n[i] || ''; ta.oninput = () => { data.n[i] = ta.value; save(); }; $$('button', el).forEach((b) => b.onclick = () => { const k = b.dataset.a; if (data.a[i] === k) delete data.a[i]; else data.a[i] = k; $$('button', el).forEach((o) => o.setAttribute('aria-pressed', data.a[i] === o.dataset.a)); ta.hidden = !(data.a[i] && data.a[i] !== 'ok') && !ta.value; save(); }); }); };
-  draw(); count(); bindSeg('ck-f', (k) => { filt = k; draw(); }); filt = 'all'; const al = $('#ck-all'); al.value = data.all; al.oninput = () => { data.all = al.value; save(); };
+  filt = 'todo'; draw(); count(); bindSeg('ck-f', (k) => { filt = k; draw(); }); const al = $('#ck-all'); al.value = data.all; al.oninput = () => { data.all = al.value; save(); };
   $('#ck-copy').onclick = async () => { const s = report(), o = $('#all'); let ok = false; try { await navigator.clipboard.writeText(s); ok = true; } catch { o.hidden = false; o.value = s; o.select(); try { ok = document.execCommand('copy'); } catch { /* 手动复制 */ } } if (!ok) { o.hidden = false; o.value = s; } $('#ck-m').textContent = ok ? '已经复制，去粘贴发送就行。' : '这个浏览器不让自动复制，请长按下面的框，全选、复制。'; };
 }
-const report = () => { const W = { ok: '对', no: '不对', q: '说不准' }, bad = [], good = []; CHECKS.forEach((c, i) => { const a = data.a[i], n = (data.n[i] || '').trim(); if (!a && !n) return; if (a === 'ok' && !n) good.push(i + 1); else bad.push(`${i + 1}. [${a ? W[a] : '备注'}] ${c.q}：${c.v}\n   师傅说：${n || '（没写）'}`); }); return ['真空感应熔炼炉 检查结果', '', ...(bad.length ? bad : ['没有打叉的']), '', `打勾的：${good.length ? good.join('、') : '无'}`, `没看的：${CHECKS.map((_, i) => i + 1).filter((k) => !data.a[k - 1]).join('、') || '无'}`, '', '其他意见：' + (data.all.trim() || '无')].join('\n'); };
+const report = () => { const W = { ok: '对', no: '不对', q: '说不准' }, bad = [], good = []; CHECKS.forEach((c, i) => { const a = data.a[i], n = (data.n[i] || '').trim(); if (!a && !n) return; if (a === 'ok' && !n) good.push(i + 1); else bad.push(`${i + 1}. [${a ? W[a] : '备注'}] ${c.q}：${c.v}\n   师傅说：${n || '（没写）'}`); }); return ['真空感应熔炼炉 检查结果', '', ...(bad.length ? bad : ['没有打叉的']), '', `打勾的：${good.length ? good.join('、') : '无'}`, `没看的：${CHECKS.map((_, i) => i + 1).filter((k) => !seen(k - 1)).join('、') || '无'}`, '', '其他意见：' + (data.all.trim() || '无')].join('\n'); };
 
 // ───────── 记录曲线：三条各用各的刻度，上面一条是阶段 ─────────
 const chart = $('#chart'), INK = { p: '#1f6fb2', T: '#c2491d', k: '#6b4fa0' }; let geo = null;
@@ -144,7 +146,7 @@ function drawChart() {
   if (sheet.on && !sheet.curve) return drawBar(x, w, h);
   const small = sheet.on || h < 110, [a, b] = cur.range, L0 = small ? 46 : 62, R0 = w - 10, top = small ? 18 : 22, bot = h - (small ? 14 : 18), X = (t) => L0 + (t - a) / (b - a) * (R0 - L0), n = 3, gap = 5, H = (bot - top - gap * 2) / n; geo = { L0, R0, a, b }; x.font = `${small ? 11 : 12}px system-ui,"Noto Sans CJK SC",sans-serif`; x.textBaseline = 'middle';
   const pn = C.phaseAt(cur.t); C.PH.forEach(([k, p, q, name]) => { const x0 = Math.max(L0, X(p)), x1 = Math.min(R0, X(q)); if (x1 - x0 < 1) return; const on = pn[0] === k; x.fillStyle = on ? '#2f6656' : '#d9e1df'; x.fillRect(x0 + .5, 0, x1 - x0 - 1, top - 5); x.fillStyle = on ? '#fff' : '#3d4a4e'; x.textAlign = 'center'; if (x.measureText(name).width < x1 - x0 - 4) x.fillText(name, (x0 + x1) / 2, (top - 5) / 2 + .5); if (on) { x.fillStyle = '#2f665614'; x.fillRect(x0, top - 5, x1 - x0, bot - top + 5); } });
-  const lanes = [['压力', 'p', (t) => 1 - Math.log10(Math.max(.3, C.heatAtLite(t).p) / .3) / Math.log10(4e5)], ['料温', 'T', (t) => 1 - C.heatAtLite(t).T / 1650], ['功率', 'k', (t) => 1 - C.heatAtLite(t).kW / 220]];
+  const lanes = [['压力', 'p', (t) => 1 - Math.log10(Math.max(.3, C.heatAtLite(t).p) / .3) / Math.log10(4e5)], ['料温', 'T', (t) => 1 - C.heatAtLite(t).T / 1650], ['功率', 'k', (t) => 1 - C.heatAtLite(t).kW / (C.MELT * 1.1)]];
   lanes.forEach(([name, k, f], i) => { const y = top + i * (H + gap); x.fillStyle = '#fff'; x.fillRect(L0, y, R0 - L0, H); x.fillStyle = '#3d4a4e'; x.textAlign = 'left'; x.fillText(name, small ? 6 : 16, y + H / 2); x.fillStyle = INK[k]; x.fillRect(small ? 34 : 46, y + H / 2 - 4, 8, 8); x.strokeStyle = INK[k]; x.lineWidth = 2; x.lineJoin = 'round'; x.beginPath(); for (let q = 0; q <= 420; q++) { const t = a + (b - a) * q / 420; x.lineTo(X(t), y + 2 + clampY(f(t)) * (H - 4)); } x.stroke(); const cx = X(cur.t), cy = y + 2 + clampY(f(cur.t)) * (H - 4); x.fillStyle = '#fff'; x.beginPath(); x.arc(cx, cy, 5.5, 0, 7); x.fill(); x.fillStyle = INK[k]; x.beginPath(); x.arc(cx, cy, 4, 0, 7); x.fill(); });
   x.strokeStyle = '#1d2628'; x.lineWidth = 1; x.beginPath(); x.moveTo(X(cur.t), top - 5); x.lineTo(X(cur.t), bot); x.stroke(); x.fillStyle = '#56656a'; const st = [1, 2, 5, 10, 20, 30, 60].find((q) => X(a + q) - X(a) >= 46) || 60; for (let t = Math.ceil(a / st) * st; t <= b + .01; t += st) { const px = X(t); x.textAlign = px > R0 - 16 ? 'right' : px < L0 + 14 ? 'left' : 'center'; x.fillText(C.fmtT(t), Math.min(px, R0), h - (small ? 6 : 8)); } x.textAlign = 'left'; if (!small) x.fillText('时:分', 16, h - 8);
 }
