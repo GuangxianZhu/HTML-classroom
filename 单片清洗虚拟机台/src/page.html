@@ -11,7 +11,7 @@
   <h1>单片清洗虚拟机台</h1>
   <p>为什么洗、怎么洗、要做到什么、程序怎么做到</p>
 </header>
-<nav id="tabs"><a href="#1">1 为什么洗</a><a href="#2">2 流程</a><a href="#3">3 要求</a><a href="#4">4 换水</a><a href="#5">5 整片</a><a href="#6">6 验证台</a></nav>
+<nav id="tabs"><a href="#1">1 为什么</a><a href="#2">2 流程</a><a href="#3">3 要求</a><a href="#4">4 换水</a><a href="#5">5 整片</a><a href="#6">6 验证</a><a href="#7">7 出事</a></nav>
 <div id="edited" hidden>你改过数字，全页按新数字算。<button id="reset">恢复原样</button></div>
 
 <main>
@@ -254,7 +254,7 @@
   <p>最该留意的是“背面水一直开”：正面的时序全对，<b>一条报警都不响</b>，两只罐却都被冲稀了。</p>
   <details><summary>报警表</summary><div class="scroll"><table class="nums" id="w-alarms"></table></div></details>
   <details><summary>点表：一共 <span id="w-ion"></span> 点</summary><div class="scroll"><table class="nums" id="w-io"></table></div><p class="note">“灭”那一栏写的也是断电时的位置。</p></details>
-  <p class="note">罐的大小、温度、加热功率都是虚构的。算法假设罐里一搅就匀。急停、门锁、气体报警、断电，留到后面的阶段。</p>
+  <p class="note">罐的大小、温度、加热功率都是虚构的。算法假设罐里一搅就匀。急停、开门、气体报警、断电，在<a href="#7">第 7 章</a>。</p>
 </section>
 <section id="c6">
   <h2>自己写时序表，机器照着做</h2>
@@ -310,6 +310,73 @@
     <li>供液罐的加热、补液，还有一直在看的报警，不用写进表里。</li>
     <li>要求里的数字都是虚构设备的。换上真参数以前，结论只能用来比较写法，不能直接用到真机。</li>
   </ul></details>
+</section>
+<section id="c7">
+  <h2>每一步都可能坏，先想好怎么停</h2>
+  <p>第 4、5 章的故障，从一开始就坏着。真机是<b>跑到一半才坏</b>。同样是按急停，等片子的时候按，和喷氢氟酸的时候按，要做的事不一样。</p>
+  <h3>三道防线，一道比一道聪明，也一道比一道容易出错</h3>
+  <div class="cards">
+    <div><b>1 硬件回路</b><p>急停、门、断电、IPA 气体。不经过程序，直接切断。</p><small>程序死机了也管用。它只会停，不会救片子。</small></div>
+    <div><b>2 联锁</b><p>程序想动一个输出，先查条件。条件不够，命令送不出去。</p><small>程序写错了，靠它不出事。一共 18 条，在下面的表里。</small></div>
+    <div><b>3 应对</b><p>异常出现以后，看现在走到哪个阶段，查表决定：全停，换成水，还是走完再停。</p><small>能救片子的只有这一道。</small></div>
+  </div>
+
+  <h2><span id="s-n"></span> 种情况，一格一种</h2>
+  <p><span id="s-nf"></span> 种故障 × <span id="s-nc"></span> 步，每一格都真的跑了一遍，裁判看真实的液体和转速来打分。<b>点一格，看它怎么停下来。</b></p>
+  <p id="s-total"></p>
+  <canvas id="s-matrix" class="fig" role="img" aria-label="故障矩阵：一行一种故障，一列一步，每格是结局"></canvas>
+  <ul id="s-legend"></ul>
+  <p class="note">底线：人、排气、排水、回收罐的要求，还有报警要按时响。片子保不住不算破底线，先保人和设备，再保药液，最后才是片子。</p>
+
+  <h3>先看这几个</h3>
+  <div id="s-chips" class="chips"></div>
+  <div class="walk">
+    <div class="see">
+      <div id="s-bad"></div>
+      <canvas id="s-chamber" class="fig" role="img" aria-label="处理腔剖面，坏的那一刻前后"></canvas>
+      <div id="s-stat"></div><div id="s-now"></div>
+      <div class="bar"><button id="s-prev" aria-label="上一件事">◀</button><button id="s-play">▶ 播放</button><button id="s-next" aria-label="下一件事">▶</button><select id="s-speed" aria-label="播放速度"><option value="0.5">慢 2 倍</option><option value="1" selected>原速</option><option value="4">4 倍</option></select><output id="s-clock"></output></div>
+      <input id="s-scrub" type="range" min="0" step="0.05" value="0" aria-label="时间">
+    </div>
+    <div class="say">
+      <div id="s-see"></div>
+      <div id="s-sum"></div>
+      <h3>时序图 <span class="seg" id="s-zoom"><button data-z="0" class="on">整片</button><button data-z="1">前后 6 秒</button></span> <button id="s-hit">回到坏的那一刻</button></h3>
+      <canvas id="s-lanes" class="fig touch" role="img" aria-label="时序图，红虚线是坏的那一刻"></canvas>
+    </div>
+  </div>
+  <details><summary>事情发生的先后</summary><ol id="s-log"></ol></details>
+
+  <h3>自己选哪里坏、什么时候坏</h3>
+  <div class="try" id="s-try">
+    <label style="margin-top:0">坏什么<select id="s-fault"></select></label>
+    <label>坏在哪一步<select id="s-col"></select></label>
+    <label><output id="s-atv" style="margin:0"></output>坏<input id="s-at" type="range" min="0" max="20" step="0.1"></label>
+    <label>同时再坏一样<select id="s-f2"></select></label>
+    <label>程序怎么写<select id="s-way"></select></label>
+    <p id="s-wayst"></p>
+    <div class="btns"><button id="s-all" class="main">▶ 全部重跑</button><button id="s-row">只重跑这一种故障</button></div>
+    <p id="s-run" role="status"></p>
+    <p class="note">上面的矩阵是提前跑好放进网页的。想自己验证，或者换一种写法，就在这里重跑。全部重跑，电脑要几分钟，手机更久，跑的时候别锁屏。</p>
+  </div>
+
+  <h2>应对表：什么阶段出事，做什么</h2>
+  <p>控制程序就是照着这张表执行的，<b>没有一格是空的</b>。</p>
+  <div class="scroll"><table class="nums" id="s-events"></table></div>
+  <ul id="s-acts"></ul>
+
+  <h2>联锁表</h2>
+  <p>绿灯是条件满足，跟着上面的时间走。“一直查”的，条件一没了就关；“动手前查”的，只在动作那一刻看。</p>
+  <div class="scroll"><table class="nums" id="s-ilk"></table></div>
+  <p class="note">第 4、5、6 章没有装这些联锁，这样才看得清写错的后果。</p>
+
+  <h2>两样一起坏</h2>
+  <p id="s-pairs"></p>
+  <p>这些都是机械真的卡死了：阀卡在回收又断电，弹簧推不动它；主轴停不下来又按急停，程序也没有办法。要靠硬件补，比如再串一只关断阀，或者加机械刹车。<span class="tag 推断">推断</span></p>
+  <details><summary>哪几对</summary><div class="scroll" id="s-pbad"></div></details>
+
+  <details><summary>这一章新加的报警（全部 <span id="s-aln"></span> 条，前面的在第 5 章）</summary><div class="scroll"><table class="nums" id="s-alarms"></table></div></details>
+  <p class="note">急停和门按“先受控减速，再断电”算；断电时控制器靠备用电源活着；抽风机归厂务，不跟着断。这三条都是<span class="tag 假设">假设</span>。控制器自己死机、传感器慢慢漂移还没做。真机的安全回路要按安全标准单独设计和验证，这里只用来检查思路有没有漏。</p>
 </section>
 </main>
 <script type="module">/*JS*/</script>

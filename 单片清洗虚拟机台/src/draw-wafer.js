@@ -5,10 +5,10 @@ import { recAt } from './run.js';
 
 const RED = '#b3261e', HOT = '#c2410c', GREY = '#d5dce3', cl = (x, a, b) => Math.max(a, Math.min(b, x));
 export const DCOL = { sc1Rec: '#7a35ad', baseWaste: '#cbb8dc', dhfRec: '#c4491f', acidWaste: '#f0b8a2', waterDrain: '#2f7fc8', orgWaste: '#12805e' }, DINK = { baseWaste: INK, acidWaste: INK };
-const SHORT = { place: '等片', clamp: '夹紧', ready: '准备', chem: '开药液', chead: '头段', main: '主段', tail: '收尾', hold: '保湿', reroute: '改道', water: '开水', head: '水头段', ring1: '降环', ring2: '降环', rinse: '水洗', prep: '换路', wait: '等人', ipaopen: '开 IPA', ipa: 'IPA', dry1: '低速甩', dry2: '高速甩', stop: '停', down: '降环', release: '松爪', done: '取片' };
+const SHORT = { place: '等片', clamp: '夹紧', ready: '准备', chem: '开药液', chead: '头段', main: '主段', tail: '收尾', hold: '保湿', reroute: '改道', water: '开水', head: '水头段', ring1: '降环', ring2: '降环', rinse: '水洗', prep: '换路', wait: '等人', ipaopen: '开 IPA', ipa: 'IPA', dry1: '低速甩', dry2: '高速甩', stop: '停', down: '降环', release: '松爪', done: '取片', safe: '全停' };
 
 export function waferChamber(cv, run, t, a) {
-  chamber(cv, run.sim, t, a); const g = cv.getContext('2d'), r = recAt(run, t), x = r.x, f = run.fault, lab = (s, X, Y, al = 'left') => text(g, s, X, Y, { a: al, b: 1, s: 13, c: RED, halo: '#fff' }), ring = (X, Y, q) => { g.strokeStyle = RED; g.lineWidth = 2.6; g.beginPath(); g.arc(X, Y, q, 0, 7); g.stroke(); };
+  chamber(cv, run.sim, t, a); const g = cv.getContext('2d'), r = recAt(run, t), x = r.x, f = run.hit != null && t < run.hit ? 'none' : run.ids?.length > 1 ? run.ids.find((k) => /Stuck|valve|lsLie/.test(k)) || run.fault : run.fault, lab = (s, X, Y, al = 'left') => text(g, s, X, Y, { a: al, b: 1, s: 13, c: RED, halo: '#fff' }), ring = (X, Y, q) => { g.strokeStyle = RED; g.lineWidth = 2.6; g.beginPath(); g.arc(X, Y, q, 0, 7); g.stroke(); };
   if ((/valveStuck|lsLie/.test(f) && !r.O.Y_DV && x.dv > .5) || (f === 'recStuck' && r.O.Y_DV)) { ring(332, 262, 14); lab('卡住', 350, 250); }
   if (f === 'valveSlow' && !r.O.Y_DV && x.dv > .001) { ring(332, 262, 14); lab('走得慢', 350, 250); }
   if (f === 'dhfStuck' && !r.O.Y_DA && x.da > .5) { ring(200, 262, 14); lab('卡住', 218, 250); }
@@ -57,12 +57,13 @@ export function waferLanes(cv, run, t, z) {
     const box = (r, c, label, ink = '#fff') => { const a = Math.max(W_LX, X(r.a)), b = Math.min(W - 6, X(r.b)), w = b - a; if (w <= 0) return; g.fillStyle = c; g.fillRect(a, y, Math.max(1, w - .8), h); g.font = '600 12px system-ui'; if (label && w > g.measureText(label).width + 5) text(g, label, a + w / 2, y + h / 2 + .5, { b: 1, c: ink }); };
     if (k === 'rpm') { const m = 2150; g.beginPath(); run.rec.forEach((r, j) => { if (r.t >= t0 && r.t <= t1 && (z || j % 4 === 0)) g.lineTo(X(r.t), y + h - 1.5 - r.x.rpm / m * (h - 3)); }); g.strokeStyle = '#33475b'; g.lineWidth = 1.8; g.stroke(); return; }
     runs(k).forEach((r, j) => {
-      if (k === 'step') box(r, /hold|reroute|wait/.test(r.v) ? HOT : j % 2 ? '#7a8896' : '#5b6875', SHORT[r.v]); else if (MEDS.includes(k)) { if (r.v) box(r, COL[k], MED_NAME[k]); } else if (k === 'back') { if (r.v) box(r, r.v === 'w' ? COL.water : GREY, r.v === 'w' ? '水' : '氮气', r.v === 'w' ? '#fff' : INK); } else if (k === 'sb') { if (r.v) box(r, COL[r.v], z ? '吸' : ''); }
+      if (k === 'step') box(r, r.v === 'safe' ? RED : /hold|reroute|wait/.test(r.v) ? HOT : j % 2 ? '#7a8896' : '#5b6875', SHORT[r.v]); else if (MEDS.includes(k)) { if (r.v) box(r, COL[k], MED_NAME[k]); } else if (k === 'back') { if (r.v) box(r, r.v === 'w' ? COL.water : GREY, r.v === 'w' ? '水' : '氮气', r.v === 'w' ? '#fff' : INK); } else if (k === 'sb') { if (r.v) box(r, COL[r.v], z ? '吸' : ''); }
       else if (k === 'gap' || k === 'ex') box(r, GAP[r.v][1], z || r.v !== 'mv' ? GAP[r.v][0] : ''); else if (k === 'dv' || k === 'da') box(r, r.v === 1 ? '#1f2d3a' : r.v ? '#8793a0' : GREY, r.v === 1 ? '回收' : r.v ? (z ? '走' : '') : '排废', r.v ? '#fff' : INK);
       else if (k === 'a1' || k === 'a2') box(r, r.v === 1 ? '#33475b' : r.v ? '#8793a0' : GREY, r.v === 1 ? '在中心' : r.v ? '' : '在外面', r.v ? '#fff' : INK); else if (k === 'alm') { if (r.v) box(r, RED, r.v); } else if (k === 'dest' && r.v) box(r, r.v === 'spill' ? RED : DCOL[r.v], r.v === 'spill' ? '溅出' : DEST_NAME[r.v], DINK[r.v] || '#fff');
     });
   });
   const s = z ? 2 : 20; for (let k = Math.ceil(t0 / s) * s; k <= t1; k += s) if (X(k) < W - 10 && (X(k) > W_LX + 6 || !z)) text(g, `${k}`, X(k), end + 11, { c: SUB }); text(g, '秒', W_LX - 5, end + 11, { a: 'right', c: SUB });
+  if (run.hit != null && run.ids.length && run.hit >= t0 && run.hit <= t1) { g.setLineDash([4, 3]); g.strokeStyle = RED; g.lineWidth = 1.6; g.beginPath(); g.moveTo(X(run.hit), 2); g.lineTo(X(run.hit), end + 4); g.stroke(); g.setLineDash([]); const q = Math.min(W - 36, X(run.hit)); g.fillStyle = '#fff'; g.fillRect(q - 26, end + 4, 52, 14); text(g, '这里坏了', q, end + 11, { b: 1, c: RED }); }
   g.strokeStyle = HOT; g.lineWidth = 2; g.beginPath(); g.moveTo(X(t), 2); g.lineTo(X(t), end); g.stroke();
 }
 

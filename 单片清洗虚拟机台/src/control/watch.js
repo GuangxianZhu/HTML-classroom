@@ -11,11 +11,12 @@ export function makeWatch(P, O, mid = false) {
   const v = (k) => P[k].v, dt = v('scan'), ge = (a, b) => a >= b - 1e-9, tm = { dv: 0, da: 0, rec: 0, water: 0, flow: 0, rpm: 0, tank: 0, Y_RB: 0, Y_RA: 0, Y_RW: 0, Y_RO: 0, Y_A1: 0, Y_A2: 0, Y_EB: 0, Y_EA: 0, Y_EO: 0 };
   const open = { sc1: 9, dhf: 0, water: 0, ipa: 0 }, seen = { sc1: mid, dhf: false, water: false, ipa: false }; let ref = O.A_RPM;
   const at = (I, b) => I[b.wst] && !I[b.rec];                              // 只有排废位亮，才算到位
-  const ringOk = (I, r) => (O[r] ? I[RING[r][0] + '_UP'] : I[RING[r][0] + '_DN']);
+  const ringOk = (I, r) => { const u = I[RING[r][0] + '_UP'], d = I[RING[r][0] + '_DN']; return O[r] ? u && !d : d && !u; };
   const tankOk = (I) => Math.abs(I.T_TK1 - v('sc1.temp')) <= v('sc1.tempTol') && I.L_TK1 >= v('tank.low') && I.L_TK2 >= v('tank.low');
   const rpmOk = (I) => Math.abs(I.N_RPM - O.A_RPM) <= O.A_RPM * v('lim.rpm') / 100;
   return {
-    tm, open, seen, at, ringOk, tankOk, rpmOk, ringsOk: (I) => Object.keys(RING).every((r) => ringOk(I, r)),
+    save: () => [tm, open, seen, [ref]], load(k) { [tm, open, seen].forEach((o, i) => Object.assign(o, k[i])); [ref] = k.at(-1); },
+    LQ, tm, open, seen, at, ringOk, tankOk, rpmOk, ringsOk: (I) => Object.keys(RING).every((r) => ringOk(I, r)),
     scan(I, raise) {
       if (I.X_DV_WST && I.X_DV_REC) raise('ALM-002', 'X_DV_WST');
       for (const k of ['sc1', 'dhf']) { const c = BK[k]; if (!O[c.dv]) { tm[c.tm] = at(I, c) ? 0 : tm[c.tm] + dt; if (ge(tm[c.tm], v('lim.valve'))) raise(c.alm, c.wst); } else tm[c.tm] = 0; }
@@ -27,6 +28,7 @@ export function makeWatch(P, O, mid = false) {
       for (const r in RING) { tm[r] = ringOk(I, r) ? 0 : tm[r] + dt; if (ge(tm[r], v('lim.ring'))) raise('ALM-006', RING[r][0] + (O[r] ? '_UP' : '_DN')); }
       for (const y of ['Y_A1', 'Y_A2']) { const x = y.replace('Y', 'X'); tm[y] = O[y] !== +I[x + '_IN'] || O[y] === +I[x + '_OUT'] ? tm[y] + dt : 0; if (ge(tm[y], v('lim.arm'))) raise('ALM-012', x + '_IN'); }
       for (const y of ['Y_EB', 'Y_EA', 'Y_EO']) { const x = y.replace('Y', 'X') + (O[y] ? '_OP' : '_CL'); tm[y] = I[x] ? 0 : tm[y] + dt; if (ge(tm[y], v('lim.exh'))) raise('ALM-009', x); }
+      O.Y_UNL = I.X_ZERO && O.Y_UCL ? 1 : 0;                                 // 门锁：主轴停稳、爪松开了，才放开
       // 供液罐自己管自己：加热、补液
       if (I.T_TK1 < v('sc1.temp') - v('tank.hys')) O.Y_H1 = 1; else if (I.T_TK1 >= v('sc1.temp')) O.Y_H1 = 0;
       for (const [y, l] of [['Y_F1', 'L_TK1'], ['Y_F2', 'L_TK2']]) if (I[l] < v('tank.fill')) O[y] = 1; else if (I[l] >= v('tank.vol')) O[y] = 0;
