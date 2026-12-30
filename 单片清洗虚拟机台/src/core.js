@@ -1,5 +1,6 @@
 // 从 参数.json + 配方.json 算出整片流程的每一刻。浏览器和 Node 通用，不碰画面。
 // 这是“照流程理想地走一遍”，没有控制器、没有故障。阶段 2 起由控制器和虚拟设备代替。
+import { omega, area, filmAt, filmVol, thin, swap, cleanTime } from './film.js';
 export const MEDS = ['sc1', 'water', 'dhf', 'ipa'];
 export const MED_NAME = { sc1: 'SC1', water: '纯水', dhf: 'DHF', ipa: 'IPA' };
 export const RINGS = ['base', 'acid', 'water', 'org'];               // 从里到外
@@ -7,28 +8,6 @@ export const RING_NAME = { base: '碱环', acid: '酸环', water: '水环', org:
 export const EXH_NAME = { base: '碱排气', acid: '酸排气', org: '有机排气' };
 export const DEST_NAME = { sc1Rec: 'SC1 回收', baseWaste: '碱排废', dhfRec: 'DHF 回收', acidWaste: '酸排废', waterDrain: '水排放', orgWaste: '有机排废' };
 export const DT = 0.05;
-
-const nu = (P, med) => (med === 'ipa' ? P['ipa.nu'].v : P['water.nu'].v) * 1e-6;
-const omega = (rpm) => rpm * 2 * Math.PI / 60;
-const area = (P) => Math.PI * (P['wafer.d'].v / 2000) ** 2;
-
-// 液体一直流时的液膜厚度（米）：离心力往外拉 = 黏性往回拖。r 是离中心的距离（米）
-export function filmAt(P, med, rpm, lpm, r) {
-  return Math.cbrt(3 * nu(P, med) * (lpm / 60000) / (2 * Math.PI * r * r * omega(rpm) ** 2));
-}
-// 整片液膜的体积（mL）= 上式在整片上积分
-export function filmVol(P, med, rpm, lpm) {
-  if (!rpm || !lpm) return 0;
-  const R = P['wafer.d'].v / 2000, C = Math.cbrt(3 * nu(P, med) * (lpm / 60000) / (2 * Math.PI * omega(rpm) ** 2));
-  return 2 * Math.PI * C * 0.75 * R ** (4 / 3) * 1e6;
-}
-// 停液之后液膜变薄（米）：h0 是停的那一刻的厚度
-export function thin(P, med, rpm, h0, t) {
-  return h0 / Math.sqrt(1 + 4 * omega(rpm) ** 2 * h0 * h0 * t / (3 * nu(P, med)));
-}
-// 换一遍液膜要几秒；剩下 pct% 要几秒
-export const swap = (P, med, rpm, lpm) => filmVol(P, med, rpm, lpm) / (lpm / 60 * 1000);
-export const cleanTime = (P, med, rpm, lpm, pct) => swap(P, med, rpm, lpm) * Math.log(100 / pct);
 
 const inSet = (ring) => { const i = RINGS.indexOf(ring); return RINGS.map((_, k) => (i >= 0 && k >= i ? 1 : 0)); };
 

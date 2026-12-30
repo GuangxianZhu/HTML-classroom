@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>单片清洗虚拟机台 · 为什么洗、怎么洗、要做到什么</title>
+<title>单片清洗虚拟机台 · 从工艺到控制程序</title>
 <style>/*CSS*/</style>
 </head>
 <body>
 <header>
   <h1>单片清洗虚拟机台</h1>
-  <p>阶段 1：为什么洗、怎么洗、要做到什么</p>
+  <p>为什么洗、怎么洗、要做到什么、程序怎么做到</p>
 </header>
-<nav id="tabs"><a href="#1">1 为什么洗</a><a href="#2">2 一片的流程</a><a href="#3">3 要求表</a></nav>
+<nav id="tabs"><a href="#1">1 为什么洗</a><a href="#2">2 一片的流程</a><a href="#3">3 要求表</a><a href="#4">4 一个动作</a></nav>
 <div id="edited" hidden>你改过数字，全页按新数字算。<button id="reset">恢复原样</button></div>
 
 <main>
@@ -77,7 +77,7 @@
   </div>
   <h3>时序图 <span class="seg" id="zoom"><button data-z="0" class="on">整片</button><button data-z="1">前后 6 秒</button></span></h3>
   <canvas id="lanes" class="fig touch" role="img" aria-label="喷液、转速、挡液环、切换阀、排气的时序"></canvas>
-  <p class="note">在图上按住拖动，也能换时间。“前后 6 秒”能看清谁先动、谁后动。这里是照流程理想走一遍，还没有控制程序，也没有故障。</p>
+  <p class="note">在图上按住拖动，也能换时间。“前后 6 秒”能看清谁先动、谁后动。这里是照流程理想走一遍，动作都准时完成。带控制程序和故障的在<a href="#4">第 4 章</a>。</p>
 
   <h2>水洗头段，为什么是 {{step.rinse1head.sec}} 秒</h2>
   <canvas id="left" class="fig touch" role="img" aria-label="开水后片上剩余 SC1 的百分比随时间下降"></canvas>
@@ -118,6 +118,74 @@
   <h2>资料出处</h2>
   <ul id="sources"></ul>
   <p class="note">全部是虚构设备和公开资料，不能当真机的配方、设定值或操作规程用。洗净效果要靠真机实验，这里只做示意。</p>
+</section>
+
+<section id="c4">
+  <h2>换水那几秒，交给程序来做</h2>
+  <p>只看一个动作：<b>SC1 冲完，换成水</b>。前面是照流程理想走一遍，这里的阀会慢、会卡，水也可能不来。</p>
+  <div class="trio">
+    <div><b>控制程序</b><span>发命令，看传感器</span></div>
+    <div class="io"><span>命令 →</span><span>← 反馈</span></div>
+    <div><b>虚拟设备</b><span>真实的阀、水和片子</span></div>
+    <div class="ref"><b>裁判</b><span>直接看虚拟设备里真实的液体，对照要求表打分</span></div>
+  </div>
+  <p class="key">程序看不到真实情况，只能靠传感器猜。所以规矩是：<b>等到上一步的回信，才做下一步</b>。</p>
+
+  <h3>选一个场景</h3>
+  <div id="a-chips" class="chips"></div>
+  <div class="walk">
+    <div class="see">
+      <canvas id="a-chamber" class="fig" role="img" aria-label="处理腔剖面，跟着控制程序走"></canvas>
+      <div id="a-stat"></div>
+      <div class="bar"><button id="a-prev" aria-label="上一件事">◀</button><button id="a-play">▶ 播放</button><button id="a-next" aria-label="下一件事">▶</button><select id="a-speed" aria-label="播放速度"><option value="0.25">慢 4 倍</option><option value="0.5" selected>慢 2 倍</option><option value="1">原速</option></select><output id="a-clock"></output></div>
+      <input id="a-scrub" type="range" min="0" step="0.05" value="0" aria-label="时间">
+    </div>
+    <div class="say">
+      <div id="a-see"></div>
+      <div id="a-sum"></div>
+      <h3>时序图</h3>
+      <canvas id="a-lanes" class="fig touch" role="img" aria-label="命令、反馈和真实情况的时序"></canvas>
+      <p class="note">竖着的橙色箭头是“谁引起谁”：从回信那一行，指到被它带动的那一行。虚线是设定值。按住图拖动能换时间。</p>
+    </div>
+  </div>
+
+  <h3>自己改时序，自己弄坏它</h3>
+  <div class="try" id="a-try">
+    <label>水洗头段 <output id="a-headv"></output><input id="a-head" type="range" min="0" max="5" step="0.5"></label>
+    <div id="a-opts"></div>
+    <label>故障<select id="a-fault"></select></label>
+  </div>
+
+  <h3>裁判怎么说</h3>
+  <div id="a-judge"></div>
+
+  <h3>事情发生的先后</h3>
+  <ol id="a-log"></ol>
+
+  <h2>同一刻，九层各是什么样</h2>
+  <p>上面的时间走到哪，这里就显示哪一刻。漏掉一层，就是需求漏洞。</p>
+  <div id="a-layers"></div>
+
+  <h2>阀卡住以后，为什么这样救</h2>
+  <p>水不能开，因为回收那条路还通着。片子又不能干，所以先让 SC1 继续流。甩出来的是没掺水的 SC1，进回收罐没关系。</p>
+  <p>但 SC1 一直冲也会洗过头。等 {{rescue.hold}} 秒，阀还不动，就给水换条路：</p>
+  <div class="scroll"><table>
+    <tr><th>往哪改道</th><th>行不行</th><th>为什么</th></tr>
+    <tr><td>酸排废</td><td><span class="ok">✓ 走这里</span></td><td>只降碱环，一步就到，最快。约 <span id="a-acid"></span> mL 的 SC1 会进酸管，后面有大量水跟着冲</td></tr>
+    <tr><td>水排放</td><td><span class="no">✕</span></td><td>药液进普通废水，后面处理不了</td></tr>
+    <tr><td>有机排废</td><td><span class="no">✕</span></td><td>双氧水碰上 IPA，有起火的危险</td></tr>
+  </table></div>
+  <p>酸管里进过氨，碰到残留的氢氟酸会生成盐。所以救完以后<b>停在水洗，等人决定</b>：先把酸管冲干净，再判断片子还能不能往下走。<span class="tag 推断">推断</span></p>
+  <p class="note">如果 DHF 那边的阀也不在排废位，这条路也不能走，程序会一直用 SC1 保湿等人。两处同时坏的情况，后面的阶段再细做。</p>
+
+  <h2><span id="a-count"></span> 个场景一次跑完</h2>
+  <p id="a-match"></p>
+  <div class="scroll"><table class="nums" id="a-all"></table></div>
+  <p>“不看到位，但阀正常”是全过的。<b>光跑正常流程，查不出这种毛病</b>，所以每条联锁都要配一个故障场景。</p>
+
+  <details><summary>报警表</summary><div class="scroll"><table class="nums" id="a-alarms"></table></div></details>
+  <details><summary>点表：程序和设备之间只有这些</summary><div class="scroll"><table class="nums" id="a-io"></table></div><p class="note">DO 是开关量输出，DI 是开关量输入，AO 和 AI 是模拟量。“灭”那一栏写的也是断电时的位置。</p></details>
+  <p class="note">点名、秒数、流量都是虚构的。阀没完全走到排废位之前，一律按还在往回收漏来算，比真机严。</p>
 </section>
 </main>
 <script type="module">/*JS*/</script>

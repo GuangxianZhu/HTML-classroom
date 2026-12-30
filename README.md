@@ -83,9 +83,9 @@
 
 <a href="https://guangxianzhu.github.io/HTML-classroom/%E5%9C%86%E7%94%B2%E5%8F%98%E5%BD%A2%E6%9C%BA%E5%99%A8%E4%BA%BA/index.html"><img src="docs/previews/o35.webp" width="360" alt="圆甲 O-35 在扫地机器人和机甲之间来回变形"></a>
 
-### [单片清洗虚拟机台：为什么洗、怎么洗、要做到什么](https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/)
+### [单片清洗虚拟机台：从工艺到控制程序](https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/)
 
-跟着一片晶圆走完 SC1、水洗、氢氟酸、水洗、IPA、甩干共 15 步，看每一毫升液体进了哪根管。拖时序图看谁先动、谁后动，自己调水洗时间，26 条要求会跟着变绿或变红。这是阶段 1，后面会加控制程序和故障 · [源码和说明](%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/)
+跟着一片晶圆走完 SC1、水洗、氢氟酸、水洗、IPA、甩干共 15 步，看每一毫升液体进了哪根管。拖时序图看谁先动、谁后动，自己调水洗时间，要求表会跟着变绿或变红。第 4 章把“SC1 换水”这几秒交给控制程序，让阀卡住、开关骗人、水不来，看程序拦不拦得住 · [源码和说明](%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/)
 
 <a href="https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/"><img src="docs/previews/clean-tool.webp" width="360" alt="单片清洗处理腔剖面：四道挡液环、切换阀、六条排液管和三路排气"></a>
 

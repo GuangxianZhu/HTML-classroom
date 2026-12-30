@@ -1,0 +1,20 @@
+{
+  "_说明": "控制器和虚拟设备之间只有这张表。DO / DI 是开关量输出 / 输入，AO / AI 是模拟量输出 / 输入。名字是虚构的，只列这个动作用到的点。",
+  "points": [
+    { "tag": "Y_SC1", "k": "DO", "name": "SC1 喷嘴阀", "on": "开", "off": "断电关" },
+    { "tag": "Y_WTR", "k": "DO", "name": "水喷嘴阀", "on": "开", "off": "断电关" },
+    { "tag": "Y_DV", "k": "DO", "name": "SC1 切换阀", "on": "转到回收", "off": "弹回排废" },
+    { "tag": "Y_RB", "k": "DO", "name": "碱环升降", "on": "升", "off": "降" },
+    { "tag": "Y_RA", "k": "DO", "name": "酸环升降", "on": "升", "off": "降" },
+    { "tag": "A_RPM", "k": "AO", "name": "主轴转速设定", "on": "转/分" },
+    { "tag": "A_WTR", "k": "AO", "name": "水流量设定", "on": "L/min" },
+    { "tag": "X_DV_REC", "k": "DI", "name": "切换阀在回收位", "on": "到位" },
+    { "tag": "X_DV_WST", "k": "DI", "name": "切换阀在排废位", "on": "到位" },
+    { "tag": "X_DA_WST", "k": "DI", "name": "DHF 切换阀在排废位", "on": "到位" },
+    { "tag": "X_RB_DN", "k": "DI", "name": "碱环在低位", "on": "到位" },
+    { "tag": "X_RA_UP", "k": "DI", "name": "酸环在高位", "on": "到位" },
+    { "tag": "X_RA_DN", "k": "DI", "name": "酸环在低位", "on": "到位" },
+    { "tag": "F_WTR", "k": "AI", "name": "水流量", "on": "L/min" },
+    { "tag": "N_RPM", "k": "AI", "name": "主轴转速", "on": "转/分" }
+  ]
+}

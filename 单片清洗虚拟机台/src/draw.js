@@ -1,8 +1,9 @@
 // 全部画面。每个函数只看传进来的 sim 和 t，自己不存状态；a 是动画用的秒数（飞沫、转动），暂停时不变
-import { MEDS, MED_NAME, RINGS, DEST_NAME, EXH_NAME, stateAt, filmAt, thin, swap } from './core.js';
+import { MEDS, MED_NAME, RINGS, DEST_NAME, EXH_NAME, stateAt } from './core.js';
+import { filmAt, thin, swap } from './film.js';
 
 export const COL = { sc1: '#8a3fc0', water: '#2f8fe0', dhf: '#d9562b', ipa: '#12936a' };
-const INK = '#1c2733', SUB = '#5b6875', LINE = '#c9d1d9', FONT = 'system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
+export const INK = '#1c2733', SUB = '#5b6875', LINE = '#c9d1d9', FONT = 'system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const blend = (fr, a = 1) => { const c = [0, 0, 0]; let s = 0; for (const m of MEDS) { const w = fr[m] || 0, k = rgb(COL[m]); s += w; for (let i = 0; i < 3; i++) c[i] += k[i] * w; } return s ? `rgba(${c.map((x) => Math.round(x / s)).join(',')},${a})` : `rgba(120,140,160,${a})`; };
 const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -15,8 +16,8 @@ export function begin(cv, W, H) {
   if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; cv.style.aspectRatio = `${W}/${H}`; }
   const g = cv.getContext('2d'); g.setTransform(pw / W, 0, 0, pw / W, 0, 0); g.clearRect(0, 0, W, H); g.lineJoin = g.lineCap = 'round'; return g;
 }
-const text = (g, s, x, y, o = {}) => { g.font = `${o.b ? 600 : 400} ${o.s || 12}px ${FONT}`; g.textAlign = o.a || 'center'; g.textBaseline = 'middle'; if (o.halo) { g.lineWidth = 3; g.strokeStyle = o.halo; g.strokeText(s, x, y); } g.fillStyle = o.c || INK; g.fillText(s, x, y); };
-const rr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+export const text = (g, s, x, y, o = {}) => { g.font = `${o.b ? 600 : 400} ${o.s || 12}px ${FONT}`; g.textAlign = o.a || 'center'; g.textBaseline = 'middle'; if (o.halo) { g.lineWidth = 3; g.strokeStyle = o.halo; g.strokeText(s, x, y); } g.fillStyle = o.c || INK; g.fillText(s, x, y); };
+export const rr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
 const steel = (g, x0, y0, x1, y1) => { const q = g.createLinearGradient(x0, y0, x1, y1); [[0, '#8f9aa5'], [.25, '#e9eef2'], [.5, '#b3bcc5'], [.75, '#dfe5ea'], [1, '#7d8893']].forEach(([k, c]) => q.addColorStop(k, c)); return q; };
 
 const CX = 170, WY = 112, RW = 70, RAD = (k) => 84 + 13 * k, TR = (k) => 77 + 13 * k;
@@ -60,9 +61,9 @@ export function chamber(cv, sim, t, a) {
   // 两支手臂
   const armOf = (side, pos, on, label, second) =>   // 一支手臂两个喷嘴，两种液体不共用
     { const c = side < 0 ? 31 : 309, n = CX + side * (5 + (1 - pos) * 96); g.fillStyle = steel(g, c - 5, 0, c + 5, 0); g.fillRect(c - 5, 56, 10, 166); g.strokeStyle = '#66727e'; g.lineWidth = 8; g.beginPath(); g.moveTo(c, 56); g.lineTo(n, 56); g.stroke(); g.strokeStyle = '#d3dbe2'; g.lineWidth = 5; g.stroke(); for (const z of [n, n + side * 10]) { g.beginPath(); g.moveTo(z - 4, 58); g.lineTo(z + 4, 58); g.lineTo(z + 2, 75); g.lineTo(z - 2, 75); g.closePath(); g.fillStyle = '#4a5561'; g.fill(); } if (on) { const z = n + (second ? side * 10 : 0); g.strokeStyle = on; g.lineWidth = 3.2; g.beginPath(); g.moveTo(z, 75); g.lineTo(z, WY - 5); g.stroke(); } if (label) text(g, label, n + side * 26, 46, { b: 1, halo: '#eef2f5' }); };
-  const dry = s.key.startsWith('dry');
-  armOf(-1, arm(sim, t, (k) => k.med === 'sc1' || k.med === 'dhf'), x.med === 'sc1' || x.med === 'dhf' ? COL[x.med] : null, x.med === 'sc1' || x.med === 'dhf' ? MED_NAME[x.med] : '', x.med === 'dhf');
-  armOf(1, arm(sim, t, (k) => k.med === 'water' || k.med === 'ipa' || k.key.startsWith('dry')), x.med === 'water' || x.med === 'ipa' ? COL[x.med] : dry ? 'rgba(110,130,150,.45)' : null, x.med === 'water' || x.med === 'ipa' ? MED_NAME[x.med] : dry ? '氮气' : '', x.med === 'ipa' || dry);
+  const dry = s.key.startsWith('dry'), on = (m) => (x.on ? x.on[m] : x.med === m);      // x.on：两种液体同时在流（第 4 章换液那一刻）
+  armOf(-1, arm(sim, t, (k) => k.med === 'sc1' || k.med === 'dhf'), on('sc1') ? COL.sc1 : on('dhf') ? COL.dhf : null, on('sc1') ? 'SC1' : on('dhf') ? 'DHF' : '', on('dhf'));
+  armOf(1, arm(sim, t, (k) => k.med === 'water' || k.med === 'ipa' || k.key.startsWith('dry')), on('water') ? COL.water : on('ipa') ? COL.ipa : dry ? 'rgba(110,130,150,.45)' : null, on('water') ? '纯水' : on('ipa') ? 'IPA' : dry ? '氮气' : '', on('ipa') || dry);
   text(g, x.gap === 'down' ? '环全低' : `${{ base: '碱', acid: '酸', water: '水', org: '有机' }[x.gap]}环在接液`, CX, 176, { s: 12, b: 1, halo: '#dde3e9' });
   // 排液管、切换阀、去向
   const BX = { orgWaste: 35, waterDrain: 101, acidWaste: 167, dhfRec: 233, baseWaste: 299, sc1Rec: 365 }, act = x.dest, tube = (pts, on) => { g.beginPath(); pts.forEach(([X, Y], i) => (i ? g.lineTo(X, Y) : g.moveTo(X, Y))); g.strokeStyle = '#7f8b96'; g.lineWidth = 6.5; g.stroke(); g.strokeStyle = on ? blend(x.frac) : '#eef2f5'; g.lineWidth = 4; g.stroke(); if (on) { g.setLineDash([3, 9]); g.lineDashOffset = -a * 40; g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2; g.stroke(); g.setLineDash([]); } };

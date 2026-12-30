@@ -2,18 +2,20 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { simulate, derived, checks, fill, MEDS } from './src/core.js';
+import { runAction, CFG } from './src/run.js';
 const rd = (f) => fs.readFileSync(new URL('./src/' + f, import.meta.url), 'utf8'), js = (f) => JSON.parse(rd('spec/' + f));
-const P = js('参数.json'), R = js('配方.json'), Q = js('要求.json'), KIND = ['资料', '通识', '推断', '假设'];
+const P = js('参数.json'), R = js('配方.json'), Q = js('要求.json'), TT = js('时序.json'), IO = js('点表.json'), V = js('场景.json'), KIND = ['资料', '通识', '推断', '假设'];
 const sim = simulate(P, R), D = derived(sim), C = checks(sim);
 
 // 1. 每个数字都有依据，标“资料”的都有出处
 for (const [k, p] of Object.entries(P)) if (k[0] !== '_') { assert(KIND.includes(p.b), k + ' 没有依据'); if (p.b === '资料') assert(Q.sources[p.src], k + ' 标了资料却没有出处'); }
 for (const s of R.steps) { for (const k of ['rpm', 'flow', 'sec']) assert(KIND.includes(s.b[k]), `${s.name} 的 ${k} 没有依据`); if (Object.values(s.b).includes('资料')) assert(s.src?.length, s.name + ' 没有出处'); (s.src || []).forEach((x) => assert(Q.sources[x], x)); }
-assert(Q.items.length >= 25); Q.items.forEach((r, i) => { assert.equal(r.id, 'REQ-' + String(i + 1).padStart(3, '0')); assert(KIND.includes(r.b) && Q.groups[r.g] && r.why, r.id); (r.src || []).forEach((x) => assert(Q.sources[x], x)); assert(r.live ? C[r.id] : /^阶段 \d/.test(r.later), r.id + ' 没人盯'); if (r.b === '资料') assert(r.src?.length, r.id); });
+assert(Q.items.length >= 25); Q.items.forEach((r, i) => { assert.equal(r.id, 'REQ-' + String(i + 1).padStart(3, '0')); assert(KIND.includes(r.b) && Q.groups[r.g] && r.why, r.id); (r.src || []).forEach((x) => assert(Q.sources[x], x)); assert(r.live ? C[r.id] : r.act || /^阶段 \d/.test(r.later), r.id + ' 没人盯'); if (r.b === '资料') assert(r.src?.length, r.id); });
 
 // 2. 文案里的数字都从 JSON 来：去掉 {{…}} 和白名单之后，不许再有数字
-const allow = /SC[12]|水洗 [12]|REQ-\d+|第 \d 章|阶段 \d|1 公里|前后 6 秒|断 1 秒|1 秒后|大约 \d 秒|\d+ 倍|<[^>]+>|&\w+;/g, words = [];
+const allow = /SC[12]|水洗 [12]|REQ-\d+|第 \d 章|阶段 \d|1 公里|前后 6 秒|断 1 秒|1 秒后|大约 \d 秒|\d+ 倍|<[^>]+>|&\w+;|\b0 (秒|mL)|\d 点输[出入]/g, words = [];
 for (const s of R.steps) words.push(s.do, s.why, s.skip); for (const r of Q.items) words.push(r.req, r.why, r.name); for (const p of Object.values(P)) if (p.why) words.push(['sc1.temp', 'dhf.ratio', 'dhf.ref', 'water.nu', 'ipa.nu', 'water.gamma', 'ipa.gamma'].some((k) => P[k] === p) ? '' : p.why);
+words.push(...TT.opts.flatMap((o) => o.pick.map((p) => p[1])), ...Object.values(TT.alarms).flatMap((k) => [k.name, k.when, k.do]), ...TT.layers.map((l) => l[1]), ...Object.values(V.faults).flatMap((k) => [k.name, k.say]), ...V.tests.flatMap((k) => [k.name, k.see]));
 words.push(...rd('page.html').split('<main>')[1].split('</main>')[0].split('\n').map((l) => l.replace(/<h2>1|>[123] /g, '>')));
 for (const w of words) { fill(w, sim, D); const left = w.replace(/\{\{[^}]+\}\}/g, '').replace(allow, ''); assert(!/\d/.test(left), '写死的数字：' + left.trim()); }
 
@@ -39,6 +41,24 @@ bad('甩干太短', ['REQ-020'], (at) => { at('dry1').sec = 1; at('dry2').sec = 
 bad('SC1 头段太长', ['REQ-026'], (at) => { at('sc1head').sec = 10; });
 { const i = sim.steps.findIndex((s) => s.key === 'rinse1'), s = sim.steps[i]; assert(!sim.S.some((x) => x.step === i && x.t < s.prep && x.gap === 'acid'), '碱环换水环时路过了酸槽'); }
 
-// 5. 打包的页面是不是最新的
-const html = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8'); assert(html.includes(JSON.stringify({ P, R, Q }).replace(/<\/script/gi, '<\\/script')), 'index.html 旧了，先跑 node build.mjs');
-console.log(`PASS ${Q.items.length} 条要求（${Object.keys(C).length} 条现在就查），12 种改错都抓到，液体账差 ${(Math.abs(D.closed) / fed * 100).toExponential(1)}%`);
+// 5. 第 4 章。三块互不引用：控制器和裁判什么都不引，虚拟设备只引液膜公式；控制器里不许出现故障和真实状态
+const imp = (f) => [...rd(f).matchAll(/from '([^']+)'/g)].map((m) => m[1]).join();
+assert.equal(imp('control/controller.js'), ''); assert.equal(imp('judge/judge.js'), ''); assert.equal(imp('plant/plant.js'), '../film.js'); assert(!/truth|fault|makePlant/.test(rd('control/controller.js')), '控制器偷看了真实状态');
+{ const r = runAction(P, R), tags = (k) => IO.points.filter((p) => k.includes(p.k)).map((p) => p.tag).sort().join(); assert.equal(Object.keys(r.rec[0].O).sort().join(), tags(['DO', 'AO']), '输出和点表对不上'); assert.equal(Object.keys(r.rec[0].I).sort().join(), tags(['DI', 'AI']), '输入和点表对不上'); }
+// 每个场景：标红的要求、响的报警，和预期一条不多一条不少；液体账平
+const done = new Set(), rung = new Set(), flat = (r) => assert(Math.abs(r.closed) / r.fed < 1e-3, '液体账不平');
+for (const [i, s] of V.tests.entries()) { assert.equal(s.id, 'TST-' + String(i + 1).padStart(3, '0')); const r = runAction(P, R, s.cfg, s.fault), alm = Object.keys(r.alm).sort(); assert.deepEqual([r.J.red, alm], [s.red, s.alm], `${s.id} ${s.name}：标红 ${r.J.red}，报警 ${alm}`); flat(r); for (const k in r.J.req) if (r.J.req[k].ok) done.add(k); alm.forEach((k) => rung.add(k)); }
+for (const q of Q.items) if (q.act) assert(done.has(q.id), q.id + ' 没有场景盯着'); for (const k in TT.alarms) assert(rung.has(k), k + ' 没有场景让它响');
+// 阀卡住：水没开之前 SC1 一直在流，回收罐一滴水都没有，改道走的是酸排废
+{ const r = runAction(P, R, {}, 'valveStuck'); assert(r.J.ml.rec < 1e-6 && r.J.ml.acid > 1); assert(r.rec.every((k) => k.x.flow.sc1 + k.x.flow.water > 0), '断流了'); assert(r.rec.every((k) => !(k.O.Y_WTR && k.x.gap === 'base')), '碱环还在接液就开了水'); }
+// 全部组合扫一遍：照要求做的写法，哪种故障都不标红；水真进了回收，裁判一定标红
+let combos = 0; const pick = (k) => TT.opts.find((o) => o.key === k).pick.map((p) => p[0]);
+for (const order of pick('order')) for (const off of pick('off')) for (const ring of pick('ring')) for (const head of [0, 1, 2, 5]) for (const fault in V.faults) {
+  const r = runAction(P, R, { order, off, ring, head }, fault), ok = order === CFG.order && off === CFG.off && ring === CFG.ring && head >= 2; combos++; flat(r);
+  if (ok) assert.equal(r.J.red.join(), '', `${fault} head ${head}`); assert.equal(r.J.ml.rec > .05, r.J.red.includes('REQ-001'), `${order} ${off} ${ring} ${head} ${fault}：进水 ${r.J.ml.rec}`);
+  if (order === 'gate') assert(r.J.ml.rec < 1e-6, '看到位才开水，却还是进了水');
+}
+
+// 6. 打包的页面是不是最新的
+const html = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8'); assert(html.includes(JSON.stringify({ P, R, Q, T: TT, IO, V }).replace(/<\/script/gi, '<\\/script')), 'index.html 旧了，先跑 node build.mjs');
+console.log(`PASS ${Q.items.length} 条要求（${Object.keys(C).length} 条现在就查），12 种改错都抓到，${V.tests.length} 个故障场景全部符合预期，${combos} 种组合没有漏报，液体账差 ${(Math.abs(D.closed) / fed * 100).toExponential(1)}%`);
