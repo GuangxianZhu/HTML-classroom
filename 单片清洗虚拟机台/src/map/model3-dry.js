@@ -3,7 +3,7 @@ import { kit3 } from './model3.js';
 export const OUTX = -4.1;
 export const PINUP = 1.95;
 export function buildDry(T, M, W) {
-  const K = kit3(T, M, W, [-4.3, 2.2]), { root, mv, mat, pipesM, std, add, box, cyl, grp, pipe, led, rack } = K, cut = std('#a9b7c3', .25, .6), steel = std('#c9d0d6', .85, .36);
+  const K = kit3(T, M, W, [-4.3, 2.2]), { root, mv, mat, pipesM, std, add, box, cyl, grp, pipe, led, rack, plug } = K, cut = std('#a9b7c3', .25, .6), steel = std('#c9d0d6', .85, .36);
   // 机架
   box(20, .12, 6.4, mat.plate, [3.6, -4.72, 0]); for (const x of [-1.9, 2.1]) for (const z of [-2, 2]) box(.2, 3.72, .2, mat.steel, [x, -2.8, z]); box(4.8, .1, 4.5, mat.dark, [.1, -.93, 0]);
   // 腔体：下半整块，上半只留后面一半，切面换一种颜色
@@ -33,6 +33,9 @@ export function buildDry(T, M, W) {
   // 电气箱
   const EX = 9, EZ = -1.5, F = EZ + .05; box(4.3, 6.7, .1, mat.white, [EX + 1.9, -1.25, EZ]); for (const x of [EX - .3, EX + 4.1]) box(.12, 6.9, .6, mat.plate, [x, -1.3, EZ + .2]); rack(EX, F, 1.35);
   box(.6, .8, .45, mat.steel, [EX + .3, -1.4, F + .22], { d: 'psu' }); led('X_PWR', [EX + .45, -1.15, F + .46], null, .04); Object.assign(mv.load, { KM1: [EX + 1.2, -1.4, F + .45], KM2: [EX + 1.8, -1.4, F + .45], KA1: [EX + 2.35, -1.4, F + .45] }); for (const [d, x] of [['heat', 1.2], ['pump', 1.8]]) box(.45, .6, .42, mat.dark, [EX + x, -1.4, F + .2], { d }); box(.3, .5, .36, mat.blue, [EX + 2.35, -1.4, F + .2], { d: 'fan' });
+  // 安全继电器两级、复位和恢复按钮、交接插头
+  for (const [x, w] of [[2.95, .34], [3.33, .3], [3.7, .26]]) box(w, .7, .4, mat.yellow, [EX + x, -1.4, F + .2], { d: 'relay' }); led('X_SAF', [EX + 2.95, -1.2, F + .41], null, .04); led('Y_HB', [EX + 3.7, -1.2, F + .41], null, .04); mv.load.看门狗 = [EX + 3.7, -1.4, F + .45];
+  for (const [id, x, m, k] of [['rst', 1.1, mat.blue, 'X_RST'], ['go', 1.9, mat.green, 'X_GO']]) { cyl(.15, .16, m, [EX + x, 1.65, F + .12], { d: id, r: [Math.PI / 2, 0, 0], s: 28 }); led(k, [EX + x + .34, 1.65, F + .03], null, .04); } plug(EX + 1.4, -3.9, F);
   // 压缩空气进来的管子和气压开关
   cyl(.05, 1.5, mat.plate, [EX + .3, -3.75, F + .2], { s: 12 }); cyl(.12, .2, mat.dark, [EX + .3, -2.95, F + .2], { s: 20 }); box(.26, .3, .26, mat.black, [EX + .3, -2.68, F + .2], { d: 'air' }); led('X_AIR', [EX + .3, -2.66, F + .34], null, .04);
   void pipesM; void root; return K;
@@ -41,4 +44,4 @@ export function poseDry(m, q, F, a) {
   const { mv } = m, x = q.r.x; mv.tray.position.x = OUTX * (1 - x.door); mv.pinG.position.y = PINUP * (1 - x.pin); mv.rotor.rotation.z = q.r.t * (q.coil('Y_FAN') || !q.live ? 9 : 3); mv.wet.visible = x.liq > .3; mv.wet.scale.y = Math.max(.2, x.liq / 20); mv.fluid.opacity = x.door > .97 ? .04 + .5 * Math.min(1, x.p / 16) : 0; mv.cav.visible = x.door > .97; for (const [k, t] of [['paN', 'P_A'], ['pbN', 'P_B']]) mv[k].rotation.z = 2.2 - 4.4 * Math.min(1, q.val(t) / 25);
   for (const k in m.pipesM) { const c = F[k], p = m.pipesM[k]; p.color.set(c || '#dfe6ea'); p.emissive.set(c || '#000'); p.emissiveIntensity = c ? .35 : 0; } void a;
 }
-export const DRY3 = { build: buildDry, pose: poseDry, home: { p: [2.6, 5, 25], t: [2.6, -.9, 0] }, low: (c) => c.y < -1.3 && Math.abs(c.x) < 3.5, dir: {} };
+export const DRY3 = { build: buildDry, pose: poseDry, home: { p: [2.6, 5, 25], t: [2.6, -.9, 0] }, core: [[-4.6, -4.7, -2.2], [5.4, 3.6, 2.4]], low: (c) => c.y < -1.3 && Math.abs(c.x) < 3.5, dir: {} };

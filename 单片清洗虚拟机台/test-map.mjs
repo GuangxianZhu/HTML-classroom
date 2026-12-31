@@ -1,4 +1,4 @@
-// 两页图纸的自检：node test-map.mjs [1|2|3]，不写就都跑，可以同时跑。1 是湿洗腔的点表、接线、断电断气停在哪、管路颜色；2 是湿洗腔三维有没有穿模；3 是干燥腔，三样一起查
+// 三页图纸的自检：node test-map.mjs [1|2|3|4]，不写就都跑，可以同时跑。1 是湿洗腔的点表、接线、断电断气停在哪、管路颜色；2 是湿洗腔三维有没有穿模；3 是干燥腔，三样一起查；4 是交接（机械手和 19 根信号），三样一起查
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { makePlant } from './src/plant/plant.js';
@@ -9,15 +9,24 @@ import { pipes, pipeView } from './src/map/pipes.js';
 import { buildModel, UP, SWING } from './src/map/model3.js';
 import { runDry } from './src/dry/run-dry.js';
 import { table, defaults } from './src/dry/model.js';
-import { nowDry } from './src/map/hw-dry.js';
+import { nowDry, marks } from './src/map/hw-dry.js';
+import { runBackDry } from './src/back/run-backdry.js';
+import { sigIO, linkIO, farOf, nowLink, wiringLink } from './src/map/hw-link.js';
+import { pipesLink, pipeViewLink } from './src/map/pipes-link.js';
+import { buildLink, poseLink } from './src/map/model3-link.js';
+import { runLink } from './src/link/run-link.js';
+import { A as LA } from './link-spec.mjs';
+import { A as BA } from './backdry-spec.mjs';
 import { pipesDry, pipeViewDry } from './src/map/pipes-dry.js';
 import { buildDry, OUTX, PINUP } from './src/map/model3-dry.js';
-const rd = (f) => fs.readFileSync(new URL('./src/' + f, import.meta.url), 'utf8'), js = (f) => JSON.parse(rd(f)), M = js('map/图纸.json'), P = js('spec/参数.json'), R = js('spec/配方.json'), S = js('spec/应对.json'), IO = [...js('spec/点表.json').points, ...js('back/恢复.json').io], W = wireUp(M, IO), part = process.argv[2];
+const rd = (f) => fs.readFileSync(new URL('./src/' + f, import.meta.url), 'utf8'), js = (f) => JSON.parse(rd(f)), M = js('map/图纸.json'), P = js('spec/参数.json'), R = js('spec/配方.json'), S = js('spec/应对.json'), LM = js('map/交接图纸.json'), IO = [...js('spec/点表.json').points, ...js('back/恢复.json').io, ...sigIO(LM, 'wet')], W = wireUp(M, IO), part = process.argv[2];
 const mix = (f) => { const m = Object.keys(f).filter((k) => ['sc1', 'dhf', 'water', 'ipa'].includes(k)).sort((a, b) => f[b] - f[a])[0]; return f[m] > 0 ? m : ''; }, THREE = new Function(rd('map/three.min.js') + ';return THREE')();
 if (!part || part === '1') {
   // 1. 点表里每一点，刚好属于一件东西；线号、端子、通道都不重复，卡不超员
   assert.deepEqual(M.devs.flatMap((d) => d.tags).sort(), IO.map((p) => p.tag).sort(), '有点没人认，或者重复了'); for (const k of ['wire', 'term']) assert.equal(new Set(Object.values(W).map((w) => w[k])).size, IO.length, k + ' 有重复'); for (const [c, L] of Object.entries(cardsOf(W))) { assert(L.length <= M.cards[c.slice(0, 2)], c); assert.equal(new Set(L.map((w) => w.ch)).size, L.length, c); } const loads = Object.values(W).map((w) => w.load).filter(Boolean); assert.equal(new Set(loads).size, loads.length, '负载编号重复');
   for (const d of M.devs) { assert(M.mech[d.mech] && M.groups[d.g], d.id); for (const t of d.see || []) assert(W[t], d.id + ' ' + t); const outs = d.tags.some((t) => W[t].k === 'DO'), ins = d.tags.concat(d.see || []).some((t) => W[t].k[1] === 'I'); if (outs && !ins) assert(d.blind, d.id + ' 没有反馈，也没说清楚'); } for (const w of Object.values(W)) if (w.k[0] === 'A') assert(M.sig.range[w.tag], w.tag + ' 没有量程');
+  // 新加的点只许排在后面，已经印好的线号不变
+  const before = wireUp({ ...M, devs: M.devs }, IO.slice(0, 82)); for (const t in before) assert.equal(before[t].wire + before[t].term, W[t].wire + W[t].term, t);
   // 2. 三处都有：管路图、三维、接线图
   const svg = pipes(M), mdl = buildModel(THREE, M, W); for (const d of M.devs) { assert(svg.includes(`data-d="${d.id}"`), '管路图里没有 ' + d.n); assert(mdl.dev[d.id]?.length, '三维里没有 ' + d.n); } assert.deepEqual([...new Set([...svg.matchAll(/data-d="(\w+)"/g)].map((m) => m[1])), ...Object.keys(mdl.dev)].filter((k) => !M.devs.some((d) => d.id === k)), []); for (const w of Object.values(W)) { assert(mdl.mv.led['ch:' + w.tag] && mdl.mv.term[w.tag] && mdl.mv.cards[w.card], w.tag); if (/^YV/.test(w.load || '')) assert(mdl.mv.led['yv:' + w.tag], w.load); }
   // 3. 每一场从头到尾：接线图两头都写着，量程没有超，管路图要改的地方都存在，流着的管子和虚拟设备说法一样
@@ -57,12 +66,14 @@ if (!part || part === '2') {
 }
 if (!part || part === '3') {
   // 6. 干燥腔：点表、三处都有、每一场的接线图和管路图
-  const DM = js('map/干燥图纸.json'), DP = js('dry/spec/参数.json'), DR = js('dry/spec/配方.json'), DS = js('dry/spec/应对.json'), TT = js('dry/spec/时序表.json'), tb = table(js('dry/spec/物性.json')), all = js('dry/spec/点表.json').points, IO = all.filter((p) => !DM.soft.includes(p.tag)), W = wireUp(DM, IO), svg = pipesDry(DM), K = buildDry(THREE, DM, W), { root, mv } = K;
+  const DM = js('map/干燥图纸.json'), DP = js('dry/spec/参数.json'), DR = js('dry/spec/配方.json'), DS = js('dry/spec/应对.json'), TT = js('dry/spec/时序表.json'), tb = table(js('dry/spec/物性.json')), all = js('dry/spec/点表.json').points, IO = [...all.filter((p) => !DM.soft.includes(p.tag)), ...js('back/干燥恢复.json').io, ...sigIO(LM, 'dry')], W = wireUp(DM, IO), svg = pipesDry(DM), K = buildDry(THREE, DM, W), { root, mv } = K;
   assert(DM.soft.every((t) => all.some((p) => p.tag === t))); assert.deepEqual(DM.devs.flatMap((d) => d.tags).sort(), IO.map((p) => p.tag).sort(), '有点没人认，或者重复了'); for (const k of ['wire', 'term']) assert.equal(new Set(Object.values(W).map((w) => w[k])).size, IO.length); const loads = Object.values(W).map((w) => w.load).filter(Boolean); assert.equal(new Set(loads).size, loads.length);
   for (const m of Object.values(DM.mech)) assert(m.pwr && m.air); for (const d of DM.devs) { assert(DM.mech[d.mech] && DM.groups[d.g] && svg.includes(`data-d="${d.id}"`) && K.dev[d.id]?.length, d.n); for (const t of d.see || []) assert(W[t]); if (d.tags.some((t) => W[t].k === 'DO') && !d.tags.concat(d.see || []).some((t) => W[t].k[1] === 'I')) assert(d.blind, d.id); } for (const w of Object.values(W)) assert(mv.led['ch:' + w.tag] && mv.term[w.tag] && (!w.load || mv.load[w.load]), w.tag);
   let n = 0; for (const q of DM.runs) {
-    const r = runDry({ P: DP, R: DR, S: DS, TT }, tb, defaults(DR), q.f ? { list: [q.f], col: DS.cols.find((c) => c.k === q.col) } : {}); assert(q.f ? r.hit > 0 : r.done, q.n);
+    const r = marks(q.f === 'hang' ? runBackDry(BA, { f: 'hang', c: q.c, wait: q.wait }) : runDry({ P: DP, R: DR, S: DS, TT }, tb, defaults(DR), q.f ? { list: [q.f], col: DS.cols.find((c) => c.k === q.col) } : {}), q); assert(q.f ? r.hit > 0 : r.done, q.n);
     r.rec.forEach((z, i) => { if (i % 20) return; const w = nowDry(z), F = w.flows(); if (F.feed) assert(z.x.fin > 0); if (F.ex) assert(z.x.ex > 0 && z.x.zbp > 0); for (const p of IO) if (p.k[0] === 'A') { const [lo, hi] = DM.sig.range[p.tag], v = w.val(p.tag); assert(v >= lo && v <= hi, `${p.tag} 超量程 ${v}`); } for (const [k, a] of Object.entries(pipeViewDry(DM, W, w))) { assert(svg.includes(`data-k="${k}"`), k); for (const v of Object.values(a)) assert(!/NaN|undefined/.test(v), k); } for (const d of DM.devs) { const h = wiring(DM, W, d, w); assert(!/NaN|undefined/.test(h + w.state(d)[0]), d.id); for (const t of d.tags) assert(h.includes(W[t].term) && h.includes(W[t].wire), t); n++; } });
+    // 死机：半秒后第一级断开；复位只合第一级，恢复才合第二级；第二级没合的时候，门和锁一毫米都不许动
+    if (q.k === 'hang') { const at = (t) => nowDry(r.rec.find((z) => z.t >= t - 1e-6)), g = (w, id) => w.state(DM.devs.find((d) => d.id === id)); let hb = new Set(); for (const z of r.rec) if (z.t > r.hit + .15 && z.t < r.fixed - .15) hb.add(nowDry(z).val('Y_HB')); assert.equal(hb.size, 1, '死机了心跳不该再翻'); assert(at(r.hit - 1).live && !at(r.hit + 1).live && !at(r.hit + 1).wd && !at(r.rst - .5).live && at(r.rst - .5).wd); assert(at(r.rst + .2).live && !at(r.rst + .2).mv && at(r.rst + .2).val('X_RST') && !at(r.rst + 1).val('X_RST')); assert(at(r.go + .2).mv && at(r.go + .2).val('X_GO') && g(at(r.rst + 1), 'pin')[0].includes('锁住') && !g(at(r.go + .2), 'pin')[0].includes('锁住')); const off = r.rec.filter((z) => z.t > r.dead + .2 && z.t < r.go); assert(off.length > 100 && off.every((z) => z.x.pin === off[0].x.pin && z.x.door === off[0].x.door)); }
     // 断电那一列，和虚拟设备逐项对
     if (q.k === 'pwr') { const a = r.rec.find((z) => z.t >= r.hit - .05), b = r.rec.find((z) => z.t >= r.hit + 5), w = nowDry(b), s = (id) => w.state(DM.devs.find((d) => d.id === id)), say = (m) => DM.mech[m].pwr; assert(a.x.pin === b.x.pin && a.x.door === b.x.door && b.x.pin === 1 && say('lock') === '停在原位'); assert(!b.x.low && !b.x.side && !b.x.ex && say('nc') === '关'); assert(b.x.sv === 1 && say('no').startsWith('弹开') && b.x.p < a.x.p); assert(!b.x.zin && !b.x.zbp && say('pos') === '关'); assert(!b.x.pump && say('motor') === '停' && !b.x.heat && say('heater') === '停'); assert(s('fan')[0] === '高速' && say('fan').includes('高速')); assert(r.end.p < .2 && r.end.pin === 1, '压力放完，门还锁着'); }
     // 断气那一列：阀和断电时一样，电还在；报警之前那一拍，线圈亮着、阀却没有气
@@ -70,4 +81,26 @@ if (!part || part === '3') {
   }
   const who = (o) => (inG(o, mv.tray) ? 'tray' : inG(o, mv.pinG) ? 'pin' : inG(o, mv.rotor) ? 'fan' : 'fix'), poses = [...[0, .1, .25, .4, .55, .7, .85, .95, 1].map((d) => [d, 0]), [1, .3], [1, .6], [1, 1]], set = ([d, p]) => { mv.tray.position.x = OUTX * (1 - d); mv.pinG.position.y = PINUP * (1 - p); root.updateMatrixWorld(true); }, OK = (a, b, m, o) => a === 'fan' || o.userData.pass || m.userData.pass || (a === 'pin' && b === 'fix' && (o.userData.n === 'yoke' || o.userData.dev === 'pin'));
   collide(root, who, poses, set, OK); assert(collide(root, who, [[.9, 1]], set, OK, 1) >= 2, '故意没拔锁销就拉门，两根都应该撞上'); console.log(`✓ 干燥腔 ${IO.length} 点都有两头，${DM.devs.length} 件东西三处都有，${DM.runs.length} 场 ${n} 张接线图，断电断气和虚拟设备一致，${poses.length} 种姿势没有穿模，故意没拔锁销就拉门能查出来`);
+}
+if (!part || part === '4') {
+  // 7. 交接：19 根信号，三只柜子的端子对得上；程序里每一处“看一眼”都有线；六场跑一遍；三维照真实动作查穿模
+  const DM = js('map/干燥图纸.json'), IO = linkIO(LM), W = wireUp(LM, IO), WW = wireUp(M, [...js('spec/点表.json').points, ...js('back/恢复.json').io, ...sigIO(LM, 'wet')]), WD = wireUp(DM, [...js('dry/spec/点表.json').points.filter((p) => !DM.soft.includes(p.tag)), ...js('back/干燥恢复.json').io, ...sigIO(LM, 'dry')]), FAR = farOf(LM, WW, WD), svg = pipesLink(LM), K = buildLink(THREE, LM, W, FAR), { root, mv } = K, WL = (d, w) => wiringLink(LM, W, d, w, FAR, wiring);
+  assert.deepEqual(LM.devs.flatMap((d) => d.tags).sort(), IO.map((p) => p.tag).sort(), '有点没人认，或者重复了'); for (const k of ['wire', 'term']) assert.equal(new Set(Object.values(W).map((w) => w[k])).size, IO.length);
+  assert.equal(LM.sigs.length, 19); assert.deepEqual(LM.sigs.filter((s) => s.g === 'a').map((s) => s.tag).sort(), js('link/交接.json').io.map((s) => s.tag).sort(), '约定的八根和交接页不一样');
+  for (const s of LM.sigs) { const E = { rob: W[s.tag], ...FAR[s.tag] }; assert.equal(Object.keys(E).length, 1 + s.to.filter((c) => c !== 'rob').length + (s.from === 'rob' ? 0 : 1)); assert(E[s.from].k === 'DO' && E[s.from].load.startsWith('KL')); for (const c of s.to) assert.equal(E[c].k, 'DI'); }
+  { const src = rd('link/carry.js'), used = new Set([...src.matchAll(/(?<![\w.])(?:S\.)?D\.(\w+)/g)].map((m) => m[1])); assert.deepEqual([...used].sort(), ['alarm', 'dry', 'gas', 'no', 'out', 'ready'], '交接程序看干燥腔的地方变了，信号表要跟着改'); }
+  for (const d of LM.devs) { assert(LM.mech[d.mech]?.pwr && LM.mech[d.mech].rob && LM.groups[d.g] && svg.includes(`data-d="${d.id}"`) && K.dev[d.id]?.length, d.n); if (d.tags.some((t) => W[t].k === 'DO') && d.mech !== 'sig' && !d.tags.some((t) => W[t].k[1] === 'I')) assert(d.blind, d.id); } for (const w of Object.values(W)) assert(mv.led['ch:' + w.tag] && mv.term[w.tag] && (!w.load || mv.load[w.load]), w.tag);
+  let n = 0; const poses = []; for (const q of LM.runs) {
+    const r = runLink(LA, { f: q.f, c: q.c, prev: q.prev, short: true }), seen = {}; assert(q.f ? r.hit > 0 : r.end === 'ok'); let b = 0, pk = '';
+    r.rec.forEach((z, i) => { const k = z.h.use === 'D' ? 1 : 0; b += Math.max(-.25, Math.min(.25, k - b)); z.h.base = b; const w = nowLink(z, LM), key = [z.h.x, z.h.e, z.h.z, b, z.d.door, z.d.pin, z.w.org, z.w.a2, z.w.clamp].map((v) => Math.round(v * 12)).join(); for (const s of LM.sigs) (seen[s.tag] ||= new Set()).add(w.mean(s.tag)); if (key !== pk && i % 2 === 0) { pk = key; poses.push(z); }
+      // 手伸出去 1 厘米以上（信号晚一个扫描周期），“手在腔里”的线上必须没电
+      if (z.h.e > .01) assert(!w.val('L_HND'), '手伸着，线上却亮着'); if (!w.live) assert(LM.sigs.every((s) => !w.val(s.tag)), '断电以后还有信号亮着');
+      if (i % 15) return; for (const [k, a] of Object.entries(pipeViewLink(LM, W, w))) { assert(svg.includes(`data-k="${k}"`), k); for (const v of Object.values(a)) assert(!/NaN|undefined/.test(v), k + ' ' + v); } for (const p of IO) if (p.k[0] === 'A') { const [lo, hi] = LM.sig.range[p.tag]; assert(w.val(p.tag) >= lo && w.val(p.tag) <= hi, p.tag); } for (const d of LM.devs) { const h = WL(d, w); assert(!/NaN|undefined/.test(h + w.state(d)[0]), d.id); for (const t of d.tags) { assert(h.includes(W[t].term) && h.includes(W[t].wire), t); for (const e of Object.values(FAR[t] || {})) assert(h.includes(e.term) && h.includes(e.wire), t); } n++; } });
+    if (q.k === 'ok') for (const t of ['L_GO', 'L_OFF', 'L_HND', 'L_GOT', 'L_PUT', 'L_FREE', 'W_IPA', 'W_STP', 'W_EMP', 'D_RDY', 'D_DRY', 'D_OUT', 'D_GAS']) assert(seen[t].size === 2, `正常一片里 ${t} 应该亮过也灭过`); const sure = { alm: ['D_ALM', 'L_BACK', 'W_SOK'], lock: ['D_NO', 'D_EJ', 'L_BACK'], grip: ['L_WET', 'W_SOK'] }[q.k] || []; for (const t of sure) assert(seen[t].has(true), `${q.k}：${t} 没出现过`);
+    // 断电、停机：手停在原位
+    if (q.k === 'pwr' || q.k === 'rob') { const L = r.rec.filter((z) => z.t > r.hit + .2); assert(L.length > 50 && L.every((z) => z.h.x === L[0].h.x && z.h.e === L[0].h.e && z.h.z === L[0].h.z)); }
+  }
+  const uniq = [...new Map(poses.map((z) => [[z.h.x * 8, z.h.e * 16, z.h.z * 3, z.h.base * 3, z.d.door * 8, z.d.pin * 3, z.w.org * 3, z.w.a2 * 3, z.w.clamp].map(Math.round).join() + z.where + !!z.h.W + !!z.h.D, z])).values()], GR = { hW: mv.hW, hD: mv.hD, col: mv.col, car: mv.car, tray: mv.tray, pinG: mv.pinG, a2: mv.a2, base: mv.r_base, acid: mv.r_acid, water: mv.r_water, org: mv.r_org, pins: null }, who = (o) => (mv.pins.some((p) => inG(o, p)) ? 'pins' : Object.keys(GR).find((g) => GR[g] && inG(o, GR[g])) || 'fix'), vis = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; }, t0 = Date.now();
+  const OK = (a, b, m, o) => m.userData.pass || o.userData.pass || !vis(m) || !vis(o) || m.userData.n === 'post' || (a === 'pins' && o.userData.n === 'spoke') || (a === 'pinG' && o.userData.n === 'sleeve') || (a === 'col' && b === 'car') || ((a === 'hW' || a === 'hD') && b === 'col') || (a === 'car' && o.userData.dev === 'rail'), set = (z) => { poseLink(K, nowLink(z, LM)); root.updateMatrixWorld(true); };
+  collide(root, who, uniq, set, OK); const bad = structuredClone(uniq.find((z) => z.h.e > .49 && z.h.x < .01)); bad.w.org = 1; assert(collide(root, who, [bad], set, OK, 1) >= 1, '手在腔里时升环，应该撞上'); console.log(`✓ 交接 ${IO.length} 点、${LM.sigs.length} 根信号两头都对得上，${LM.devs.length} 件东西三处都有，${LM.runs.length} 场 ${n} 张接线图，${uniq.length} 种姿势没有穿模，故意在手伸着时升环能查出来（${((Date.now() - t0) / 1000).toFixed(0)} 秒）`);
 }

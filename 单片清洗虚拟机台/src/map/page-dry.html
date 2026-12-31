@@ -9,7 +9,7 @@
 <body>
 <header>
   <h1>干燥腔：三维、管路、接线</h1>
-  <p>点一只阀，三处同时亮 · <a href="图纸.html">湿洗腔</a> · <a href="干燥.html">干燥</a> · <a href="干燥恢复.html">恢复</a> · <a href="index.html">湿洗</a></p>
+  <p>点一只阀，三处同时亮 · <a href="图纸.html">湿洗腔</a> · <a href="交接图纸.html">机械手和信号</a> · <a href="干燥.html">干燥</a> · <a href="干燥恢复.html">恢复</a> · <a href="index.html">湿洗</a></p>
 </header>
 <nav id="tabs"><a href="#1">1 三处一起看</a><a href="#2">2 断电断气</a><a href="#3">3 每一点</a></nav>
 <main>
@@ -17,7 +17,7 @@
   <div class="chips" id="runs"></div>
   <p class="see2" id="say"></p>
   <div id="board">
-    <div class="v3"><div id="gl"><span id="tag3" hidden></span><div class="v3b"><button id="near">靠近</button><button id="home">整机</button></div></div><div id="info"></div></div>
+    <div class="v3"><div id="gl"><span id="tag3" hidden></span><div class="v3b"><button id="near">靠近</button><button id="core">腔体</button><button id="home">整机</button><button id="big" aria-pressed="false">放大</button></div></div><div id="info"></div><div id="grip" role="separator" aria-label="上下拖，改三维窗口的高度"></div></div>
     <div class="trans"><div class="bar"><button id="play">▶ 播放</button><button id="prev" aria-label="上一件事">‹</button><button id="next" aria-label="下一件事">›</button><button id="fast">1 倍速</button><output id="clock"></output></div><p id="step"></p><input id="scrub" type="range" min="0" step="0.05" value="0" aria-label="时间"><select id="pick" aria-label="选一件东西"></select></div>
     <div class="pp"><div class="cap">管路图<small>点符号选中</small></div><div id="pipe"></div></div>
     <div class="ww"><div class="cap">接线图<small>左边是控制器，右边是现场</small></div><div id="wire"></div></div>
@@ -44,12 +44,17 @@
   </ul>
   <h3>锁销为什么不能弹回去</h3>
   <p>断电的时候腔里还有压力。锁销要是靠弹簧退出来，门会被顶飞。所以它用气控锁停在原位，要拔出来，得等电来了、两只压力表都归零。</p>
-  <h3>画图时查出来的两件事</h3>
+  <h3>安全继电器为什么分两级</h3>
   <ul class="plain">
-    <li><b>点表里没有“气压够不够”。</b>锁销和高压阀都靠压缩空气动，湿洗腔有这只开关，干燥腔还没有。断气时会怎样，现在的程序看不见。</li>
+    <li><b>第一级 K1，按复位才吸合。</b>阀和加热有电了，可以关住压力、把腔壁热回来。</li>
+    <li><b>第二级 K2，按恢复才吸合。</b>它管门和锁的气控锁。没合之前，程序写什么命令，门都不动。</li>
+    <li>看这一段：<a href="#1-hang">死机，再恢复</a>。怎么选恢复路线，在 <a href="干燥恢复.html">干燥腔的恢复</a>。</li>
+  </ul>
+  <h3>画图时查出来的一件事</h3>
+  <ul class="plain">
     <li><b>慢放阀和抽风机没有反馈。</b>慢放阀平时一直关着，卡死了谁也不知道，等断电要用它时才发现。最好每天空腔时试开一次。</li>
   </ul>
-  <p><b>断气</b>时阀停的位置和断电一样，差别在电还通着：加热照常，线圈也可能还亮着。所以要有一只气压开关告诉程序，不然它以为阀还开着。恢复的办法在 <a href="干燥恢复.html">干燥腔的恢复</a>。</p>
+  <p><b>断气</b>时阀停的位置和断电一样，差别在电还通着：加热照常，线圈也可能还亮着。所以要有一只气压开关告诉程序，不然它以为阀还开着。</p>
   <p class="note">断电、断气两列和虚拟设备逐项对过：每件东西停的位置都和表里一样。</p>
 </section>
 <section id="c3">
@@ -63,7 +68,7 @@
   <h3>依据</h3>
   <ul class="plain">
     <li><span class="tag 通识">通识</span> 高压腔要有不听程序的弹簧泄压阀；安全触点平时通着；模拟量从 4 毫安起。</li>
-    <li><span class="tag 推断">推断</span> 慢放阀反着装、锁销加气控锁、抽风机用反着的触点。这几样是照着“断电时应该停在哪”倒推出来的，真机可能换别的做法。安全继电器和湿洗腔共用一只。</li>
+    <li><span class="tag 推断">推断</span> 慢放阀反着装、锁销加气控锁、抽风机用反着的触点。这几样是照着“断电时应该停在哪”倒推出来的，真机可能换别的做法。安全继电器分两级，是照着恢复程序“先送电、后放门”的顺序画出来的。急停按钮和湿洗腔共用，只串在回路里，干燥腔的程序读不到它。</li>
     <li><span class="tag 假设">假设</span> 卡有几路、端子号、线号、变送器量程、柜子怎么摆、所有外形尺寸。全部虚构，不能照着接线。</li>
   </ul>
 </section>

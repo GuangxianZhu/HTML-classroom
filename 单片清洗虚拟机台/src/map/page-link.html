@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>交接图纸：机械手和信号 · 单片清洗虚拟机台</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+  <h1>交接：机械手和 19 根信号</h1>
+  <p>点一根信号，看它从哪只柜子到哪只柜子 · <a href="图纸.html">湿洗腔</a> · <a href="干燥图纸.html">干燥腔</a> · <a href="交接.html">交接</a> · <a href="index.html">湿洗</a></p>
+</header>
+<nav id="tabs"><a href="#1">1 三处一起看</a><a href="#2">2 十九根信号</a><a href="#3">3 每一点</a></nav>
+<main>
+<section id="c1">
+  <div class="chips" id="runs"></div>
+  <p class="see2" id="say"></p>
+  <div id="board">
+    <div class="v3"><div id="gl"><span id="tag3" hidden></span><div class="v3b"><button id="near">靠近</button><button id="core">机械手</button><button id="home">整机</button><button id="big" aria-pressed="false">放大</button></div></div><div id="info"></div><div id="grip" role="separator" aria-label="上下拖，改三维窗口的高度"></div></div>
+    <div class="trans"><div class="bar"><button id="play">▶ 播放</button><button id="prev" aria-label="上一件事">‹</button><button id="next" aria-label="下一件事">›</button><button id="fast">1 倍速</button><output id="clock"></output></div><p id="step"></p><input id="scrub" type="range" min="0" step="0.05" value="0" aria-label="时间"><select id="pick" aria-label="选一件东西"></select></div>
+    <div class="pp"><div class="cap">信号图<small>箭头是谁发给谁，⟲ 是反着发</small></div><div id="pipe"></div></div>
+    <div class="ww"><div class="cap">接线图<small>左边是控制器，右边是现场</small></div><div id="wire"></div></div>
+    <div class="dd" id="dev"></div>
+  </div>
+  <ul class="leg"><li><i style="background:#d9730d"></i>发出去，线上有电</li><li><i style="background:#0b8a5a"></i>收到了</li><li><i style="background:#9aa7b3"></i>线上没电</li></ul>
+  <details><summary>图上的词是什么意思</summary><ul>
+    <li><b>继电器 KL</b>：一个小线圈带一只触点。发的一边给线圈通电，收的一边量触点通没通，两边的电不碰在一起。</li>
+    <li><b>反着发</b>：平时有电，出事才没电。断线和出事看上去一样，对面都会停。</li>
+    <li><b>湿手、干手</b>：湿手只碰带液体的片子，干手只碰干好的，免得把液体蹭上去。</li>
+    <li><b>端子</b>：柜子里拧线的地方。X2:44 是第 2 排第 44 个。</li>
+  </ul></details>
+</section>
+<section id="c2">
+  <h2>约定了八根，画出来要十九根</h2>
+  <p class="key">交接程序和两只腔写在同一个网页里，互相看一眼就行。分成三只柜子以后，<b>每“看一眼”都要有一根线</b>。照着程序一处一处数，还差十一根。</p>
+  <div class="scroll"><table class="nums" id="sigs"></table></div>
+  <h2>线断了，对面会怎么想</h2>
+  <p class="key">线一断，收的一边看到“灭”。<b>所以“灭”必须等于安全的那个意思。</b><span class="tag 推断">推断</span></p>
+  <ul class="plain">
+    <li><b>大多数信号本来就对。</b>“可以取”灭了，机械手只会等。</li>
+    <li><b>“手在腔里”正好相反。</b>手伸在里面时线断了，湿洗腔会以为手不在，升环、夹爪一动就撞上。所以反着发：手不在时亮，灭了就当手在。</li>
+    <li><b>一共四根这样反着发：</b><a href="#1-s_L_HND">手在腔里</a>、<a href="#1-s_L_WET">退回水洗</a>、<a href="#1-s_D_NO">门锁不上</a>、<a href="#1-s_D_ALM">干燥腔报警</a>。信号图上带 ⟲。</li>
+  </ul>
+  <p>程序里的写法不用改，只在输出和输入的地方各反一次。</p>
+  <h2>断电和停机，手停在哪</h2>
+  <div class="scroll"><table class="nums" id="stop"></table></div>
+  <h2>还缺的一只开关</h2>
+  <p><b>“选哪只手”没有反馈。</b>选错了，要等伸进去、抬起来才发现。最好在手的根部加一只开关，伸手以前先看它。这一条还没有写进程序。</p>
+</section>
+<section id="c3">
+  <h2>机械手柜里的每一点</h2>
+  <p id="sum"></p>
+  <p>点右边的名字，跳到它的三张图。两只腔那一头的端子，在 <a href="图纸.html#1-plug">湿洗腔</a> 和 <a href="干燥图纸.html#1-plug">干燥腔</a> 的图纸里是同一组编号。<button id="csv">导出接线表 CSV</button></p>
+  <div class="chips" id="cards"></div>
+  <h3 id="cname"></h3>
+  <div class="scroll"><table class="nums" id="io"></table></div>
+  <h3>依据</h3>
+  <ul class="plain">
+    <li><span class="tag 通识">通识</span> 两只柜子之间用继电器触点传信号，电源各用各的；断线要落在安全的一边。</li>
+    <li><span class="tag 推断">推断</span> 哪四根反着发、交接程序装在机械手柜里。真机也常用一根通讯线代替这么多根硬线，那时要另外查“通讯断了怎么办”。</li>
+    <li><span class="tag 假设">假设</span> 端子号、线号、量程、机械手的外形和行程、柜子怎么摆。全部虚构，不能照着接线。</li>
+  </ul>
+</section>
+</main>
+<script>/*THREE*/</script>
+<script>/*JS*/</script>
+</body>
+</html>

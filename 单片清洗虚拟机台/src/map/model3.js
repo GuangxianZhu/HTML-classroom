@@ -30,14 +30,16 @@ export function kit3(T, M, W, trunk = [-4.35, .35]) {
   const pn = Object.values(W).filter((w) => /^YV/.test(w.load || '')), aw = .125, ax = EX + ISL;
   pn.forEach((w, i) => { const x = ax + i * aw; mv.load[w.load] = [x, -3.05, F + .45]; box(aw - .02, .5, .36, mat.white, [x, -2.95, F + .24], { sharp: 1, d: undefined }); box(aw - .03, .16, .3, mat.black, [x, -2.62, F + .22], { sharp: 1 }); led('yv:' + w.tag, [x, -2.8, F + .43], null, .024); });
   };
+  // 交接信号的插头：一排小继电器，下面一只多芯插座
+  const plug = (x, y, F) => { const L = Object.values(W).filter((w) => /^(L|W|D)_/.test(w.tag)); box(2.5, .62, .12, mat.plate, [x + 1.15, y, F + .06], { d: 'plug' }); L.forEach((w, i) => { const p = x + .12 + i * .2; box(.15, .34, .26, w.k === 'DO' ? mat.cu : mat.white, [p, y + .08, F + .24], { sharp: 1, d: 'plug' }); if (w.load) mv.load[w.load] = [p, y + .1, F + .4]; }); cyl(.13, .3, mat.black, [x + 1.15, y - .42, F + .2], { d: 'plug', s: 20 }); };
   // 选中的那条线怎么走：卡 → 端子 → 负载，再到设备；反馈从设备回来。都贴着柜子底下的线槽走
   const center = (id) => { root.updateMatrixWorld(true); const b = new T.Box3(); for (const m of dev[id]) if (!/^X/.test(m.userData.n || '')) b.expandByObject(m); return b; };
   const route = (a, b, lane = 0) => { const y = trunk[0] + lane * .07, z = trunk[1] + lane * .12; return [a, [a[0], y, a[2]], [a[0], y, z], [b[0] + .02, y, z], [b[0] + .02, y, b[2]], b]; };
   const lines = (d, box3) => { const c = box3.getCenter(V()), e = [c.x, c.y, c.z], L = []; d.tags.forEach((t, i) => { const w = W[t], k = mv.cards[w.card], tm = mv.term[t], S = [[k[0], .1, k[2]], [k[0], -.12, k[2]], [tm[0], -.12, tm[2] + .05], tm]; L.push([w.k[1] === 'O' ? 'cmd' : 'fb', t, S]); const lo = mv.load[w.load]; if (lo) L.push(['cmd', t, [tm, [tm[0], -.85, tm[2]], [lo[0], -.85, lo[2] + .1], [lo[0], lo[1] + .4, lo[2] + .1]]]); if (lo && /^YV/.test(w.load)) L.push(['air', t, route([lo[0], -3.2, lo[2]], e, 0)]); else if (e[0] < mv.ex - .4) L.push([w.k[1] === 'O' ? 'cmd' : 'fb', t, route([tm[0], -.66, tm[2]], e, i + 1)]); }); return L; };
-  return { root, dev, mv, mat, pipesM, V, std, add, box, cyl, grp, path, pipe, cup, at, led, rack, center, lines };
+  return { root, dev, mv, mat, pipesM, V, std, add, box, cyl, grp, path, pipe, cup, at, led, rack, plug, center, lines };
 }
 export function buildModel(T, M, W) {
-  const K = kit3(T, M, W), { root, dev, mv, mat, pipesM, V, std, add, box, cyl, grp, path, pipe, cup, at, led, rack, center, lines } = K; void V; void dev; void center; void lines;
+  const K = kit3(T, M, W), { root, dev, mv, mat, pipesM, V, std, add, box, cyl, grp, path, pipe, cup, at, led, rack, plug, center, lines } = K; void V; void dev; void center; void lines;
   // ---- 机架和腔体 ----
   for (const x of [-3.62, 3.62]) for (const z of [-3.42, 3.42]) box(.16, 7, .16, mat.steel, [x, -1.2, z]);
   box(7.4, .1, 7, mat.steel, [0, -1.4, 0]); box(7.4, .12, 7, mat.plate, [0, -4.72, 0]); box(7.1, 3.6, .06, mat.steel, [0, .45, -3.36]);
@@ -103,6 +105,7 @@ export function buildModel(T, M, W) {
   // 气：减压阀 → 气压开关 → 安全排气阀 → 阀岛
   const pn = Object.values(W).filter((w) => /^YV/.test(w.load || '')), aw = .125, ax = EX + 1.35; mv.airM = std('#dfe6ea', .05, .4); add(new T.TubeGeometry(path([[EX + .1, -4.6, F + .2], [EX + .1, -3.05, F + .2], [EX + .3, -3.05, F + .2]]), 20, .05, 10), mv.srcM = std('#dfe6ea', .05, .4)); add(new T.TubeGeometry(path([[EX + .5, -3.05, F + .2], [ax + pn.length * aw + .05, -3.05, F + .2]]), 12, .07, 10), mv.airM);
   cyl(.13, .5, mat.pfa, [EX + .1, -3.5, F + .2], { s: 20 }); cyl(.15, .22, mat.dark, [EX + .1, -3.14, F + .2], { s: 20 }); box(.2, .26, .22, mat.black, [EX + .1, -2.82, F + .2], { d: 'air' }); led('X_AIR', [EX + .1, -2.8, F + .32], null, .035); box(.36, .5, .36, mat.red, [EX + .62, -3, F + .2], { d: 'dump' }); cyl(.09, .26, mat.cu, [EX + .62, -3.38, F + .2], { d: 'dump', s: 16 }); led('YV00', [EX + .62, -2.86, F + .39], null, .035); box(.2, .2, .26, mat.black, [EX + .62, -2.68, F + .2], { d: 'dump' });
+  plug(EX + 1.4, -3.9, F);
   // 散件
   box(.24, .3, .2, mat.white, [3.3, -.95, 2.6], { d: 'gas' }); cyl(.07, .08, mat.dark, [3.3, -1.12, 2.6], { d: 'gas', s: 16 }); led('X_GAS', [3.3, -.9, 2.71], null, .035); box(.4, .06, .24, mat.yellow, [-3, -1.32, 2.9], { d: 'leak' }); led('X_LEAK', [-3, -1.27, 2.96], null, .035); led('X_DOOR', [-2.9, 2.27, 3.53], null, .035);
   return K;
@@ -115,4 +118,4 @@ export function poseWet(m, q, F, a, mix) {
     for (const k in m.pipesM) if (k[0] !== 'p') { const c = F[k], p = m.pipesM[k]; p.color.set(c || '#dfe6ea'); p.emissive.set(c || '#000'); p.emissiveIntensity = c ? .35 : 0; } mv.airM.color.set(q.air ? '#3a7bd5' : '#dfe6ea'); mv.srcM.color.set(q.src ? '#3a7bd5' : '#dfe6ea');
     for (const k of ['sc1', 'dhf']) { const h = 2.1 * Math.min(1, x.tk[k].V / 22), o = mv['lv_' + k]; o.scale.y = h; o.position.y = -4.57 + h / 2; }
 }
-export const WET = { build: buildModel, pose: poseWet, home: { p: [2, 5.4, 23.5], t: [.75, -1.35, 0] }, low: (c) => c.y < -1.3 && Math.abs(c.x) < 3.5, dir: { dv: [-.35, .1, 1], da: [-.35, .1, 1] } };
+export const WET = { build: buildModel, pose: poseWet, home: { p: [2, 5.4, 23.5], t: [.75, -1.35, 0] }, core: [[-3.7, -4.75, -3.4], [3.7, 2.3, 3.4]], low: (c) => c.y < -1.3 && Math.abs(c.x) < 3.5, dir: { dv: [-.35, .1, 1], da: [-.35, .1, 1] } };
