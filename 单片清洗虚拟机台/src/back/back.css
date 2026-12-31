@@ -5,3 +5,4 @@
 #drift{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;max-width:1040px}#drift>div{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px}#drift h3{margin:0 0 4px;font-size:16px}#drift p{margin:4px 0;font-size:15px;line-height:1.6}#drift .fig{border:0}
 label.try{display:block;max-width:760px}#tune select{display:block;width:100%;margin-top:4px}
 #log small{min-width:18px}#drift{margin-top:12px}#tb td:first-child{min-width:104px}
+.w-rise,.w-flow,.w-down{background:#dcefe3}.w-redo,.w-back{background:#fbe7a8}#tb td small{display:block;color:var(--sub)}.e-check,.e-back{background:#fbe7a8}.e-back{background:#cfe3f6}#mx sup{line-height:0;margin-left:1px}#d-map .fig{max-width:560px}

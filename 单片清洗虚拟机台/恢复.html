@@ -156,12 +156,13 @@ details #w-log,details #s-log{border:0}
 #drift{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;max-width:1040px}#drift>div{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px}#drift h3{margin:0 0 4px;font-size:16px}#drift p{margin:4px 0;font-size:15px;line-height:1.6}#drift .fig{border:0}
 label.try{display:block;max-width:760px}#tune select{display:block;width:100%;margin-top:4px}
 #log small{min-width:18px}#drift{margin-top:12px}#tb td:first-child{min-width:104px}
+.w-rise,.w-flow,.w-down{background:#dcefe3}.w-redo,.w-back{background:#fbe7a8}#tb td small{display:block;color:var(--sub)}.e-check,.e-back{background:#fbe7a8}.e-back{background:#cfe3f6}#mx sup{line-height:0;margin-left:1px}#d-map .fig{max-width:560px}
 </style>
 </head>
 <body>
 <header>
   <h1>停下以后，怎么恢复</h1>
-  <p>机器停了，片子还在里面 · <a href="index.html">湿洗</a> · <a href="干燥.html">干燥</a> · <a href="交接.html">交接</a> · <a href="图纸.html">图纸</a></p>
+  <p>机器停了，片子还在里面 · <a href="index.html">湿洗</a> · <a href="干燥.html">干燥</a> · <a href="交接.html">交接</a> · <a href="图纸.html">图纸</a> · <a href="干燥恢复.html">干燥腔的恢复</a></p>
 </header>
 <nav id="tabs"><a href="#1">1 停下以后</a><a href="#2">2 怎么救</a><a href="#3">3 死机和变坏</a><a href="#4">4 约定</a></nav>
 <main>
@@ -232,7 +233,7 @@ label.try{display:block;max-width:760px}#tune select{display:block;width:100%;ma
     <li>片子多久干，按平均厚度和一个固定的挥发速度算。真机边上先干，更快。</li>
     <li>停着的时候，DHF 当作一直在腐蚀。真机上薄薄一层会慢慢用完，这样算偏严。</li>
     <li>控制器断电由备用电源撑着，所以“输出断电”和“死机”分成两种。</li>
-    <li>只做了湿洗腔。干燥腔停在高压里，恢复要先泄压，还没有做。</li>
+    <li>这里只讲湿洗腔。干燥腔停在高压里，看的是压力，另有一页：<a href="干燥恢复.html">干燥腔的恢复</a>。</li>
     <li>这一页是检查思路有没有漏，安全回路要按安全标准另外设计和认证。</li>
     <li>全部是虚构参数，不能当真机的设定值。</li>
   </ul>
@@ -1316,11 +1317,13 @@ return { makeRecover };
 // back/gear.js
 const { makeGear, crossCheck } = (() => {
 // 恢复页多出来的硬件：看门狗（数心跳，停了就切断），和两只只用来核对的表。它们不听控制程序的
-function makeGear(P, plant, on = true) {
-  let last = null, tm = 0, cut = false;
+// hold 只有干燥腔用：先关住，过 wd.hold 秒还没人来，慢放阀再弹开
+function makeGear(P, plant, on = true, hold = false) {
+  let last = null, tm = 0, cut = false, since = 0;
   return {
-    step(hb, dt) { if (hb !== last) { last = hb; tm = 0; } else tm += dt; if (on && tm >= P['wd.time'].v - 1e-9 && !cut) { cut = true; plant.trip(); } return cut; },
-    clear() { tm = 0; cut = false; },
+    late: false,
+    step(hb, dt) { if (hb !== last) { last = hb; tm = 0; } else tm += dt; if (on && tm >= P['wd.time'].v - 1e-9 && !cut) { cut = true; since = 0; plant.trip(!!hold); } if (cut && hold && since >= 0) { since += dt; if (since >= P['wd.hold'].v) { since = -1; this.late = true; plant.trip(false); } } return cut; },
+    clear() { tm = 0; cut = false; since = 0; },
     extra: () => { const x = plant.truth(true); return { T_TK1B: x.tk.sc1.T, F_MAIN: x.flow.water + (x.back.on ? P['back.flow'].v : 0) }; },
   };
 }
@@ -1462,7 +1465,7 @@ function driftChart(cv, d, ns, rows, n, lim) {
   const g = begin(cv, 400, 178), all = [...rows.flatMap((q) => [q[0], q[1]]), ...lim.map((l) => l[0])], lo = Math.min(...all), hi = Math.max(...all), p = (hi - lo) * .12, Y = (v) => 144 - (v - lo + p) / (hi - lo + 2 * p) * 126, X = (k) => 48 + k / ns.at(-1) * 340;
   const f = rows.findIndex((q) => q[2]), b = rows.findIndex((q) => q[4]), bx = b < 0 ? 388 : X(ns[b]); if (b >= 0) { g.fillStyle = '#f8dcd8'; g.fillRect(bx, 18, 388 - bx, 126); } g.fillStyle = '#eef3f7'; g.fillRect(48, 18, bx - 48, 126);
   for (const [v, s] of lim) { g.setLineDash([5, 4]); g.strokeStyle = RED; g.lineWidth = 1.2; g.beginPath(); g.moveTo(48, Y(v)); g.lineTo(388, Y(v)); g.stroke(); g.setLineDash([]); text(g, s, 52, Y(v) - 8, { a: 'left', c: RED, halo: '#eef3f7' }); }
-  const same = d.read === '量到的时间'; for (const [i, c, w] of same ? [[1, INK, 2.4]] : [[0, '#1f6fb2', 2.2], [1, INK, 2.4]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); rows.forEach((q, k) => (k ? g.lineTo(X(ns[k]), Y(q[i])) : g.moveTo(X(ns[k]), Y(q[i])))); g.stroke(); }
+  const same = d.read === '量到的时间' || d.read === d.true; for (const [i, c, w] of same ? [[1, INK, 2.4]] : [[0, '#1f6fb2', 2.2], [1, INK, 2.4]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); rows.forEach((q, k) => (k ? g.lineTo(X(ns[k]), Y(q[i])) : g.moveTo(X(ns[k]), Y(q[i])))); g.stroke(); }
   { const e = rows.at(-1), up = e[0] > e[1]; if (!same) text(g, d.read, 386, Y(e[0]) + (up ? -10 : 12), { a: 'right', c: '#1f6fb2', b: 1, halo: '#fff' }); text(g, d.true, 386, Y(e[1]) + (same ? 14 : up ? (Y(e[1]) > 125 ? -10 : 12) : -10), { a: 'right', b: 1, halo: '#fff' }); }
   for (const v of [lo, hi]) text(g, v.toFixed(hi < 5 ? 2 : 0), 43, Y(v), { a: 'right', c: SUB }); text(g, d.u, 43, 8, { a: 'right', c: SUB }); for (let k = 0; k <= 80; k += 20) text(g, `${k}`, X(k), 154, { c: SUB }); text(g, '第几片', 388, 170, { a: 'right', c: SUB });
   if (f >= 0) { g.strokeStyle = '#0b6b3a'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(ns[f]), 18); g.lineTo(X(ns[f]), 144); g.stroke(); text(g, '核对发现', X(ns[f]), 9, { b: 1, c: '#0b6b3a' }); } if (b >= 0) text(g, '开始出事', cl(bx, 60, 360), 9, { b: 1, c: RED });

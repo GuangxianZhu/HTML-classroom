@@ -4,6 +4,15 @@ import { recAt } from './model.js';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), RED = '#b3261e', HOT = '#c2410c', BLUE = '#2f6fae', GREEN = '#12936a';
 export const END = { ok: ['#dcefe3', '○', '#0b6b3a'], mark: ['#fbe7a8', '△', '#5f4700'], seal: ['#8fc1ea', '关', '#0d3557'], back: ['#dfe5ea', '退', '#334251'], wet: ['#cfc3ea', '湿', '#3c2a6b'], lost: ['#f0b27a', '损', '#5a2a00'], bad: ['#b3261e', '✕', '#fff'] };
 
+// 把控制器和设备的一次运行，换成剖面图、压力-温度图认得的样子
+export function viewDry(SP, tb, r) {
+  const { P, R, S } = SP, keys = R.steps.map((s) => s.key), seen = keys.filter((k) => r.seg[k] != null), V = P['cham.v'].v / 1e3, on = (x) => x > .5;
+  r.dt = P.scan.v; r.tb = tb; r.steps = seen.map((k, i) => ({ ...R.steps.find((s) => s.key === k), t0: r.seg[k], t1: i + 1 < seen.length ? r.seg[seen[i + 1]] : r.T, sec: 1 }));
+  r.liar = r.list.some((f) => /^gauge/.test(f)); r.hotLiar = r.list.includes('tempHigh');
+  r.rec = r.rec.map(({ t, I, O, rk, act: a, sp, x }) => ({ t, O, sp: ['down', 'open'].includes(rk) && r.small ? 0 : sp, si: seen.indexOf(rk), p: x.p, T: x.T, Tf: x.Tf, Tw: x.Tw, rho: x.m / V, liq: x.liq, all: x.all, w: x.w, wl: x.wl, pc: x.pc, co2: x.dome ? 'dome' : '', dew: x.dew, pull: x.pull, free: x.free, melted: x.melted, ppm: x.ppm, say: a ? S.acts[a]?.n || '死机' : '', v: { door: x.door, pin: x.pin, low: on(x.low), side: on(x.side), ex: on(x.ex), sv: on(x.sv), pump: on(x.pump), heat: x.heat, fin: x.fin, A: I.P_A, B: I.P_B, ta: I.T_A } }));
+  return r;
+}
+
 // 一、同一台机器，两种降压：看着温度 / 只看时间。横轴是降压开始以后的秒数
 export function downs(cv, P, A) {
   const W = 400, H = 300, g = begin(cv, W, H), L = 44, R = 392, T = Math.max(40, ...A.map((r) => r.pts.at(-1).t)), X = (t) => L + t / T * (R - L), box = (y, h) => { g.fillStyle = '#f4f7f9'; g.fillRect(L, y, R - L, h); };

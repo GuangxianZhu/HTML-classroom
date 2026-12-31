@@ -33,6 +33,8 @@ export function buildDry(T, M, W) {
   // 电气箱
   const EX = 9, EZ = -1.5, F = EZ + .05; box(4.3, 6.7, .1, mat.white, [EX + 1.9, -1.25, EZ]); for (const x of [EX - .3, EX + 4.1]) box(.12, 6.9, .6, mat.plate, [x, -1.3, EZ + .2]); rack(EX, F, 1.35);
   box(.6, .8, .45, mat.steel, [EX + .3, -1.4, F + .22], { d: 'psu' }); led('X_PWR', [EX + .45, -1.15, F + .46], null, .04); Object.assign(mv.load, { KM1: [EX + 1.2, -1.4, F + .45], KM2: [EX + 1.8, -1.4, F + .45], KA1: [EX + 2.35, -1.4, F + .45] }); for (const [d, x] of [['heat', 1.2], ['pump', 1.8]]) box(.45, .6, .42, mat.dark, [EX + x, -1.4, F + .2], { d }); box(.3, .5, .36, mat.blue, [EX + 2.35, -1.4, F + .2], { d: 'fan' });
+  // 压缩空气进来的管子和气压开关
+  cyl(.05, 1.5, mat.plate, [EX + .3, -3.75, F + .2], { s: 12 }); cyl(.12, .2, mat.dark, [EX + .3, -2.95, F + .2], { s: 20 }); box(.26, .3, .26, mat.black, [EX + .3, -2.68, F + .2], { d: 'air' }); led('X_AIR', [EX + .3, -2.66, F + .34], null, .04);
   void pipesM; void root; return K;
 }
 export function poseDry(m, q, F, a) {

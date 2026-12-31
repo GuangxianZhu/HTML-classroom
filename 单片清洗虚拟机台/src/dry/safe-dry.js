@@ -2,21 +2,14 @@
 import { chamber, runMap } from './draw-dry.js';
 import { runDry, endOf } from './run-dry.js';
 import { buildRows, CFG } from './guard-dry.js';
-import { downs, matrix, matrixHit, live, winOf, GX, GW, END } from './draw-guard.js';
+import { viewDry, downs, matrix, matrixHit, live, winOf, GX, GW, END } from './draw-guard.js';
 
 export function mountSafe({ SPEC, tb, set0, F, still }) {
   const $ = (q) => document.querySelector(q), { P, R, Q, S, TT, IO, MX } = SPEC, SP = { P, R, S, TT }, REQ = Object.fromEntries(Q.items.map((q) => [q.id, q.name])), PT = Object.fromEntries(IO.points.map((p) => [p.tag, p])), FL = Object.keys(S.faults), COL = (k) => S.cols.find((c) => c.k === k), ALM = Object.fromEntries(S.events.map((e) => [e.alm, e]));
   REQ.LINE = '不许撞上二氧化碳的分界线'; const sec = (v) => v.toFixed(1), jump = (v) => `<button class="jump" data-t="${v}">${sec(v)} 秒</button>`, badge = (e) => `<i class="cell" style="background:${END[e][0]};color:${END[e][2]}">${END[e][1]}</i>`, num = (x) => +(+x).toFixed(3);
   const sig = (s) => IO.extra[s] || (s[0] === '!' ? `“${PT[s.slice(1)].name}”没有亮` : PT[s].name), act = (list) => list.map(([y, x]) => (PT[y].k === 'DO' ? `${PT[y].name}：${(x ? PT[y].on : PT[y].off).replace('断电', '')}` : `${PT[y].name} ${num(x)} ${PT[y].on}`)).join('；') || '只记下这一刻';
   const cond = (c) => (S.conds[c] ? F(S.conds[c]) : PT[c].name), rows = buildRows(P, R, TT, set0), ROW = Object.fromEntries(rows.map((r) => [r.id, r]));
-  // 把控制器和设备的一次运行，换成剖面图、压力-温度图认得的样子
-  const view = (r) => {
-    const keys = R.steps.map((s) => s.key), seen = keys.filter((k) => r.seg[k] != null), V = P['cham.v'].v / 1e3, on = (x) => x > .5;
-    r.dt = P.scan.v; r.tb = tb; r.steps = seen.map((k, i) => ({ ...R.steps.find((s) => s.key === k), t0: r.seg[k], t1: i + 1 < seen.length ? r.seg[seen[i + 1]] : r.T, sec: 1 }));
-    r.liar = r.list.some((f) => /^gauge/.test(f)); r.hotLiar = r.list.includes('tempHigh');
-    r.rec = r.rec.map(({ t, I, O, rk, act: a, sp, x }) => ({ t, O, sp: ['down', 'open'].includes(rk) && r.small ? 0 : sp, si: seen.indexOf(rk), p: x.p, T: x.T, Tf: x.Tf, Tw: x.Tw, rho: x.m / V, liq: x.liq, all: x.all, w: x.w, wl: x.wl, pc: x.pc, co2: x.dome ? 'dome' : '', dew: x.dew, pull: x.pull, free: x.free, melted: x.melted, ppm: x.ppm, say: a ? S.acts[a].n : '', v: { door: x.door, pin: x.pin, low: on(x.low), side: on(x.side), ex: on(x.ex), sv: on(x.sv), pump: on(x.pump), heat: x.heat, fin: x.fin, A: I.P_A, B: I.P_B, ta: I.T_A } }));
-    return r;
-  };
+  const view = (r) => viewDry(SP, tb, r);
   let sel = { f: 'uaLow', c: 'flow2' }, f2 = '', way = 'std', at = 80, temp = set0.temp, run = null, t = 0, a = 0, zoom = 0, playing = false, dirty = true, grid = true, last = -1, D = null;
 
   // 固定的表

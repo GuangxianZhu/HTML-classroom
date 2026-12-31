@@ -18,7 +18,8 @@
     "gasCold": { "n": "来气没加热", "g": "冷热", "say": "进来的二氧化碳只有 {{eq.cold}} ℃" },
     "uaLow": { "n": "补热变差", "g": "冷热", "say": "腔壁传热只剩 {{fault.ua}}%，传感器都看不出来" },
     "leak": { "n": "密封圈漏", "g": "安全", "say": "二氧化碳漏进机器外罩" },
-    "power": { "n": "输出断电", "g": "安全", "say": "阀和加热都没电，控制器靠备用电源还活着" }
+    "power": { "n": "输出断电", "g": "安全", "say": "阀和加热都没电，控制器靠备用电源还活着" },
+    "air": { "n": "压缩空气断了", "g": "安全", "say": "气动阀都回到弹簧那一边，锁销和托盘被气控锁锁住。电还在，加热照常" }
   },
   "phases": { "load": "还没升压", "up": "升压", "hold": "停和流通", "down": "降压", "out": "开门" },
   "phaseOf": { "load": "load", "lock": "load", "slow": "up", "fast": "up", "soak": "hold", "flow": "hold", "down": "down", "open": "out" },
@@ -32,6 +33,7 @@
   },
   "events": [
     { "id": "power", "alm": "ALM-101", "n": "输出断电", "w": "输出电源的信号没了，马上", "see": "power", "t": null, "act": { "load": "cut", "up": "cut", "hold": "cut", "down": "cut", "out": "cut" }, "why": "阀靠弹簧回到安全位置，不用程序。程序跟着把命令全撤掉，来电时才不会突然动。" },
+    { "id": "air", "alm": "ALM-120", "n": "压缩空气断了", "w": "气压开关灭了，马上", "see": "air", "t": null, "act": { "load": "cut", "up": "vent", "hold": "vent", "down": "vent", "out": "cut" }, "why": "没有气，进气阀和大口自己关上，慢放阀自己弹开，已经关不住压力。命令要跟着改成“放掉”，不然气一回来，阀会照着旧命令突然打开。加热不用停，放的时候不容易凉。" },
     { "id": "gas", "alm": "ALM-102", "n": "外罩里二氧化碳高", "w": "外罩里到 {{lim.gas}}%，马上", "see": "gas", "t": null, "act": { "load": "no", "up": "vent", "hold": "vent", "down": "go", "out": "go" }, "why": "人比片子重要。压力越低漏得越慢，所以要放掉。" },
     { "id": "lockSlow", "alm": "ALM-103", "n": "锁销没到位", "w": "命令插入 {{lim.lock}} 秒，两只开关没都亮", "see": "lockSlow", "t": "lim.lock", "act": { "load": "no", "up": "vent", "hold": "vent", "down": "go", "out": "go" }, "why": "没锁好就不许有压力。" },
     { "id": "lockLost", "alm": "ALM-104", "n": "锁销信号没了", "w": "锁好以后，有一只灭了 {{lim.lost}} 秒", "see": "lockLost", "t": "lim.lost", "act": { "load": "no", "up": "vent", "hold": "vent", "down": "go", "out": "go" }, "why": "可能只是断线，也可能真的松了。分不清就当真的，把压力放掉。" },
@@ -88,7 +90,7 @@
     "std": { "n": "照规划写", "cfg": {} },
     "timeDown": { "n": "降压只看时间", "cfg": { "down": "time" } },
     "timeFlow": { "n": "流通只看时间", "cfg": { "kg": 0 } },
-    "oneGauge": { "n": "开锁只看一只表", "cfg": { "gauge": 1 } },
+    "oneGauge": { "n": "开锁只看一只表", "cfg": { "gauge": 1, "off": ["gapP"] } },
     "noLook": { "n": "升压前忘了看锁", "cfg": { "look": 0 } },
     "noIlk": { "n": "忘了看锁，联锁也拆掉", "cfg": { "look": 0, "ilk": 0 } }
   },
@@ -96,7 +98,7 @@
     { "id": "TST-101", "n": "补热变差，看着温度降", "f": "uaLow", "c": "flow2", "way": "std", "end": "ok", "see": "传感器都看不出坏了，可是温度掉得快，程序自己放慢。多花些时间，没撞线。" },
     { "id": "TST-102", "n": "补热变差，只看时间", "f": "uaLow", "c": "flow2", "way": "timeDown", "end": "bad", "see": "同一个故障，还按 {{set.down}} 秒放完，自己凉到线上。" },
     { "id": "TST-103", "n": "表停在 0，两只都看", "f": "gaugeZero", "c": "down1", "way": "std", "end": "mark", "see": "一只说没压力，另一只说有。分不清谁对，就改走慢放阀。压力真的放完也不开门，等人换表。" },
-    { "id": "TST-104", "n": "表停在 0，只看一只", "f": "gaugeZero", "c": "down1", "way": "oneGauge", "end": "bad", "see": "表 A 说没压力，锁销就拔了。真正的压力还顶在门上。" },
+    { "id": "TST-104", "n": "表停在 0，只看一只", "f": "gaugeZero", "c": "down1", "way": "oneGauge", "end": "bad", "see": "只看一只，也就没有“两只对不上”的报警。表 A 说没压力，锁销就拔了。真正的压力还顶在门上。" },
     { "id": "TST-105", "n": "滤网堵了，按克数冲", "f": "filter", "c": "flow1", "way": "std", "end": "mark", "see": "流量小，时间自动变长，冲够了才降压。" },
     { "id": "TST-106", "n": "滤网堵了，只看时间", "f": "filter", "c": "flow1", "way": "timeFlow", "end": "lost", "see": "时间一到就降压，IPA 还剩不少，半路又结成液体。" },
     { "id": "TST-107", "n": "忘了看锁，联锁挡住", "f": "lockStick", "c": "load", "way": "noLook", "end": "wet", "see": "程序想开进气阀，联锁不让。命令送不出去，一点气都没进，等人来取湿片。" },
@@ -104,6 +106,7 @@
     { "id": "TST-109", "n": "流通时断电", "f": "power", "c": "flow1", "way": "std", "end": "lost", "see": "进气关，慢放阀弹开，几分钟放空，锁没动。人没事，片子上的 IPA 没带干净，保不住。" },
     { "id": "TST-110", "n": "泵停了，关住等", "f": "pump", "c": "flow1", "way": "std", "end": "seal", "see": "进排都关，压力留在里面。没有液面，修好泵能接着冲。" },
     { "id": "TST-111", "n": "腔体 60 ℃，看着温度降", "f": "", "c": "down1", "way": "std", "set": { "temp": 60 }, "end": "ok", "see": "什么都没坏，只是腔体低一点。程序自己多等一会儿，照样绕过去。" },
-    { "id": "TST-112", "n": "腔体 60 ℃，只看时间", "f": "", "c": "down1", "way": "timeDown", "set": { "temp": 60 }, "end": "bad", "see": "同样的 60 ℃，{{set.down}} 秒放完就撞线。换了温度，时间也得跟着改，忘了改就出事。" }
+    { "id": "TST-112", "n": "腔体 60 ℃，只看时间", "f": "", "c": "down1", "way": "timeDown", "set": { "temp": 60 }, "end": "bad", "see": "同样的 60 ℃，{{set.down}} 秒放完就撞线。换了温度，时间也得跟着改，忘了改就出事。" },
+    { "id": "TST-113", "n": "流通时断气", "f": "air", "c": "flow1", "way": "std", "end": "lost", "see": "电还在，可是阀靠气推：进气和大口自己关上，慢放阀自己弹开。程序马上把命令改成“放掉”，加热不停。人没事，片子保不住，和断电一样。" }
   ]
 }

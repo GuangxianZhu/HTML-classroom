@@ -1,9 +1,11 @@
 // 恢复页多出来的硬件：看门狗（数心跳，停了就切断），和两只只用来核对的表。它们不听控制程序的
-export function makeGear(P, plant, on = true) {
-  let last = null, tm = 0, cut = false;
+// hold 只有干燥腔用：先关住，过 wd.hold 秒还没人来，慢放阀再弹开
+export function makeGear(P, plant, on = true, hold = false) {
+  let last = null, tm = 0, cut = false, since = 0;
   return {
-    step(hb, dt) { if (hb !== last) { last = hb; tm = 0; } else tm += dt; if (on && tm >= P['wd.time'].v - 1e-9 && !cut) { cut = true; plant.trip(); } return cut; },
-    clear() { tm = 0; cut = false; },
+    late: false,
+    step(hb, dt) { if (hb !== last) { last = hb; tm = 0; } else tm += dt; if (on && tm >= P['wd.time'].v - 1e-9 && !cut) { cut = true; since = 0; plant.trip(!!hold); } if (cut && hold && since >= 0) { since += dt; if (since >= P['wd.hold'].v) { since = -1; this.late = true; plant.trip(false); } } return cut; },
+    clear() { tm = 0; cut = false; since = 0; },
     extra: () => { const x = plant.truth(true); return { T_TK1B: x.tk.sc1.T, F_MAIN: x.flow.water + (x.back.on ? P['back.flow'].v : 0) }; },
   };
 }

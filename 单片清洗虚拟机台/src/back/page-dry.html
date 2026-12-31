@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>干燥腔停下以后怎么恢复 · 单片清洗虚拟机台</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+  <h1>干燥腔停下以后，怎么恢复</h1>
+  <p>压力还在里面，片子也在里面 · <a href="恢复.html">湿洗腔的恢复</a> · <a href="干燥.html">干燥</a> · <a href="干燥图纸.html">图纸</a> · <a href="index.html">湿洗</a></p>
+</header>
+<nav id="tabs"><a href="#1">1 停下以后</a><a href="#2">2 怎么救</a><a href="#3">3 死机和变坏</a><a href="#4">4 约定</a></nav>
+<main>
+<section id="c1">
+  <h2>先看压力，再谈片子</h2>
+  <div id="slot1"></div>
+  <p class="key">湿洗腔停下，怕的是片子干。干燥腔停下，怕的是压力掉。<b>压力一直在，液面就出不来，等多久都行；压力放掉了，片子就可疑。</b></p>
+  <h3>三种停法</h3>
+  <div class="scroll"><table class="nums">
+    <tr><th>怎么停</th><th>什么时候</th><th>片子</th></tr>
+    <tr><td><b>关住等人</b></td><td>泵停了、阀不听话、压力表对不上</td><td>等得起，修好接着干</td></tr>
+    <tr><td><b>放掉</b></td><td>漏气、锁销信号没了</td><td>先保人，片子多半保不住</td></tr>
+    <tr><td><b>自己放掉</b></td><td>断电、断气、死机</td><td>慢放阀弹开，程序拦不住</td></tr>
+  </table></div>
+  <h3>六步</h3>
+  <ol class="plain">
+    <li><b>停</b>。记下停在哪一步、当时压力多少，存在断电也不丢的地方。</li>
+    <li><b>人处理起因</b>。电来了、气回来了。</li>
+    <li><b>复位</b>。六样都正常才接受：不正常就说出是哪一样。这时<b>不进气，门和锁不动</b>。</li>
+    <li><b>回温</b>。停久了腔壁会凉，凉着降压容易撞线，先热回来。</li>
+    <li><b>恢复</b>。看一眼现在的压力，和停下时比，查表选路线。人看过再按。</li>
+    <li><b>开门前，先把 IPA 冲干净</b>。放掉过压力的也要重走一遍，不然 80 ℃ 的腔一开门，IPA 蒸气会涌出来。</li>
+  </ol>
+  <h3>断气和断电，结局一样</h3>
+  <p>阀是电指挥、气出力。断气的时候线圈还亮着，进气阀和大口已经自己关上，慢放阀自己弹开。程序想关住压力也关不住。所以这次给干燥腔补了一只<b>气压开关</b>：一灭就报警，并把命令改成“放掉”，和阀现在的位置一致。</p>
+  <p>想让片子在断电、断气时也活下来，只能加硬件：给慢放阀配一只小储气罐和备用电源，先关住几分钟。第 3 章有一场是这样做的。<span class="tag 推断">推断</span></p>
+  <h3>自己试</h3>
+  <div class="try" id="tune"></div>
+</section>
+<section id="c2">
+  <h2>停在哪 × 压力掉没掉过，查一张表</h2>
+  <p class="key">湿洗腔数的是秒，因为片子干没干看不见。这里看的是压力表。<b>停下以后压力只会往下掉，所以现在看一眼，就知道有没有掉过。</b></p>
+  <div class="scroll"><table class="nums" id="tb"></table></div>
+  <ul class="plain" id="ways"></ul>
+  <h3>看经过</h3>
+  <div class="chips" id="tests2"></div>
+  <p class="see2" id="see2"></p>
+  <div id="slot2"></div>
+  <h3>每种起因 × 停在哪一步</h3>
+  <p id="m-sum"></p>
+  <div class="bar" id="m-wait"></div>
+  <div class="scroll"><table id="mx"></table></div>
+  <p class="note">点一格看经过。颜色是结局，字是走的路线。带＊的格子，片子真的出现过液面，或者很可疑；这样的一格都没有混进“做完”。</p>
+  <ul id="m-leg"></ul>
+</section>
+<section id="c3">
+  <h2>控制器死机：压力还在，没人看着</h2>
+  <p class="key">死机时进气阀可能正开着。<b>看门狗 {{wd.time}} 秒没有心跳就切断</b>，进气和大口关上，慢放阀弹开。</p>
+  <div class="chips" id="tests3"></div>
+  <p class="see2" id="see3"></p>
+  <div id="slot3"></div>
+  <p>和湿洗腔有两处不一样。<b>一，忘了做到哪也不怕</b>：DHF 多喷一次就毁了，二氧化碳多冲一遍没关系，当成最坏的情况重走就行。<b>二，开机时输出不能先归零</b>：锁销的“0”就是拔出，开机第一件事是照着锁销现在的位置写命令。</p>
+  <h2>慢慢变坏：读数永远正常</h2>
+  <p class="key">拿一个不相干的信号来核对。<b>干燥腔自己就是一只好量具</b>：开着门压力该是零，关着门静置该一样热，灌满一腔要多少克是死的。</p>
+  <p>拖滑块，看第几片开始出事。每个点都是把那一片真的跑了一遍。</p>
+  <label class="try">干到第 <output id="d-nv"></output> 片<input id="d-n" type="range" min="0" max="80" step="4" value="28"></label>
+  <div id="drift"></div>
+  <p class="note">偏得多快是假设的，真机要靠自己的点检记录。看的是先后：核对总是先发现。慢放阀的试开要用空腔做，不要在有片子的时候做。</p>
+</section>
+<section id="c4">
+  <h2>要做到什么</h2>
+  <p id="score"></p><div id="reqs"></div>
+  <h2>按复位不接受的六种情况</h2>
+  <p id="cond"></p>
+  <h2>新增的点</h2>
+  <div class="scroll"><table class="nums" id="io"></table></div>
+  <p class="note">气压开关 X_AIR 已经写进干燥腔的点表和图纸，断气的应对在 <a href="干燥.html#5">干燥页第 5 章</a>。上面这四点还没有画进图纸。</p>
+  <h2>页面里的数字</h2>
+  <details><summary>参数和依据</summary><div class="scroll"><table id="params"></table></div></details>
+  <h2>哪些是简化</h2>
+  <ul class="plain">
+    <li>修密封圈、修锁销都要先放空，模型里只是等够时间再换好，没有画出人拆开的样子。</li>
+    <li>“人来取”那条路线，开门时里面还可能有 IPA。真机还要不要通氮气、量可燃气体浓度，没有做。</li>
+    <li>第 3 章“试开慢放阀”是趁停一会儿那几秒算的，腔里有片子。真机要用空腔做，掉的压力差不多。</li>
+    <li>空腔试压只写成了要求，没有做成流程。</li>
+    <li>墙倒没倒不算，只看有没有出现过液面、IPA 冲没冲干净。</li>
+    <li>两只腔同时停下，先救哪边，还没有做。</li>
+    <li>这一页是检查思路有没有漏。高压设备和安全回路要按标准另外设计和认证。</li>
+    <li>全部是虚构参数，不能当真机的设定值。</li>
+  </ul>
+</section>
+<div id="stage">
+  <div class="walk">
+    <div class="see">
+      <div id="bad" class="badge"></div>
+      <canvas id="chamber" class="fig" role="img" aria-label="高压干燥腔剖面"></canvas>
+      <div class="bar"><button id="prev" aria-label="上一件事">◀</button><button id="play" class="main">▶ 播放</button><button id="next" aria-label="下一件事">▶</button><select id="speed" aria-label="播放速度"><option value="4">4 倍</option><option value="12" selected>12 倍</option><option value="40">40 倍</option></select><output id="clock" class="clk"></output></div>
+      <input id="scrub" type="range" min="0" step="0.05" value="0" aria-label="时间">
+    </div>
+    <div class="say">
+      <div id="card"></div>
+      <canvas id="film" class="fig touch" role="img" aria-label="停下前后的压力、腔里的 IPA、门锁着没有"></canvas>
+      <ul id="judge"></ul>
+      <details id="d-log"><summary>事情发生的先后</summary><ol id="log"></ol></details>
+      <details id="d-map"><summary>压力-温度图</summary><canvas id="pmap" class="fig" role="img" aria-label="压力-温度图"></canvas></details>
+    </div>
+  </div>
+</div>
+</main>
+<script>
+/*JS*/
+</script>
+</body>
+</html>
