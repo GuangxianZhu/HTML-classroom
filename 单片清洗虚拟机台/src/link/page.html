@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>湿片交接 · 单片清洗虚拟机台</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+  <h1>湿片交接</h1>
+  <p>从湿洗腔到干燥腔，中间不能干 · <a href="index.html">湿洗</a> · <a href="干燥.html">干燥</a></p>
+</header>
+<nav id="tabs"><a href="#1">1 送过去</a><a href="#2">2 出事</a><a href="#3">3 约定</a></nav>
+<main>
+<section id="c1">
+  <h2>湿着送过去，最多 {{lim.wet}} 秒</h2>
+  <div id="slot1"></div>
+  <p class="key">湿洗的结尾不甩干了。留一层约 20 mL 的 IPA 盖住片子，由机械手送进干燥腔。<b>路上没有液体补进来，只会变少。</b></p>
+  <h3>20 mL 是怎么没的</h3>
+  <ul class="plain">
+    <li><b>晃出去</b>：每次加速、减速都洒一点，一趟约 {{=spill}} mL。液膜厚一倍，洒掉的是八倍，所以摊得越厚越好是错的。<span class="tag 估算">估算</span></li>
+    <li><b>自己挥发</b>：常温下很慢，拿在手上不动，约 {{=hand10}} 分钟才剩 {{=need}} mL。<span class="tag 估算">估算</span></li>
+    <li><b>托盘是热的</b>：干燥腔一直热着。放上去不升压，{{=tray10}} 秒就只剩 {{=need}} mL。<span class="tag 估算">估算</span></li>
+  </ul>
+  <p>所以真正赶时间的，是<b>放上托盘以后</b>。平时从停 IPA 到开始升压约 {{=normal}} 秒，那时片上还有约 {{=min}} mL。</p>
+  <h3>三条规矩</h3>
+  <ul class="plain">
+    <li><b>先问好，再换 IPA。</b>水可以一直冲着等，摊好的 IPA 等不起。</li>
+    <li><b>手和腔里的东西，同时只许动一样。</b>手伸进去了，环、夹爪、托盘都不动。</li>
+    <li><b>没开始升压，就留着退路。</b>湿洗腔空着，门锁不上时，片子还能回来泡水。</li>
+  </ul>
+  <h3>自己调</h3>
+  <div class="try" id="tune"></div>
+</section>
+<section id="c2">
+  <h2>送到一半出事，往哪边走</h2>
+  <p class="key">看片子在哪。<b>手里还没有，就退回水里；已经在手上，哪边能去去哪边；哪边都去不了，马上叫人。</b></p>
+  <div class="chips" id="tests"></div>
+  <div id="slot2"></div>
+  <h3>每种故障 × 片子在哪</h3>
+  <p id="m-sum"></p>
+  <div class="scroll"><table id="mx"></table></div>
+  <ul id="m-leg"></ul>
+  <h3>断电时，人要多快赶到</h3>
+  <div class="scroll"><table class="nums">
+    <tr><th>片子停在哪</th><th>还能湿多久</th></tr>
+    <tr><td>水洗、换 IPA，还在转</td><td>保不住。水停了，惯性把剩下的甩薄</td></tr>
+    <tr><td>停转了，或者在手上</td><td>约 {{=hand10}} 分钟，剩 {{=need}} mL</td></tr>
+    <tr><td>热托盘上，还没升压</td><td><b>约 {{=tray10}} 秒</b>，剩 {{=need}} mL</td></tr>
+    <tr><td>升压到一半（{{=upP}} MPa）</td><td>约 {{=upS}} 秒，剩 {{=need}} mL。腔里的压力自己放掉，锁不开</td></tr>
+  </table></div>
+  <p class="note">按平均厚度算的，边上会先露出来，真机更短。<span class="tag 估算">估算</span></p>
+  <p>热托盘上那 {{=tray10}} 秒，人来不及。想救这一段，只能让推托盘和上锁也接备用电源，先关进去再说。<b>现在没有做，选硬件时要定。</b></p>
+</section>
+<section id="c3">
+  <h2>两只腔之间，只有这几根信号</h2>
+  <div class="scroll"><table class="nums" id="io"></table></div>
+  <h2>应对表：片子在哪 × 出了什么事</h2>
+  <p>控制程序照着这张表执行。</p>
+  <div class="scroll"><table class="nums" id="ev"></table></div>
+  <ul class="plain" id="acts"></ul>
+  <h2>要做到什么</h2>
+  <p id="score"></p><div id="reqs"></div>
+  <h2>页面里的数字</h2>
+  <details><summary>参数和依据</summary><div class="scroll"><table id="params"></table></div></details>
+  <h2>哪些是简化</h2>
+  <ul class="plain">
+    <li>液膜只算平均厚度，不算边上先缩回去。洒多少按薄液膜被带动的公式算，没做流体仿真。</li>
+    <li>机械手只有平移、伸缩、升降三个动作。真机多半是转着伸手，时间要换成实测的。</li>
+    <li>IPA 会着火，湿片路上还要盖氮气、装气体报警，这里没有算。</li>
+    <li>全部是虚构参数，不能当真机的设定值。</li>
+  </ul>
+</section>
+<div id="stage">
+  <div class="walk">
+    <div class="see">
+      <div id="bad" class="badge"></div>
+      <canvas id="scene" class="fig" role="img" aria-label="从上往下看：左边湿洗腔，右边干燥腔，下面机械手"></canvas>
+      <div class="bar"><button id="prev" aria-label="上一段">◀</button><button id="play" class="main">▶ 播放</button><button id="next" aria-label="下一段">▶</button><select id="speed" aria-label="播放速度"><option value="1">原速</option><option value="3" selected>3 倍</option><option value="8">8 倍</option></select><output id="clock" class="clk"></output></div>
+      <input id="scrub" type="range" min="0" step="0.1" value="0" aria-label="时间">
+    </div>
+    <div class="say">
+      <div id="card"></div>
+      <canvas id="chart" class="fig touch" role="img" aria-label="片上还有多少液体，和两腔之间的信号"></canvas>
+      <ul id="judge"></ul>
+      <details><summary>事情发生的先后</summary><ol id="log"></ol></details>
+    </div>
+  </div>
+</div>
+</main>
+<script>
+/*JS*/
+</script>
+</body>
+</html>

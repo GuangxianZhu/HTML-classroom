@@ -18,11 +18,13 @@ export function makePlant(P, set, faults, from = 'load') {
   const SK = Object.keys(s), PK = { ...s, frac: zero() };
   return {
     // 传感器：到位开关只在两头亮，流量计、转速表、温度计照实读
-    inputs: () => ({ X_WAF: waf.t >= v('robot.place') && !has('wafLost'), X_CLP: up(s.clamp) && !has('clampLost'), X_UCL: dn(s.clamp) && !has('uclFail'), X_ZERO: s.rpm < 1, X_A1_IN: up(s.a1), X_A1_OUT: dn(s.a1), X_A2_IN: up(s.a2), X_A2_OUT: dn(s.a2), X_DV_REC: up(s.dv), X_DV_WST: dn(s.dv) || has('lsLie'), X_DA_REC: up(s.da), X_DA_WST: dn(s.da),
+    inputs: () => ({ X_WAF: waf.t >= v('robot.place') && !has('wafLost') && !waf.gone, X_CLP: up(s.clamp) && !has('clampLost'), X_UCL: dn(s.clamp) && !has('uclFail'), X_ZERO: s.rpm < 1, X_A1_IN: up(s.a1), X_A1_OUT: dn(s.a1), X_A2_IN: up(s.a2), X_A2_OUT: dn(s.a2), X_DV_REC: up(s.dv), X_DV_WST: dn(s.dv) || has('lsLie'), X_DA_REC: up(s.da), X_DA_WST: dn(s.da),
       X_RB_UP: up(s.base), X_RB_DN: dn(s.base), X_RA_UP: up(s.acid), X_RA_DN: dn(s.acid) || has('ringLie'), X_RW_UP: up(s.water), X_RW_DN: dn(s.water), X_RO_UP: up(s.org), X_RO_DN: dn(s.org), X_EB_OP: up(s.eb), X_EB_CL: dn(s.eb), X_EA_OP: up(s.ea), X_EA_CL: dn(s.ea), X_EO_OP: up(s.eo), X_EO_CL: dn(s.eo),
       F_SC1: flow.sc1, F_DHF: flow.dhf, F_WTR: flow.water, F_IPA: flow.ipa, N_RPM: s.rpm, T_TK1: tk.sc1.T, L_TK1: tk.sc1.V, L_TK2: tk.dhf.V,
       X_EMO: !has('emo'), X_DOOR: !sf.door, X_PWR: !has('pwr'), X_AIR: !has('air'), X_GAS: !has('gas'), X_LEAK: !has('leak'), X_DRN: !has('drain'), X_SRV_OK: !has('servo') && !has('pwr'), P_EXH: sf.pa }),
     save: () => [s, waf, noz, film, fed, led, drip, pipe, back, tk, flow, sf, [line, tout, last, evap]], load(k) { [s, waf, noz, film, fed, led, drip, pipe, back, tk, flow, sf].forEach((o, i) => Object.assign(o, k[i])); [line, tout, last, evap] = k.at(-1); },
+    // 机械手拿走湿片、放回湿片（交接页用）。片子上多少 mL IPA 跟着走
+    take() { const ml = sum(film); for (const m of M) film[m] = 0; waf.gone = 1; return ml; }, put(ml) { film.ipa += ml; waf.gone = 0; },
     inject(id) { bad.add(id); if (id === 'doorBlip') sf.blip = v('fault.blip'); },
     step(cmd, dt) {
       if (sf.blip > 0) sf.blip -= dt; sf.door = has('door') || sf.blip > 0 ? 1 : 0; if (has('emo') || has('pwr') || sf.door) sf.cut = true; if (has('gas')) sf.gas = true;

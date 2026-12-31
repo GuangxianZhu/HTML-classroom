@@ -3,8 +3,9 @@
 // “换成水”这一段（收尾 → 保湿 / 改道 → 开水 → 头段 → 降环 → 后段）只写一遍，SC1 和 DHF 共用。
 // cfg 是时序表里能改的几处：order 什么时候开水、off 什么时候关旧液、head / chead 水和药液的头段秒数、ring 先降哪道环、
 // back 背面水、suck 回吸、ready 换路确不确认、stop 停稳没停稳
+// end 是结尾的两种写法：不写 = 甩干；puddle = 摊一层 IPA，湿着交给机械手（交接页用，L_ 开头的输入是两腔之间的约定）
 import { LQ, BK, RING, makeWatch } from './watch.js';
-export const STEP_NAME = { place: '等片子', clamp: '夹紧', ready: '准备：环、手臂、转速、罐', chem: '开药液，等流量', chead: '药液头段', main: '药液主段', tail: '药液收尾', hold: '药液保湿', reroute: '改道', water: '开水，等水流', head: '水洗头段', ring1: '降第一道环', ring2: '降第二道环', rinse: '水洗后段', prep: '换到下一种的路', wait: '停在水洗，等人', ipaopen: '开 IPA，等流量', ipa: 'IPA 置换', dry1: '甩干 · 低速', dry2: '甩干 · 高速', stop: '等主轴停稳', down: '降环、收臂', release: '松夹爪', done: '可以取片', safe: '全停，等人' };
+export const STEP_NAME = { place: '等片子', clamp: '夹紧', ready: '准备：环、手臂、转速、罐', chem: '开药液，等流量', chead: '药液头段', main: '药液主段', tail: '药液收尾', hold: '药液保湿', reroute: '改道', water: '开水，等水流', head: '水洗头段', ring1: '降第一道环', ring2: '降第二道环', rinse: '水洗后段', prep: '换到下一种的路', wait: '停在水洗，等人', ipaopen: '开 IPA，等流量', ipa: 'IPA 置换', dry1: '甩干 · 低速', dry2: '甩干 · 高速', stop: '等主轴停稳', down: '降环、收臂', release: '松夹爪', done: '可以取片', safe: '全停，等人', puddle: '摊液膜', offer: '等机械手来取', again: '重新夹紧，准备冲水', soak: '泡在水里等', soak2: '降水环，再换 IPA', empty: '空着，留作退路' };
 export function makeController(P, set, cfg, from = 'load', G = null) {
   const v = (k) => P[k].v, dt = v('scan'), mid = from === 'main', on = mid ? 1 : 0, alm = {}, log = [];
   const O = { Y_SC1: on, Y_DHF: 0, Y_WTR: 0, Y_IPA: 0, Y_SB_S: 0, Y_SB_D: 0, Y_SB_W: 0, Y_SB_I: 0, Y_DV: on, Y_DA: 0, Y_RB: on, Y_RA: on, Y_RW: on, Y_RO: on, Y_A1: on, Y_A2: on, Y_UCL: 1 - on, Y_SRV: on, Y_BSW: 0, Y_BSN: on, Y_N2: 0, Y_EB: 1, Y_EA: 0, Y_EO: 0, Y_H1: 0, Y_F1: 0, Y_F2: 0, Y_UNL: 0, A_RPM: mid ? set.rpm.sc1 : 0, A_SC1: mid ? set.flow.sc1 : 0, A_DHF: 0, A_WTR: 0, A_IPA: 0 };
@@ -31,6 +32,23 @@ export function makeController(P, set, cfg, from = 'load', G = null) {
     else if (step === 'chem' && O.Y_WTR) { flowOff(chem); goto('wait', text, a, LQ[chem].y); }
     else if (/^(chem|chead|main)$/.test(step)) { const b = BK[chem]; O[b.dv] = 0; tm.rec = 0; goto('tail', text, a, b.dv, b.tail); }
   };
+  // —— 下面是“湿着交出去”的结尾 ——
+  const wetEnd = cfg.end === 'puddle', may = (I) => !wetEnd || chem === 'sc1' || cfg.ask === false || I.L_GO; let said = false;
+  const rinseAgain = (text, a) => { O.Y_SRV = 1; O.A_RPM = set.rpm.rinse2head; flowOn('water'); goto('soak', text, a, 'Y_WTR'); };       // IPA 还开着的话，看到水流才关，中间不断
+  const grab = (text, a) => { O.Y_UCL = 0; O.Y_A2 = 1; up('Y_RO'); goto('again', text, a, 'Y_UCL'); };
+  function handOver(I) {                                                    // 有动作就返回 true，正常的步骤这一拍不走
+    if (!I.X_PWR) { if (step !== 'safe') { for (const m in LQ) flowOff(m); O.A_RPM = O.Y_SRV = 0; goto('safe', '没电了：全停，等人', 'X_PWR', null); } return true; }
+    if (step === 'release' && !I.X_UCL && ge(ts, v('lim.clamp'))) { raise('ALM-033', 'X_UCL'); grab('夹爪松不开：不交了，重新夹好', 'X_UCL'); return true; }
+    if (I.L_WET && /^(ipaopen|ipa|puddle|stop)$/.test(step)) { rinseAgain('接不了：马上开水', 'L_WET'); return true; }
+    if (I.L_WET && !I.L_HND && /^(down|release|offer)$/.test(step)) { grab('接不了：重新夹好，准备冲水', 'L_WET'); return true; }
+    if (step === 'puddle') { if (ge(ts, cfg.pud.sec)) { flowOff('ipa'); O.A_RPM = 0; goto('stop', '液膜摊好了：IPA 和主轴一起停', null, 'Y_IPA', 'unload'); } }
+    else if (step === 'offer') { if (I.L_GOT) goto(cfg.keep === false ? 'done' : 'empty', cfg.keep === false ? '拿走就叫下一片进来' : '湿片拿走了：腔空着，留作退路', 'L_GOT', null); }
+    else if (step === 'empty') { if (I.L_BACK) grab('湿片退回来了：夹好，准备冲水', 'L_BACK'); else if (I.L_FREE) goto('done', '干燥腔开始升压：这只腔可以接下一片', 'L_FREE', null); }
+    else if (step === 'again') { if (I.X_CLP && I.X_A2_IN && ringOk(I, 'Y_RO')) rinseAgain('夹好、环升好、手臂到位：开水', 'X_CLP'); }
+    else if (step === 'soak') { if (seen.water) { rk = 'ipa'; flowOff('ipa'); } if (ge(ts, cfg.pud.flush) && !O.Y_RW) { up('Y_RW'); note('IPA 冲掉了：升水环，水改走水排放', null, 'Y_RW'); } else if (O.Y_RW && ge(ts, cfg.pud.flush * 2) && I.L_GO && !has()) { down('Y_RW'); goto('soak2', '两边都好了：降水环，再换一次 IPA', 'L_GO', 'Y_RW'); } }
+    else if (step === 'soak2') { if (ringOk(I, 'Y_RW')) { flowOn('ipa'); O.A_RPM = set.rpm.ipa; goto('ipaopen', '水环让开了：开 IPA', 'X_RW_DN', 'Y_IPA', 'ipa'); } }
+    else return false; return true;
+  }
   const respond = (I) => {
     for (const { e, act } of G.scan(I, O, W, step, raise)) { const a = e.see.replace(/[!<]/g, ''); if (act === 'cut' || act === 'no') { if (e.id === 'pwr' || e.id === 'servo') O.Y_SRV = 0; stopAll(act === 'no' ? '还没喷液：不开始，等人' : '全停：液体全关，主轴停，环不动', a); return; } if (act === 'wet') toWater('提前收尾，换成水', a); }
     if (G.fired.exh && O[LQ[chem]?.y] && (step === 'hold' || (step === 'water' && alm['ALM-003'] !== undefined))) { stopAll('药气抽不走，又换不成水：药液关掉，全停', 'P_EXH'); return; }
@@ -48,6 +66,7 @@ export function makeController(P, set, cfg, from = 'load', G = null) {
       if (G) respond(I);                                                    // 异常先处理，再走正常的步骤
 
       // —— 一步一步走 ——
+      if (wetEnd && handOver(I)) return O;
       if (step === 'place') { if (I.X_WAF) { O.Y_UCL = 0; goto('clamp', '看到片子在位：夹爪夹紧', 'X_WAF', 'Y_UCL'); } }
       else if (step === 'clamp') { if (I.X_CLP) { for (const r in RING) up(r); O.Y_A1 = O.Y_A2 = 1; O.Y_SRV = 1; O.A_RPM = set.rpm.sc1head; back(false); goto('ready', '夹紧了：升环、伸臂、开始转', 'X_CLP', 'Y_RB'); } }
       else if (step === 'ready') {
@@ -80,21 +99,21 @@ export function makeController(P, set, cfg, from = 'load', G = null) {
       } else if (step === 'rinse') {
         tr += dt; if (dry[chem] && O.Y_A1) { O.Y_A1 = 0; note('回吸做完：药液臂收回', LQ[chem].sb, 'Y_A1'); }
         if (has()) goto('wait', '这一片响过报警：停在水洗，等人决定', null, null);
-        else if (ge(tr, set.sec[b.r] - set.need)) { prep = true; back(false); if (chem === 'sc1') { up('Y_RA'); O.Y_A1 = 1; exhTo('Y_EA'); goto('prep', '提前换路：背面停水，升酸环，排气换到酸，药液臂伸进来', null, 'Y_RA'); } else { down('Y_RW'); exhTo('Y_EO'); goto('prep', '提前换路：背面停水，降水环，排气换到有机', null, 'Y_RW'); } }
+        else if (!may(I)) { if (!said && ge(tr, set.sec[b.r] - set.need)) { said = true; note('干燥腔或机械手还没准备好：停在水洗等', 'L_GO', null); } } else if (ge(tr, set.sec[b.r] - set.need)) { prep = true; back(false); if (chem === 'sc1') { up('Y_RA'); O.Y_A1 = 1; exhTo('Y_EA'); goto('prep', '提前换路：背面停水，升酸环，排气换到酸，药液臂伸进来', null, 'Y_RA'); } else { down('Y_RW'); exhTo('Y_EO'); goto('prep', '提前换路：背面停水，降水环，排气换到有机', null, 'Y_RW'); } }
       } else if (step === 'prep') {
         tr += dt; const ok = cfg.ready === 'timer' || (ringsOk(I) && ex.ok && (chem !== 'sc1' || (I.X_A1_IN && at(I, BK.dhf) && tankOk(I))));
         if (has() && cfg.ready !== 'timer') quit('路没换好：水继续流，等人', chem === 'sc1' ? 'X_EA_OP' : 'X_EO_OP');
-        else if (ge(tr, set.sec[b.r]) && ok) {
+        else if (ge(tr, set.sec[b.r]) && ok && may(I)) {
           prep = false; const n = chem === 'sc1' ? 'dhf' : 'ipa', say = cfg.ready === 'timer' ? '时间到就开，没有确认路' : '环和排气都到位'; flowOn(n); if (cfg.off === 'same') flowOff('water'); O.A_RPM = set.rpm[n];
           if (n === 'dhf') { chem = 'dhf'; moved = false; goto('chem', `${say}：开 DHF`, 'X_EA_OP', 'Y_DHF', 'dhfhead'); } else { chem = 'ipa'; goto('ipaopen', `${say}：开 IPA`, 'X_EO_OP', 'Y_IPA', 'ipa'); }
         }
       } else if (step === 'ipaopen') { if (seen.ipa) { const w = O.Y_WTR; flowOff('water'); goto('ipa', w ? '看到 IPA：关水' : '看到 IPA', 'F_IPA', w ? 'Y_WTR' : null); } else if (alm['ALM-011']) { flowOff('ipa'); quit('IPA 没来：水继续流，等人', 'F_IPA'); } }
-      else if (step === 'ipa') { if (ge(ts, set.sec.ipa)) { flowOff('ipa'); O.Y_N2 = 1; O.A_RPM = set.rpm.dry1; goto('dry1', 'IPA 到时间：关 IPA，吹氮气，先低速甩', null, 'Y_IPA', 'dry1'); } }
+      else if (step === 'ipa') { if (ge(ts, set.sec.ipa) && wetEnd) { O.A_RPM = cfg.pud.rpm; goto('puddle', 'IPA 不停，转速降下来：液膜变厚', null, 'A_RPM'); } else if (ge(ts, set.sec.ipa)) { flowOff('ipa'); O.Y_N2 = 1; O.A_RPM = set.rpm.dry1; goto('dry1', 'IPA 到时间：关 IPA，吹氮气，先低速甩', null, 'Y_IPA', 'dry1'); } }
       else if (step === 'dry1') { if (ge(ts, set.sec.dry1)) { O.A_RPM = set.rpm.dry2; goto('dry2', '大部分液体甩掉了：加到高速', null, 'A_RPM', 'dry2'); } }
       else if (step === 'dry2') { if (ge(ts, set.sec.dry2)) { O.A_RPM = 0; O.Y_N2 = 0; goto('stop', '甩干结束：主轴减速', null, 'A_RPM', 'unload'); } }
       else if (step === 'stop') { if (cfg.stop === 'timer' ? ge(ts, v('early.stop')) : I.X_ZERO && ge(ts - (tm.zero ??= ts), v('prep.margin'))) { for (const r in RING) down(r); O.Y_A2 = 0; O.Y_BSN = 0; goto('down', cfg.stop === 'timer' ? '没看零速就降环' : '看到零速：降环、收臂', cfg.stop === 'timer' ? null : 'X_ZERO', 'Y_RO'); } }
-      else if (step === 'down') { if (ringsOk(I) && I.X_A2_OUT) { O.Y_SRV = 0; O.Y_UCL = 1; exhTo('Y_EB'); goto('release', '环和手臂都让开了：松夹爪', 'X_RO_DN', 'Y_UCL'); } }
-      else if (step === 'release') { if (I.X_UCL && ex.ok) goto('done', '夹爪松开：叫机械手来取', 'X_UCL', null); }
+      else if (step === 'down') { if (ringsOk(I) && I.X_A2_OUT) { O.Y_SRV = 0; O.Y_UCL = 1; if (!wetEnd) exhTo('Y_EB'); goto('release', '环和手臂都让开了：松夹爪', 'X_RO_DN', 'Y_UCL'); } }
+      else if (step === 'release') { if (I.X_UCL && wetEnd) goto('offer', '夹爪松开：湿片可以取', 'X_UCL', null); else if (I.X_UCL && ex.ok) goto('done', '夹爪松开：叫机械手来取', 'X_UCL', null); }
       return G ? G.filter(O, I, raise) : O;
     },
     // 存档和读档：故障矩阵里同一列的前半段都一样，只跑一次

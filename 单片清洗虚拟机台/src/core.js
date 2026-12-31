@@ -152,3 +152,10 @@ export function fill(s, sim, d = derived(sim)) {
     if (!sim.P[k]) throw new Error('没有这个参数：' + k); return String(sim.P[k].v);
   });
 }
+
+// 控制程序要的设定值：每一步的转速、流量、秒数，换路要提前多久
+export const setOf = (P, R) => {
+  const by = (k) => Object.fromEntries(R.steps.map((s) => [s.key, typeof s[k] === 'string' ? P[s[k]].v : s[k]])), rpm = by('rpm'), sec = by('sec'), fl = by('flow');
+  // need：换路要提前多久动手。排气先开新的再关旧的，要两趟
+  return { rpm, sec, flow: { sc1: fl.sc1, water: fl.rinse1head, dhf: fl.dhf, ipa: fl.ipa }, need: Math.max(P['exh.move'].v * 2, P['ring.move'].v, P['arm.move'].v) + P['prep.margin'].v, water: fl.rinse1head, rpm2: rpm.rinse1, fl };
+};

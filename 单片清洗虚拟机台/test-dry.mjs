@@ -13,7 +13,7 @@ const part = process.argv[2]; if (part !== '2') {
 for (const [k, p] of Object.entries(P)) if (k[0] !== '_') { assert(KIND.includes(p.b), k); if (p.b === '资料') assert(Q.sources[p.src], k + ' 标了资料却没有出处'); }
 for (const s of [...Object.values(R.set), R.kgmin, ...R.steps]) assert(KIND.includes(s.b), s.name); for (const s of R.steps) (s.src || []).forEach((k) => assert(Q.sources[k], k));
 const ids = Q.items.map((q) => q.id); assert.deepEqual([...ids].sort(), Array.from({ length: ids.length }, (_, i) => 'REQ-' + (101 + i)));
-for (const q of Q.items) { assert(KIND.includes(q.b) && Q.groups[q.g] && q.why, q.id); q.src.forEach((k) => assert(Q.sources[k], k)); if (q.b === '资料') assert(q.src.length, q.id); assert(q.live || q.by?.every((f) => SP.S.faults[f]) || /^干 \d：/.test(q.later), q.id + ' 没人盯'); }
+for (const q of Q.items) { assert(KIND.includes(q.b) && Q.groups[q.g] && q.why, q.id); q.src.forEach((k) => assert(Q.sources[k], k)); if (q.b === '资料') assert(q.src.length, q.id); assert(q.live || q.by?.every((f) => SP.S.faults[f]) || q.link?.every((k) => js('../../link/交接.json').tests.some((x) => x.id === k)), q.id + ' 没人盯'); }
 
 // 2. 步骤和要求的文案里不许写死数字
 const base = run(P, R, tb, set0), C0 = checks(base); assert.deepEqual(Object.keys(C0).sort(), Q.items.filter((q) => q.live).map((q) => q.id).sort());

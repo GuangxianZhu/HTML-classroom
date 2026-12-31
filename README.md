@@ -95,6 +95,12 @@
 
 <a href="https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/%E5%B9%B2%E7%87%A5.html"><img src="docs/previews/clean-dry.webp" width="480" alt="高压干燥腔剖面和压力温度图，圆点绕开临界点走一圈"></a>
 
+### [湿片交接：从湿洗腔到干燥腔](https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/%E4%BA%A4%E6%8E%A5.html)
+
+片子盖着一层 IPA，由机械手从湿洗腔送进干燥腔，路上不能干。看手什么时候伸、门什么时候关、片上还剩几毫升，八根信号跟着时间亮灭。再让门锁不上、机械手停住、干燥腔突然报警，看片子往哪边走。摊得厚一点、走得快一点会洒多少，自己拖滑块试 · [源码和说明](%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/)
+
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/%E4%BA%A4%E6%8E%A5.html"><img src="docs/previews/clean-link.webp" width="360" alt="从上往下看：机械手托着湿片，左边湿洗腔空着，右边干燥腔的托盘退在外面"></a>
+
 ### [单片式旋转清洗 · 单腔原理与控制](https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E5%BC%8F%E6%97%8B%E8%BD%AC%E6%B8%85%E6%B4%97/)
 
 剖开 300 mm 清洗腔，跟着晶圆看正背面供液、挡液环换位、回收和排废怎么切换、甩干。点设备查实时 I/O，对照 31 项报警和两层状态机，演练停止、条件救援与晶圆回收。支持离线使用 · [源码和说明](%E5%8D%95%E7%89%87%E5%BC%8F%E6%97%8B%E8%BD%AC%E6%B8%85%E6%B4%97/) · [状态事件表练习](https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E5%BC%8F%E6%97%8B%E8%BD%AC%E6%B8%85%E6%B4%97/practice.html)

@@ -1,5 +1,5 @@
 // 接线：控制器 ⇄ I/O 表 ⇄ 虚拟设备，裁判在旁边看。每次扫描 0.05 秒，设备在里面走 5 小步
-import { MEDS, DEST_NAME } from './core.js';
+import { MEDS, DEST_NAME, setOf } from './core.js';
 import { makeController } from './control/controller.js';
 import { makePlant } from './plant/plant.js';
 import { makeJudge, makeScene } from './judge/judge.js';
@@ -28,11 +28,6 @@ export function endOf(S, r) {
 
 // 第 6 章：按一张时序表跑
 export const runTable = (P, R, tab, fault = 'none', lite = false) => run(P, R, {}, fault, 'load', lite, tab);
-const setOf = (P, R) => {
-  const by = (k) => Object.fromEntries(R.steps.map((s) => [s.key, typeof s[k] === 'string' ? P[s[k]].v : s[k]])), rpm = by('rpm'), sec = by('sec'), fl = by('flow');
-  // need：换路要提前多久动手。排气先开新的再关旧的，要两趟
-  return { rpm, sec, flow: { sc1: fl.sc1, water: fl.rinse1head, dhf: fl.dhf, ipa: fl.ipa }, need: Math.max(P['exh.move'].v * 2, P['ring.move'].v, P['arm.move'].v) + P['prep.margin'].v, water: fl.rinse1head, rpm2: rpm.rinse1, fl };
-};
 // 把时序表里 sc1.sec、suck.time、rinse1.sec-need 这样的名字换成数字；例子（preset）在基准表上改几行
 export function buildTable(P, R, T, preset) {
   const S = setOf(P, R), one = (x) => { const m = x.match(/^(\w+)\.(sec|rpm|flow)$/); if (m && m[1] in S.sec) return m[2] === 'flow' ? S.fl[m[1]] : S[m[2]][m[1]]; if (x === 'need') return S.need; if (!P[x]) throw new Error('时序表里没有这个数：' + x); return P[x].v; }, num = (x) => (typeof x === 'number' ? x : +x.split('-').map(one).reduce((a, b) => a - b).toFixed(3));
