@@ -1,0 +1,17 @@
+{
+  "_说明": "干燥一片的正常流程，和湿洗第 6 章同一种写法，由 src/control/table.js 执行。from 从哪一行算起（空 = 一开始），wait 等几秒，see 要看到的信号（! 是灭），do 做什么，gate 响过报警就不做。写成 slow.p、set.peak、ctl.zeroT 这样的，数字从 配方.json 和 参数.json 取。",
+  "init": { "Y_PMP": 1, "Y_SV": 1, "Y_HT": 1 },
+  "rows": [
+    { "id": "10-1", "k": "load", "from": "", "wait": 0, "see": ["X_WET", "READY"], "do": [["Y_DR", 1]], "gate": 1 },
+    { "id": "20-1", "k": "lock", "from": "10-1", "wait": 0, "see": ["X_DR"], "do": [["Y_LK", 1]] },
+    { "id": "30-1", "k": "slow", "from": "20-1", "wait": 0, "see": ["X_LK1", "X_LK2", "!X_UL"], "do": [["Y_LOW", 1], ["A_P", "slow.p"], ["A_V", "slow.v"]], "gate": 1 },
+    { "id": "40-1", "k": "fast", "from": "30-1", "wait": 0, "see": ["P_SP"], "do": [["Y_SIDE", 1], ["Y_LOW", 0], ["A_P", "fast.p"], ["A_V", "fast.v"]] },
+    { "id": "50-1", "k": "soak", "from": "40-1", "wait": 0, "see": ["P_SP"], "do": [] },
+    { "id": "60-1", "k": "flow", "from": "50-1", "wait": "soak.sec", "see": [], "do": [["Y_EX", 1], ["A_F", "kgmin"]] },
+    { "id": "70-1", "k": "down", "from": "60-1", "wait": 0, "see": ["KG"], "do": [["Y_SIDE", 0], ["A_F", 0], ["A_P", 0]] },
+    { "id": "80-1", "k": "open", "from": "70-1", "wait": 0, "see": ["P_0"], "do": [] },
+    { "id": "80-2", "k": "open", "from": "80-1", "wait": "ctl.zeroT", "see": ["P_0"], "do": [["Y_LK", 0]], "gate": 1 },
+    { "id": "80-3", "k": "open", "from": "80-2", "wait": 0, "see": ["X_UL", "!X_LK1", "!X_LK2", "P_0"], "do": [["Y_DR", 0]], "gate": 1 },
+    { "id": "80-4", "k": "open", "from": "80-3", "wait": 0, "see": ["X_OUT"], "do": [] }
+  ]
+}

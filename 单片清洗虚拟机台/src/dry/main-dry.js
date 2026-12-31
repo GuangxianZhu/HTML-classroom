@@ -1,5 +1,6 @@
 // 干燥页面的界面：把 JSON 里的字和数填进页面，管播放、拖动、滑块
 import { table, run, checks, defaults, derived, recAt, fill } from './model.js';
+import { mountSafe } from './safe-dry.js';
 import { walls, map, runMap, unmap, vial, chamber, trench, lanes, LX, LW } from './draw-dry.js';
 
 const SPEC = /*SPEC*/null, { P, R, Q } = SPEC, tb = table(SPEC.TB), $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)];
@@ -77,18 +78,21 @@ $('#sliders').oninput = (e) => { const k = e.target.dataset.k; if (!k) return; s
 $('#s-reset').onclick = () => { kase = 'ok'; set = { ...set0 }; rerun(true); }; $('#judge').onclick = (e) => { const b = e.target.closest('.jump'); if (b) { p4.play(false); p4.seek(+b.dataset.t + .5); $('#p4-map').scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }); } };
 $('#p4-jump').onclick = () => { p4.play(false); p4.seek(p4.r.ev.pull.t + 1.5); };
 
-// 第 5 章
-{ const L = Q.items.filter((q) => q.live), bad = L.filter((q) => !ok0[q.id].ok); $('#count').textContent = Q.items.length;
-  $('#score').innerHTML = `现在能核对的 ${L.length} 条，按第 3 章的流程：${bad.length ? `<span class="no">✕ ${bad.length} 条没做到</span>` : '<span class="ok">✓ 全部做到</span>'}。其余 ${Q.items.length - L.length} 条要等控制程序和机械手做好再查。`;
-  $('#reqs').innerHTML = Object.entries(Q.groups).map(([g, d]) => `<h3>${g}<small class="note">${d}</small></h3>` + Q.items.filter((q) => q.g === g).map((q) => `<div class="req" id="${q.id}"><h4><small>${q.id}</small>${q.name} ${tag(q.b)}</h4><p>${F(q.req)}</p><p class="why"><span class="lab">为什么</span>${F(q.why)}${q.src.map(link).join('')}</p><p class="st">${q.live ? `<span class="${ok0[q.id].ok ? 'ok">✓ 做到' : 'no">✕ 没做到'}</span>　${ok0[q.id].got}` : `<span class="lab">以后查</span>${q.later}`}</p></div>`).join('')).join('');
+// 第 5 章：控制程序和故障
+const safe = mountSafe({ SPEC, tb, set0, F, still }), broke = new Set(Object.values(SPEC.MX.cells).flat().flatMap((c) => c[2]));
+
+// 第 6 章
+{ const L = Q.items.filter((q) => q.live), bad = L.filter((q) => !ok0[q.id].ok), B = Q.items.filter((q) => q.by); $('#count').textContent = Q.items.length;
+  $('#score').innerHTML = `按第 3 章的流程核对 ${L.length} 条：${bad.length ? `<span class="no">✕ ${bad.length} 条没做到</span>` : '<span class="ok">✓ 全部做到</span>'}。安全 ${B.length} 条，用第 5 章的故障查：${B.some((q) => broke.has(q.id)) ? '<span class="no">✕ 有没做到的</span>' : '<span class="ok">✓ 全部守住</span>'}。其余 ${Q.items.length - L.length - B.length} 条要等机械手做好再查。`;
+  $('#reqs').innerHTML = Object.entries(Q.groups).map(([g, d]) => `<h3>${g}<small class="note">${d}</small></h3>` + Q.items.filter((q) => q.g === g).map((q) => `<div class="req" id="${q.id}"><h4><small>${q.id}</small>${q.name} ${tag(q.b)}</h4><p>${F(q.req)}</p><p class="why"><span class="lab">为什么</span>${F(q.why)}${q.src.map(link).join('')}</p><p class="st">${q.live ? `<span class="${ok0[q.id].ok ? 'ok">✓ 做到' : 'no">✕ 没做到'}</span>　${ok0[q.id].got}` : q.by ? `<span class="${broke.has(q.id) ? 'no">✕ 有故障破了它' : 'ok">✓ 守住'}</span>　用故障查：${q.by.map((f) => `<a href="#5-${f}-${f === 'lockStick' || f === 'lockLie' ? 'lock' : f.startsWith('gauge') ? 'down1' : 'flow1'}">${SPEC.S.faults[f].n}</a>`).join('、')}` : `<span class="lab">以后查</span>${q.later}`}</p></div>`).join('')).join('');
   const row = (p) => `<tr><td>${p.name}</td><td>${p.v} ${p.u}</td><td>${tag(p.b)}</td><td>${F(p.why)}${p.src ? link(p.src) : ''}</td></tr>`; $('#params').innerHTML = '<tr><th>名称</th><th>数值</th><th>依据</th><th>理由</th></tr>' + [...Object.values(R.set), R.kgmin, ...Object.values(P).filter((p) => p.name)].map(row).join('');
   $('#sources').innerHTML = Object.keys(Q.sources).map((k) => `<li>${link(k)}：${Q.sources[k].note}</li>`).join(''); }
 
-function draw() { if (tab === '1') drawWalls(); if (tab === '2') { drawDemo(); drawMix(); } if (tab === '3') p3.draw(); if (tab === '4') p4.draw(); }
+function draw() { if (tab === '1') drawWalls(); if (tab === '2') { drawDemo(); drawMix(); } if (tab === '3') p3.draw(); if (tab === '4') p4.draw(); if (tab === '5') safe.draw(); }
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1)) || '1', req = h.startsWith('REQ-'), was = tab; tab = req ? '5' : '12345'.includes(h[0]) ? h[0] : '1';
-  $$('main>section').forEach((s) => s.classList.toggle('on', s.id === 'c' + tab)); $$('#tabs a').forEach((x) => x.classList.toggle('on', x.hash === '#' + tab)); p3.play(false); p4.play(false);
-  if (h[1] === '-') { if (tab === '3') { const i = base.steps.findIndex((s) => s.key === h.slice(2)); if (i >= 0) go(i); } if (tab === '4') $(`#cases [data-k="${CSS.escape(h.slice(2))}"]`)?.click(); }
+  const h = decodeURIComponent(location.hash.slice(1)) || '1', req = h.startsWith('REQ-'), was = tab; tab = req ? '6' : '123456'.includes(h[0]) ? h[0] : '1';
+  $$('main>section').forEach((s) => s.classList.toggle('on', s.id === 'c' + tab)); $$('#tabs a').forEach((x) => x.classList.toggle('on', x.hash === '#' + tab)); p3.play(false); p4.play(false); safe.setPlay(false);
+  if (h[1] === '-') { if (tab === '3') { const i = base.steps.findIndex((s) => s.key === h.slice(2)); if (i >= 0) go(i); } if (tab === '4') $(`#cases [data-k="${CSS.escape(h.slice(2))}"]`)?.click(); if (tab === '5') safe.load(h.slice(2)); }
   if (was !== tab) scrollTo(0, 0); if (req) document.getElementById(h)?.scrollIntoView(); draw();
 }
 // 离线合集把两页装进一个框里，# 链接要自己换（平时不起作用）
@@ -100,7 +104,7 @@ function frame(now) {
   const dt = Math.min(.1, (now - pt) / 1000 || 0); pt = now; a += dt;
   if (tab === '1' && won) { if (wu >= 1) { hold += dt; if (hold > 2.5) { hold = 0; wu = 0; } } else wu = Math.min(1, wu + dt / 9); drawWalls(); }
   if (tab === '2') { const live = demo.key; stepDemo(dt); if (live || !slow) drawDemo(); }
-  if (tab === '3') p3.frame(dt); if (tab === '4') p4.frame(dt); requestAnimationFrame(frame);
+  if (tab === '3') p3.frame(dt); if (tab === '4') p4.frame(dt); if (tab === '5') safe.frame(dt); requestAnimationFrame(frame);
 }
 if (!still) requestAnimationFrame(frame);
-window.__dry = { p3, p4, demo, base, checks: ok0, walls(u) { wu = u; drawWalls(); }, snap(k, t, anim = 3) { a = anim; const p = k === 3 ? p3 : p4; p.play(false); p.seek(t); p.draw(); }, demoRun(key, sec) { reset(); demo.key = key; for (let i = 0; i < sec * 30; i++) stepDemo(1 / 30); drawDemo(); } };
+window.__dry = { safe, p3, p4, demo, base, checks: ok0, walls(u) { wu = u; drawWalls(); }, snap(k, t, anim = 3) { a = anim; const p = k === 3 ? p3 : p4; p.play(false); p.seek(t); p.draw(); }, demoRun(key, sec) { reset(); demo.key = key; for (let i = 0; i < sec * 30; i++) stepDemo(1 / 30); drawDemo(); } };

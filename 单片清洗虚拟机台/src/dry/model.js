@@ -25,11 +25,33 @@ export function plan(R, set) {
 }
 export const defaults = (R) => Object.fromEntries(Object.entries(R.set).map(([k, s]) => [k, s.v]));
 
+// 片上的 IPA：液体（liq）→ 片子旁边一层（layer）→ 其余的地方（bulk）→ 带走（out），单位 kg。理想流程和虚拟设备用同一份
+export function makeWafer(P, tb, ipa) {
+  const V = P['cham.v'].v / 1e3, share = P['mix.layer'].v, evap = P['ipa.evap'].v * 1e-6, boil = P['ipa.boil'].v, rhoI = P['ipa.rho'].v, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+  const s = { all: ipa * 1e-6 * rhoI, liq: ipa * 1e-6 * rhoI, layer: 0, bulk: 0, out: 0, melted: false, bare: false, Tf: P['cham.in'].v };
+  // shut 腔体关着；gone 开门了，剩下的散掉；tau 那一层多久换一遍；thru 流通带出去的量；less、lost 腔里变少的份额和克数
+  const step = ({ t, dt, shut, gone, p, T, rho, Tw, tau, thru, less, lost }, mark) => {
+    if (!shut) { s.Tf = Math.min(boil, s.Tf + (Tw - s.Tf) * dt / P['cham.warm'].v); if (Tw > boil && s.Tf > boil - .5 && s.liq > 0) mark('boil', t, s.Tf); } else s.Tf += (T - s.Tf) * dt / 5;
+    const M = rho * V, mL = M * share, mB = M - mL, pc = tb.pcm(T), free = p >= pc, y = tb.ys(T, p), wy = free ? 1 : y * 60.1 / (y * 60.1 + (1 - y) * 44.01);
+    if (s.liq > 0) {
+      if (!shut) { const e = Math.min(evap * vap(s.Tf) / vap(25) * (s.Tf >= boil - .5 && Tw > boil ? 10 : 1) * AREA * rhoI * dt, s.liq); s.liq -= e; s.out += e; }
+      else if (free) { const d = s.liq * dt / P['mix.melt'].v; s.liq -= d; s.layer += d; if (s.liq < s.all * .01) { s.layer += Math.max(0, s.liq); s.liq = 0; s.melted = true; } }
+      else { const d = Math.min(s.liq, Math.max(0, wy * mL / (1 - wy) - s.layer) * dt / 3); s.liq -= d; s.layer += d; }
+      if (s.liq <= 0 && !s.melted) { s.liq = 0; s.bare = true; mark('bare', t, p); }
+    }
+    if (shut) {
+      const k = mL / tau, a = s.layer / (mL + s.layer), b = s.bulk / (mB + s.bulk), q = k * (a - b) * dt; s.layer -= q; s.bulk += q;
+      const g = Math.min(s.bulk, b * (thru ? thru + lost : 0) + (less > 0 ? s.bulk * clamp(less) : 0)), fL = less > 0 ? s.layer * clamp(less) : 0; s.bulk -= g; s.layer -= fL; s.out += g + fL;
+    } else if (gone) { s.out += s.layer + s.bulk; s.layer = s.bulk = 0; }
+    return { M, pc, y, free };
+  };
+  return { s, step };
+}
+
 export function run(P, R, tb, set) {
   const V = P['cham.v'].v / 1e3, UA = P['cham.ua'].v / 1e3, Tw = set.temp, steps = plan(R, set), T = steps.at(-1).t1, n = Math.round(T / DT);
-  const share = P['mix.layer'].v, evap = P['ipa.evap'].v * 1e-6, boil = P['ipa.boil'].v, rhoI = P['ipa.rho'].v, F = R.kgmin.v / 60;
-  let Tg = Tw, Tf = P['cham.in'].v, liq = set.ipa * 1e-6 * rhoI;      // 气温、湿片温度、片上液体 IPA（kg）
-  const all = liq; let layer = 0, bulk = 0, out = 0, fed = 0, si = 0, melted = false, bare = false, dome = 0, prev = null;
+  const share = P['mix.layer'].v, F = R.kgmin.v / 60, W = makeWafer(P, tb, set.ipa), all = W.s.all;
+  let Tg = Tw, fed = 0, si = 0, dome = 0, prev = null;
   const rec = [], ev = {};
   const mark = (k, t, why) => { if (!(k in ev)) ev[k] = { t, why }; };
   for (let i = 0; i <= n; i++) {
@@ -53,22 +75,8 @@ export function run(P, R, tb, set) {
     if (co2 === 'dome' && dp < 0) Tg = Math.max(Tg, ts);
     if (co2 === 'dome') mark('line', t, p);
     rho = tb.rho(Tg, p);
-    // 3. IPA：先蒸发，再往二氧化碳里溶，压力够了整层化开
-    if (!shut) { Tf = Math.min(boil, Tf + (Tw - Tf) * DT / P['cham.warm'].v); if (Tw > boil && Tf > boil - .5) mark('boil', t, Tf); }
-    else Tf += (Tg - Tf) * DT / 5;
-    const M = rho * V, mL = M * share, mB = M - mL, pc = tb.pcm(Tg), free = p >= pc, y = tb.ys(Tg, p), wy = free ? 1 : y * 60.1 / (y * 60.1 + (1 - y) * 44.01);
-    if (liq > 0) {
-      if (!shut) { const e = Math.min(evap * vap(Tf) / vap(25) * (Tf >= boil - .5 && Tw > boil ? 10 : 1) * AREA * rhoI * DT, liq); liq -= e; out += e; }
-      else if (free) { const d = liq * DT / P['mix.melt'].v; liq -= d; layer += d; if (liq < all * .01) { layer += Math.max(0, liq); liq = 0; melted = true; } }
-      else { const d = Math.min(liq, Math.max(0, wy * mL / (1 - wy) - layer) * DT / 3); liq -= d; layer += d; }
-      if (liq <= 0 && !melted) { liq = 0; bare = true; mark('bare', t, p); }
-    }
-    if (shut) {
-      const tau = s.flow ? P['mix.flow'].v : P['mix.still'].v, k = mL / tau, a = layer / (mL + layer), b = bulk / (mB + bulk), q = k * (a - b) * DT;
-      layer -= q; bulk += q;
-      const vent = (s.flow ? F * DT : 0) + (dp < 0 ? Math.max(0, (rec.at(-1).rho - rho) * V) : 0), fL = dp < 0 ? layer * clamp(1 - rho / rec.at(-1).rho) : 0;
-      const g = Math.min(bulk, b * (s.flow ? vent : 0) + (dp < 0 ? bulk * clamp(1 - rho / rec.at(-1).rho) : 0)); bulk -= g; layer -= fL; out += g + fL;
-    } else if (si > 3) { out += layer + bulk; layer = bulk = 0; }
+    // 3. IPA：先蒸发，再往二氧化碳里溶，压力够了整层化开（makeWafer，和虚拟设备共用）
+    const { M, pc, y, free } = W.step({ t, dt: DT, shut, gone: si > 3, p, T: Tg, rho, Tw, tau: s.flow ? P['mix.flow'].v : P['mix.still'].v, thru: s.flow ? F * DT : 0, less: dp < 0 ? 1 - rho / rec.at(-1).rho : 0, lost: dp < 0 ? Math.max(0, (rec.at(-1).rho - rho) * V) : 0 }, mark), { liq, layer, bulk, out, melted, bare, Tf } = W.s, mL = M * share;
     // 4. 化开以后又分成两层，就是结露
     const w = (layer + bulk) / (M + layer + bulk), wl = layer / (mL + layer), dew = shut && melted && !free && p > .3 && mol(wl) > y;
     if (dew) mark('dew', t, p);
@@ -78,7 +86,7 @@ export function run(P, R, tb, set) {
   }
   return { P, R, set, steps, T, rec, ev, tb };
 }
-export const recAt = (r, t) => r.rec[clamp(Math.round(t / DT), 0, r.rec.length - 1)];
+export const recAt = (r, t) => r.rec[clamp(Math.round(t / (r.dt || DT)), 0, r.rec.length - 1)];
 
 export function derived(P, R, tb, set) {
   const A = AREA, kpa = (p) => p * 1e6 / 9.81e3;

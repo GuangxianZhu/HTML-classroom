@@ -11,3 +11,12 @@
 #steps td:nth-child(-n+4){white-space:nowrap}#steps td:last-child{min-width:240px}#p3-lanes,#p4-lanes{max-width:none}
 #tabs a{max-width:180px}
 @media(min-width:900px){.two{grid-template-columns:1.1fr 1fr}#c3 .walk,#c4 .walk{grid-template-columns:1fr 1fr}#cases{flex-wrap:wrap}}
+#g-down,#g-matrix{max-width:620px}#g-matrix{cursor:pointer}#g-pre{margin:10px 0}#g-say{line-height:1.7}#g-cham{border-bottom:1px solid var(--line)}
+#g-legend{list-style:none;padding:0;max-width:760px;display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:4px 16px;font-size:14px;line-height:1.5}#g-legend span{display:block;color:var(--sub);margin-left:24px}
+#g-bad{background:#eef1f4;color:var(--sub)}#g-bad.no{background:#b3261e;color:#fff}#g-stat{display:flex;justify-content:space-between;gap:10px;padding:8px 12px 0;font-size:15px;min-height:35px}#g-stat span{color:var(--sub);white-space:nowrap}
+#g-see{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 14px;scroll-margin-top:60px}#g-see p{font-size:15.5px;margin:4px 0}#g-sum p{font-size:15px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+#c5 .try select{display:block;width:100%;margin-top:4px}#g-log{list-style:none;padding:0;margin:0}#g-log li{display:flex;gap:10px;align-items:baseline;padding:4px 12px 4px 8px;border-left:4px solid transparent;font-size:15px;line-height:1.55}#g-log li.on{border-color:var(--hot);font-weight:600}#g-log .bad{background:#fdeeec}#g-log .jump{flex:none;min-width:62px;text-align:right}#g-log small{display:block;font-weight:400;color:var(--sub);font-size:13px}
+#c5 .nums td,#c5 .nums th{font-size:14px;padding:6px 8px}#g-events .act{white-space:nowrap;text-align:center}#g-events td:first-child{min-width:150px}#g-events .why{min-width:210px}#g-events small,#g-rows small{color:var(--sub)}#g-rows td:nth-child(-n+3){white-space:nowrap}#g-rows td:nth-child(n+4){min-width:170px}
+.a-seal{background:#8fc1ea}.a-slow{background:#dcefe3}.a-vent,.a-cut{background:#f0b27a}#g-lanes{max-width:none}#c5 .say h3{margin-top:10px}
+@media(min-width:900px){#c5 .walk{grid-template-columns:1fr 1fr}}
+#g-ilk td:first-child{white-space:nowrap}

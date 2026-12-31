@@ -11,7 +11,7 @@
   <h1>超临界二氧化碳干燥</h1>
   <p>怎么从液体走到气体，中间不出现液面 · <a href="index.html">回到湿洗</a></p>
 </header>
-<nav id="tabs"><a href="#1">1 为什么</a><a href="#2">2 绕过去</a><a href="#3">3 一片</a><a href="#4">4 弄坏它</a><a href="#5">5 要求</a></nav>
+<nav id="tabs"><a href="#1">1 为什么</a><a href="#2">2 绕过去</a><a href="#3">3 一片</a><a href="#4">4 弄坏它</a><a href="#5">5 出事</a><a href="#6">6 要求</a></nav>
 
 <main>
 <section id="c1">
@@ -83,7 +83,7 @@
   </ul>
   <h2>八步一览</h2>
   <div class="scroll"><table id="steps"></table></div>
-  <p class="note">合计 {{=total}} 秒，湿洗一片约 {{=wetTotal}} 秒，所以干燥腔是瓶颈。这里照流程理想地走，阀和门都准时。控制程序和故障是下一步的事。</p>
+  <p class="note">合计 {{=total}} 秒，湿洗一片约 {{=wetTotal}} 秒，所以干燥腔是瓶颈。这里照流程理想地走，阀和门都准时。控制程序和故障在第 5 章。</p>
 </section>
 
 <section id="c4">
@@ -118,6 +118,79 @@
 </section>
 
 <section id="c5">
+  <h2>让机器自己跑，还要防着它坏</h2>
+  <p>第 3 章照着时间理想地走。这一章是真的控制程序：它<b>只看得到传感器</b>，看不到腔里真正怎么样。传感器会骗人，阀会卡住，还会停电。</p>
+
+  <h3>降压：看着温度降，别只看时间</h3>
+  <canvas id="g-down" class="fig" role="img" aria-label="两种降压的温度和压力曲线"></canvas>
+  <p id="g-say" class="key"></p>
+  <div class="btns" id="g-pre"><button data-v="80,100">照规划</button><button data-v="80,25">补热变差</button><button data-v="60,100">腔体 60 ℃</button></div>
+  <div class="try">
+    <label style="margin-top:0">腔体温度<output id="g-tempv"></output><input id="g-temp" type="range" min="50" max="80" step="5" value="80"></label>
+    <label>腔壁补热的本事<output id="g-uav"></output><input id="g-ua" type="range" min="15" max="100" step="5" value="25"></label>
+  </div>
+  <p>补热有多快，机器自己不知道，传感器也看不出来。固定 {{set.down}} 秒的做法，等于赌它一直正常。看着温度降就不用赌：<b>离 {{ctl.floor}} ℃ 越近，放得越慢；到了就停下，等它回热。</b></p>
+
+  <h3>三道防线</h3>
+  <div class="cards">
+    <div><b>1 硬件</b><p>断电时进气阀弹回关，慢放阀弹开，锁销不动。超压有泄压阀，过热有独立温控开关。</p><small>不经过程序。慢放阀的孔很小，没人管也凉不过线。</small></div>
+    <div><b>2 联锁</b><p>程序想动一个输出，先查条件。条件不够，命令送不出去。</p><small>一共 <span id="g-ni"></span> 条。最要紧的两条：没锁好不进气，有压力不开锁。</small></div>
+    <div><b>3 应对</b><p>异常出现以后，看走到哪个阶段，查表决定怎么停。</p><small>能救片子的只有这一道。</small></div>
+  </div>
+  <p class="key">湿洗出事时，<b>用水冲着等</b>。干燥没有水，它的办法是<b>关住等</b>：压力在，液面就出不来，片子等得起。</p>
+
+  <h2><span id="g-n"></span> 种情况，一格一种</h2>
+  <p><span id="g-nf"></span> 种故障 × <span id="g-nc"></span> 个时刻，每一格都真的跑过，裁判看真实的压力和锁销打分。<b>点一格，看它怎么停下来。</b></p>
+  <p id="g-total"></p>
+  <canvas id="g-matrix" class="fig" role="img" aria-label="故障矩阵：一行一种故障，一列一个时刻，每格是结局"></canvas>
+  <ul id="g-legend"></ul>
+  <h3>先看这几个</h3>
+  <div id="g-chips" class="chips"></div>
+  <div class="walk">
+    <div class="see">
+      <div id="g-bad" class="badge"></div>
+      <canvas id="g-cham" class="fig" role="img" aria-label="高压干燥腔剖面，坏的那一刻前后"></canvas>
+      <div id="g-stat"></div>
+      <div class="bar"><button id="g-prev" aria-label="上一件事">◀</button><button id="g-play" class="main">▶ 播放</button><button id="g-next" aria-label="下一件事">▶</button><select id="g-speed" aria-label="播放速度"><option value="1">原速</option><option value="5" selected>5 倍</option><option value="20">20 倍</option></select><output id="g-clock" class="clk"></output></div>
+      <input id="g-scrub" type="range" min="0" step="0.1" value="0" aria-label="时间">
+      <canvas id="g-map" class="fig" role="img" aria-label="压力温度图上的走法"></canvas>
+    </div>
+    <div class="say">
+      <div id="g-see"></div>
+      <div id="g-sum"></div>
+      <h3>时序图 <span class="seg" id="g-zoom"><button data-z="0" class="on">整片</button><button data-z="1">坏的前后</button></span> <button id="g-hit">回到坏的那一刻</button></h3>
+      <canvas id="g-lanes" class="fig touch" role="img" aria-label="时序图，红虚线是坏的那一刻"></canvas>
+      <p class="note">每一行上面深色的是命令，下面绿色的是真的动了。压力格里的灰虚线是目标。</p>
+    </div>
+  </div>
+  <details><summary>事情发生的先后</summary><ol id="g-log"></ol></details>
+
+  <h3>自己选哪里坏、什么时候坏</h3>
+  <div class="try">
+    <label style="margin-top:0">坏什么<select id="g-fault"></select></label>
+    <label>坏在哪一步<select id="g-col"></select></label>
+    <label><output id="g-atv" style="margin:0"></output><input id="g-at" type="range" min="0" max="85" step="0.5"></label>
+    <label>同时再坏一样<select id="g-f2"></select></label>
+    <label>程序怎么写<select id="g-way"></select></label>
+    <label>腔体温度<output id="g-t2v"></output><input id="g-t2" type="range" min="50" max="80" step="5"></label>
+  </div>
+
+  <h2>两样一起坏</h2>
+  <p id="g-pairs"></p><ul class="plain" id="g-pbad"></ul>
+
+  <h2>应对表：什么阶段出事，做什么</h2>
+  <p>控制程序就是照着这张表执行的。几件事同时发生，做最重的那一件。</p>
+  <div class="scroll"><table class="nums" id="g-events"></table></div>
+  <ul class="plain" id="g-acts"></ul>
+  <h2>联锁表</h2>
+  <div class="scroll"><table class="nums" id="g-ilk"></table></div>
+  <h2>正常流程的时序表</h2>
+  <p>和湿洗第 6 章同一种写法，一行就是时序图上的一个动作。</p>
+  <div class="scroll"><table class="nums" id="g-rows"></table></div>
+  <p class="note">断电时控制器靠备用电源活着，外罩抽风不跟着断，这两条是<span class="tag 假设">假设</span>。阀的快慢、流量、报警时间也都是假设，改 JSON 就能换。控制器自己死机、传感器慢慢漂移、停下以后怎么恢复，还没做。真机的压力联锁和泄压要按压力容器和安全标准单独设计、验证，这里只用来检查思路有没有漏。</p>
+</section>
+
+<section id="c6">
   <h2>要做到什么：<span id="count"></span> 条</h2>
   <p id="score"></p>
   <div id="reqs"></div>

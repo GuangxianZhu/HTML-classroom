@@ -96,7 +96,7 @@ export function vial(cv, tb, t, p, a, lv) {
 // 四、高压腔剖面
 export function chamber(cv, r, t, a) {
   const W = 400, H = 286, g = begin(cv, W, H), q = recAt(r, t), s = r.steps[q.si], u = clamp((t - s.t0) / (s.sec || 1)), ez = (k) => k * k * (3 - 2 * k), key = s.key;
-  const slide = key === 'load' ? 1 - ez(clamp(u * 1.15)) : key === 'open' ? ez(clamp((u - .35) / .65)) : 0, pin = key === 'load' ? 0 : key === 'lock' ? ez(clamp((t - s.t0) / 2.2)) : key === 'open' ? 1 - ez(clamp(u / .3)) : 1;
+  const slide = q.v ? 1 - ez(q.v.door) : key === 'load' ? 1 - ez(clamp(u * 1.15)) : key === 'open' ? ez(clamp((u - .35) / .65)) : 0, pin = q.v ? q.v.pin : key === 'load' ? 0 : key === 'lock' ? ez(clamp((t - s.t0) / 2.2)) : key === 'open' ? 1 - ez(clamp(u / .3)) : 1;
   const x0 = 116, x1 = 340, cy = 128, half = 13, warm = clamp((r.set.temp - 20) / 80), dx = -104 * slide;
   g.fillStyle = '#f3f6f8'; g.fillRect(0, 0, W, H);
   // 厚壁
@@ -108,24 +108,24 @@ export function chamber(cv, r, t, a) {
   // 管路
   const pipe = (P, on, ink = CO2) => { g.lineCap = 'butt'; for (const [c, w] of [['#5f6b77', 11], ['#e3e8ed', 8], [on ? rgba(ink, .75) : '#f6f8fa', 5]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); P.forEach((k, i) => g[i ? 'lineTo' : 'moveTo'](...k)); g.stroke(); } g.lineCap = 'round'; if (on) for (let i = 0; i < 3; i++) { const L = P.length - 1, f = ((a * .7 + i / 3) % 1) * L, j = Math.min(L - 1, Math.floor(f)), k = f - j, A = P[j], B = P[j + 1], X = A[0] + (B[0] - A[0]) * k, Y = A[1] + (B[1] - A[1]) * k, d = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1; arrow(g, X - (B[0] - A[0]) / d * 5, Y - (B[1] - A[1]) / d * 5, X + (B[0] - A[0]) / d * 5, Y + (B[1] - A[1]) / d * 5, '#fff', 2.6); } };
   const valve = (x, y, on, name, al = 'left', nx = 13) => { g.fillStyle = on ? '#1f8a4c' : '#fff'; g.strokeStyle = '#35424f'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 9, y - 7); g.lineTo(x + 9, y + 7); g.lineTo(x + 9, y - 7); g.lineTo(x - 9, y + 7); g.closePath(); g.fill(); g.stroke(); text(g, name, x + (al === 'left' ? nx : -nx), y - 6, { a: al, b: on }); text(g, on ? '开' : '关', x + (al === 'left' ? nx : -nx), y + 9, { a: al, b: 1, c: on ? '#0b6b3a' : SUB }); };
-  const low = s.in === 'low', side = s.in === 'side', vent = !!s.flow || key === 'down';
-  pipe([[228, 262], [228, cy + half - 1]], low); pipe([[384, 226], [384, cy], [x1 - 1, cy]], side); pipe([[150, cy + half - 1], [150, 262]], vent, col);
-  valve(228, 232, low, '下面进气'); valve(384, 214, side, '侧面进气', 'right'); valve(150, 232, vent, '排气', 'right');
-  text(g, '二氧化碳', 236, 274, { a: 'left', c: SUB }); text(g, '二氧化碳', 396, 238, { a: 'right', c: SUB }); text(g, vent && q.w > .001 ? '二氧化碳 + IPA' : '回收 / 放掉', 142, 274, { a: 'right', c: SUB });
+  const v = q.v, low = v ? v.low : s.in === 'low', side = v ? v.side : s.in === 'side', vent = v ? v.ex : !!s.flow || key === 'down', gas = !v || v.fin > 0;
+  if (v) pipe([[178, cy + half - 1], [178, 262]], v.sv && q.p > .12, col); pipe([[228, 262], [228, cy + half - 1]], low && gas); pipe([[384, 226], [384, cy], [x1 - 1, cy]], side && gas); pipe([[150, cy + half - 1], [150, 262]], vent, col);
+  valve(228, 232, low, '下面进气'); valve(384, 214, side, '侧面进气', 'right'); valve(150, 232, vent, '排气', 'right'); if (v) valve(178, 232, v.sv, '慢放');
+  text(g, '二氧化碳', 236, 274, { a: 'left', c: SUB }); text(g, '二氧化碳', 396, 238, { a: 'right', c: SUB }); text(g, (vent || v?.sv) && q.w > .001 ? '二氧化碳 + IPA' : '回收 / 放掉', 142, 274, { a: 'right', c: SUB });
   // 托盘带门，片子和片上的 IPA
   g.fillStyle = steel(g, 0, cy - 40, 0, cy + 40); rr(g, x0 - 32 + dx, cy - 42, 26, 84, 4); g.fill(); g.strokeStyle = '#4f5b67'; g.lineWidth = 1.2; g.stroke(); for (const d of [-1, 1]) { g.fillStyle = '#1e252c'; g.beginPath(); g.arc(x0 - 7 + dx, cy + d * 22, 3.2, 0, 7); g.fill(); }
   g.fillStyle = steel(g, 0, cy + 4, 0, cy + 11); rr(g, x0 - 8 + dx, cy + 4, 214, 6, 2); g.fill(); g.strokeStyle = '#66727e'; g.lineWidth = .8; g.stroke(); g.fillStyle = '#66727e'; for (const k of [16, 106, 192]) g.fillRect(x0 + k + dx, cy + 1, 5, 4);
   g.fillStyle = '#39434d'; g.fillRect(x0 + 10 + dx, cy - 2, 192, 3.2); if (q.liq > 0) { const f = clamp(q.liq / q.all * r.set.ipa / 20, .06, 1.5) * 5.2; g.fillStyle = rgba(IPA, .85); rr(g, x0 + 11 + dx, cy - 2 - f, 190, f, Math.min(2, f / 2)); g.fill(); }
-  if (low) for (let i = 0; i < 4; i++) for (const d of [-1, 1]) { const k = (a * .6 + i / 4) % 1; arrow(g, 228 + d * (8 + k * 80), cy + half - 2.4, 228 + d * (18 + k * 80), cy + half - 2.4, 'rgba(255,255,255,.95)', 1.6); }
-  if (side) for (let i = 0; i < 6; i++) { const k = (a * .5 + i / 6) % 1; arrow(g, 332 - k * 196, cy - 8.5, 320 - k * 196, cy - 8.5, 'rgba(255,255,255,.95)', 1.8); }
+  if (low && gas) for (let i = 0; i < 4; i++) for (const d of [-1, 1]) { const k = (a * .6 + i / 4) % 1; arrow(g, 228 + d * (8 + k * 80), cy + half - 2.4, 228 + d * (18 + k * 80), cy + half - 2.4, 'rgba(255,255,255,.95)', 1.6); }
+  if (side && gas) for (let i = 0; i < 6; i++) { const k = (a * .5 + i / 6) % 1; arrow(g, 332 - k * 196, cy - 8.5, 320 - k * 196, cy - 8.5, 'rgba(255,255,255,.95)', 1.8); }
   // 锁销
   for (const d of [-1, 1]) { const Y = cy + d * (42 + 25 * (1 - pin)); g.fillStyle = pin > .97 ? '#d79b1f' : '#c3ccd4'; g.strokeStyle = '#5a4210'; g.lineWidth = 1.2; rr(g, x0 - 44 + 1, d < 0 ? Y - 26 : Y, 11, 26, 2); g.fill(); g.stroke(); g.fillStyle = '#7f8b97'; rr(g, x0 - 50, cy + d * 75 - 9, 24, 18, 3); g.fill(); }
   if (pin > .5) { g.fillStyle = '#d79b1f'; g.fillRect(x0 - 43, cy - 44, 11, 88); g.strokeStyle = '#5a4210'; g.strokeRect(x0 - 43, cy - 44, 11, 88); }
-  text(g, pin > .97 ? '锁好' : '没锁', x0 - 54, cy - 74, { a: 'right', b: 1, c: pin > .97 ? '#0b6b3a' : HOT });
+  text(g, pin > .97 ? '锁好' : q.v && pin > .03 ? '锁了一半' : '没锁', x0 - 54, cy - 74, { a: 'right', b: 1, c: pin > .97 ? '#0b6b3a' : HOT });
   if (q.p > 1) { const F = q.p * 1e6 / 9.81e3 * .33 * .015; arrow(g, 70, cy, 22, cy, HOT, 2 + q.p / 5); text(g, `门上顶着`, 6, cy + 20, { a: 'left', c: HOT }); text(g, `${F.toFixed(1)} 吨`, 6, cy + 36, { a: 'left', b: 1, s: 14, c: HOT }); }
   // 两只压力表
-  for (const [x, n] of [[286, '压力表 A'], [350, '压力表 B']]) { const y = 30, k = Math.PI * (.75 + 1.5 * clamp(q.p / 20)); g.strokeStyle = '#5f6b77'; g.lineWidth = 4; g.beginPath(); g.moveTo(x, y + 20); g.lineTo(x, cy - 66); g.stroke(); g.fillStyle = steel(g, x - 21, 0, x + 21, 0); g.beginPath(); g.arc(x, y, 21, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 17.5, 0, 7); g.fill(); g.strokeStyle = '#34404b'; g.lineWidth = 1; for (let i = 0; i <= 8; i++) { const z = Math.PI * (.75 + 1.5 * i / 8); g.beginPath(); g.moveTo(x + Math.cos(z) * 17, y + Math.sin(z) * 17); g.lineTo(x + Math.cos(z) * 13.5, y + Math.sin(z) * 13.5); g.stroke(); } g.strokeStyle = RED; g.lineWidth = 2; g.beginPath(); g.moveTo(x - Math.cos(k) * 4, y - Math.sin(k) * 4); g.lineTo(x + Math.cos(k) * 13, y + Math.sin(k) * 13); g.stroke(); g.fillStyle = '#34404b'; g.beginPath(); g.arc(x, y, 2.4, 0, 7); g.fill(); }
-  text(g, '两只压力表', 258, 13, { a: 'right', c: SUB }); text(g, `${q.p.toFixed(1)} MPa`, 258, 31, { a: 'right', b: 1, s: 15 }); text(g, `加热棒 · 腔体 ${r.set.temp} ℃`, x0 + 4, cy - 75, { a: 'left', c: SUB, halo: '#f3f6f8' });
+  for (const [x, n] of [[286, '压力表 A'], [350, '压力表 B']]) { const y = 30, k = Math.PI * (.75 + 1.5 * clamp((q.v ? q.v[n.slice(-1)] : q.p) / 20)); g.strokeStyle = '#5f6b77'; g.lineWidth = 4; g.beginPath(); g.moveTo(x, y + 20); g.lineTo(x, cy - 66); g.stroke(); g.fillStyle = steel(g, x - 21, 0, x + 21, 0); g.beginPath(); g.arc(x, y, 21, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 17.5, 0, 7); g.fill(); g.strokeStyle = '#34404b'; g.lineWidth = 1; for (let i = 0; i <= 8; i++) { const z = Math.PI * (.75 + 1.5 * i / 8); g.beginPath(); g.moveTo(x + Math.cos(z) * 17, y + Math.sin(z) * 17); g.lineTo(x + Math.cos(z) * 13.5, y + Math.sin(z) * 13.5); g.stroke(); } g.strokeStyle = RED; g.lineWidth = 2; g.beginPath(); g.moveTo(x - Math.cos(k) * 4, y - Math.sin(k) * 4); g.lineTo(x + Math.cos(k) * 13, y + Math.sin(k) * 13); g.stroke(); g.fillStyle = '#34404b'; g.beginPath(); g.arc(x, y, 2.4, 0, 7); g.fill(); }
+  text(g, '两只压力表', 258, 13, { a: 'right', c: SUB }); text(g, `${q.v ? '真实 ' : ''}${q.p.toFixed(1)} MPa`, 258, 31, { a: 'right', b: 1, s: 15 }); text(g, `加热棒 · 腔体 ${r.set.temp} ℃`, x0 + 4, cy - 75, { a: 'left', c: SUB, halo: '#f3f6f8' });
 }
 
 // 五、沟里放大
