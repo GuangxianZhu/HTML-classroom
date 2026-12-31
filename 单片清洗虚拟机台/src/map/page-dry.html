@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>干燥腔的三维、管路、接线 · 单片清洗虚拟机台</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+  <h1>干燥腔：三维、管路、接线</h1>
+  <p>点一只阀，三处同时亮 · <a href="图纸.html">湿洗腔</a> · <a href="干燥.html">干燥</a> · <a href="index.html">湿洗</a></p>
+</header>
+<nav id="tabs"><a href="#1">1 三处一起看</a><a href="#2">2 断电时</a><a href="#3">3 每一点</a></nav>
+<main>
+<section id="c1">
+  <div class="chips" id="runs"></div>
+  <p class="see2" id="say"></p>
+  <div id="board">
+    <div class="v3"><div id="gl"><span id="tag3" hidden></span><div class="v3b"><button id="near">靠近</button><button id="home">整机</button></div></div><div id="info"></div></div>
+    <div class="trans"><div class="bar"><button id="play">▶ 播放</button><button id="prev" aria-label="上一件事">‹</button><button id="next" aria-label="下一件事">›</button><button id="fast">1 倍速</button><output id="clock"></output></div><p id="step"></p><input id="scrub" type="range" min="0" step="0.05" value="0" aria-label="时间"><select id="pick" aria-label="选一件东西"></select></div>
+    <div class="pp"><div class="cap">管路图<small>点符号选中</small></div><div id="pipe"></div></div>
+    <div class="ww"><div class="cap">接线图<small>左边是控制器，右边是现场</small></div><div id="wire"></div></div>
+    <div class="dd" id="dev"></div>
+  </div>
+  <ul class="leg"><li><i style="background:#d9730d"></i>命令，从控制器出去</li><li><i style="background:#0b8a5a"></i>反馈，回到控制器</li><li><i style="background:#3a7bd5"></i>压缩空气</li><li><i style="background:#9aa7b3"></i>现在没有电或没有气</li></ul>
+  <details><summary>图上的词是什么意思</summary><ul>
+    <li><b>输出卡、输入卡</b>：控制器伸到外面的手和眼睛。DO、DI 只有通和断，AO、AI 是 4～20 毫安的电流。</li>
+    <li><b>端子</b>：柜子里拧线的地方。X1:4 是第 1 排第 4 个。查故障时，拿表在这里量。</li>
+    <li><b>线号</b>：印在线头上的编号，两头一样。1104 = 输出、第 1 张卡、第 4 路。湿洗腔和干燥腔各有自己的一箱卡，线号分开算。</li>
+    <li><b>电磁阀 YV</b>：用电开关压缩空气的小阀，排成一排叫阀岛，装在电气箱里。高压阀旁边只有气管。</li>
+    <li><b>常开、常闭</b>：没人碰它的时候，是断着还是通着。安全用的一律选平时通着的，线断了也会停机。</li>
+  </ul></details>
+</section>
+<section id="c2">
+  <h2>断电以后，压力要自己慢慢放掉</h2>
+  <p class="key">湿洗腔断电是<b>全关</b>。干燥腔多一条：<b>慢放阀反着装，断电就弹开。</b>腔里有十几兆帕的压力，全关住就成了一只没人看着的高压罐。<span class="tag 推断">推断</span></p>
+  <div class="scroll"><table class="nums" id="stop"></table></div>
+  <h3>放气有两条路，断电只留小的</h3>
+  <ul class="plain">
+    <li><b>大口：</b>排气阀加背压阀。平时用，放得快，要有人看着温度。断电就关。</li>
+    <li><b>小口：</b>慢放阀。孔小，不加热也不会凉过线。断电就开。</li>
+    <li>看这一段：<a href="#1-pwr">流通时断电</a>。</li>
+  </ul>
+  <h3>锁销为什么不能弹回去</h3>
+  <p>断电的时候腔里还有压力。锁销要是靠弹簧退出来，门会被顶飞。所以它用气控锁停在原位，要拔出来，得等电来了、两只压力表都归零。</p>
+  <h3>画图时查出来的两件事</h3>
+  <ul class="plain">
+    <li><b>点表里没有“气压够不够”。</b>锁销和高压阀都靠压缩空气动，湿洗腔有这只开关，干燥腔还没有。断气时会怎样，现在的程序看不见。</li>
+    <li><b>慢放阀和抽风机没有反馈。</b>慢放阀平时一直关着，卡死了谁也不知道，等断电要用它时才发现。最好每天空腔时试开一次。</li>
+  </ul>
+  <p class="note">断电这一列和虚拟设备逐项对过：每件东西停的位置都和表里一样。</p>
+</section>
+<section id="c3">
+  <h2>每一点，两头都找得到</h2>
+  <p id="sum"></p>
+  <p class="note">点表里另外三个（目标压力、升压速度、流通流量）是程序里面传的数，不接线，所以不在这里。</p>
+  <p>点右边的名字，跳到它的三张图。<button id="csv">导出接线表 CSV</button></p>
+  <div class="chips" id="cards"></div>
+  <h3 id="cname"></h3>
+  <div class="scroll"><table class="nums" id="io"></table></div>
+  <h3>依据</h3>
+  <ul class="plain">
+    <li><span class="tag 通识">通识</span> 高压腔要有不听程序的弹簧泄压阀；安全触点平时通着；模拟量从 4 毫安起。</li>
+    <li><span class="tag 推断">推断</span> 慢放阀反着装、锁销加气控锁、抽风机用反着的触点。这几样是照着“断电时应该停在哪”倒推出来的，真机可能换别的做法。安全继电器和湿洗腔共用一只。</li>
+    <li><span class="tag 假设">假设</span> 卡有几路、端子号、线号、变送器量程、柜子怎么摆、所有外形尺寸。全部虚构，不能照着接线。</li>
+  </ul>
+</section>
+</main>
+<script>/*THREE*/</script>
+<script>/*JS*/</script>
+</body>
+</html>

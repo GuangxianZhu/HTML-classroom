@@ -107,6 +107,12 @@
 
 <a href="https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/%E6%81%A2%E5%A4%8D.html"><img src="docs/previews/clean-back.webp" width="480" alt="清洗腔剖面和片上液体的变化：断电后液膜干掉，按恢复以后重新冲水"></a>
 
+### [三维、管路、接线，一起看：清洗机的图纸](https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/%E5%9B%BE%E7%BA%B8.html)
+
+点一只阀，三维里它亮起来，管路图上它也亮，接线图画出从控制器哪张卡、哪个端子、哪根线走到它，再从哪个开关回来。播放洗一片的过程，三张图一起动。再试试断电、断气、按急停：哪些阀靠弹簧自己关，哪些气缸被锁在原位，线圈亮着为什么阀却关着。另一页是[高压干燥腔的图纸](https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/%E5%B9%B2%E7%87%A5%E5%9B%BE%E7%BA%B8.html)，看断电时为什么有一只阀要自己弹开 · [源码和说明](%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/)
+
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/%E5%9B%BE%E7%BA%B8.html"><img src="docs/previews/clean-map.webp" width="480" alt="左边是清洗机的三维模型，右边是管路图，SC1 喷嘴阀在两处同时亮着"></a>
+
 ### [单片式旋转清洗 · 单腔原理与控制](https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E5%BC%8F%E6%97%8B%E8%BD%AC%E6%B8%85%E6%B4%97/)
 
 剖开 300 mm 清洗腔，跟着晶圆看正背面供液、挡液环换位、回收和排废怎么切换、甩干。点设备查实时 I/O，对照 31 项报警和两层状态机，演练停止、条件救援与晶圆回收。支持离线使用 · [源码和说明](%E5%8D%95%E7%89%87%E5%BC%8F%E6%97%8B%E8%BD%AC%E6%B8%85%E6%B4%97/) · [状态事件表练习](https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E5%BC%8F%E6%97%8B%E8%BD%AC%E6%B8%85%E6%B4%97/practice.html)

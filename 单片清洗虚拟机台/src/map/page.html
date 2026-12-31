@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>三维、管路、接线，一起看 · 单片清洗虚拟机台</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+  <h1>湿洗腔：三维、管路、接线</h1>
+  <p>点一只阀，三处同时亮 · <a href="index.html">湿洗</a> · <a href="干燥.html">干燥</a> · <a href="交接.html">交接</a> · <a href="恢复.html">恢复</a> · <a href="干燥图纸.html">干燥腔</a></p>
+</header>
+<nav id="tabs"><a href="#1">1 三处一起看</a><a href="#2">2 没电没气时</a><a href="#3">3 每一点</a></nav>
+<main>
+<section id="c1">
+  <div class="chips" id="runs"></div>
+  <p class="see2" id="say"></p>
+  <div id="board">
+    <div class="v3"><div id="gl"><span id="tag3" hidden></span><div class="v3b"><button id="near">靠近</button><button id="home">整机</button></div></div><div id="info"></div></div>
+    <div class="trans"><div class="bar"><button id="play">▶ 播放</button><button id="prev" aria-label="上一件事">‹</button><button id="next" aria-label="下一件事">›</button><button id="fast">1 倍速</button><output id="clock"></output></div><p id="step"></p><input id="scrub" type="range" min="0" step="0.05" value="0" aria-label="时间"><select id="pick" aria-label="选一件东西"></select></div>
+    <div class="pp"><div class="cap">管路图<small>点符号选中</small></div><div id="pipe"></div></div>
+    <div class="ww"><div class="cap">接线图<small>左边是控制器，右边是现场</small></div><div id="wire"></div></div>
+    <div class="dd" id="dev"></div>
+  </div>
+  <ul class="leg"><li><i style="background:#d9730d"></i>命令，从控制器出去</li><li><i style="background:#0b8a5a"></i>反馈，回到控制器</li><li><i style="background:#3a7bd5"></i>压缩空气</li><li><i style="background:#9aa7b3"></i>现在没有电或没有气</li></ul>
+  <details><summary>图上的词是什么意思</summary><ul>
+    <li><b>输出卡、输入卡</b>：控制器伸到外面的手和眼睛。DO、DI 只有通和断，AO、AI 是 4～20 毫安的电流。</li>
+    <li><b>端子</b>：柜子里拧线的地方。X1:4 是第 1 排第 4 个。查故障时，拿表在这里量。</li>
+    <li><b>线号</b>：印在线头上的编号，两头一样。1104 = 输出、第 1 张卡、第 4 路。</li>
+    <li><b>电磁阀 YV</b>：用电开关压缩空气的小阀，排成一排叫阀岛，装在电气箱里。液体旁边只有气管。</li>
+    <li><b>常开、常闭</b>：没人碰它的时候，是断着还是通着。安全用的一律选平时通着的，线断了也会停机。</li>
+  </ul></details>
+</section>
+<section id="c2">
+  <h2>一只安全排气阀，管住全部气动件</h2>
+  <p class="key">急停、断电、断气，最后都变成同一件事：<b>阀组的气放光</b>。液体阀靠弹簧关上，切换阀弹回排废，气缸被锁在原位。不需要程序做任何事。<span class="tag 推断">推断</span></p>
+  <div class="scroll"><table class="nums" id="stop"></table></div>
+  <h3>两种“没气”，做法相反</h3>
+  <ul class="plain">
+    <li><b>液体阀：没气就动。</b>弹簧把它送回安全的那一边。</li>
+    <li><b>气缸：没气就不许动。</b>环要是掉下来，残液会甩错地方。所以每只气缸口上加一对气控锁，把气关在缸里。</li>
+  </ul>
+  <h3>线圈亮着，阀不一定开着</h3>
+  <p>断气的时候，电还在，电磁阀照样吸着，液体阀却已经关了。<b>输出点只说明“我下过命令”，开没开要看流量。</b>看这一段：<a href="#1-air">水洗时断气</a>。</p>
+  <h3>来气的一瞬间也要小心</h3>
+  <p>锁一打开，气缸会马上照着当时的命令走。所以重启以后，先照着现状把命令写好，再合安全回路。经过见 <a href="恢复.html#3">恢复页</a>。</p>
+  <p class="note">这张表和虚拟设备逐项对过：断电、断气、急停各跑一次，每件东西停的位置都和表里一样。</p>
+</section>
+<section id="c3">
+  <h2>每一点，两头都找得到</h2>
+  <p id="sum"></p>
+  <p>点右边的名字，跳到它的三张图。<button id="csv">导出接线表 CSV</button></p>
+  <div class="chips" id="cards"></div>
+  <h3 id="cname"></h3>
+  <div class="scroll"><table class="nums" id="io"></table></div>
+  <h3>依据</h3>
+  <ul class="plain">
+    <li><span class="tag 通识">通识</span> 液体阀用气、不用电；安全触点平时通着；模拟量从 4 毫安起。</li>
+    <li><span class="tag 推断">推断</span> 安全排气阀、气控锁、回吸阀反着接。这几样是照着“断电断气时应该停在哪”倒推出来的，真机可能换别的做法。</li>
+    <li><span class="tag 假设">假设</span> 卡有几路、端子号、线号、变送器量程、柜子怎么摆、所有外形尺寸。全部虚构，不能照着接线。</li>
+  </ul>
+</section>
+</main>
+<script>/*THREE*/</script>
+<script>/*JS*/</script>
+</body>
+</html>

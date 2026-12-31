@@ -1,0 +1,27 @@
+// 干燥腔的管路图。底图不变，每一刻只改颜色和位置
+import { C } from './hw.js';
+import { T, hit, bow, dial } from './pipes.js';
+import { CO2 } from './hw-dry.js';
+const PIPE = [['feed', 'M352 420H228V376'], ['low', 'M228 376V262'], ['side', 'M228 376H344V226H300'], ['out', 'M150 262V290'], ['ex', 'M150 290V430'], ['sv', 'M150 290H92V430'], ['relief', 'M262 180V60']];
+export function pipesDry(M) {
+  const N = Object.fromEntries(M.devs.map((d) => [d.id, d.n])), S = [];
+  S.push('<rect x="4" y="96" width="392" height="246" rx="8" fill="#f8fafb" stroke="#b9c3cd" stroke-dasharray="5 4"/>', T(12, 113, '机器外罩', { a: 'start', c: C.sub }));
+  for (const [k, d] of PIPE) S.push(`<path d="${d}" class="pw"/><path d="${d}" class="po"/><path d="${d}" class="pi" data-k="p_${k}"/>`);
+  // 厚壁腔体和里面的缝
+  S.push('<rect x="112" y="180" width="190" height="82" rx="6" fill="#c5cdd4" stroke="#5f6b77" stroke-width="1.6"/><rect x="110" y="211" width="178" height="22" rx="2" fill="#fff"/><rect x="110" y="211" width="178" height="22" rx="2" data-k="gasfill" fill="' + CO2 + '"/>');
+  S.push('<g data-k="g_tray">', hit('tray', 92, 194, 194, 56, '<rect x="95" y="197" width="15" height="50" rx="2" class="sym" data-k="tray"/><rect x="110" y="225" width="168" height="4.5" rx="1" fill="#8b97a2"/><rect x="124" y="220" width="146" height="3.5" rx="1" fill="#6f7f9b"/><rect x="126" y="217" width="142" height="3" rx="1.5" data-k="wet" fill="#12936a"/>'), '</g>', hit('heat', 150, 238, 96, 20, '<path d="M156 248l6-6 9 12 9-12 9 12 9-12 9 12 9-12 9 12 9-12 7 6" fill="none" stroke-width="2.2" data-k="heat"/>'));
+  S.push(`<g class="dv" data-d="pin" role="button"><rect class="hit" x="78" y="146" width="14" height="152" rx="3"/><g data-k="g_pinU"><rect x="81" y="190" width="8" height="32" rx="2" class="sym" data-k="pin"/></g><g data-k="g_pinD"><rect x="81" y="222" width="8" height="32" rx="2" class="sym" data-k="pin2"/></g></g>`, T(72, 150, '锁销', { a: 'end', c: C.sub }), hit('waf', 24, 258, 24, 22, '<path d="M36 262l7 12h-14z" class="sym" data-k="waf"/>'));
+  S.push(hit('relief', 245, 122, 34, 30, '<path d="M255 126H269L255 148H269Z" class="sym" data-k="relief"/><path d="M269 137l4-4 4 8 4-8" fill="none" stroke="#3d4a57" stroke-width="1.4"/>'), T(262, 52, '放空'));
+  for (const [id, x, y, s] of [['pa', 176, 134, 'PA'], ['pb', 206, 134, 'PB'], ['ta', 322, 134, 'TA'], ['tb', 352, 134, 'TB']]) S.push(`<path d="M${x} ${y}V166H${x < 240 ? 191 : 286}V${x < 240 ? 211 : 180}" stroke="#8b97a2" stroke-width="1.4" fill="none"/>`, dial(id, x, y, s).replaceAll('font-size="11"', 'font-size="10"')); S.push(T(191, 118, '压力', { s: 11, c: C.sub }), T(337, 118, '温度', { s: 11, c: C.sub }), dial('tw', 130, 196, 'TW').replaceAll('font-size="11"', 'font-size="9.5"'));
+  S.push(bow('low', 228, 306), bow('side', 344, 300), bow('ex', 150, 316), hit('bp', 130, 354, 40, 30, '<path d="M143 358H157L143 380H157Z" class="sym" data-k="bp"/><path d="M157 369H166M166 362V376" stroke="#3d4a57" stroke-width="1.6"/>'), bow('sv', 92, 316), T(214, 310, '下面', { a: 'end', s: 11, c: C.sub }), T(325, 304, '侧面', { a: 'end', s: 11, c: C.sub }), T(134, 320, '排气', { a: 'end', s: 11, c: C.sub }).replace('x="134"', 'x="136"'), T(73, 320, '慢放', { a: 'end', s: 11, c: C.sub }), T(172, 373, '背压', { a: 'start', s: 11, c: C.sub }), T(150, 446, '去回收'), T(92, 446, '慢放口'));
+  S.push('<rect x="352" y="384" width="38" height="64" rx="12" fill="#e3e9f5" stroke="#5f6b77" stroke-width="1.5"/>', T(371, 420, 'CO₂', { b: 1 }), hit('pump', 306, 406, 28, 28, '<circle cx="320" cy="420" r="11" class="sym" data-k="pump"/><path d="M325 413L310 420L325 427" fill="none" stroke="#3d4a57" stroke-width="1.5"/>'), T(320, 448, '高压泵', { s: 11, c: C.sub }), hit('vin', 262, 404, 32, 32, '<path d="M267 413V427L289 413V427Z" class="sym" data-k="vin"/><path d="M278 420V409M272 408H284" stroke="#3d4a57" stroke-width="1.6"/>'), T(278, 448, '调节', { s: 11, c: C.sub }), dial('fin', 228, 398, 'F'));
+  S.push(dial('gas', 372, 238, '气'), hit('fan', 356, 190, 34, 34, '<circle cx="373" cy="207" r="13" class="sym" data-k="fan"/><path d="M373 207q-3-10 5-10q3 6-5 10q10-3 10 5q-6 3-10-5q3 10-5 10q-3-6 5-10q-10 3-10-5q6-3 10 5" fill="#8b97a2"/>'), hit('psu', 12, 384, 44, 28, '<rect x="15" y="388" width="38" height="21" rx="3" class="sym" data-k="psu"/>' + T(34, 403, '电源', { s: 11 })), T(34, 378, '电气箱', { c: C.sub, s: 11 }));
+  return `<svg viewBox="0 38 400 418">${S.join('').replace(/aria-label="(\w+)"/g, (_, k) => `aria-label="${N[k] || k}"`)}</svg>`;
+}
+export function pipeViewDry(M, W, q) {
+  const o = {}, F = q.flows(), x = q.r.x, set = (k, a) => { o[k] = { ...o[k], ...a }; };
+  for (const [k] of PIPE) set('p_' + k, { stroke: F[k] || '#fff' });
+  for (const d of M.devs) { const s = q.state(d), good = '#d3eedb'; set(d.id, d.id === 'heat' ? { stroke: s[1] ? C.cmd : '#7d8995' } : { fill: d.mech === 'nccontact' ? (s[1] ? good : '#f08a80') : ['waf', 'tray', 'pin'].includes(d.id) ? (s[1] ? good : '#fff') : s[1] && d.mech !== 'meter' ? '#ffc46b' : '#fff' }); }
+  set('pin2', o.pin); set('g_tray', { transform: `translate(${(-88 * (1 - x.door)).toFixed(1)} 0)` }); set('g_pinU', { transform: `translate(0 ${(-40 * (1 - x.pin)).toFixed(1)})` }); set('g_pinD', { transform: `translate(0 ${(40 * (1 - x.pin)).toFixed(1)})` }); set('gasfill', { opacity: x.door > .97 ? (.05 + .6 * Math.min(1, x.p / 16)).toFixed(2) : 0 }); set('wet', { opacity: x.liq > .3 ? Math.min(1, .35 + x.liq / 20).toFixed(2) : 0 });
+  return o;
+}

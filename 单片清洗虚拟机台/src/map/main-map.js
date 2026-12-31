@@ -1,0 +1,44 @@
+// 图纸页的界面：选中一件东西，三维、管路图、接线图一起亮；播放一片，三处一起动
+import { COL } from '../draw.js';
+import { wireUp, cardsOf, wiring } from './hw.js';
+import { makeStage } from './stage3.js';
+// K 是哪一只腔：run 跑一场、now 这一刻、stepOf 做到哪、pipes / pipeView 管路图、stage 三维
+export function startMap(K, M, IO) {
+const $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)], QS = new URLSearchParams(location.search), still = QS.has('still');
+const KS = K.stops, W = wireUp(M, IO), D = Object.fromEntries(M.devs.map((d) => [d.id, d])), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mix = (f) => { let s = 0; const c = [0, 0, 0]; for (const m in COL) { const w = f[m] || 0, k = rgb(COL[m]); s += w; for (let i = 0; i < 3; i++) c[i] += k[i] * w; } return s ? '#' + c.map((v) => Math.round(v / s).toString(16).padStart(2, '0')).join('') : '#dfe6ea'; };
+const cache = new Map(), PX = {}; let run = null, rk = 'ok', t = 0, on = false, sel = null, sp = 1, spin = 0, tab = '1', wkey = '', ikey = '';
+$('#pipe').innerHTML = K.pipes(M); for (const e of $$('#pipe [data-k]')) (PX[e.dataset.k] ||= []).push(e);
+const st3 = makeStage(THREE, $('#gl'), M, W, mix, (id) => choose(id), K.stage); if (!st3) $('#gl').innerHTML = '<p class="nogl">这台设备打不开三维，管路图和接线图照样能用。</p>';
+function load(k, look) {
+  rk = k; const q = M.runs.find((r) => r.k === k); if (!cache.has(k)) cache.set(k, K.run(q)); run = cache.get(k); $('#scrub').max = run.T; $$('#runs button').forEach((b) => b.classList.toggle('on', b.dataset.k === k)); $('#say').innerHTML = q.say ? `<b>看什么：</b>${q.say}` : '<b>怎么看：</b>点三维、管路图里的任何一件东西，三处一起亮。再按播放，看命令、气、液体怎么一路走过去。';
+  if (look && q.look) choose(q.look); seek(q.f ? run.hit - 2 : 0);
+}
+const seek = (x) => { t = Math.max(0, Math.min(run.T, x)); draw(); }, play = (v) => { on = v; $('#play').textContent = v ? '❚❚ 暂停' : '▶ 播放'; };
+function choose(id, fly = true) {
+  if (!D[id]) return; sel = id; $$('#pipe .dv').forEach((e) => e.classList.toggle('on', e.dataset.d === id)); if (st3) { st3.select(id); if (fly) st3.near(id, still); } wkey = ikey = ''; const d = D[id], m = M.mech[d.mech]; $('#dev').innerHTML = `<h3>${d.n}<small>${m.n}</small></h3><p>${m.how}</p>${d.blind ? `<p class="warn"><b>没有反馈：</b>${d.blind}。</p>` : ''}<table class="nums"><tr>${KS.map(([, n]) => `<th>${n}</th>`).join('')}</tr><tr>${KS.map(([k]) => `<td>${m[k]}</td>`).join('')}</tr></table><p class="note">${m.why}。</p>`; $('#pick').value = id; draw();
+}
+function draw() {
+  if (!run) return; const r = K.recAt(run, t), q = K.now(r); for (const [k, a] of Object.entries(K.pipeView(M, W, q, mix))) for (const e of PX[k] || []) for (const n in a) { const v = String(a[n]), k = '_' + n; if (e[k] === v) continue; e[k] = v; if (n === 'fill' || n === 'stroke') e.style[n] = v; else e.setAttribute(n, v); }
+  if (st3) st3.pose(q, spin); $('#clock').textContent = `${t.toFixed(1)} 秒`; if (document.activeElement !== $('#scrub') || on) $('#scrub').value = t; const bad = run.hit !== null && t >= run.hit; $('#step').textContent = K.stepOf(r); $('#step').classList.toggle('bad', !!bad);
+  if (sel) { const d = D[sel], s = q.state(d, W), h = wiring(M, W, d, q); if (h !== wkey) { wkey = h; $('#wire').innerHTML = h; } const y = d.tags.find((k) => W[k].k === 'DO') || d.tags[0], w = W[y], i = `<b>${d.n}</b><span class="s${s[1] ? ' a' : ''}">${s[0]}</span><small>${w ? `${w.card}·${String(w.ch + 1).padStart(2, '0')} → 线 ${w.wire} → ${w.term} → ${w.load || (w.k === 'DI' ? '开关' : w.k === 'AO' ? '设定口' : '变送器')}` : K.lone}</small>`; if (i !== ikey) { ikey = i; $('#info').innerHTML = i; $('#tag3').textContent = d.n; } }
+}
+$('#runs').innerHTML = M.runs.map((r) => `<button data-k="${r.k}">${r.n}</button>`).join(''); $('#runs').onclick = (e) => { const b = e.target.closest('button'); if (b) { play(false); load(b.dataset.k, true); } };
+$('#pick').innerHTML = Object.entries(M.groups).map(([g, n]) => `<optgroup label="${n}">${M.devs.filter((d) => d.g === g).map((d) => `<option value="${d.id}">${d.n}</option>`).join('')}</optgroup>`).join(''); $('#pick').onchange = (e) => choose(e.target.value);
+$('#pipe').addEventListener('click', (e) => { const g = e.target.closest('.dv'); if (g) choose(g.dataset.d); }); $('#pipe').addEventListener('keydown', (e) => { const g = e.target.closest('.dv'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); choose(g.dataset.d); } });
+$('#play').onclick = () => { if (!on && t >= run.T - .1) t = 0; play(!on); }; $('#scrub').oninput = (e) => { play(false); seek(+e.target.value); }; $('#fast').onclick = () => { sp = sp === 1 ? 4 : 1; $('#fast').textContent = `${sp} 倍速`; }; $('#home').onclick = () => st3?.home(still); $('#near').onclick = () => sel && st3?.near(sel, still);
+const flip = (d) => { play(false); const L = (run.log.some((e) => e.text) ? run.log.filter((e) => e.text) : run.log).map((e) => e.t).sort((a, b) => a - b), x = d > 0 ? L.find((m) => m > t + .06) : L.findLast((m) => m < t - .06); seek(x ?? (d > 0 ? run.T : 0)); }; $('#prev').onclick = () => flip(-1); $('#next').onclick = () => flip(1);
+// 第 2 章：断电断气停在哪
+$('#stop').innerHTML = `<tr><th>东西</th>${KS.map(([, n]) => `<th>${n}</th>`).join('')}<th>为什么这样选</th></tr>` + K.mechs.map((k) => { const m = M.mech[k], L = M.devs.filter((d) => d.mech === k); return `<tr><td><b>${m.n}</b><small>${L.map((d) => `<a href="#1-${d.id}">${d.n}</a>`).join('、')}</small></td>${KS.map(([k]) => `<td>${m[k]}</td>`).join('')}<td class="why">${m.why}</td></tr>`; }).join('');
+// 第 3 章：每一点
+const CARDS = cardsOf(W), used = ['DO', 'DI', 'AI', 'AO'].flatMap((k) => Object.entries(CARDS).filter(([c]) => c.startsWith(k))), KN = { DO: '开关量输出', DI: '开关量输入', AI: '模拟量输入', AO: '模拟量输出' };
+$('#sum').textContent = `一共 ${IO.length} 点，${used.length} 张卡，${M.devs.length} 件东西。` + ['DO', 'DI', 'AI', 'AO'].map((k) => { const n = IO.filter((p) => p.k === k).length, c = used.filter(([q]) => q.startsWith(k)).length; return `${KN[k]} ${n} 点，还空着 ${c * M.cards[k] - n} 个`; }).join('；') + '。';
+$('#cards').innerHTML = used.map(([c]) => `<button data-c="${c}">${c}</button>`).join(''); const list = (c) => { $$('#cards button').forEach((b) => b.classList.toggle('on', b.dataset.c === c)); $('#cname').textContent = `${c}：${KN[c.slice(0, 2)]}`; $('#io').innerHTML = '<tr><th>通道</th><th>线号</th><th>端子</th><th>点</th><th>通到哪</th></tr>' + CARDS[c].map((w) => `<tr><td>${String(w.ch + 1).padStart(2, '0')}</td><td>${w.wire}</td><td>${w.term}</td><td><b>${w.name}</b><small>${w.tag}</small></td><td><a href="#1-${w.dev}">${D[w.dev].n}</a>${w.load ? `<small>${w.load}</small>` : ''}</td></tr>`).join(''); }; $('#cards').onclick = (e) => { const b = e.target.closest('button'); if (b) list(b.dataset.c); }; list('DO1');
+$('#csv').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + ['卡,通道,线号,端子,点,名称,设备,负载', ...Object.values(W).map((w) => [w.card, w.ch + 1, w.wire, w.term, w.tag, w.name, D[w.dev].n, w.load || ''].join(','))].join('\r\n')], { type: 'text/csv' })); a.download = '接线表.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+function route() { const [n, k] = decodeURIComponent(location.hash.slice(1)).split('-'); tab = ['1', '2', '3'].includes(n) ? n : '1'; $$('section').forEach((s) => s.classList.toggle('on', s.id === 'c' + tab)); $$('#tabs a').forEach((a) => a.classList.toggle('on', a.hash === '#' + tab)); if (tab !== '1') play(false); else if (M.runs.some((r) => r.k === k)) load(k, true); else if (D[k]) choose(k); scrollTo(0, 0); }
+if (window.__jump__) { window.__jump__ = (id) => { location.hash = id; }; document.addEventListener('click', (e) => { const x = e.target.closest?.('a[href^="#"]'); if (x) { e.preventDefault(); location.hash = x.getAttribute('href').slice(1); } }); }   // 离线合集里，# 链接要自己换
+addEventListener('hashchange', route); load('ok'); choose(K.first[0], false); seek(K.first[1](run)); route();
+function shoot(dt) { if (!st3 || !st3.frame(dt)) return; const p = st3.label(), e = $('#tag3'), w = $('#gl').clientWidth, h = $('#gl').clientHeight; e.hidden = !p || p[0] < 0 || p[0] > w || p[1] > h || p[1] < -30; if (!e.hidden) e.style.transform = `translate(${Math.max(56, Math.min(w - 56, p[0]))}px,${Math.max(26, p[1])}px) translate(-50%,-100%)`; }
+let last = performance.now(); const loop = (now) => { const dt = Math.min(.3, (now - last) / 1000); last = now; if (tab === '1') { if (on) { t += dt * sp; spin += dt * Math.min(1, (K.recAt(run, t).x.rpm || 0) / 400) * 7; if (t >= run.T) { t = run.T; play(false); } draw(); } shoot(dt); } requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+window.__map = { snap: (k, sec, id, far) => { play(false); if (k !== rk) load(k); if (id) choose(id, false); t = sec; if (st3) far ? st3.home(true) : id && st3.near(id, true); draw(); shoot(0); }, choose, stage: st3, get run() { return run; }, M, W };
+}
