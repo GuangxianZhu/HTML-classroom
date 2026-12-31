@@ -101,6 +101,12 @@
 
 <a href="https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/%E4%BA%A4%E6%8E%A5.html"><img src="docs/previews/clean-link.webp" width="360" alt="从上往下看：机械手托着湿片，左边湿洗腔空着，右边干燥腔的托盘退在外面"></a>
 
+### [停下以后怎么恢复：清洗机的复位和救片](https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/%E6%81%A2%E5%A4%8D.html)
+
+机器停了，片子还湿着放在里面，人处理好以后按下复位，接下来怎么办？停在水洗还是停在氢氟酸，片子干过没有，走的路线都不一样：接着做、从头再洗，或者冲净甩干退出。306 种情况每种都从出事跑到结束。再看控制器死机时阀为什么一直开着，传感器慢慢变坏时怎么提前发现 · [源码和说明](%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/)
+
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/%E6%81%A2%E5%A4%8D.html"><img src="docs/previews/clean-back.webp" width="480" alt="清洗腔剖面和片上液体的变化：断电后液膜干掉，按恢复以后重新冲水"></a>
+
 ### [单片式旋转清洗 · 单腔原理与控制](https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E5%BC%8F%E6%97%8B%E8%BD%AC%E6%B8%85%E6%B4%97/)
 
 剖开 300 mm 清洗腔，跟着晶圆看正背面供液、挡液环换位、回收和排废怎么切换、甩干。点设备查实时 I/O，对照 31 项报警和两层状态机，演练停止、条件救援与晶圆回收。支持离线使用 · [源码和说明](%E5%8D%95%E7%89%87%E5%BC%8F%E6%97%8B%E8%BD%AC%E6%B8%85%E6%B4%97/) · [状态事件表练习](https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E5%BC%8F%E6%97%8B%E8%BD%AC%E6%B8%85%E6%B4%97/practice.html)

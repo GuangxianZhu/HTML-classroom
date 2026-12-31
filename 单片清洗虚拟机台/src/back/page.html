@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>停下以后怎么恢复 · 单片清洗虚拟机台</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+  <h1>停下以后，怎么恢复</h1>
+  <p>机器停了，片子还在里面 · <a href="index.html">湿洗</a> · <a href="干燥.html">干燥</a> · <a href="交接.html">交接</a></p>
+</header>
+<nav id="tabs"><a href="#1">1 停下以后</a><a href="#2">2 怎么救</a><a href="#3">3 死机和变坏</a><a href="#4">4 约定</a></nav>
+<main>
+<section id="c1">
+  <h2>按下复位，机器什么都不该动</h2>
+  <div id="slot1"></div>
+  <p class="key">停下来只保住了人和设备，片子还在一点点变坏。<b>恢复分两下按：复位只解锁，恢复才动。</b>两下之间，人能看清楚接下来要走哪条路线。</p>
+  <h3>五步</h3>
+  <ol class="plain">
+    <li><b>停</b>。程序记下停在哪一步，存在断电也不丢的地方。</li>
+    <li><b>人处理起因</b>。门关好、气压回来。</li>
+    <li><b>复位</b>。九样都正常才接受，不然说出是哪一样。</li>
+    <li><b>恢复</b>。查表选路线，人看过再按。</li>
+    <li><b>开水前逐个确认</b>。环、手臂、阀、风门、夹爪都看到位，才开第一股水。停着的时候人可能动过它们，记忆里的位置不能信。</li>
+  </ol>
+  <h3>留给人的时间很短</h3>
+  <div class="scroll"><table class="nums">
+    <tr><th>停在哪（按急停）</th><th>片子多久干</th></tr>
+    <tr><td>喷 SC1、喷 DHF</td><td>约 {{=drySc1}} 秒</td></tr>
+    <tr><td>水洗后段</td><td><b>约 {{=dryRinse}} 秒</b>。转得快，停下来以前就甩薄了</td></tr>
+    <tr><td>换成了水再等人</td><td>不会干，水一直流着</td></tr>
+  </table></div>
+  <p>人走过来通常就要一两分钟。所以<b>能换成水再停的，就别全停</b>；非全停不可的，多半要重洗。<span class="tag 估算">估算</span></p>
+  <h3>自己试</h3>
+  <div class="try" id="tune"></div>
+</section>
+<section id="c2">
+  <h2>停在哪 × 干没干，查一张表</h2>
+  <p class="key">只问两件事：<b>碰没碰过 DHF，片子干过没有。</b>碰过 DHF 就不再喷第二次；干过就不能直接接着做。</p>
+  <div class="scroll"><table class="nums" id="tb"></table></div>
+  <ul class="plain" id="ways"></ul>
+  <h3>看经过</h3>
+  <div class="chips" id="tests2"></div>
+  <p class="see2" id="see2"></p>
+  <div id="slot2"></div>
+  <h3>每种起因 × 停在哪一步</h3>
+  <p id="m-sum"></p>
+  <div class="bar" id="m-wait"></div>
+  <div class="scroll"><table id="mx"></table></div>
+  <p class="note">点一格看经过。颜色是结局，字是走的路线。</p>
+  <ul id="m-leg"></ul>
+</section>
+<section id="c3">
+  <h2>控制器死机：阀停在最后一刻</h2>
+  <p class="key">程序死了，输出不会自己关，<b>开着的阀一直开着</b>。能救它的只有外面的硬件：看门狗数心跳，{{wd.time}} 秒没跳就切断。</p>
+  <div class="chips" id="tests3"></div>
+  <p class="see2" id="see3"></p>
+  <div id="slot3"></div>
+  <p>重启以后最容易写错的地方：程序从第一步跑起，看到片子在位，就当成新来的。正确做法是<b>先读记忆，再照着环和手臂现在的位置写命令，停着等人</b>。</p>
+  <h2>慢慢变坏：读数永远正常</h2>
+  <p class="key">传感器坏得慢，报警不会响，因为报警看的就是它自己。<b>要拿一个不相干的信号来核对。</b></p>
+  <p>拖滑块，看第几片开始出事。每个点都是把那一片真的跑了一遍。</p>
+  <label class="try">洗到第 <output id="d-nv"></output> 片<input id="d-n" type="range" min="0" max="80" step="4" value="28"></label>
+  <div id="drift"></div>
+  <p class="note">偏得多快是假设的，真机要靠自己的点检记录。看的是先后：核对总是先发现。</p>
+</section>
+<section id="c4">
+  <h2>要做到什么</h2>
+  <p id="score"></p><div id="reqs"></div>
+  <h2>新增的点</h2>
+  <div class="scroll"><table class="nums" id="io"></table></div>
+  <h2>新增的报警</h2>
+  <div class="scroll"><table class="nums" id="alms"></table></div>
+  <h2>页面里的数字</h2>
+  <details><summary>参数和依据</summary><div class="scroll"><table id="params"></table></div></details>
+  <h2>哪些是简化</h2>
+  <ul class="plain">
+    <li>片子多久干，按平均厚度和一个固定的挥发速度算。真机边上先干，更快。</li>
+    <li>停着的时候，DHF 当作一直在腐蚀。真机上薄薄一层会慢慢用完，这样算偏严。</li>
+    <li>控制器断电由备用电源撑着，所以“输出断电”和“死机”分成两种。</li>
+    <li>只做了湿洗腔。干燥腔停在高压里，恢复要先泄压，还没有做。</li>
+    <li>这一页是检查思路有没有漏，安全回路要按安全标准另外设计和认证。</li>
+    <li>全部是虚构参数，不能当真机的设定值。</li>
+  </ul>
+</section>
+<div id="stage">
+  <div class="walk">
+    <div class="see">
+      <div id="bad" class="badge"></div>
+      <canvas id="chamber" class="fig" role="img" aria-label="处理腔剖面"></canvas>
+      <div class="bar"><button id="prev" aria-label="上一件事">◀</button><button id="play" class="main">▶ 播放</button><button id="next" aria-label="下一件事">▶</button><select id="speed" aria-label="播放速度"><option value="1">原速</option><option value="4" selected>4 倍</option><option value="12">12 倍</option></select><output id="clock" class="clk"></output></div>
+      <input id="scrub" type="range" min="0" step="0.05" value="0" aria-label="时间">
+    </div>
+    <div class="say">
+      <div id="card"></div>
+      <canvas id="film" class="fig touch" role="img" aria-label="停下前后，片上还有多少液体"></canvas>
+      <ul id="judge"></ul>
+      <details id="d-log"><summary>事情发生的先后</summary><ol id="log"></ol></details>
+      <details id="d-lanes"><summary>时序图</summary><div class="bar" id="zoom"><button data-z="0">整片</button><button data-z="1" class="on">前后 6 秒</button></div><canvas id="lanes" class="fig" role="img" aria-label="时序图"></canvas></details>
+    </div>
+  </div>
+</div>
+</main>
+<script>
+/*JS*/
+</script>
+</body>
+</html>

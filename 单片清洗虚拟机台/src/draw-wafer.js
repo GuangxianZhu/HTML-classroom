@@ -5,7 +5,7 @@ import { recAt } from './run.js';
 
 const RED = '#b3261e', HOT = '#c2410c', GREY = '#d5dce3', cl = (x, a, b) => Math.max(a, Math.min(b, x));
 export const DCOL = { sc1Rec: '#7a35ad', baseWaste: '#cbb8dc', dhfRec: '#c4491f', acidWaste: '#f0b8a2', waterDrain: '#2f7fc8', orgWaste: '#12805e' }, DINK = { baseWaste: INK, acidWaste: INK };
-const SHORT = { place: '等片', clamp: '夹紧', ready: '准备', chem: '开药液', chead: '头段', main: '主段', tail: '收尾', hold: '保湿', reroute: '改道', water: '开水', head: '水头段', ring1: '降环', ring2: '降环', rinse: '水洗', prep: '换路', wait: '等人', ipaopen: '开 IPA', ipa: 'IPA', dry1: '低速甩', dry2: '高速甩', stop: '停', down: '降环', release: '松爪', done: '取片', safe: '全停' };
+const SHORT = { place: '等片', clamp: '夹紧', ready: '准备', chem: '开药液', chead: '头段', main: '主段', tail: '收尾', hold: '保湿', reroute: '改道', water: '开水', head: '水头段', ring1: '降环', ring2: '降环', rinse: '水洗', prep: '换路', wait: '等人', ipaopen: '开 IPA', ipa: 'IPA', dry1: '低速甩', dry2: '高速甩', stop: '停', down: '降环', release: '松爪', done: '取片', safe: '全停', check: '确认', rewet: '冲水' };
 
 export function waferChamber(cv, run, t, a) {
   chamber(cv, run.sim, t, a); const g = cv.getContext('2d'), r = recAt(run, t), x = r.x, f = run.hit != null && t < run.hit ? 'none' : run.ids?.length > 1 ? run.ids.find((k) => /Stuck|valve|lsLie/.test(k)) || run.fault : run.fault, lab = (s, X, Y, al = 'left') => text(g, s, X, Y, { a: al, b: 1, s: 13, c: RED, halo: '#fff' }), ring = (X, Y, q) => { g.strokeStyle = RED; g.lineWidth = 2.6; g.beginPath(); g.arc(X, Y, q, 0, 7); g.stroke(); };

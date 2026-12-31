@@ -56,12 +56,16 @@ function run(P, R, cfg0, fault, from, lite, tab, SF) {
   }
   const J = judge.result(), T = z.t, end = plant.truth(true); if (mid) for (const k in J.req) if (!ACT_REQ.includes(k)) { delete J.req[k]; } J.red = J.red.filter((k) => k in J.req);
   const over = { P, cfg, fault, ids, hit, dryHit, last: z.st.step, rk: z.st.rk, T, end, J, alm: z.st.alm, done: z.st.step === 'done', wet: off - open, fired: z.st.fired, block: z.st.block }; if (lite) return over;
-  // 换成第 2 章剖面图认得的样子
+  const { S, steps } = viewOf(R, rec);
+  const gone = Object.values(end.led).reduce((a, o) => a + sum(o), 0), fed = sum(end.fed) + end.back.fed;
+  return { ...over, set, rec, sim: { P, R, T, S, steps }, log: G ? [...ctl.log, ...G.log.map((e) => ({ t: e.t, ilk: e.id, from: null, to: e.y, text: `联锁 ${e.id} 挡住：${SF.ilk.find((k) => k.id === e.id).name}` })), ...(hit === null ? [] : [{ t: hit, bad: 1, text: '这里坏了：' + ids.map((i) => SF.faults[i]?.name || SF.old?.[i]?.name || i).join('、') }])].sort((a, b) => a.t - b.t) : ctl.log, fed, closed: fed + end.start - end.vol - end.back.vol - end.evap - gone };
+}
+// 换成第 2 章剖面图认得的样子
+export function viewOf(R, rec) {
   const led = (l) => Object.fromEntries(Object.keys(DEST_NAME).map((d) => [d, MEDS.map((m) => l[d]?.[m] || 0)])), idx = Object.fromEntries(R.steps.map((s, i) => [s.key, i]));
   const S = rec.map((r) => ({ t: r.t, step: idx[r.st.rk], rpm: r.x.rpm, ring: [r.x.base, r.x.acid, r.x.water, r.x.org], gap: r.x.gap, valve: { base: r.x.dv, acid: r.x.da }, dmp: { base: r.x.eb, acid: r.x.ea, org: r.x.eo }, arms: [r.x.a1, r.x.a2], med: null, on: Object.fromEntries(MEDS.map((m) => [m, r.x.flow[m] > 0])), n2: r.O.Y_N2, back: r.x.back, bsn: r.O.Y_BSN, wafer: r.I.X_WAF, vol: r.x.vol, frac: r.x.frac, dest: r.x.last.dest, out: r.x.last.out, h: r.x.h, led: led(r.x.led) }));
   const steps = R.steps.map((s, i) => { const a = S.find((x) => x.step === i), b = S.findLast((x) => x.step === i); return { ...s, t0: a ? a.t : null, t1: b ? b.t : null }; });
-  const gone = Object.values(end.led).reduce((a, o) => a + sum(o), 0), fed = sum(end.fed) + end.back.fed;
-  return { ...over, set, rec, sim: { P, R, T, S, steps }, log: G ? [...ctl.log, ...G.log.map((e) => ({ t: e.t, ilk: e.id, from: null, to: e.y, text: `联锁 ${e.id} 挡住：${SF.ilk.find((k) => k.id === e.id).name}` })), ...(hit === null ? [] : [{ t: hit, bad: 1, text: '这里坏了：' + ids.map((i) => SF.faults[i]?.name || SF.old?.[i]?.name || i).join('、') }])].sort((a, b) => a.t - b.t) : ctl.log, fed, closed: fed + end.start - end.vol - end.back.vol - end.evap - gone };
+  return { S, steps };
 }
 function tableCtl(P, tab) {
   const O = Object.fromEntries(OUT.map((y) => [y, tab.init[y] || 0])); return makeTable(tab.rows, O, makeKit(P, O), { dt: P.scan.v, stall: P['lim.row'].v });

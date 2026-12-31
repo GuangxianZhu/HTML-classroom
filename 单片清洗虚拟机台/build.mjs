@@ -1,4 +1,4 @@
-// 打包三页：src/page.html → index.html（湿洗），src/dry/page.html → 干燥.html（超临界干燥），src/link/page.html → 交接.html（湿片交接）。各是单文件，离线能开。不用装包：node build.mjs
+// 打包四页：src/page.html → index.html（湿洗），src/dry/page.html → 干燥.html（超临界干燥），src/link/page.html → 交接.html（湿片交接），src/back/page.html → 恢复.html（停下以后怎么恢复）。各是单文件，离线能开。不用装包：node build.mjs
 import fs from 'node:fs';
 const D = new URL('./', import.meta.url), rd = (f) => fs.readFileSync(new URL(f, D), 'utf8'), js = (f) => JSON.parse(rd('src/spec/' + f));
 const mod = (f) => rd('src/' + f).replace(/^import .*$/gm, '').replace(/^export (const|function|let)/gm, '$1');
@@ -18,3 +18,6 @@ page('src/dry/page.html', '干燥.html', rd('src/style.css') + rd('src/dry/dry.c
 const { raw } = await import('./link-spec.mjs'), as = (n, f) => room(f).replace(/^const \{[^}]*\} =/, `const ${n} =`), LK = ['hand.js', 'carry.js', 'judge-link.js', 'run-link.js', 'draw-link.js', 'main-link.js'].map((f) => 'link/' + f);
 const lspec = JSON.stringify({ ...raw, D: { ...raw.D, R: { set: raw.D.R.set, kgmin: raw.D.R.kgmin, steps: raw.D.R.steps } }, DQ: raw.DQ.filter((q) => q.link), DN: Object.fromEntries(raw.DQ.map((q) => [q.id, q.name])), WALM: Object.fromEntries(Object.entries(js('时序.json').alarms || {}).map(([k, v]) => [k, v.name || v.n || v])), MX: js('../link/矩阵.json') });
 page('src/link/page.html', '交接.html', rd('src/style.css') + rd('src/link/link.css'), wrap(`${part(['film.js', 'core.js', 'draw.js'], [])}\n{\n${room('control/watch.js')}\n${as('WC', 'control/controller.js')}\n${as('WP', 'plant/plant.js')}\n${as('WJ', 'judge/judge.js')}\n${part(['control/table.js', 'dry/model.js'], ['control/table.js', 'dry/model.js'])}\n${as('DP', 'dry/plant-dry.js')}\n${as('DC', 'dry/guard-dry.js')}\n${as('DJ', 'dry/judge-dry.js')}\n${part(LK, LK)}\n}`, lspec));
+// 恢复页：控制器、联锁、虚拟设备、裁判都是湿洗页那一份，只加恢复程序、看门狗和它自己的裁判
+const { raw: braw } = await import('./back-spec.mjs'), BK = ['plant/plant.js', 'control/watch.js', 'control/controller.js', 'control/table.js', 'control/guard.js', 'judge/judge.js', 'run.js', 'draw-wafer.js', 'back/recover.js', 'back/gear.js', 'back/judge-back.js', 'back/run-back.js', 'back/draw-back.js', 'back/main-back.js'];
+page('src/back/page.html', '恢复.html', rd('src/style.css') + rd('src/link/link.css') + rd('src/back/back.css'), wrap(`${part(['film.js', 'core.js', 'draw.js'], [])}\n{\n${part(BK, BK)}\n}`, JSON.stringify({ ...braw, S: { cols: braw.S.cols, events: braw.S.events, ilk: braw.S.ilk, phases: braw.S.phases, lost: braw.S.lost }, MX: js('../back/矩阵.json') })));
