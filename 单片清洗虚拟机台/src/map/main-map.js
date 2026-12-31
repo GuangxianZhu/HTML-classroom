@@ -12,7 +12,7 @@ $('#pipe').innerHTML = K.pipes(M); for (const e of $$('#pipe [data-k]')) (PX[e.d
 const st3 = makeStage(THREE, $('#gl'), M, W, mix, (id) => choose(id), K.stage); if (!st3) $('#gl').innerHTML = '<p class="nogl">这台设备打不开三维，管路图和接线图照样能用。</p>';
 function load(k, look) {
   rk = k; const q = M.runs.find((r) => r.k === k); if (!cache.has(k)) cache.set(k, K.run(q)); run = cache.get(k); $('#scrub').max = run.T; $$('#runs button').forEach((b) => b.classList.toggle('on', b.dataset.k === k)); $('#say').innerHTML = q.say ? `<b>看什么：</b>${q.say}` : '<b>怎么看：</b>点三维、管路图里的任何一件东西，三处一起亮。再按播放，看命令、气、液体怎么一路走过去。';
-  if (look && q.look) choose(q.look); seek(q.f ? run.hit - 2 : 0);
+  if (look && q.look) choose(q.look); seek(q.f || q.w ? run.hit - 2 : 0);
 }
 const seek = (x) => { t = Math.max(0, Math.min(run.T, x)); draw(); }, play = (v) => { on = v; $('#play').textContent = v ? '❚❚ 暂停' : '▶ 播放'; };
 function choose(id, fly = true) {

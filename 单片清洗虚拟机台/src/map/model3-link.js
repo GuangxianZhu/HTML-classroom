@@ -20,6 +20,7 @@ export function buildLink(T, M, W, FAR) {
   box(15, .3, 1.5, mat.plate, [0, -4.45, 4.4], { d: 'rail' }); for (const z of [3.9, 4.9]) box(15, .12, .16, mat.steel, [0, -4.24, z], { d: 'rail' }); for (const [k, x] of [['X_WET', WETX], ['X_MID', 0], ['X_DRY', DRYX]]) { box(.24, .2, .2, mat.black, [x, -4.42, 5.3], { d: 'rail' }); led(k, [x, -4.4, 5.42], null, .07); }
   const car = mv.car = grp(); box(1.9, .5, 1.9, mat.dark, [0, -3.9, 4.4], { to: car, d: 'rail' }); box(1.1, 1.5, 1.1, mat.white, [0, -2.9, 4.4], { to: car, d: 'lift' }); for (const [k, y] of [['X_HI', -2.5], ['X_LO', -3.1]]) { box(.14, .18, .12, mat.black, [.3, y, 5], { to: car, d: 'lift' }); led(k, [.3, y, 5.08], car, .05); }
   const col = mv.col = grp(null, car); cyl(.36, 1.4, mat.steel, [0, -1.95, 4.4], { to: col, d: 'lift', s: 32, n: 'col' }); box(1.5, .3, 3.6, mat.plate, [0, -1.15, 4.4], { to: col, d: 'reach' }); for (const [k, z] of [['X_IN', 3], ['X_BK', 5.8]]) { box(.12, .16, .2, mat.black, [.81, -1.15, z], { to: col, d: 'reach' }); led(k, [.9, -1.15, z], col, .05); } box(.3, .22, .5, mat.blue, [-.9, -1.15, 5.4], { to: col, d: 'sel' }); led('Y_USE', [-.9, -1, 5.4], col, .05);
+  for (const [k, y] of [['X_UW', -3.1], ['X_UD', -2.5]]) { box(.14, .18, .12, mat.black, [-.3, y, 5], { to: car, d: 'sel' }); led(k, [-.3, y, 5.08], car, .05); }
   for (const [k, id, y, m, led1] of [['hW', 'hw', 0, mat.blue, 'X_HW'], ['hD', 'hd', -GAPH, mat.white, 'X_HD']]) {
     const h = mv[k] = grp([0, y, HZ], col), F = -.15; for (const x of [-.55, .55]) box(.26, .07, 3.3, m, [x, F, .45], { to: h, d: id, n: 'fork' }); box(1.36, .07, .5, m, [0, F, 2.05], { to: h, d: id, n: 'fork' }); box(.5, .1, 3.9, mat.steel, [0, F, 3.9], { to: h, d: id, n: 'beam' });
     box(.18, .1, .18, mat.black, [0, F + .08, 2], { to: h, d: id }); led(led1, [0, F + .16, 2], h, .05); wafer(h, k + 'w', F + .05);
@@ -41,7 +42,7 @@ export function buildLink(T, M, W, FAR) {
 }
 export function poseLink(m, q) {
   const { mv } = m, r = q.r, { h, w, d } = r, at = (g, on, ml) => { mv[g].visible = !!on; const L = mv[g + 'L']; L.visible = ml > .3; L.scale.y = Math.max(.2, ml / 14); L.position.y = .013 + .015 * L.scale.y; };
-  mv.car.position.x = WETX + h.x / 1.2 * (DRYX - WETX); mv.col.position.y = h.z * LIFT + (h.base ?? (h.use === 'D' ? 1 : 0)) * GAPH; mv.hW.position.z = HZ - (h.use === 'W' ? h.e : 0) * 10; mv.hD.position.z = HZ - (h.use === 'D' ? h.e : 0) * 10;
+  mv.car.position.x = WETX + h.x / 1.2 * (DRYX - WETX); mv.col.position.y = h.z * LIFT + h.sel * GAPH; mv.hW.position.z = HZ - (h.use === 'W' ? h.e : 0) * 10; mv.hD.position.z = HZ - (h.use === 'D' ? h.e : 0) * 10;
   mv.tray.position.x = d.door * TRAYX; mv.pinG.position.y = (1 - d.pin) * 2; for (const g of ['base', 'acid', 'water', 'org']) mv['r_' + g].position.y = (w[g] - 1) * DROP; mv.a2.rotation.y = Math.atan2(2.85, 2.6) - (1 - w.a2) * 1.05; for (const p of mv.pins) p.position.x = (1 - w.clamp) * .1;
   at('ww', r.where === 'wet', r.where === 'wet' ? r.ml : 0); mv.wwL.material.color.set(w.ipa > .5 ? '#12936a' : '#2f8fe0'); mv.jet.visible = w.fw > 0 || w.fi > 0; mv.jet.material.color.set(w.fw > 0 ? '#2f8fe0' : '#12936a');
   at('hWw', h.W, h.W ? h.W.ml : 0); at('hDw', h.D, h.D ? h.D.ml : 0); at('wd', r.where === 'dry' || d.dry || d.prev, r.where === 'dry' ? r.ml : 0);

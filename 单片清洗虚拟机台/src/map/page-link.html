@@ -23,7 +23,7 @@
     <div class="ww"><div class="cap">接线图<small>左边是控制器，右边是现场</small></div><div id="wire"></div></div>
     <div class="dd" id="dev"></div>
   </div>
-  <ul class="leg"><li><i style="background:#d9730d"></i>发出去，线上有电</li><li><i style="background:#0b8a5a"></i>收到了</li><li><i style="background:#9aa7b3"></i>线上没电</li></ul>
+  <ul class="leg"><li><i style="background:#d9730d"></i>发出去，线上有电</li><li><i style="background:#0b8a5a"></i>收到了</li><li><i style="background:#9aa7b3"></i>线上没电</li><li><i style="background:#b3261e"></i>线断了</li></ul>
   <details><summary>图上的词是什么意思</summary><ul>
     <li><b>继电器 KL</b>：一个小线圈带一只触点。发的一边给线圈通电，收的一边量触点通没通，两边的电不碰在一起。</li>
     <li><b>反着发</b>：平时有电，出事才没电。断线和出事看上去一样，对面都会停。</li>
@@ -43,10 +43,12 @@
     <li><b>一共四根这样反着发：</b><a href="#1-s_L_HND">手在腔里</a>、<a href="#1-s_L_WET">退回水洗</a>、<a href="#1-s_D_NO">门锁不上</a>、<a href="#1-s_D_ALM">干燥腔报警</a>。信号图上带 ⟲。</li>
   </ul>
   <p>程序里的写法不用改，只在输出和输入的地方各反一次。</p>
+  <p><b>断线已经写进程序，每一根、断在每个时候都跑过。</b>跑完发现，非反着发不可的是前两根，后两根有别的信号兜着。结果在 <a href="交接.html#2">交接页第 2 章</a>。</p>
   <h2>断电和停机，手停在哪</h2>
   <div class="scroll"><table class="nums" id="stop"></table></div>
-  <h2>还缺的一只开关</h2>
-  <p><b>“选哪只手”没有反馈。</b>选错了，要等伸进去、抬起来才发现。最好在手的根部加一只开关，伸手以前先看它。这一条还没有写进程序。</p>
+  <h2>“选手”加了两只开关</h2>
+  <p><b>要用的那只手到位了，开关才亮，亮了才许伸手。</b>以前没有反馈，要等伸进去、抬起来才发现用错了手，那时干手已经沾湿。</p>
+  <p>上次说加一只就够，写程序时改成两只：只有一只的话，线一断，就分不清是换成了另一只手，还是根本没换到位。<a href="#1-sel">看它怎么接</a>。</p>
 </section>
 <section id="c3">
   <h2>机械手柜里的每一点</h2>
@@ -58,7 +60,7 @@
   <h3>依据</h3>
   <ul class="plain">
     <li><span class="tag 通识">通识</span> 两只柜子之间用继电器触点传信号，电源各用各的；断线要落在安全的一边。</li>
-    <li><span class="tag 推断">推断</span> 哪四根反着发、交接程序装在机械手柜里。真机也常用一根通讯线代替这么多根硬线，那时要另外查“通讯断了怎么办”。</li>
+    <li><span class="tag 推断">推断</span> 哪四根反着发、选手用两只开关、交接程序装在机械手柜里。真机也常用一根通讯线代替这么多根硬线，那时要另外查“通讯断了怎么办”。</li>
     <li><span class="tag 假设">假设</span> 端子号、线号、量程、机械手的外形和行程、柜子怎么摆。全部虚构，不能照着接线。</li>
   </ul>
 </section>

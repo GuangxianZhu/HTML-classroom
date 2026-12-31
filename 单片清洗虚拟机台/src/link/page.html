@@ -11,7 +11,7 @@
   <h1>湿片交接</h1>
   <p>从湿洗腔到干燥腔，中间不能干 · <a href="index.html">湿洗</a> · <a href="干燥.html">干燥</a> · <a href="恢复.html">恢复</a> · <a href="交接图纸.html">图纸</a></p>
 </header>
-<nav id="tabs"><a href="#1">1 送过去</a><a href="#2">2 出事</a><a href="#3">3 约定</a></nav>
+<nav id="tabs"><a href="#1">1 送过去</a><a href="#2">2 出事和断线</a><a href="#3">3 约定</a></nav>
 <main>
 <section id="c1">
   <h2>湿着送过去，最多 {{lim.wet}} 秒</h2>
@@ -42,6 +42,19 @@
   <p id="m-sum"></p>
   <div class="scroll"><table id="mx"></table></div>
   <ul id="m-leg"></ul>
+  <h3>断一根线 × 断的时候片子在哪</h3>
+  <p id="l-sum"></p>
+  <p class="key">线断了，收的一边只看到“灭”。<b>规矩两条：灭了要等于停下来的那个意思；该有回应却没有，就报警。</b></p>
+  <div class="scroll"><table id="ln"></table></div>
+  <p class="note">左边写的是“哪根信号 → 谁收不到”。⟲ 是反着发：平时有电，出事才灭。手在腔里要告诉两只腔，所以算两根线。</p>
+  <p><b>断了也没人知道的有 <span id="l-never"></span>。</b>它们只在片子要退回时才用，平时一直是灭的，断没断看不出来。现在的程序也查不出来，要靠定期空跑一次“退回”来试。<span class="tag 推断">推断</span></p>
+  <h3>线早就断了，后来真出事</h3>
+  <p class="key">只断一根线，不反着发也看不出坏处。<b>可怕的是断了没人知道，等到要用它的那一刻。</b></p>
+  <div class="scroll"><table id="tw"></table></div>
+  <ul class="plain">
+    <li><b>非反着发不可的是两根</b>：“手在腔里”到湿洗腔的、“退回水洗”。不反着发，一个会撞手，一个会让片子湿着停太久。</li>
+    <li><b>另外三根有别的信号兜着。</b>门锁不上，托盘会退出来，看得见；干燥腔报警，“能收”也会灭；手没缩回来，“放好了”就不会亮。反着发的好处是早知道：片子还在水里就停下了。</li>
+  </ul>
   <h3>断电时，人要多快赶到</h3>
   <div class="scroll"><table class="nums">
     <tr><th>片子停在哪</th><th>还能湿多久</th></tr>
@@ -51,15 +64,19 @@
     <tr><td>升压到一半（{{=upP}} MPa）</td><td>约 {{=upS}} 秒，剩 {{=need}} mL。腔里的压力自己放掉，锁不开</td></tr>
   </table></div>
   <p class="note">按平均厚度算的，边上会先露出来，真机更短。<span class="tag 估算">估算</span></p>
+  <p><b>手正伸在湿洗腔里时断电</b>，夹爪没了气，弹簧会把它推回去夹住，这一条要求做不到。片子还放着就只是又夹住；刚抬起来，边上会被刮到。程序管不了，要么给夹爪也加气控锁，要么接受它。<b>选硬件时要定。</b></p>
   <p>热托盘上那 {{=tray10}} 秒，人来不及。想救这一段，只能让推托盘和上锁也接备用电源，先关进去再说。<b>现在没有做，选硬件时要定。</b></p>
 </section>
 <section id="c3">
-  <h2>两只腔之间，只有这几根信号</h2>
+  <h2>约定好的八根信号</h2>
+  <p>⟲ 是反着发。加上互相“看一眼”的，一共十九根，接在哪个端子见 <a href="交接图纸.html#2">交接图纸</a>。</p>
   <div class="scroll"><table class="nums" id="io"></table></div>
   <h2>应对表：片子在哪 × 出了什么事</h2>
   <p>控制程序照着这张表执行。</p>
   <div class="scroll"><table class="nums" id="ev"></table></div>
   <ul class="plain" id="acts"></ul>
+  <h3>两只腔自己也查</h3>
+  <ul class="plain" id="loc"></ul>
   <h2>要做到什么</h2>
   <p id="score"></p><div id="reqs"></div>
   <h2>页面里的数字</h2>

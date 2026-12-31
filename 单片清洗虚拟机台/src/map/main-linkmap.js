@@ -7,10 +7,11 @@ import { pipesLink, pipeViewLink } from './pipes-link.js';
 import { LINK3 } from './model3-link.js';
 import { startMap } from './main-map.js';
 const SPEC = /*SPEC*/null, { M, IO, FAR, J } = SPEC, A = { W: SPEC.W, D: { ...SPEC.D, set: defaults(SPEC.D.R) }, J, tb: table(SPEC.D.TB) };
-// 从换水那一刻开始看，时间从 0 算；换手时柱子升降的那半米，补成慢慢走
+// 从换水那一刻开始看，时间从 0 算
 function run(q) {
-  const r = runLink(A, { f: q.f, c: q.c, prev: q.prev, short: true }), t0 = r.t0, n = r.rec.findIndex((z) => !z.d.prev); let b = null; for (const z of r.rec) { z.t -= t0; const k = z.h.use === 'D' ? 1 : 0; b = b === null ? k : b + Math.max(-.25, Math.min(.25, k - b)); z.h.base = b; }
-  for (let i = Math.max(0, n - 40); i < n; i++) { const k = (i - n + 40) / 40; r.rec[i].d.pin = Math.max(0, 1 - k * 2.5); r.rec[i].d.door = Math.min(1, (1 - k) / .55); }   // 上一片的托盘退出来，也补成慢慢走 for (const e of r.log) e.t -= t0;
+  const r = runLink(A, { f: q.f, c: q.f && q.c, cut: q.w, cc: q.w && q.c, prev: q.prev, short: true }), t0 = r.t0, n = r.rec.findIndex((z) => !z.d.prev); for (const z of r.rec) z.t -= t0;
+  for (let i = Math.max(0, n - 40); i < n; i++) { const k = (i - n + 40) / 40; r.rec[i].d.pin = Math.max(0, 1 - k * 2.5); r.rec[i].d.door = Math.min(1, (1 - k) / .55); }   // 上一片的托盘退出来，也补成慢慢走
+  for (const e of r.log) e.t -= t0;
   r.T = r.rec.at(-1).t; if (r.hit !== null) r.hit -= t0; r.log = r.log.filter((e) => e.t >= 0); return r;
 }
 const pad = (n) => String(n + 1).padStart(2, '0'), who = (d) => ({ wet: '在湿洗腔里', hand: '在手上', dry: '在干燥腔', done: '干好了' }[d]);

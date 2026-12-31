@@ -14,6 +14,8 @@ await Promise.all([['手机', 390, 844], ['电脑', 1200, 900]].filter((x) => !o
   await f.selectOption('#way', 'same'); await wait(1200); ok((await txt('#t-say')).includes('分开拿'), '用同一只手，被抓到'); await f.click('#reset'); await wait(600);
   await tab(2); const T = await f.locator('#tests button').all(); let n = 0; for (const t of T) { await t.click(); await wait(100); const s = await txt('#bad'); if (s) n++; if (out) console.log('   ', name, await t.innerText(), '→', s); } ok(n === T.length, `${n} 个场景都能跑`);
   await f.click('#mx [data-f=lockStick][data-c=tray]'); await wait(900); ok((await txt('#bad')).includes('泡在水里') && (await txt('#see')).includes('锁销'), '矩阵点一格：门锁不上，片子回到水里'); if (out) { await f.evaluate(() => { const L = window.__link, r = L.r; }); for (let i = 0; i < 4; i++) await f.click('#next'); await wait(200); await shot('2-锁不上'); }
+  await f.click('#ln [data-w="L_PUT:dry"][data-c=carry]'); await wait(1200); ok((await txt('#bad')).includes('泡在水里') && (await txt('#see')).includes('放好了') && await f.locator('#ln .on').count() === 1, '断线点一格：放好了，片子回到水里'); await shot('2-断线');
+  await f.click('#tw [data-tw="0"][data-way=plain]'); await wait(1200); ok((await txt('#bad')).includes('没守住'), '不反着发，手在腔里断了：被抓到'); await f.click('#tw [data-tw="0"][data-way=std]'); await wait(1200); ok((await txt('#bad')).includes('泡在水里'), '反着发：片子留在水里');
   await tab(3); ok(await f.locator('#reqs .req').count() === 9 && await f.locator('#ev tr').count() > 6, '要求和应对表都在'); if (!file) { await pg.goto(url + '#2-TST-204'); await wait(1200); ok((await txt('#tests .on')).includes('干燥腔报警'), '网址能直达场景'); }
   ok(!err.length, '没有报错 ' + err.slice(0, 3).join(' | ')); await pg.close();
 })); await b.close(); process.exit(bad ? 1 : 0);

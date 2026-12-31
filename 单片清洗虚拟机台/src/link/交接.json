@@ -8,6 +8,7 @@
     "rob.a": { "v": 1, "u": "m/s²", "name": "机械手加速度", "b": "假设", "why": "约十分之一个重力加速度" },
     "rob.ve": { "v": 0.4, "u": "m/s", "name": "伸进、缩回的速度", "b": "假设", "why": "进腔更要慢" },
     "rob.z": { "v": 0.8, "u": "秒", "name": "抬起、放下的时间", "b": "假设", "why": "" },
+    "rob.sel": { "v": 0.4, "u": "秒", "name": "换一只手的时间", "b": "假设", "why": "两只手上下叠着，整根柱子升降一小段" },
     "rob.dist": { "v": 1.2, "u": "m", "name": "两只腔的距离", "b": "假设", "why": "" },
     "rob.reach": { "v": 0.5, "u": "m", "name": "伸进腔里的距离", "b": "假设", "why": "" },
     "rob.load": { "v": 2, "u": "秒", "name": "把干片放回片盒", "b": "假设", "why": "片盒这边只算时间" },
@@ -18,6 +19,13 @@
     "lim.grip": { "v": 0.5, "u": "秒", "name": "抬起后多久要看到片子", "b": "假设", "why": "" },
     "lim.offer": { "v": 10, "u": "秒", "name": "摊好以后，最多等手几秒", "b": "假设", "why": "手不来，就退回去冲水" },
     "lim.call": { "v": 5, "u": "秒", "name": "湿片停在半路，几秒内要叫人", "b": "假设", "why": "" },
+    "lim.sel": { "v": 1.5, "u": "秒", "name": "换手最多等几秒", "b": "假设", "why": "正常 {{rob.sel}} 秒。开关不亮，手就不许伸" },
+    "lim.dis": { "v": 0.2, "u": "秒", "name": "信号互相矛盾，忍几秒", "b": "假设", "why": "躲开几个信号先后变的那一瞬间" },
+    "lim.ans": { "v": 2, "u": "秒", "name": "发出去以后，等对面回应几秒", "b": "假设", "why": "正常不到一秒就该有反应" },
+    "lim.gas": { "v": 15, "u": "秒", "name": "放好以后，最多几秒要开始升压", "b": "假设", "why": "正常约 {{=tray}} 秒" },
+    "lim.hnd": { "v": 25, "u": "秒", "name": "“手在腔里”最多持续几秒", "b": "假设", "why": "手进出一趟约 {{=trip}} 秒，变慢时约 {{=slow}} 秒" },
+    "lim.mute": { "v": 20, "u": "秒", "name": "干燥腔托盘在外，又什么都不说，忍几秒", "b": "假设", "why": "可能还在热腔，所以多等一会" },
+    "lim.wait": { "v": 300, "u": "秒", "name": "停在水洗最多等几秒", "b": "假设", "why": "等多久都不伤片子，可也不能一直没人知道" },
     "fault.slow": { "v": 20, "u": "%", "name": "故障：机械手只剩这么快", "b": "假设", "why": "" },
     "prev": { "v": 60, "u": "秒", "name": "上一片还要几秒才干完", "b": "假设", "why": "从这一片进湿洗腔算起" }
   },
@@ -38,7 +46,7 @@
   "io": [
     { "tag": "L_GO", "short": "可换 IPA", "from": "干燥腔 + 机械手", "to": "湿洗腔", "name": "可以换 IPA", "on": "托盘空着退在外面、腔体热好、没压力、没报警，机械手也空着" },
     { "tag": "L_OFF", "short": "可以取", "from": "湿洗腔", "to": "机械手", "name": "湿片可以取", "on": "主轴停稳、环降下、手臂收回、夹爪松开" },
-    { "tag": "L_HND", "short": "手在腔里", "from": "机械手", "to": "两只腔", "name": "手在腔里", "on": "亮着的时候，环、夹爪、主轴、托盘都不许动" },
+    { "tag": "L_HND", "short": "手在腔里", "from": "机械手", "to": "两只腔", "name": "手在腔里", "on": "手没有完全缩回来。这时环、夹爪、主轴、托盘都不许动" },
     { "tag": "L_GOT", "short": "拿走了", "from": "机械手", "to": "湿洗腔", "name": "湿片拿走了", "on": "手上看到片子，并且手已经缩回来" },
     { "tag": "L_PUT", "short": "放好了", "from": "机械手", "to": "干燥腔", "name": "湿片放好了", "on": "片子在托盘上，手已经缩回来。看到它才许推托盘" },
     { "tag": "L_FREE", "short": "不退回了", "from": "干燥腔", "to": "湿洗腔", "name": "不会再退回来了", "on": "门锁好、开始升压。看到它，湿洗腔才许接下一片" },
@@ -55,7 +63,7 @@
     { "id": "REQ-207", "name": "停在半路要叫人", "req": "湿片停在没有水的地方动不了，{{lim.call}} 秒内报警。", "why": "这时程序救不了，只有人能救，要尽早知道。", "b": "推断" }
   ],
   "wetSkip": ["REQ-018", "REQ-019", "REQ-020", "REQ-022", "REQ-035", "REQ-037"],
-  "places": { "water": "泡在水里", "ipa": "正在换 IPA", "puddle": "正在摊液膜", "offer": "停转了，等手来取", "carry": "在湿手上", "tray": "在托盘上，还没升压" },
+  "places": { "water": "泡在水里", "ipa": "正在换 IPA", "puddle": "正在摊液膜", "offer": "停转了，等手来取", "reach": "手伸在湿洗腔里", "carry": "在湿手上", "tray": "在托盘上，还没升压" },
   "acts": {
     "wait": { "n": "等", "say": "水一直冲着，等多久都行" },
     "water": { "n": "退回水洗", "say": "马上开水，看到水流才关 IPA，中间不断" },
@@ -64,13 +72,25 @@
     "call": { "n": "叫人", "say": "都停在原地，报警" }
   },
   "events": [
-    { "id": "dryNo", "alm": "ALM-201", "n": "干燥腔收不了了", "w": "“可以换 IPA”灭了", "act": { "water": "wait", "ipa": "water", "puddle": "water", "offer": "water", "carry": "return", "tray": "return" }, "why": "离水越近，越早回到水里" },
-    { "id": "robNo", "alm": "ALM-202", "n": "机械手停了", "w": "机械手自己报警", "act": { "water": "wait", "ipa": "water", "puddle": "water", "offer": "water", "carry": "call", "tray": "go" }, "why": "片子在手上时没有别的办法。放到托盘上以后，用不着手了" },
-    { "id": "late", "alm": "ALM-203", "n": "机械手太慢", "w": "一个动作超过 {{lim.step}} 秒", "act": { "water": "wait", "ipa": "water", "puddle": "water", "offer": "water", "carry": "go", "tray": "go" }, "why": "手里还没有片子，就退回水里。已经拿在手上，折回去只会更久" },
-    { "id": "noGrip", "alm": "ALM-204", "n": "抬起来，手上没有片子", "w": "抬起 {{lim.grip}} 秒还没看到", "act": { "water": "na", "ipa": "na", "puddle": "na", "offer": "water", "carry": "na", "tray": "na" }, "why": "先放下、把手缩回来，再冲水" },
-    { "id": "noHand", "alm": "ALM-205", "n": "摊好了，手一直没来", "w": "超过 {{lim.offer}} 秒", "act": { "water": "na", "ipa": "na", "puddle": "na", "offer": "water", "carry": "na", "tray": "na" }, "why": "IPA 停着不补，等不起" },
-    { "id": "lockNo", "alm": "ALM-206", "n": "干燥腔的门锁不上", "w": "干燥腔自己报警，把门打开", "act": { "water": "na", "ipa": "na", "puddle": "na", "offer": "na", "carry": "na", "tray": "return" }, "why": "托盘是热的，IPA 干得快，不能放在上面等" },
-    { "id": "pwr", "alm": "ALM-207", "n": "断电", "w": "输出电源没了", "act": { "water": "call", "ipa": "call", "puddle": "call", "offer": "call", "carry": "call", "tray": "call" }, "why": "阀和手都动不了。报警靠备用电源" }
+    { "id": "dryNo", "alm": "ALM-201", "n": "干燥腔收不了了", "w": "“可以换 IPA”灭了", "act": { "water": "wait", "ipa": "water", "puddle": "water", "offer": "water", "reach": "water", "carry": "return", "tray": "return" }, "why": "离水越近，越早回到水里" },
+    { "id": "robNo", "loud": 1, "alm": "ALM-202", "n": "机械手停了", "w": "机械手自己报警", "act": { "water": "wait", "ipa": "water", "puddle": "water", "offer": "water", "reach": "call", "carry": "call", "tray": "go" }, "why": "片子在手上时没有别的办法。放到托盘上以后，用不着手了。手伸在腔里时，环升不起来，水也冲不上" },
+    { "id": "late", "alm": "ALM-203", "n": "机械手太慢", "w": "一个动作超过 {{lim.step}} 秒", "act": { "water": "wait", "ipa": "water", "puddle": "water", "offer": "water", "reach": "water", "carry": "go", "tray": "go" }, "why": "手里还没有片子，就退回水里。已经拿在手上，折回去只会更久" },
+    { "id": "noGrip", "alm": "ALM-204", "n": "抬起来，手上没有片子", "w": "抬起 {{lim.grip}} 秒还没看到", "act": { "water": "na", "ipa": "na", "puddle": "na", "offer": "na", "reach": "water", "carry": "na", "tray": "na" }, "why": "先放下、把手缩回来，再冲水" },
+    { "id": "noHand", "alm": "ALM-205", "n": "摊好了，手一直没来", "w": "超过 {{lim.offer}} 秒", "act": { "water": "na", "ipa": "na", "puddle": "na", "offer": "water", "reach": "na", "carry": "na", "tray": "na" }, "why": "IPA 停着不补，等不起" },
+    { "id": "lockNo", "alm": "ALM-206", "n": "干燥腔的门锁不上", "w": "干燥腔自己报警，把门打开", "act": { "water": "na", "ipa": "na", "puddle": "na", "offer": "na", "reach": "na", "carry": "na", "tray": "return" }, "why": "托盘是热的，IPA 干得快，不能放在上面等" },
+    { "id": "pwr", "alm": "ALM-207", "n": "断电", "w": "输出电源没了", "act": { "water": "call", "ipa": "call", "puddle": "call", "offer": "call", "reach": "call", "carry": "call", "tray": "call" }, "why": "阀和手都动不了。报警靠备用电源" },
+    {"id": "selNo", "loud": 1, "alm": "ALM-211", "n": "选手换不过来", "w": "命令换手 {{lim.sel}} 秒，那只手的开关还不亮", "act": {"water": "wait", "ipa": "water", "puddle": "water", "offer": "water", "reach": "na", "carry": "na", "tray": "na"}, "why": "手还没伸出去就知道。以前要等抬起来，才发现用错了手"},
+    {"id": "sigW", "loud": 1, "alm": "ALM-212", "n": "湿洗腔的信号对不上", "w": "几根信号互相矛盾，比如换完 IPA 却没说停，或者手正往里伸，“可以取”灭了", "act": {"water": "wait", "ipa": "water", "puddle": "water", "offer": "water", "reach": "water", "carry": "go", "tray": "go"}, "why": "不知道对面到底在哪一步，手里又没有片子，就退回水里"},
+    {"id": "sigD", "loud": 1, "alm": "ALM-213", "n": "干燥腔的信号对不上", "w": "说能收，托盘却不在外面；或者托盘在外，{{lim.mute}} 秒什么都不说", "act": {"water": "wait", "ipa": "water", "puddle": "water", "offer": "water", "reach": "water", "carry": "return", "tray": "go"}, "why": "这时送过去，出了事不一定拿得回来"},
+    {"id": "noAns", "alm": "ALM-214", "n": "放好了，托盘不动", "w": "说了“放好了”，{{lim.ans}} 秒后托盘还在外面", "act": {"water": "na", "ipa": "na", "puddle": "na", "offer": "na", "reach": "na", "carry": "na", "tray": "return"}, "why": "托盘是热的，不能放着等"},
+    {"id": "noGas", "alm": "ALM-215", "n": "推进去了，不说升压", "w": "{{lim.gas}} 秒没听到“开始升压”", "act": {"water": "na", "ipa": "na", "puddle": "na", "offer": "na", "reach": "na", "carry": "na", "tray": "go"}, "why": "干燥腔没报警，托盘也没退出来，多半只是线断了。湿洗腔先别接下一片"},
+    {"id": "noEmp", "alm": "ALM-216", "n": "湿洗腔不说自己空着", "w": "拿走片子以后，听不到“腔空着”", "act": {"water": "na", "ipa": "na", "puddle": "na", "offer": "na", "reach": "na", "carry": "go", "tray": "go"}, "why": "退路可能没了，往前走最稳"},
+    {"id": "noFree", "alm": "ALM-217", "n": "湿洗腔没听到“不退回了”", "w": "说了“不退回了”，{{lim.ans}} 秒后它还空着", "act": {"water": "na", "ipa": "na", "puddle": "na", "offer": "na", "reach": "na", "carry": "na", "tray": "go"}, "why": "这一片不受影响，只是下一片进不来"}
+  ],
+  "local": [
+    {"id": "wet", "alm": "ALM-208", "n": "交给湿洗腔的信号讲不通", "w": "“手在腔里”超过 {{lim.hnd}} 秒，或者同时说“可换”和“退回”", "do": "还没停转就回水里，停转了就让手取走"},
+    {"id": "dry", "alm": "ALM-209", "n": "交给干燥腔的信号讲不通", "w": "“手在腔里”超过 {{lim.hnd}} 秒", "do": "不接新的片子，已经在升压的继续做完"},
+    {"id": "wait", "alm": "ALM-210", "n": "停在水洗太久", "w": "等了 {{lim.wait}} 秒，还没听到“可以换 IPA”", "do": "接着冲水等人"}
   ],
   "faults": {
     "dryAlm": { "n": "干燥腔报警", "say": "干燥腔突然不能用了，原因不管。" },
@@ -79,10 +99,14 @@
     "noGrip": { "n": "手没拿住", "say": "手抬起来了，片子没跟上来。" },
     "uclFail": { "n": "湿洗腔夹爪松不开", "say": "给了松开的命令，夹爪不动。" },
     "lockStick": { "n": "干燥腔锁销卡住", "say": "托盘推进去了，锁销插不到底。" },
+    "selStick": { "n": "选手卡住", "say": "叫它换一只手，它停在原来那只不动。" },
     "pwr": { "n": "断电", "say": "两只腔和机械手一起没电。" }
   },
   "cols": [
-    { "k": "water", "n": "水洗", "at": 10 }, { "k": "ipa", "n": "换 IPA", "at": 4 }, { "k": "puddle", "n": "摊液膜", "at": 2 }, { "k": "offer", "n": "等手取", "at": 0.6 }, { "k": "carry", "n": "手上", "at": 2.5 }, { "k": "tray", "n": "托盘上", "at": 1 }
+    { "k": "water", "n": "水洗", "at": 10 }, { "k": "ipa", "n": "换 IPA", "at": 4 }, { "k": "puddle", "n": "摊液膜", "at": 2 }, { "k": "offer", "n": "等手取", "at": 0.6 }, { "k": "reach", "n": "手伸进去", "at": 0 }, { "k": "carry", "n": "手上", "at": 2.5 }, { "k": "tray", "n": "托盘上", "at": 1 }
+  ],
+  "twice": [
+    { "cut": "L_HND:wet", "f": "dryAlm", "c": "reach" }, { "cut": "L_WET:wet", "f": "dryAlm", "c": "ipa" }, { "cut": "L_HND:dry", "f": "robSlow", "c": "carry" }, { "cut": "D_NO:rob", "f": "lockStick", "c": "tray" }, { "cut": "D_ALM:rob", "f": "dryAlm", "c": "tray" }
   ],
   "ends": {
     "ok": { "n": "正常做完", "say": "一片从湿到干，没有报警" },
@@ -97,7 +121,9 @@
     "noask": { "n": "不问就换 IPA", "set": { "ask": false } },
     "same": { "n": "干片湿片用同一只手", "set": { "same": true } },
     "early": { "n": "拿走就叫下一片", "set": { "keep": false } },
-    "rush": { "n": "没停稳就伸手", "set": { "rush": true } }
+    "rush": { "n": "没停稳就伸手", "set": { "rush": true } },
+    "blind": { "n": "不看选手开关", "set": { "look": false } },
+    "plain": { "n": "四根都不反着发", "set": { "plain": true } }
   },
   "tests": [
     { "id": "TST-201", "n": "正常", "see": "看片上的 IPA 怎么从薄变厚，再一路送过去。", "end": "ok", "red": [] },
@@ -114,6 +140,13 @@
     { "id": "TST-212", "n": "写错：用同一只手", "way": "same", "see": "刚送完湿片的手，又去拿干片。", "end": "bad", "red": ["REQ-112"] },
     { "id": "TST-213", "n": "写错：拿走就叫下一片", "way": "early", "f": "lockStick", "c": "tray", "see": "门锁不上，想退回去，湿洗腔已经被占了。", "end": "bad", "red": ["REQ-201", "REQ-204"] },
     { "id": "TST-214", "n": "写错：没停稳就伸手", "way": "rush", "see": "环还没降完，手就伸进去了。", "end": "bad", "red": ["REQ-203", "REQ-205"] },
+    { "id": "TST-216", "n": "选手卡住", "f": "selStick", "c": "water", "see": "刚用干手拿完上一片，换不回湿手。开关不亮，手一步都没伸，片子回到水里。", "end": "wet", "red": [] },
+    { "id": "TST-217", "n": "写错：不看选手开关", "way": "blind", "f": "selStick", "c": "water", "see": "干手去拿了湿片。等到抬起来才发现，已经沾湿了。", "end": "bad", "red": ["REQ-112"] },
+    { "id": "TST-218", "n": "断线：手在腔里", "cut": "L_HND:wet", "cc": "water", "see": "反着发，断了就等于“手一直在腔里”。湿洗腔等到不对劲，报警，把片子留在水里。", "end": "wet", "red": [] },
+    { "id": "TST-219", "n": "断线：放好了", "cut": "L_PUT:dry", "cc": "carry", "see": "片子放上热托盘了，干燥腔不知道。托盘一直不动，机械手把片子拿回来泡水。", "end": "wet", "red": [] },
+    { "id": "TST-220", "n": "断线：开始升压", "cut": "D_GAS:rob", "cc": "tray", "see": "其实已经在升压，机械手没听到。它只报警，不去要回片子。", "end": "mark", "red": [] },
+    { "id": "TST-221", "n": "写错：不反着发，“退回水洗”断了", "way": "plain", "cut": "L_WET:wet", "cc": "water", "f": "dryAlm", "c": "ipa", "see": "线早就断了，没人知道。等到真要退回时，湿洗腔听不见，一直往下做。", "end": "bad", "red": ["REQ-201"] },
+    { "id": "TST-222", "n": "写错：不反着发，“手在腔里”断了", "way": "plain", "cut": "L_HND:wet", "cc": "water", "f": "dryAlm", "c": "reach", "see": "手正伸在里面，干燥腔报警。湿洗腔以为手不在，马上夹紧、升环。", "end": "bad", "red": ["REQ-203"] },
     { "id": "TST-215", "n": "摊太厚，走太快", "rpm": 20, "v": 1.5, "see": "厚的液膜一晃就洒。", "end": "bad", "red": ["REQ-206"] }
   ]
 }
