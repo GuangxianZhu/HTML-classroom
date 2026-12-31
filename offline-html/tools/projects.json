@@ -1,7 +1,7 @@
 {"groups": [
  {"group": "半导体设备", "items": [
   ["01", "单片式旋转清洗", ["index.html", "practice.html"]],
-  ["48", "单片清洗虚拟机台"],
+  ["48", "单片清洗虚拟机台", ["index.html", "干燥.html"]],
   ["02", "热磷酸槽补水控温", ["index.html", "practice.html"]],
   ["03", "双槽控制设计入门"],
   ["04", "干法刻蚀机", ["output/干法刻蚀机_离线版.html"]],

@@ -102,6 +102,8 @@ function route() {
   dirty = true; last = -1; if (tab !== '2') setPlay(false); act.setPlay(false); waf.setPlay(false); ben.setPlay(false); saf.setPlay(false); if (tab !== '7') saf.stop(); if (tab === '7') { if (h[1] === '-') saf.load(h.slice(2)); saf.show(); if (was !== tab || h[1] === '-') scrollTo(0, 0); return; } if (tab === '6') { ben.show(h[1] === '-' ? h.slice(2) : ''); if (was !== tab) scrollTo(0, 0); return; } if (tab === '4') act.show(); if (tab === '5') waf.show(); if (tab === '3') waf.calc();
   if (req) { group = ''; reqs(); document.getElementById(h)?.scrollIntoView(); } else if (tab === '4' || tab === '5') { if (h[1] === '-') (tab === '4' ? act : waf).load(h.slice(2)); if (was !== tab || h[1] === '-') scrollTo(0, 0); } else { if (h[1] === '-') { const i = sim.steps.findIndex((s) => s.key === h.slice(2)); if (i >= 0) goStep(i); } if (was !== tab) scrollTo(0, 0); }
 }
+// 离线合集把两页装进一个框里，# 链接要自己换（平时不起作用）
+if (window.__jump__) { window.__jump__ = (id) => { location.hash = id; }; document.addEventListener('click', (e) => { const x = e.target.closest?.('a[href^="#"]'); if (x) { e.preventDefault(); location.hash = x.getAttribute('href').slice(1); } }); }
 addEventListener('hashchange', route); addEventListener('resize', () => { dirty = true; act.redraw(); waf.redraw(); ben.redraw(); saf.redraw(); });
 rebuild(); goStep(1); route(); draw();
 let pt = 0; const slow = matchMedia('(prefers-reduced-motion: reduce)').matches;

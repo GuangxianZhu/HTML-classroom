@@ -1284,5 +1284,26 @@
     9000
    ]
   ]
+ },
+ "clean-dry": {
+  "page": "单片清洗虚拟机台/干燥.html#3-fast",
+  "loadWait": 800,
+  "steps": [
+   [
+    "into",
+    "#p3-scrub"
+   ],
+   [
+    "mark"
+   ],
+   [
+    "jsclick",
+    "#p3-play"
+   ],
+   [
+    "wait",
+    9000
+   ]
+  ]
  }
 }

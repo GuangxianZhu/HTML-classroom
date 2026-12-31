@@ -17,7 +17,7 @@
 
 页面改版后，按钮文字变了的话步骤会点不到（终端会打印"没成功"），改 `plan.json` 里对应的文字就行。
 
-`flowmeter.webp` 和 `pump.webp` 现在这两张是用项目里 `blender/out/view_*.jpg` 推近、切换拼成的（没有显卡的机器录这两页太慢）；有显卡的电脑上照样能用 `record.js` 重录。
+`flowmeter.webp` 和 `pump.webp` 现在这两张是用项目里 `blender/out/view_*.jpg` 推近、切换拼成的（没有显卡的机器录这两页太慢）；有显卡的电脑上照样能用 `record.js` 重录。`clean-dry.webp` 是用 `干燥.html?still=1` 逐帧截图拼的，左边高压腔、右边压力-温度图。
 
 ## 体积怎么调
 

@@ -1,0 +1,1038 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>超临界干燥 · 单片清洗虚拟机台</title>
+<style>:root{--ink:#1c2733;--sub:#5b6875;--line:#d5dce3;--bg:#f4f6f8;--card:#fff;--acc:#1f5f99;--hot:#c2410c}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+header,main{max-width:1080px;margin:0 auto;padding:0 16px}
+header{padding-top:18px}
+h1{font-size:23px;margin:0;line-height:1.35}
+header p{margin:2px 0 10px;color:var(--sub);font-size:14px}
+h2{font-size:20px;line-height:1.4;margin:34px 0 10px}
+h3{font-size:17px;margin:22px 0 8px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+p{margin:8px 0}
+a{color:var(--acc)}
+#tabs{position:sticky;top:0;z-index:5;display:flex;background:var(--card);border-block:1px solid var(--line);justify-content:center}
+#tabs a{flex:1 1 auto;max-width:220px;text-align:center;padding:11px 3px;text-decoration:none;color:var(--sub);font-size:15px;border-bottom:3px solid transparent}
+#tabs a.on{color:var(--ink);font-weight:600;border-color:var(--hot)}
+#edited{position:sticky;top:50px;z-index:4;background:#fff3d6;border-bottom:1px solid #e5c778;text-align:center;padding:6px;font-size:14px}
+#edited[hidden]{display:none}
+section{display:none;padding-bottom:50px}
+section.on{display:block}
+section>p,section>ul,section>details,.key{max-width:760px}
+.fig{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:8px}
+#c1 .fig,#left,#gap,#lanes,#a-lanes,#w-lanes,#b-lanes,#w-bars{max-width:760px}#s-matrix{max-width:620px;cursor:pointer}
+.touch{touch-action:pan-y;cursor:crosshair}
+.big{font-size:17px}
+.key{border-left:4px solid var(--hot);background:#fff;padding:10px 14px}
+.note{font-size:14px;color:var(--sub)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.cards>div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.cards p{margin:4px 0;font-size:15px}.cards small{color:var(--sub);font-size:14px;line-height:1.6;display:block}
+.dot{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:7px;vertical-align:-1px}
+.when{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px;max-width:760px}
+.when>div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.when span{display:block;color:var(--sub);font-size:14px}.when ul{margin:6px 0 0;padding-left:20px;font-size:15px}
+.scroll{overflow-x:auto;max-width:100%}
+table{border-collapse:collapse;background:#fff;font-size:15px;line-height:1.55;min-width:min(100%,420px)}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#eaeff3;font-weight:600;white-space:nowrap}
+#recipe td,#cost td:not(:last-child),#params td:nth-child(-n+3){white-space:nowrap}
+#recipe{font-size:14px}
+sup{color:var(--sub);font-size:11px;margin-left:1px}
+details{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:12px 0}
+section>details:has(table){max-width:none}
+summary{cursor:pointer;font-weight:600}
+details ul{margin:8px 0;padding-left:20px}
+.walk{padding-top:14px}
+.see{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.see .fig{border:0;border-radius:0}
+.bar{display:flex;gap:8px;align-items:center;padding:8px 10px 0}
+button,select{font:inherit;font-size:15px;background:#fff;border:1px solid #b9c3cd;border-radius:6px;padding:7px 12px;color:var(--ink);cursor:pointer;min-height:40px}
+#play{background:var(--ink);color:#fff;border-color:var(--ink);min-width:92px;padding:7px 8px}
+#clock{margin-left:auto;color:var(--sub);font-size:14px;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--hot);height:32px;margin:0}
+.bar button,.bar output{white-space:nowrap}#s-bad{height:32px;line-height:32px;padding:0 12px;font-weight:600;font-size:15px;background:#eef1f4;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#s-bad.on{background:#b3261e;color:#fff}
+.see input{width:calc(100% - 20px);margin:0 10px 4px}
+#chips,.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 8px;scrollbar-width:thin}
+#chips button,.chips button{flex:none;font-size:14px;padding:4px 10px;min-height:36px;border-left:5px solid #b9c3cd}
+#chips button.on,.chips button.on{background:var(--ink);color:#fff}
+#card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:10px}
+#card h2{margin:0 0 4px;font-size:19px}#card p{margin:5px 0;font-size:15.5px}
+#card .n{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--sub);border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+#card .n b{color:var(--ink);font-weight:600}
+.lab{color:var(--hot);font-weight:600;margin-right:6px}
+.tag{display:inline-block;font-size:12px;line-height:1;padding:3px 5px;border-radius:4px;background:#e6ebf0;color:#334251;margin:0 2px;white-space:nowrap}
+.tag.资料{background:#dcebf8;color:#164a78}.tag.推断{background:#ece6f6;color:#4b2d7a}.tag.假设{background:#fcefd2;color:#744c00}
+.seg{display:inline-flex}.seg button{border-radius:0;margin-left:-1px;font-size:14px;padding:4px 12px;min-height:36px}
+.seg button.on{background:var(--ink);color:#fff}
+.seg.wrap{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.seg.wrap button{border-radius:18px;margin:0}
+.try{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;max-width:760px}
+.try label{display:block;margin-top:8px;font-size:15px}.try output{font-weight:600;margin-left:6px}
+#verdict{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:15px}
+.ok,.no{font-weight:600}.ok{color:#0b6b3a}.no{color:#b3261e}
+.req{background:#fff;border:1px solid var(--line);border-radius:8px;padding:11px 14px;margin:8px 0;max-width:860px;scroll-margin-top:100px}
+.req h4{margin:0;font-size:16px;line-height:1.5}.req h4 small{font-weight:400;color:var(--sub);margin-right:8px;font-variant-numeric:tabular-nums}
+.req p{margin:4px 0;font-size:15px}.req .why{color:#3d4a57}.req .st{font-size:14px}
+#score{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 14px;max-width:860px}
+#sources{padding-left:20px;font-size:15px}
+.src{font-size:14px;margin-left:4px}
+#tabs a{white-space:nowrap}
+.trio{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;max-width:560px;margin:12px 0;align-items:stretch}
+.trio>div{background:#fff;border:1.5px solid #7d8995;border-radius:8px;padding:8px 10px;text-align:center;line-height:1.5}
+.trio span{display:block;font-size:14px;color:var(--sub)}
+.trio .io{border:0;background:none;padding:8px 0;align-self:center}.trio .io span{color:var(--hot);font-weight:600}
+.trio .ref{grid-column:1/-1;border-color:var(--hot);border-style:dashed}
+.chips button{border-left-width:1px!important}
+#a-stat,#w-stat,#s-stat{display:flex;justify-content:space-between;gap:10px;padding:8px 12px 0;font-size:15px;min-height:35px}
+#a-see,#w-see,#b-see,#s-see{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 14px;scroll-margin-top:60px}
+#a-see p,#w-see p,#b-see p,#s-see p{font-size:15.5px;margin:4px 0}
+#a-sum p,#w-sum p,#b-sum p,#s-sum p{font-size:15px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.jump{border:0;background:none;color:var(--acc);text-decoration:underline;padding:2px;min-height:0;font-size:inherit;font-variant-numeric:tabular-nums}
+#a-try select,#w-try select,#s-try select,#c6 .try select{display:block;width:100%;margin-top:4px}
+#a-judge,#a-log,#w-judge,#w-log{max-width:760px}
+#a-judge ul,#w-judge ul{list-style:none;padding:0;margin:0;background:#fff;border:1px solid var(--line);border-radius:8px}
+#a-judge li,#w-judge li{padding:7px 12px;border-top:1px solid var(--line);font-size:15px;line-height:1.55}#a-judge li:first-child,#w-judge li:first-child{border:0}
+#a-judge small,#w-judge small{color:var(--sub);font-size:14px}#a-judge .bad,#a-log .bad,#w-judge .bad,#w-log .bad,#s-log .bad{background:#fdeeec}
+#a-log,#w-log,#s-log{list-style:none;padding:0;margin:0;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+#a-log li,#w-log li,#s-log li{display:flex;gap:10px;align-items:baseline;padding:4px 12px 4px 8px;border-left:4px solid transparent;font-size:15px;line-height:1.55}
+#a-log li.on,#w-log li.on,#s-log li.on{border-color:var(--hot);font-weight:600}#a-log .jump,#w-log .jump,#s-log .jump{flex:none;min-width:62px;text-align:right}
+#a-log small,#w-log small,#s-log small{display:block;font-weight:400;color:var(--sub);font-size:13px;font-family:ui-monospace,Consolas,monospace}
+#a-layers{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:8px}
+#a-layers>div{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+#a-layers p{margin:2px 0;font-size:14px;color:var(--sub);line-height:1.6}#a-layers .now{color:var(--ink);font-size:15px;min-height:24px}
+.lamp{display:inline-block;font:12px ui-monospace,Consolas,monospace;border:1px solid #9aa6b2;border-radius:4px;padding:1px 6px;margin:0 5px 3px 0;background:#eceff2;color:#5b6875}.lamp.on{background:#1f8a4c;border-color:#1f8a4c;color:#fff}
+#a-all td,#a-all th,#w-all td,#w-all th{padding:6px 8px;font-size:14px}
+#w-now,#s-now{padding:0 12px;font-size:14px;color:var(--sub);line-height:1.5;min-height:42px}
+#w-supply{border-top:1px solid var(--line)!important;margin-top:6px}
+#w-steps button:disabled{opacity:.4}#w-steps{padding-bottom:4px}
+#w-ledger td,#w-tanks td{white-space:nowrap}#w-ledger th{white-space:normal;min-width:52px}#w-ledger td.no{background:#fdeeec}
+details #w-log,details #s-log{border:0}
+.rowh td:first-child{white-space:nowrap;font-weight:600}.rowh td{min-width:130px}.rowh td:first-child{min-width:0}
+#b-bar{position:sticky;top:50px;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--hot);border-radius:8px;padding:5px 8px 5px 12px;margin:12px 0 0;max-width:760px;box-shadow:0 2px 6px rgba(28,39,51,.12)}
+#b-bar small{color:var(--sub);font-size:14px;margin-left:8px}#b-undo:disabled{opacity:.45}
+#b-now{padding:8px 12px 0;font-size:14px;line-height:1.5;min-height:52px}
+#b-prob{width:100%}#b-prob .jump,#b-cmp .jump{white-space:nowrap}#b-sweep .jump{text-align:left}#b-sweep td:first-child{min-width:110px}#b-sweep small{color:var(--sub);font-size:14px}#b-prob td{font-size:14.5px}tr.bad td{background:#fdeeec}
+.four{display:grid;grid-template-columns:1fr auto 1fr auto 1fr auto 1fr;gap:6px;align-items:center;max-width:760px}
+.four div{background:#fff;border:1.5px solid #7d8995;border-radius:8px;padding:7px 6px;text-align:center;line-height:1.45}.four div:last-child{border-color:var(--hot)}.four small{display:block;color:var(--sub);font-size:13px}.four b{font-size:15px}.four i{color:var(--hot);font-style:normal;font-weight:600}
+#b-table{max-width:860px}#b-table details{padding:0;margin:6px 0;overflow:hidden}#b-table summary{padding:9px 14px}#b-table summary small{font-weight:400;color:var(--sub);font-size:14px;margin-left:10px}#b-table details>.note,#b-table details>button{margin:8px 14px}
+.tr{border-top:1px solid var(--line);border-left:4px solid transparent}.tr.dif{border-left-color:#8b6fc0}.tr.bad{background:#fdeeec;border-left-color:#b3261e}.tr.on{background:#f3f7f4}
+.hd{display:grid;grid-template-columns:54px 1fr auto;gap:8px;padding:8px 12px 8px 8px;cursor:pointer;align-items:baseline}.hd p{margin:0;font-size:15px;line-height:1.5}.hd small{color:var(--sub);font-size:14px;line-height:1.5;display:block}.hd>span{font-size:14px;color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ed{padding:4px 12px 14px;border-top:1px dashed var(--line);max-width:640px}.ed label{display:block;margin-top:10px;font-size:14px;color:var(--sub)}.ed .lb{margin:14px 0 4px;font-size:14px;color:var(--sub)}.ed select,.ed input[type=number]{font-size:16px;min-width:0;width:100%;color:var(--ink)}
+.ed input[type=number]{font-family:inherit;border:1px solid #b9c3cd;border-radius:6px;padding:7px 10px;min-height:40px}.stepper{display:grid;grid-template-columns:48px 110px 48px;gap:6px;margin-top:4px}.stepper button{padding:0;font-size:20px}
+.ln{display:flex;gap:6px;margin:5px 0}.ln>select:first-child{flex:1.6}.ln>.s,.ln>input[type=number]{flex:1}.ln>button{flex:none}.ln.end{justify-content:space-between;margin-top:14px}.ed .ck{color:var(--ink);font-size:15px;display:flex;gap:8px;align-items:center}.ck input{width:20px;height:20px}
+.main{background:var(--ink);color:#fff;border-color:var(--ink)}.btns{display:flex;flex-wrap:wrap;gap:8px}.btn{font-size:15px;background:#fff;border:1px solid #b9c3cd;border-radius:6px;padding:6px 12px;cursor:pointer;min-height:40px;position:relative;overflow:hidden}.btn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}.btn:focus-within{outline:2px solid var(--acc)}
+.df{font-size:15px;padding-left:20px}[hidden]{display:none!important}
+#s-alarms td:first-child,#w-alarms td:first-child{min-width:104px}#s-lanes{max-width:760px}#s-legend{list-style:none;padding:0;max-width:760px;display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:4px 16px;font-size:14px;line-height:1.5}#s-legend li{display:grid;grid-template-columns:26px 1fr;align-items:center}#s-legend .cell{grid-row:span 2}#s-legend span{color:var(--sub)}
+.cell{display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;border-radius:3px;font-style:normal;font-weight:600;font-size:13px;margin-right:4px}
+#s-events td,#s-events th,#s-ilk td,#s-ilk th{font-size:14px;padding:6px 8px}#s-events .act{white-space:nowrap;text-align:center}#s-events td:first-child{min-width:96px}#s-events .why,#s-ilk td:nth-child(2){min-width:210px}#s-ilk td:nth-child(3){min-width:150px}#s-ilk td:first-child,#s-ilk .hit{white-space:nowrap}#s-ilk small,#s-events small{color:var(--sub);font-size:13px}#s-ilk .lamp{font-family:inherit}
+.a-cut{background:#f0b27a}.a-wet{background:#8fc1ea}.a-go{background:#fbe7a8}.a-no{background:#dfe5ea}.a-na{color:var(--sub)}#s-acts{font-size:15px;padding-left:20px}
+@media(max-width:640px){.four{grid-template-columns:1fr auto 1fr}.four i:nth-of-type(2){display:none}#tabs a{font-size:13.5px;padding:11px 0}#tabs{overflow-x:auto}}
+@media(min-width:900px){
+  .walk{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start}
+  .say{min-width:0}.chips{flex-wrap:wrap}#a-lanes,#w-lanes,#b-lanes,#s-lanes{max-width:none}#c4 .walk,#c5 .walk,#c6 .walk,#c7 .walk{grid-template-columns:1fr 1fr}#c4 .say h3,#c5 .say h3{margin-top:10px}#chips{padding-top:0;flex-wrap:wrap;overflow:visible}
+}
+@media(max-width:899px){#c2{padding-top:0}.walk{padding-top:8px}h1{font-size:21px}}
+.solo{border:0;background:none;max-width:760px}.solo input{width:100%;margin:0}.solo .bar{padding:8px 0 0}
+#walls,#map1{max-width:760px}#map1{max-width:560px}
+.two{display:grid;gap:12px;max-width:1000px}.drag{touch-action:none;cursor:grab}.say2{font-size:16px;min-height:56px;margin:8px 0}
+.btns .on{background:var(--ink);color:#fff}#demo{margin-top:10px}
+.plain{padding-left:20px;margin:10px 0}.plain li{margin:7px 0}
+.clk{margin-left:auto;color:var(--sub);font-size:14px;white-space:nowrap}.bar .main{min-width:92px}
+.see .fig+.fig,.see input+.fig{border-top:1px solid var(--line)}
+.badge{padding:7px 12px;font-weight:600;font-size:15px;background:#e3f1e8;color:#0b6b3a}.badge.no{background:#b3261e;color:#fff}
+#judge{list-style:none;padding:0;margin:0;background:#fff;border:1px solid var(--line);border-radius:8px}#judge li{padding:7px 12px;border-top:1px solid var(--line);font-size:15px;line-height:1.55}#judge li:first-child{border:0}#judge small{color:var(--sub);font-size:14px;display:block}#judge .bad{background:#fdeeec}
+#cases{padding-top:0}#case-say{margin:4px 0 12px}
+#steps td:nth-child(-n+4){white-space:nowrap}#steps td:last-child{min-width:240px}#p3-lanes,#p4-lanes{max-width:none}
+#tabs a{max-width:180px}
+@media(min-width:900px){.two{grid-template-columns:1.1fr 1fr}#c3 .walk,#c4 .walk{grid-template-columns:1fr 1fr}#cases{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<header>
+  <h1>超临界二氧化碳干燥</h1>
+  <p>怎么从液体走到气体，中间不出现液面 · <a href="index.html">回到湿洗</a></p>
+</header>
+<nav id="tabs"><a href="#1">1 为什么</a><a href="#2">2 绕过去</a><a href="#3">3 一片</a><a href="#4">4 弄坏它</a><a href="#5">5 要求</a></nav>
+
+<main>
+<section id="c1">
+  <h2>把墙拉倒的，是液面</h2>
+  <canvas id="walls" class="fig" role="img" aria-label="左边 IPA 甩干，液面退进沟里，把墙拉到一起；右边超临界干燥，没有液面，墙站得直"></canvas>
+  <div class="see solo"><div class="bar"><button id="w-play">❚❚ 暂停</button><output id="w-clock" class="note"></output></div><input id="w-scrub" type="range" min="0" max="1" step="0.005" value="0" aria-label="干到几成"></div>
+  <p>芯片上的墙又细又高，沟只有 {{wet.wafer.gap}} 纳米宽。沟里泡满液体时，墙两边一样，不受力。</p>
+  <p>液体收干时，液面退进沟里。<b>液面像一张绷紧的膜</b>，把两边的墙往中间拉。IPA 的拉力约 {{=pullIpa}} 个大气压，水约 {{=pullWater}} 个。墙一碰上就粘住，分不开。</p>
+  <p class="key">拉力只来自液面。<b>没有液面，就没有拉力。</b></p>
+  <p>所以要找一条路：液体变成气体，中间却没有液面。这条路真的有，下一章用一管二氧化碳走一遍。</p>
+  <p class="note">图里墙的形状和弯多少是示意。拉力按液体的表面张力和沟宽算，和湿洗那页第 2 章用的是同一组数。</p>
+</section>
+
+<section id="c2">
+  <h2>同样的起点和终点，两条路</h2>
+  <p>一管二氧化碳，开始是液体，最后要变成气体。温度都从 {{demo.t}} ℃ 出发，也回到 {{demo.t}} ℃。</p>
+  <div class="two">
+    <canvas id="map0" class="fig drag" role="img" aria-label="二氧化碳的压力温度图，可以拖动圆点"></canvas>
+    <div>
+      <canvas id="vial" class="fig" role="img" aria-label="玻璃管里的二氧化碳"></canvas>
+      <div class="btns" id="demo"><button data-d="cut">直接降压</button><button data-d="round">绕过临界点</button></div>
+      <p id="demo-say" class="say2"></p>
+    </div>
+  </div>
+  <p class="note">也可以用手指拖圆点，自己找路。</p>
+  <ul class="plain">
+    <li><b>黑线</b>是液和气的分界。踩在线上，两样同时在，中间就有液面。</li>
+    <li>黑线<b>有尽头</b>，叫<b>临界点</b>：{{co2.tc}} ℃、{{co2.pc}} MPa，约 {{=pcAtm}} 个大气压。</li>
+    <li>过了尽头，液和气分不出来，叫<b>超临界</b>。它可以很稠，也可以很稀，中间一点一点变，没有界面。</li>
+  </ul>
+  <p class="key">干燥走的就是第二条路：<b>先加压，热着，再降压。</b></p>
+  <h3>为什么用二氧化碳</h3>
+  <p>水也有临界点，可是要 {{water.crit}}，片子受不了。IPA 要 {{ipa.crit}} ℃。二氧化碳只要 {{co2.tc}} ℃，比体温还低。<span class="tag 通识">通识</span></p>
+  <p>它几乎不溶水，但和 IPA 能混得很匀。所以湿洗最后要先把水换成 IPA，再进干燥腔。</p>
+
+  <h2>混了 IPA，线会胖成一片</h2>
+  <p>片子上带着 IPA。两样混在一起时，会冒出液面的地方就不止一条线了。拖一拖，看红色区域怎么变。</p>
+  <canvas id="map1" class="fig" role="img" aria-label="混了 IPA 以后会分成两层的区域"></canvas>
+  <div class="try"><label>二氧化碳里有多少 IPA（重量）<output id="o-w"></output><input id="r-w" type="range" min="0" max="100" step="1" value="72"></label><p id="w-say"></p></div>
+  <ul class="plain">
+    <li>IPA 多的时候，{{set.temp}} ℃ 要到 <b>{{=pcm}} MPa</b> 以上才安全。只过 {{co2.pc}} 不够，所以干燥要升到 {{set.peak}} MPa。</li>
+    <li>IPA 少了，红色区域自己缩小，把下来的路让开。所以要先<b>流通</b>，把 IPA 带走，再降压。</li>
+  </ul>
+  <p class="note">红色区域用状态方程算，再用公开的实验数据校准（50～80 ℃，{{=expN}} 个点）。二氧化碳那一侧平均差 {{=expDy}} 个百分点。文献里 40～120 ℃ 的临界压力是 8.1～13.4 MPa，这里算出来是 {{=crit40}}～{{=crit120}} MPa，热的一头偏高，偏安全。<span class="tag 估算">估算</span><a data-src="lim2007"></a><a data-src="upb"></a><a data-src="coolprop"></a></p>
+</section>
+
+<section id="c3">
+  <div class="walk">
+    <div class="see">
+      <canvas id="p3-cham" class="fig" role="img" aria-label="高压干燥腔剖面"></canvas>
+      <div class="bar"><button id="p3-prev" aria-label="上一步">◀</button><button id="p3-play" class="main">▶ 播放</button><button id="p3-next" aria-label="下一步">▶</button><select id="p3-speed" aria-label="播放速度"><option value="1">原速</option><option value="5" selected>5 倍</option><option value="15">15 倍</option></select><output id="p3-clock" class="clk"></output></div>
+      <input id="p3-scrub" type="range" min="0" step="0.05" value="0" aria-label="时间">
+      <canvas id="p3-map" class="fig" role="img" aria-label="压力温度图上的走法"></canvas>
+    </div>
+    <div class="say">
+      <div class="chips" id="p3-chips"></div>
+      <div id="card"></div>
+      <canvas id="p3-tren" class="fig" role="img" aria-label="沟里放大"></canvas>
+      <h3>时序图</h3>
+      <canvas id="p3-lanes" class="fig touch" role="img" aria-label="压力、温度、IPA、阀的时序"></canvas>
+      <p class="note">在图上左右拖，也能换时间。压力格里的绿虚线，是当时“不分层”要的压力；温度格里的，是湿片自己的温度。</p>
+    </div>
+  </div>
+  <h2>三处容易想错的地方</h2>
+  <ul class="plain">
+    <li><b>升压时圆点在绿色区域里走，没关系。</b>那时 IPA 还盖在墙顶上，液面碰不到墙。要等它盖着的时候升到顶，让液面在墙顶上化掉。</li>
+    <li><b>降压时会自己变凉。</b>照规划降 {{set.down}} 秒，腔里从 {{=hot}} ℃ 一路凉到 {{=cold}} ℃，再慢慢回来。所以腔体要热到 {{set.temp}} ℃，刚过 {{co2.tc}} ℃ 不够用。</li>
+    <li><b>{{co2.pc}} MPa 只管纯二氧化碳。</b>带着 IPA，要看绿虚线。</li>
+  </ul>
+  <h2>八步一览</h2>
+  <div class="scroll"><table id="steps"></table></div>
+  <p class="note">合计 {{=total}} 秒，湿洗一片约 {{=wetTotal}} 秒，所以干燥腔是瓶颈。这里照流程理想地走，阀和门都准时。控制程序和故障是下一步的事。</p>
+</section>
+
+<section id="c4">
+  <h2>故意做错，看它在哪里撞线</h2>
+  <div class="chips" id="cases"></div>
+  <p id="case-say" class="key"></p>
+  <div class="walk">
+    <div class="see">
+      <div id="p4-bad" class="badge"></div>
+      <canvas id="p4-map" class="fig" role="img" aria-label="压力温度图上的走法"></canvas>
+      <div class="bar"><button id="p4-play" class="main">▶ 播放</button><button id="p4-jump">到出事的时候</button><output id="p4-clock" class="clk"></output></div>
+      <input id="p4-scrub" type="range" min="0" step="0.05" value="0" aria-label="时间">
+      <canvas id="p4-tren" class="fig" role="img" aria-label="沟里放大"></canvas>
+    </div>
+    <div class="say">
+      <h3>要求做到了没有</h3>
+      <ul id="judge"></ul>
+      <h3>自己调</h3>
+      <div class="try" id="sliders"></div>
+      <h3>时序图</h3>
+      <canvas id="p4-lanes" class="fig touch" role="img" aria-label="压力、温度、IPA、阀的时序"></canvas>
+    </div>
+  </div>
+  <h2>温度两头都有代价</h2>
+  <div class="scroll"><table>
+    <tr><th></th><th>低一点</th><th>高一点</th></tr>
+    <tr><td>降压变凉</td><td>容易撞线</td><td>离线远</td></tr>
+    <tr><td>颗粒</td><td>多</td><td>少<a data-src="US8771429B2"></a></td></tr>
+    <tr><td>湿片进腔</td><td>安全</td><td>过了 {{ipa.boil}} ℃，IPA 会沸腾<a data-src="US11201050B2"></a></td></tr>
+  </table></div>
+  <p>所以先取 {{set.temp}} ℃：离沸腾还差 {{=boilGap}} ℃，而片子进腔时是凉的，来不及热到那么高就升压了。</p>
+</section>
+
+<section id="c5">
+  <h2>要做到什么：<span id="count"></span> 条</h2>
+  <p id="score"></p>
+  <div id="reqs"></div>
+  <h2>页面里的数字</h2>
+  <details><summary>参数和依据</summary><div class="scroll"><table id="params"></table></div></details>
+  <h2>资料</h2>
+  <ul id="sources"></ul>
+  <h2>哪些是简化</h2>
+  <ul class="plain">
+    <li>腔里只分两块：片子旁边一层，和其余的。每块按一搅就匀算，没算流场。</li>
+    <li>腔壁、托盘、片子放出来的热，合成一个数。降压时到底凉多少，就看它。真机要实测。</li>
+    <li>沟里只判断“有没有液面在拉”，不算墙到底倒不倒，也不给良率。</li>
+    <li>全部是虚构参数和公开资料，不能当真机的配方或设定值。</li>
+  </ul>
+</section>
+</main>
+<script>
+// film.js
+// 液膜公式：薄膜有多厚、换一遍要多久。理想流程（core.js）、虚拟设备（plant/）和曲线图共用
+const nu = (P, med) => (med === 'ipa' ? P['ipa.nu'].v : P['water.nu'].v) * 1e-6;
+const omega = (rpm) => rpm * 2 * Math.PI / 60;
+const area = (P) => Math.PI * (P['wafer.d'].v / 2000) ** 2;
+
+// 液体一直流时的液膜厚度（米）：离心力往外拉 = 黏性往回拖。r 是离中心的距离（米）
+function filmAt(P, med, rpm, lpm, r) {
+  return Math.cbrt(3 * nu(P, med) * (lpm / 60000) / (2 * Math.PI * r * r * omega(rpm) ** 2));
+}
+// 整片液膜的体积（mL）= 上式在整片上积分
+function filmVol(P, med, rpm, lpm) {
+  if (!rpm || !lpm) return 0;
+  const R = P['wafer.d'].v / 2000, C = Math.cbrt(3 * nu(P, med) * (lpm / 60000) / (2 * Math.PI * omega(rpm) ** 2));
+  return 2 * Math.PI * C * 0.75 * R ** (4 / 3) * 1e6;
+}
+// 停液之后液膜变薄（米）：h0 是停的那一刻的厚度
+function thin(P, med, rpm, h0, t) {
+  return h0 / Math.sqrt(1 + 4 * omega(rpm) ** 2 * h0 * h0 * t / (3 * nu(P, med)));
+}
+// 换一遍液膜要几秒；剩下 pct% 要几秒
+const swap = (P, med, rpm, lpm) => filmVol(P, med, rpm, lpm) / (lpm / 60 * 1000);
+const cleanTime = (P, med, rpm, lpm, pct) => swap(P, med, rpm, lpm) * Math.log(100 / pct);
+
+// core.js
+// 从 参数.json + 配方.json 算出整片流程的每一刻。浏览器和 Node 通用，不碰画面。
+// 这是“照流程理想地走一遍”，没有控制器、没有故障。阶段 2 起由控制器和虚拟设备代替。
+
+const MEDS = ['sc1', 'water', 'dhf', 'ipa'];
+const MED_NAME = { sc1: 'SC1', water: '纯水', dhf: 'DHF', ipa: 'IPA' };
+const RINGS = ['base', 'acid', 'water', 'org'];               // 从里到外
+const RING_NAME = { base: '碱环', acid: '酸环', water: '水环', org: '有机环', down: '全低' };
+const EXH_NAME = { base: '碱排气', acid: '酸排气', org: '有机排气' };
+const DEST_NAME = { sc1Rec: 'SC1 回收', baseWaste: '碱排废', dhfRec: 'DHF 回收', acidWaste: '酸排废', waterDrain: '水排放', orgWaste: '有机排废' };
+const DT = 0.05;
+
+const inSet = (ring) => { const i = RINGS.indexOf(ring); return RINGS.map((_, k) => (i >= 0 && k >= i ? 1 : 0)); };
+
+function timeline(P, R) {
+  let t = 0;
+  return R.steps.map((s) => {
+    const sec = typeof s.sec === 'string' ? P[s.sec].v : s.sec, o = { ...s, sec, t0: t, t1: t + sec };
+    t += sec; return o;
+  });
+}
+
+// 走一遍，返回按 DT 采样的数组。所有画面都从这里读，自己不存状态
+function simulate(P, R) {
+  const steps = timeline(P, R), T = steps.at(-1).t1, n = Math.round(T / DT);
+  const mv = P['ring.move'].v, vm = P['valve.move'].v, em = P['exh.move'].v, mg = P['prep.margin'].v;
+  // 1. 动作表：环（换环时先动外面的，最后动里面的，不会路过别的槽）、阀、排气
+  const ringEv = RINGS.map(() => []), valveEv = { base: [], acid: [] }, exhEv = [];
+  let cur = [0, 0, 0, 0], exh = steps[0].exh;
+  const moveRing = (to, t) => {                                   // 返回走完的时刻
+    const want = inSet(to); let at = t;
+    const up = RINGS.map((_, k) => k).filter((k) => want[k] > cur[k]), dn = RINGS.map((_, k) => k).filter((k) => want[k] < cur[k]).reverse();
+    for (const k of up) ringEv[k].push([at, 1]);                  // 升：一起升，里面的升起就由它接
+    if (up.length) at += mv;
+    for (const k of dn) { ringEv[k].push([at, 0]); at += mv; }     // 降：从外到里，一道一道来
+    cur = want; return at;
+  };
+  const ringTime = (to) => { const w = inSet(to), d = w.filter((x, k) => x < cur[k]).length, u = w.some((x, k) => x > cur[k]); return (u ? mv : 0) + d * mv; };
+  const stopAt = (s, rpm0) => s.t0 + rpm0 / P['spin.down'].v;
+  steps.forEach((s, i) => {
+    const prev = steps[i - 1];
+    if (i) moveRing(s.ring, s.key === 'unload' ? stopAt(s, prev.rpm) + mg : s.t0);
+    if (s.exh !== exh) { exhEv.push([s.t0, s.exh]); exh = s.exh; }
+    for (const g of ['base', 'acid']) {
+      const w = s.drain === 'rec' && s.ring === g ? 1 : 0, l = valveEv[g];
+      if ((l.length ? l.at(-1)[1] : 0) !== w) l.push([s.t0, w]);
+    }
+    if (s.end) {
+      const need = Math.max(s.end.ring ? ringTime(s.end.ring) : 0, s.end.exh ? em : 0) + mg;
+      s.prep = s.t1 - need;
+      if (s.end.ring) moveRing(s.end.ring, s.prep);
+      if (s.end.exh) { exhEv.push([s.prep, s.end.exh]); exh = s.end.exh; }
+    }
+  });
+  const ramp = (ev, t, d) => { let p = 0; for (const [t0, to] of ev) if (t >= t0) { const from = p, k = Math.min(1, (t - t0) / d + 1e-9); p = from + (to - from) * k; } return p; };
+  const exhAt = (t) => { let from = steps[0].exh, to = from, k = 1; for (const [t0, x] of exhEv) if (t >= t0) { from = to; to = x; k = Math.min(1, (t - t0) / em + 1e-9); } return { from, to, k }; };
+
+  // 2. 液膜和液体去向
+  const Vof = (h) => h * area(P) * 1e6, S = [], ledger = {};
+  for (const d in DEST_NAME) ledger[d] = Object.fromEntries(MEDS.map((m) => [m, 0]));
+  const fed = Object.fromEntries(MEDS.map((m) => [m, 0])), on = { sc1: 0, water: 0, dhf: 0, ipa: 0 };
+  let rpm = 0, i = 0, dryAt = null, evap = 0, lift = 0, ox = P['wafer.oxide'].v;
+  for (let j = 0; j <= n; j++) {
+    const t = j * DT;
+    while (i < steps.length - 1 && t >= steps[i].t1 - 1e-9) i++;
+    const s = steps[i], tgt = s.rpm;
+    rpm += Math.max(-P['spin.down'].v * DT, Math.min(P['spin.up'].v * DT, tgt - rpm)); if (j === 0) rpm = 0;
+    const ring = ringEv.map((e) => ramp(e, t, mv)), valve = { base: ramp(valveEv.base, t, vm), acid: ramp(valveEv.acid, t, vm) }, ex = exhAt(t);
+    const gi = ring.findIndex((x) => x > 0.5), gap = gi < 0 ? 'down' : RINGS[gi];
+    // 阀没走完时按“坏的那一边”算：往回收走，到位才算回收；往排废走，到位才算排废
+    const rec = (g) => (s.drain === 'rec' && s.ring === g ? valve[g] > 0.999 : valve[g] > 0.001);
+    const dest = gap === 'base' ? (rec('base') ? 'sc1Rec' : 'baseWaste') : gap === 'acid' ? (rec('acid') ? 'dhfRec' : 'acidWaste') : gap === 'water' ? 'waterDrain' : gap === 'org' ? 'orgWaste' : null;
+    const Q = s.flow / 60 * 1000;                                   // mL/s
+    let V = MEDS.reduce((a, m) => a + on[m], 0), out = 0;
+    const main = MEDS.reduce((a, m) => (on[m] > on[a] ? m : a), 'water');
+    if (s.med && rpm > 1) {
+      const Vt = Math.min(40, filmVol(P, s.med, rpm, s.flow));
+      out = Math.max(0, Q + (V - Vt) / 0.15);
+    } else if (V > 0 && rpm > 1) {
+      const h = V / Vof(1), h2 = thin(P, main, rpm, h, DT);
+      out = (V - Vof(h2)) / DT;
+      const ev = Math.min(V - out * DT, Vof(P['ipa.evap'].v * 1e-6 * DT));
+      if (ev > 0 && V > 0) { evap += ev; for (const m of MEDS) on[m] -= ev * on[m] / V; V -= ev; }
+    }
+    const take = Math.min(V, out * DT), f = V > 1e-9 ? Object.fromEntries(MEDS.map((m) => [m, on[m] / V])) : null;
+    if (f && take > 0) for (const m of MEDS) { on[m] -= take * f[m]; if (dest) ledger[dest][m] += take * f[m]; }
+    if (s.med) { on[s.med] += Q * DT; fed[s.med] += Q * DT; }
+    V = MEDS.reduce((a, m) => a + on[m], 0);
+    if (V < 1e-6 && dryAt === null && t > steps[2].t0) dryAt = t;
+    if (V > 1e-6) dryAt = null;
+    // 示意量：颗粒松动比例、氧化层厚度
+    const fr = MEDS.reduce((o, m) => ((o[m] = V > 1e-6 ? on[m] / V : 0), o), {});
+    lift = Math.min(1, lift + fr.sc1 * DT / 24); ox = Math.max(0, ox - fr.dhf * DT * P['wafer.oxide'].v / P['dhf.ref'].v);
+    S.push({ t, step: i, rpm, ring, gap, valve, exh: ex, med: s.med, flow: s.flow, vol: V, frac: fr, dest: take > 1e-6 ? dest : null, out: take / DT, h: V / Vof(1), lift, ox, led: Object.fromEntries(Object.entries(ledger).map(([k, v]) => [k, MEDS.map((m) => v[m])])) });
+  }
+  return { P, R, steps, T, S, ledger, fed, left: on, evap, dryAt, stopT: stopAt(steps.at(-1), steps.at(-2).rpm) };
+}
+const stateAt = (sim, t) => sim.S[Math.max(0, Math.min(sim.S.length - 1, Math.round(t / DT)))];
+
+// 页面文案里用到的算出来的数。文案写 {{=名字}}
+function derived(sim) {
+  const { P, steps, ledger } = sim, st = (k) => steps.find((s) => s.key === k), sum = (o) => MEDS.reduce((a, m) => a + o[m], 0);
+  const h1 = st('rinse1head'), r = P['wafer.d'].v / 2000, h0 = filmAt(P, 'water', h1.rpm, h1.flow, r / 2);
+  const left = (t) => thin(P, 'water', h1.rpm, h0, t) / h0;
+  const mixIn = (k) => { return stateAt(sim, st(k).t1 - DT).frac; };
+  const edge = (rpm) => omega(rpm) * r, gapN = P['wafer.gap'].v * 1e-9, press = (g) => 2 * g * 1e-3 / gapN / 101325;
+  const sc1Fed = sim.fed.sc1, sc1Rec = ledger.sc1Rec.sc1;
+  return {
+    total: sim.T, film: h0 * 1e6, vol: filmVol(P, 'water', h1.rpm, h1.flow), swap: swap(P, 'water', h1.rpm, h1.flow), flowS: h1.flow / 60 * 1000,
+    need: cleanTime(P, 'water', h1.rpm, h1.flow, P['lim.mix'].v), headLeft: mixIn('rinse1head').sc1 * 100, headLeft2: mixIn('rinse2head').dhf * 100, headMl: sum(ledger.baseWaste), headTimes: h1.sec / swap(P, 'water', h1.rpm, h1.flow),
+    gapLeft: left(P['lim.gap'].v) * 100, left1: left(1) * 100, left5: thin(P, 'water', h1.rpm, h0, 5) * 1e6,
+    edge1: edge(h1.rpm), edge2: edge(st('dry2').rpm), dirtMm: P['wafer.dirt'].v * 1e-9 / (P['wafer.d'].v * 1e-3) * 1e3 * 1e3,
+    pWater: press(P['water.gamma'].v), pIpa: press(P['ipa.gamma'].v), dhfTouch: st('dhfhead').sec + st('dhf').sec + st('dhftail').sec, sc1Touch: st('sc1head').sec + st('sc1').sec + st('sc1tail').sec,
+    sc1Fed, sc1Rec, sc1Loss: sc1Fed - sc1Rec, recPct: sc1Rec / sc1Fed * 100, waterMl: sim.fed.water, ipaMl: sim.fed.ipa,
+    batchMl: P['batch.tank'].v * 1000 / (P['batch.life'].v * 60 / P['batch.soak'].v * P['batch.n'].v), batchWafers: P['batch.life'].v * 60 / P['batch.soak'].v * P['batch.n'].v,
+    perHour: 3600 / sim.T, dry: sim.dryAt === null ? NaN : sim.dryAt - st('dry1').t0, ipaPpm: P['ipa.lel'].v * P['ipa.alarm'].v / 100, ringStep: P['ring.move'].v * 2, prep: st('rinse1').t1 - st('rinse1').prep,
+    closed: sum(sim.fed) - sim.evap - sum(sim.left) - Object.values(ledger).reduce((a, o) => a + sum(o), 0),
+  };
+}
+
+// 能在理想流程上直接核对的要求。返回 { 编号: { ok, got } }
+function checks(sim) {
+  const { P, S, steps } = sim, d = derived(sim), st = (k) => steps.find((s) => s.key === k), at = (t) => stateAt(sim, t), lim = P['lim.mix'].v, f = (x, n = 1) => (Number.isFinite(x) ? +x.toFixed(n) : '—'), o = {};
+  const worst = (dest, meds) => S.reduce((a, x) => (x.dest === dest ? Math.max(a, meds.reduce((q, m) => q + x.frac[m], 0) * 100) : a), 0);
+  const put = (id, ok, got) => (o[id] = { ok: !!ok, got });
+  const pc = (x) => (x < 0.001 ? '不到 0.001%' : `最多 ${x < 0.1 ? x.toFixed(3) : f(x)}%`);
+  let w = worst('sc1Rec', ['water', 'dhf', 'ipa']); put('REQ-001', w <= lim, pc(w));
+  w = worst('dhfRec', ['water', 'sc1', 'ipa']); put('REQ-002', w <= lim, pc(w));
+  w = worst('waterDrain', ['sc1', 'dhf', 'ipa']); put('REQ-003', w <= lim, pc(w));
+  put('REQ-004', st('rinse1head').sec >= d.need && st('rinse2head').sec >= d.need, `实际 ${st('rinse1head').sec} 秒，至少要 ${f(d.need)} 秒`);
+  const v1 = at(st('rinse1head').t0).valve.base, v2 = at(st('rinse2head').t0).valve.acid; put('REQ-005', v1 < 0.01 && v2 < 0.01, v1 < 0.01 && v2 < 0.01 ? '开水时两只阀都已在排废' : '开水时阀还没走完');
+  const bad = S.filter((x) => x.dest && ((x.gap === 'acid' && steps[x.step].key === 'rinse1' && x.t < steps[x.step].prep) || (x.gap === 'org' && x.med !== 'ipa' && x.med && x.t < (steps[x.step].prep ?? 1e9)))); put('REQ-006', !bad.length, bad.length ? `路过别的槽 ${f(bad.length * DT, 2)} 秒` : '没有路过别的槽');
+  const ready = (k, ring, ex) => { const x = at(st(k).t0 - DT); return x.gap === ring && x.exh.to === ex && x.exh.k > 0.99 && x.ring.every((r) => r < 0.01 || r > 0.99); };
+  put('REQ-007', ready('dhfhead', 'acid', 'acid'), ready('dhfhead', 'acid', 'acid') ? `提前 ${f(d.prep)} 秒开始换，来得及` : '药液来时还没换好');
+  put('REQ-008', ready('ipa', 'org', 'org'), ready('ipa', 'org', 'org') ? `提前 ${f(st('rinse2').t1 - st('rinse2').prep)} 秒开始换，来得及` : 'IPA 来时还没换好');
+  let run = 0, gap = 0; for (const x of S) if (x.t >= st('sc1head').t0 && x.t < st('ipa').t1 - 1e-6) { run = x.med ? 0 : run + DT; gap = Math.max(gap, run); } put('REQ-009', gap <= P['lim.gap'].v, gap ? `最长断 ${f(gap, 2)} 秒` : '没有断过');
+  const ab = st('dhfhead').t0 - st('rinse1head').t0; put('REQ-010', ab >= P['lim.acidbase'].v, `隔了 ${f(ab)} 秒`);
+  put('REQ-012', d.dhfTouch >= P['dhf.ref'].v, `连头带尾 ${f(d.dhfTouch)} 秒`);
+  put('REQ-018', st('dry1').rpm <= P['lim.dry1'].v && st('dry2').rpm >= P['lim.dry2'].v, `先 ${st('dry1').rpm}，后 ${st('dry2').rpm} 转/分`);
+  const early = S.filter((x) => x.step >= steps.indexOf(st('dry1')) && x.rpm > 0 && x.ring[3] < 0.99); put('REQ-019', !early.length, early.length ? '还在转就开始降环' : `停稳后 ${f(P['prep.margin'].v)} 秒才降环`);
+  put('REQ-020', d.dry <= st('dry1').sec + st('dry2').sec, Number.isFinite(d.dry) ? `算出来 ${f(d.dry)} 秒干` : '到最后还没干');
+  put('REQ-026', d.sc1Loss <= P['lim.loss'].v, `每片排掉 ${f(d.sc1Loss, 0)} mL`);
+  return o;
+}
+
+// 把 {{参数名}} 和 {{=算出来的数}} 换成数字
+const DIG = { film: 0, vol: 1, swap: 1, need: 1, headLeft: 3, headLeft2: 3, headTimes: 0, gapLeft: 0, left1: 0, left5: 0, edge1: 0, edge2: 0, dirtMm: 2, pWater: 0, pIpa: 0, dhfTouch: 1, sc1Touch: 1, sc1Fed: 0, sc1Rec: 0, sc1Loss: 0, recPct: 0, waterMl: 0, ipaMl: 0, batchMl: 0, batchWafers: 0, perHour: 0, dry: 0, ipaPpm: 1, total: 0, flowS: 0, ringStep: 1, prep: 1, headMl: 0 };
+const num = (k, v) => (typeof v !== 'number' ? v : Number.isFinite(v) ? String(+v.toFixed(DIG[k] ?? 2)) : '—');
+function fill(s, sim, d = derived(sim)) {
+  return String(s).replace(/\{\{(=?)([^}]+)\}\}/g, (_, q, k) => {
+    if (q) { if (!(k in d)) throw new Error('没有这个算出来的数：' + k); return num(k, d[k]); }
+    const m = k.match(/^step\.(\w+)\.(rpm|flow|sec)$/); if (m) { const s2 = sim.steps.find((x) => x.key === m[1]); if (!s2) throw new Error('没有这一步：' + k); return String(s2[m[2]]); }
+    if (!sim.P[k]) throw new Error('没有这个参数：' + k); return String(sim.P[k].v);
+  });
+}
+
+// draw.js
+// 全部画面。每个函数只看传进来的 sim 和 t，自己不存状态；a 是动画用的秒数（飞沫、转动），暂停时不变
+
+
+
+const COL = { sc1: '#8a3fc0', water: '#2f8fe0', dhf: '#d9562b', ipa: '#12936a' };
+const INK = '#1c2733', SUB = '#5b6875', LINE = '#c9d1d9', FONT = 'system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const blend = (fr, a = 1) => { const c = [0, 0, 0]; let s = 0; for (const m of MEDS) { const w = fr[m] || 0, k = rgb(COL[m]); s += w; for (let i = 0; i < 3; i++) c[i] += k[i] * w; } return s ? `rgba(${c.map((x) => Math.round(x / s)).join(',')},${a})` : `rgba(120,140,160,${a})`; };
+const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const pick = (fr, r) => { for (const m of MEDS) { r -= fr[m] || 0; if (r <= 0) return m; } return 'water'; };
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+
+// 画布按逻辑尺寸 W × H 画，自动适应宽度和清晰度
+function begin(cv, W, H) {
+  const w = cv.clientWidth || W, d = Math.min(3, window.devicePixelRatio || 1), pw = Math.round(w * d), ph = Math.round(w * H / W * d);
+  if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; cv.style.aspectRatio = `${W}/${H}`; }
+  const g = cv.getContext('2d'); g.setTransform(pw / W, 0, 0, pw / W, 0, 0); g.clearRect(0, 0, W, H); g.lineJoin = g.lineCap = 'round'; return g;
+}
+const text = (g, s, x, y, o = {}) => { g.font = `${o.b ? 600 : 400} ${o.s || 12}px ${FONT}`; g.textAlign = o.a || 'center'; g.textBaseline = 'middle'; if (o.halo) { g.lineWidth = 3; g.strokeStyle = o.halo; g.strokeText(s, x, y); } g.fillStyle = o.c || INK; g.fillText(s, x, y); };
+const rr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+const steel = (g, x0, y0, x1, y1) => { const q = g.createLinearGradient(x0, y0, x1, y1); [[0, '#8f9aa5'], [.25, '#e9eef2'], [.5, '#b3bcc5'], [.75, '#dfe5ea'], [1, '#7d8893']].forEach(([k, c]) => q.addColorStop(k, c)); return q; };
+
+const CX = 170, WY = 112, RW = 70, RAD = (k) => 84 + 13 * k, TR = (k) => 77 + 13 * k;
+const ringTop = (k, p) => 80 + 2 * k + (1 - p) * 40;
+// 手臂伸到片子上方几成：用到它的那几步之前 1.2 秒开始伸，之后收
+function arm(sim, t, use) { let d = 99; for (const s of sim.steps) if (use(s)) d = Math.min(d, Math.max(s.t0 - t, t - s.t1, 0)); const x = clamp(1 - d / 1.2); return x * x * (3 - 2 * x); }
+
+function chamber(cv, sim, t, a) {
+  const W = 400, H = 334, g = begin(cv, W, H), x = stateAt(sim, t), s = sim.steps[x.step], sp = x.rpm / 60;
+  // 腔体
+  let q = g.createLinearGradient(0, 18, 0, 226); q.addColorStop(0, '#f3f6f8'); q.addColorStop(1, '#d5dce3');
+  rr(g, 16, 16, 308, 212, 8); g.fillStyle = steel(g, 16, 0, 324, 0); g.fill(); rr(g, 21, 21, 298, 202, 5); g.fillStyle = q; g.fill();
+  // 顶上的过滤器和往下吹的干净空气
+  rr(g, 60, 21, 220, 13, 2); g.fillStyle = '#aeb9c3'; g.fill(); g.strokeStyle = '#8794a0'; g.lineWidth = .8; for (let i = 0; i < 22; i++) { g.beginPath(); g.moveTo(64 + i * 10, 23); g.lineTo(69 + i * 10, 32); g.stroke(); }
+  g.strokeStyle = 'rgba(90,130,170,.35)'; g.lineWidth = 1; for (let i = 0; i < 9; i++) { const u = (a * .5 + hash(i)) % 1, X = 78 + i * 23, Y = 38 + u * 34; g.beginPath(); g.moveTo(X, Y); g.lineTo(X, Y + 8); g.moveTo(X - 2, Y + 5); g.lineTo(X, Y + 8); g.lineTo(X + 2, Y + 5); g.stroke(); }
+  // 电机、主轴、托盘
+  rr(g, 146, 196, 48, 26, 3); g.fillStyle = steel(g, 146, 0, 194, 0); g.fill(); g.strokeStyle = '#6d7883'; for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(146 + i * 8, 199); g.lineTo(146 + i * 8, 219); g.stroke(); }
+  g.fillStyle = steel(g, 162, 0, 178, 0); g.fillRect(162, 130, 16, 66); rr(g, CX - 46, 122, 92, 9, 3); g.fillStyle = steel(g, CX - 46, 0, CX + 46, 0); g.fill();
+  if (x.back) backside(g, x, a);
+  // 后侧的槽底和隔板
+  for (const d of [-1, 1]) for (let k = 0; k < 4; k++) {
+    const l = CX + d * (RAD(k) - 13 + 1), r = CX + d * (RAD(k) - 1), lo = Math.min(l, r); rr(g, lo, 196, 11, 14, 2); g.fillStyle = '#c3ccd4'; g.fill(); g.strokeStyle = '#8b97a2'; g.lineWidth = 1; g.beginPath(); g.moveTo(lo, 180); g.lineTo(lo, 210); g.lineTo(lo + 11, 210); g.lineTo(lo + 11, 180); g.stroke();
+  }
+  // 挡液环（剖面）
+  const ring = (k, d) => { const X = CX + d * RAD(k), y = ringTop(k, x.ring[k]), on = RINGS[k] === x.gap; g.beginPath(); g.moveTo(X - d * 11, y); g.lineTo(X, y + 11); g.lineTo(X, y + 86); g.strokeStyle = '#5f6b77'; g.lineWidth = 4.6; g.stroke(); g.strokeStyle = on ? '#f4b63f' : '#dfe6ec'; g.lineWidth = 2.6; g.stroke(); };
+  for (const d of [-1, 1]) for (let k = 3; k >= 0; k--) ring(k, d);
+  // 飞出去的液滴：打到接液的环，顺着环流进槽
+  const gi = RINGS.indexOf(x.gap);
+  if (x.out > .4 && x.vol > .05) {
+    const N = Math.round(clamp(x.out / 33, .15, 1) * 34), xo = gi < 0 ? 140 : RAD(gi) - 4;
+    for (let i = 0; i < N; i++) for (const d of [-1, 1]) {
+      const u = (a * 1.1 + hash(i + d * 50)) % 1, fly = .42; g.fillStyle = COL[pick(x.frac, hash(i * 7.3 + d))]; let X, Y;
+      if (u < fly) { const v = u / fly; X = RW + (xo - RW) * v; Y = WY + 5 * v * v + (hash(i * 3.1) - .5) * 5 * v; } else { const v = (u - fly) / (1 - fly); X = xo - v * 3; Y = WY + 5 + v * v * 86; }
+      g.beginPath(); g.arc(CX + d * X, Y, 1.7, 0, 7); g.fill();
+    }
+  }
+  // 晶圆、夹爪、液膜
+  g.save(); g.translate(CX, WY); if (x.wafer === false) g.globalAlpha = .15; g.beginPath(); g.ellipse(0, 3, RW, 7.5, 0, 0, 7); g.fillStyle = '#4e5a66'; g.fill(); q = g.createLinearGradient(-RW, 0, RW, 0); q.addColorStop(0, '#8d99b0'); q.addColorStop(.35, '#d9e0ee'); q.addColorStop(.55, '#a9b2c9'); q.addColorStop(1, '#78839b'); g.beginPath(); g.ellipse(0, 0, RW, 7.5, 0, 0, 7); g.fillStyle = q; g.fill();
+  const ang = a * Math.min(sp, 2.2) * 2.4; g.strokeStyle = 'rgba(50,60,85,.5)'; g.lineWidth = .8; for (let i = 0; i < 4; i++) { const c = ang + i * Math.PI / 2; g.beginPath(); g.moveTo(Math.cos(c) * 12, Math.sin(c) * 1.3); g.lineTo(Math.cos(c) * (RW - 6), Math.sin(c) * 6.8); g.stroke(); }
+  if (x.vol > .02) { const th = clamp(x.h * 1e6 / 95 * 5, .8, 7); g.fillStyle = blend(x.frac, .62); g.beginPath(); g.ellipse(0, 0, RW, 7.5, 0, 0, Math.PI); g.lineTo(-RW, -th); g.ellipse(0, -th, RW, 7.5, 0, Math.PI, 0, true); g.closePath(); g.fill(); g.fillStyle = blend(x.frac, .45); g.beginPath(); g.ellipse(0, -th, RW, 7.5, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = 1; g.beginPath(); g.ellipse(-8, -th - .5, RW - 18, 5, 0, 3.4, 4.9); g.stroke(); }
+  for (const d of [-1, 1]) { rr(g, d * RW - 2.5, -4, 5, 16, 1.5); g.fillStyle = '#39434e'; g.fill(); } g.restore();
+  // 两支手臂
+  const armOf = (side, pos, on, label, second) =>   // 一支手臂两个喷嘴，两种液体不共用
+    { const c = side < 0 ? 31 : 309, n = CX + side * (5 + (1 - pos) * 96); g.fillStyle = steel(g, c - 5, 0, c + 5, 0); g.fillRect(c - 5, 56, 10, 166); g.strokeStyle = '#66727e'; g.lineWidth = 8; g.beginPath(); g.moveTo(c, 56); g.lineTo(n, 56); g.stroke(); g.strokeStyle = '#d3dbe2'; g.lineWidth = 5; g.stroke(); for (const z of [n, n + side * 10]) { g.beginPath(); g.moveTo(z - 4, 58); g.lineTo(z + 4, 58); g.lineTo(z + 2, 75); g.lineTo(z - 2, 75); g.closePath(); g.fillStyle = '#4a5561'; g.fill(); } if (on) { const z = n + (second ? side * 10 : 0); g.strokeStyle = on; g.lineWidth = 3.2; g.beginPath(); g.moveTo(z, 75); g.lineTo(z, WY - 5); g.stroke(); } if (label) text(g, label, n + side * 26, 46, { b: 1, halo: '#eef2f5' }); };
+  const dry = x.n2 ?? s.key.startsWith('dry'), on = (m) => (x.on ? x.on[m] : x.med === m);      // x.on：两种液体同时在流（第 4 章换液那一刻）
+  armOf(-1, x.arms ? x.arms[0] : arm(sim, t, (k) => k.med === 'sc1' || k.med === 'dhf'), on('sc1') ? COL.sc1 : on('dhf') ? COL.dhf : null, on('sc1') ? 'SC1' : on('dhf') ? 'DHF' : '', on('dhf'));
+  armOf(1, x.arms ? x.arms[1] : arm(sim, t, (k) => k.med === 'water' || k.med === 'ipa' || k.key.startsWith('dry')), on('water') ? COL.water : on('ipa') ? COL.ipa : dry ? 'rgba(110,130,150,.45)' : null, on('water') ? '纯水' : on('ipa') ? 'IPA' : dry ? '氮气' : '', on('ipa') || dry);
+  text(g, x.gap === 'down' ? '环全低' : `${{ base: '碱', acid: '酸', water: '水', org: '有机' }[x.gap]}环在接液`, CX, 176, { s: 12, b: 1, halo: '#dde3e9' });
+  // 排液管、切换阀、去向
+  const BX = { orgWaste: 35, waterDrain: 101, acidWaste: 167, dhfRec: 233, baseWaste: 299, sc1Rec: 365 }, act = x.dest, tube = (pts, on) => { g.beginPath(); pts.forEach(([X, Y], i) => (i ? g.lineTo(X, Y) : g.moveTo(X, Y))); g.strokeStyle = '#7f8b96'; g.lineWidth = 6.5; g.stroke(); g.strokeStyle = on ? blend(x.frac) : '#eef2f5'; g.lineWidth = 4; g.stroke(); if (on) { g.setLineDash([3, 9]); g.lineDashOffset = -a * 40; g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2; g.stroke(); g.setLineDash([]); } };
+  const px = (k) => CX - TR(k), A = act === 'acidWaste' || act === 'dhfRec', B = act === 'baseWaste' || act === 'sc1Rec';
+  tube([[px(3), 210], [px(3), 256], [35, 256], [35, 288]], act === 'orgWaste'); tube([[px(2), 210], [px(2), 256], [101, 256], [101, 288]], act === 'waterDrain');
+  for (const [k, y, vx, w, r, on, v] of [[1, 244, 200, 'acidWaste', 'dhfRec', A, x.valve.acid], [0, 234, 332, 'baseWaste', 'sc1Rec', B, x.valve.base]]) {
+    tube([[vx, 262], [BX[w], 272], [BX[w], 288]], act === w); tube([[vx, 262], [BX[r], 272], [BX[r], 288]], act === r); tube([[px(k), 210], [px(k), y], [vx, y], [vx, 262]], on);
+    g.beginPath(); g.arc(vx, 262, 9, 0, 7); g.fillStyle = '#f7f9fb'; g.fill(); g.strokeStyle = '#4a5561'; g.lineWidth = 2; g.stroke(); const an = Math.PI / 2 + .95 - v * 1.9; g.beginPath(); g.moveTo(vx, 262); g.lineTo(vx + Math.cos(an) * 7, 262 + Math.sin(an) * 7); g.lineWidth = 3; g.strokeStyle = '#c2410c'; g.stroke();
+  }
+  for (const d in BX) {
+    const X = BX[d], v = x.led[d], sum = v.reduce((p, c) => p + c, 0), on = act === d; rr(g, X - 31, 286, 62, 44, 5); g.fillStyle = on ? '#fff7e6' : '#fff'; g.fill(); g.strokeStyle = on ? '#e59a12' : LINE; g.lineWidth = on ? 2 : 1; g.stroke();
+    text(g, DEST_NAME[d], X, 297, { b: on }); text(g, sum < .5 ? '0 mL' : `${sum.toFixed(0)} mL`, X, 312, { c: SUB });
+    let b = X - 27; v.forEach((q2, i) => { if (sum > .5 && q2 / sum > .004) { const w = 54 * q2 / sum; g.fillStyle = COL[MEDS[i]]; g.fillRect(b, 321, Math.max(1, w - 1), 5); b += w; } });
+  }
+  // 排气：一根管，三个风门
+  const du = (pts, w) => { g.beginPath(); pts.forEach(([X, Y], i) => (i ? g.lineTo(X, Y) : g.moveTo(X, Y))); g.strokeStyle = '#84909b'; g.lineWidth = w + 2.5; g.stroke(); g.strokeStyle = '#dfe5ea'; g.lineWidth = w; g.stroke(); };
+  du([[322, 190], [341, 190], [341, 60]], 8); const EY = { base: 60, acid: 105, org: 150 };
+  for (const e in EY) { const o = x.dmp ? x.dmp[e] : (x.exh.to === e ? x.exh.k : 0) + (x.exh.from === e && x.exh.to !== e ? 1 - x.exh.k : 0), y = EY[e]; du([[341, y], [358, y]], 6); g.strokeStyle = o > .5 ? '#c2410c' : '#3d4852'; g.lineWidth = 2.4; g.beginPath(); const an = Math.PI / 2 * (1 - o); g.moveTo(352 - Math.cos(an) * 5, y - Math.sin(an) * 5); g.lineTo(352 + Math.cos(an) * 5, y + Math.sin(an) * 5); g.stroke(); text(g, EXH_NAME[e], 373, y + 15, { b: o > .5, c: o > .5 ? INK : SUB }); if (o > .5) for (let i = 0; i < 3; i++) { const u = (a * .9 + i / 3) % 1; g.fillStyle = `rgba(80,110,140,${.7 * (1 - u)})`; g.beginPath(); g.arc(360 + u * 30, y, 2.4, 0, 7); g.fill(); } }
+}
+
+// 背面：水从转轴中间喷上来，沿背面甩出去；不喷水的时候吹氮气护着
+function backside(g, x, a) {
+  if (x.back.vol > .4) { g.fillStyle = COL.water; g.globalAlpha = .75; g.fillRect(CX - 3, 121, 6, 6); g.beginPath(); g.ellipse(CX, 119, RW - 3, 5, 0, 0, Math.PI); g.fill(); g.globalAlpha = 1; const gi = Math.max(0, RINGS.indexOf(x.gap)); for (let i = 0; i < 12; i++) for (const d of [-1, 1]) { const u = (a * 1.3 + hash(i + d * 9)) % 1, xo = RAD(gi) - 4 - RW; g.beginPath(); g.arc(CX + d * (RW + xo * Math.min(1, u * 1.6)), 120 + Math.max(0, u - .62) * 190, 1.6, 0, 7); g.fillStyle = COL.water; g.fill(); } }
+  else if (x.bsn) { g.strokeStyle = 'rgba(90,110,130,.7)'; g.lineWidth = 1.2; for (const d of [-1, 1]) for (let i = 0; i < 3; i++) { const X = CX + d * (14 + ((a * 30 + i * 20) % 58)); g.beginPath(); g.moveTo(X, 120.5); g.lineTo(X + d * 8, 120.5); g.stroke(); } }
+}
+
+// 片面放大：颗粒、氧化层、液体
+const PT = [[52, 7], [104, 5], [150, 8], [212, 6], [262, 5], [318, 8], [356, 5]];
+function micro(cv, sim, t, a) {
+  const W = 400, H = 156, g = begin(cv, W, H), x = stateAt(sim, t), top = 112, ox = 10 * x.ox / sim.P['wafer.oxide'].v; let q;
+  g.fillStyle = '#eef3f7'; g.fillRect(0, 0, W, H);
+  if (x.vol > .001) { const h = clamp(x.h * 1e6 / 95, .05, 1) * 92; q = g.createLinearGradient(0, top - h, 0, top); q.addColorStop(0, blend(x.frac, .22)); q.addColorStop(1, blend(x.frac, .42)); g.fillStyle = q; g.fillRect(0, top - h, W, h); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.2; for (let i = 0; i < 14; i++) { const Y = top - h * (.12 + .8 * hash(i)), v = (h > 5 ? (top - Y) / h : 0) * 70, X = (hash(i + 9) * W + a * v) % (W + 30) - 30; if (h > 8) { g.beginPath(); g.moveTo(X, Y); g.lineTo(X + 6 + v * .25, Y); g.stroke(); } } }
+  // 硅：斜格子像晶格
+  q = g.createLinearGradient(0, top, 0, H); q.addColorStop(0, '#8792a8'); q.addColorStop(1, '#5d6880'); g.fillStyle = q; g.fillRect(0, top, W, H - top); g.fillStyle = 'rgba(255,255,255,.22)'; for (let r = 0; r < 4; r++) for (let c = 0; c < 34; c++) { g.beginPath(); g.arc(6 + c * 12 + (r % 2) * 6, top + 9 + r * 11, 1.8, 0, 7); g.fill(); }
+  if (ox > .3) { g.fillStyle = '#e6d9b8'; g.fillRect(0, top - ox, W, ox); g.strokeStyle = '#b79d5f'; g.lineWidth = .8; g.beginPath(); g.moveTo(0, top - ox); g.lineTo(W, top - ox); g.stroke(); }
+  else for (let c = 0; c < 20; c++) { g.strokeStyle = '#46536b'; g.lineWidth = 1; g.beginPath(); g.moveTo(12 + c * 20, top); g.lineTo(12 + c * 20, top - 5); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(12 + c * 20, top - 7, 2.6, 0, 7); g.fill(); g.stroke(); }
+  PT.forEach(([X, r], i) => {
+    const th = .25 + i * .1; let td = sim._td?.[i]; if (td === undefined) { (sim._td ||= [])[i] = td = sim.S.find((k) => k.lift >= th)?.t ?? 1e9; }
+    const u = t - td, y0 = top - ox - r; if (u > 3.2) return; const Y = u > 0 ? y0 - 14 * Math.min(u, 2.4) : y0, XX = u > 0 ? X + 40 * u * u : X; g.globalAlpha = u > 2.4 ? clamp(1 - (u - 2.4) / .8) : 1;
+    q = g.createRadialGradient(XX - r * .3, Y - r * .4, 1, XX, Y, r); q.addColorStop(0, '#9b8776'); q.addColorStop(1, '#3f322a'); g.fillStyle = q; g.beginPath(); for (let k = 0; k < 9; k++) { const c = k / 9 * 6.283, rr2 = r * (.85 + .25 * hash(i * 9 + k)); g.lineTo(XX + Math.cos(c) * rr2, Y + Math.sin(c) * rr2); } g.closePath(); g.fill(); g.globalAlpha = 1;
+  });
+  text(g, '硅', 14, 140, { c: '#fff', b: 1 }); if (ox > 5) text(g, '薄氧化层', 372, top - ox - 9, { halo: '#fff' }); if (ox <= .3) text(g, '氢封住的硅面，不沾水', 330, 134, { c: '#fff' });
+  text(g, '片面放大（示意，不按比例）', 8, 11, { a: 'left', c: SUB, halo: '#eef3f7' });
+}
+
+// 时序图。z 为真时只看当前时刻前后 6 秒
+const LX = 52;
+function lanes(cv, sim, t, z) {
+  const W = 400, H = 214, g = begin(cv, W, H), T = sim.T, t0 = z ? clamp(t - 6, 0, T - 12) : 0, t1 = z ? t0 + 12 : T, X = (k) => LX + (k - t0) / (t1 - t0) * (W - LX - 6);
+  const rows = [['喷液', 6], ['转速', 40], ['接液环', 82], ['SC1 阀', 114], ['DHF 阀', 142], ['排气', 170]], pad = 2;
+  for (const [n, y] of rows) { const h = n === '转速' ? 34 : 22; g.fillStyle = '#f1f4f7'; g.fillRect(LX, y, W - LX - 6, h); text(g, n, LX - 6, y + h / 2, { a: 'right', c: SUB }); }
+  const run = (get) => { const o = []; let p = null; for (const s of sim.S) { const v = get(s); if (!p || p.v !== v) { p && (p.b = s.t); o.push(p = { v, a: s.t, b: T }); } } return o; };
+  const bar = (y, r, fill, label, ink = '#fff') => { const a = Math.max(LX, X(r.a)), b = Math.min(W - 6, X(r.b)); if (b <= a) return; g.fillStyle = fill; rr(g, a, y, Math.max(1, b - a - (b - a > 6 ? pad : 0)), 22, Math.min(4, (b - a) / 3)); g.fill(); g.font = `600 12px ${FONT}`; if (label && b - a > g.measureText(label).width + 6) text(g, label, (a + b) / 2 - 1, y + 11.5, { b: 1, c: ink }); else if (label && y === 6 && b - a > 12) text(g, label, b + 4, y + 11.5, { a: 'left', b: 1 }); };
+  const R = (sim._runs ||= { med: run((s) => s.med), gap: run((s) => (s.ring.some((r) => r > .01 && r < .99) ? 'mv' : s.gap)), vb: run((s) => (s.valve.base > .999 ? 1 : s.valve.base < .001 ? 0 : .5)), va: run((s) => (s.valve.acid > .999 ? 1 : s.valve.acid < .001 ? 0 : .5)), ex: run((s) => (s.exh.k < .99 ? 'mv' : s.exh.to)) });
+  for (const r of R.med) if (r.v) bar(6, r, COL[r.v], MED_NAME[r.v]);
+  const mx = 2000; g.beginPath(); sim.S.forEach((s, i) => { if (s.t >= t0 - .1 && s.t <= t1 + .1) { const x = clamp(X(s.t), LX, W - 6), y = 71 - s.rpm / mx * 27; i && s.t > t0 ? g.lineTo(x, y) : g.moveTo(x, y); } }); g.strokeStyle = '#3b4856'; g.lineWidth = 2; g.stroke();
+  const now = stateAt(sim, t); text(g, `${Math.round(now.rpm)} 转/分`, X(t) > 300 ? X(t) - 6 : X(t) + 6, 48, { a: X(t) > 300 ? 'right' : 'left', b: 1, halo: '#f1f4f7' });
+  const RC = { base: ['碱', COL.sc1], acid: ['酸', COL.dhf], water: ['水', COL.water], org: ['有机', COL.ipa], down: ['', '#d5dce3'], mv: ['', '#4a5561'] };
+  for (const r of R.gap) bar(82, r, RC[r.v][1], z && r.v === 'mv' ? '换' : z && r.v !== 'mv' && r.v !== 'down' ? RC[r.v][0] + '环' : RC[r.v][0]);
+  for (const [y, k] of [[114, 'vb'], [142, 'va']]) for (const r of R[k]) bar(y, r, r.v === 1 ? '#1f2d3a' : r.v === 0 ? '#d5dce3' : '#8793a0', r.v === 1 ? '回收' : r.v === 0 ? '排废' : z ? '走' : '', r.v === 0 ? INK : '#fff');
+  for (const r of R.ex) bar(170, r, RC[r.v][1], z && r.v === 'mv' ? '换' : RC[r.v][0]);
+  const st = z ? 2 : 30; for (let k = Math.ceil(t0 / st) * st; k <= t1; k += st) if (X(k) < W - 14) { text(g, `${k}`, X(k), 204, { c: SUB }); } text(g, '秒', LX - 6, 204, { a: 'right', c: SUB });
+  g.strokeStyle = '#c2410c'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(t), 2); g.lineTo(X(t), 196); g.stroke();
+  return { t0, t1 };
+}
+
+// 一条曲线 + 手指划过的读数。pts: [x, y]；mark: [{ x, label }]
+function curve(cv, o) {
+  const W = 400, H = 190, g = begin(cv, W, H), L = 44, B = 158, X = (v) => L + v / o.xm * (W - L - 12), Y = (v) => B - v / o.ym * (B - 16);
+  for (const k of o.yt) { g.strokeStyle = '#e3e8ed'; g.lineWidth = 1; g.beginPath(); g.moveTo(L, Y(k)); g.lineTo(W - 12, Y(k)); g.stroke(); text(g, `${k}${o.yu}`, L - 5, Y(k), { a: 'right', c: SUB }); }
+  for (const k of o.xt) text(g, `${k}`, X(k), B + 12, { c: SUB }); text(g, o.xl, (L + W - 12) / 2, B + 26, { c: SUB });
+  for (const m of o.mark) if (m.x <= o.xm) { g.strokeStyle = m.c || '#5b6875'; g.lineWidth = 1.5; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(X(m.x), 14); g.lineTo(X(m.x), B); g.stroke(); g.setLineDash([]); text(g, m.label, X(m.x) + (X(m.x) > 290 ? -5 : 5), m.y ?? 22, { a: X(m.x) > 290 ? 'right' : 'left', b: 1, halo: '#fff' }); }
+  g.beginPath(); for (let i = 0; i <= 160; i++) { const v = o.xm * i / 160; g.lineTo(X(v), Y(o.f(v))); } g.strokeStyle = o.c; g.lineWidth = 2.2; g.stroke();
+  if (o.hx != null) { const v = clamp((o.hx * W - L) / (W - L - 12)) * o.xm, y = o.f(v); g.strokeStyle = '#8793a0'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(v), 14); g.lineTo(X(v), B); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(X(v), Y(y), 6, 0, 7); g.fill(); g.fillStyle = o.c; g.beginPath(); g.arc(X(v), Y(y), 4, 0, 7); g.fill(); text(g, `${v.toFixed(2)} 秒：${y < .1 ? y.toFixed(3) : y.toFixed(1)}${o.yu || ' μm'}`, X(v) > 230 ? X(v) - 9 : X(v) + 9, 92, { a: X(v) > 230 ? 'right' : 'left', b: 1, halo: '#fff' }); }
+}
+function leftCurve(cv, sim, hx) {
+  const k = sim.steps.find((s) => s.key === 'rinse1head'), tau = swap(sim.P, 'water', k.rpm, k.flow), need = tau * Math.log(100 / sim.P['lim.mix'].v);
+  curve(cv, { f: (t) => 100 * Math.exp(-t / tau), xm: 4, ym: 100, yt: [0, 25, 50, 75, 100], xt: [0, 1, 2, 3, 4], yu: '%', xl: '开水以后的时间（秒）', c: COL.sc1, hx, mark: [{ x: need, label: '换干净', c: '#12936a' }, { x: k.sec, label: '换到水环', c: '#c2410c', y: 40 }] });
+}
+function gapCurve(cv, sim, hx) {
+  const P = sim.P, k = sim.steps.find((s) => s.key === 'rinse1head'), h0 = filmAt(P, 'water', k.rpm, k.flow, P['wafer.d'].v / 4000), ym = Math.ceil(h0 * 1e6 / 50) * 50;
+  curve(cv, { f: (t) => thin(P, 'water', k.rpm, h0, t) * 1e6, xm: 2, ym, yt: [0, ym / 2, ym], xt: [0, .5, 1, 1.5, 2], yu: '', xl: '断流以后的时间（秒）· 竖轴：液膜厚度 μm', c: COL.water, hx, mark: [{ x: P['lim.gap'].v, label: '断流上限', c: '#c2410c' }] });
+}
+
+// 第 1 章：一粒颗粒怎么让两根线短路。灰挡住刻蚀，底下那块金属留了下来
+function defect(cv) {
+  const W = 400, H = 158, g = begin(cv, W, H), names = [['① 铺好金属', '落了一粒灰'], ['② 刻出一根根线', '灰底下刻不到'], ['③ 把灰洗掉', '两根线连上了']];
+  const al = (x, y, w, h) => { const q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, '#f2f5f8'); q.addColorStop(.45, '#c3ccd6'); q.addColorStop(1, '#8b97a5'); g.fillStyle = q; g.fillRect(x, y, w, h); };
+  const blob = (x, y, r) => { g.beginPath(); for (let k = 0; k < 11; k++) { const c = k / 11 * 6.283, R = r * (.82 + .3 * hash(k + 3)); g.lineTo(x + Math.cos(c) * R, y + Math.sin(c) * R); } g.closePath(); };
+  for (let i = 0; i < 3; i++) {
+    const x = 6 + i * 132; g.save(); rr(g, x, 6, 124, 116, 6); g.clip(); g.fillStyle = '#4b5a78'; g.fillRect(x, 6, 124, 116);
+    if (i === 0) al(x, 6, 124, 116); else { for (const y of [16, 54, 92]) al(x, y, 124, 18); blob(x + 62, 44, 21); g.fillStyle = '#c3ccd6'; g.fill(); }
+    if (i < 2) { blob(x + 62, 44, 21); const q = g.createRadialGradient(x + 55, 37, 1, x + 62, 44, 22); q.addColorStop(0, '#8d7b6c'); q.addColorStop(1, '#2f2520'); g.fillStyle = q; g.fill(); }
+    g.restore(); if (i === 2) { g.strokeStyle = '#e23b2e'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(x + 62, 44, 33, 29, 0, 0, 7); g.stroke(); }
+    names[i].forEach((n, k) => text(g, n, x + 62, 134 + k * 15));
+  }
+}
+
+// 第 1 章：槽式和单片的脏东西各往哪走
+function compare(cv, sim, a) {
+  const W = 400, H = 226, g = begin(cv, W, H), u = (a % 12) / 12, waf = (x, y, w, h) => { const q = g.createLinearGradient(x, 0, x + w, 0); q.addColorStop(0, '#7f8aa2'); q.addColorStop(.5, '#dbe2ef'); q.addColorStop(1, '#8c97ae'); g.fillStyle = q; rr(g, x, y, w, h, 2); g.fill(); };
+  text(g, '槽式：一起泡', 98, 12, { b: 1, s: 13 }); text(g, '单片：一片一片冲', 300, 12, { b: 1, s: 13 });
+  rr(g, 8, 34, 180, 150, 6); g.fillStyle = 'rgba(225,235,242,.9)'; g.fill(); g.strokeStyle = '#7d8995'; g.lineWidth = 4; g.stroke(); g.fillStyle = 'rgba(138,63,192,.20)'; g.fillRect(11, 52, 174, 129); g.strokeStyle = 'rgba(138,63,192,.5)'; g.lineWidth = 1.2; g.beginPath(); for (let i = 0; i <= 29; i++) g.lineTo(11 + i * 6, 52 + Math.sin(i * .8 + a * 2) * 1.2); g.stroke();
+  for (let i = 0; i < 9; i++) waf(26 + i * 17, 66, 5, 96); rr(g, 18, 163, 158, 7, 2); g.fillStyle = '#f7f9fa'; g.fill(); g.strokeStyle = '#8b97a2'; g.stroke();
+  for (let i = 0; i < 44; i++) { const far = (hash(i) - .5) * 2, sp = clamp(u * 1.35 - hash(i + 70) * .25), X = 98 + far * 78 * sp + Math.sin(a * .9 + i) * 2.5 * sp, Y = 72 + hash(i * 5.3) * 84 + Math.cos(a * .7 + i * 2) * 3 * sp; g.fillStyle = '#b3261e'; g.beginPath(); g.arc(clamp(X, 16, 180), Y, 1.9, 0, 7); g.fill(); }
+  text(g, `${sim.P['batch.dirty'].v} 片脏，别的片也沾上`, 98, 202, { b: 1 }); text(g, '药液泡完还留着，下一批接着用', 98, 218, { c: SUB, s: 11.5 });
+  // 单片
+  for (const d of [-1, 1]) { g.beginPath(); g.moveTo(300 + d * 76, 88); g.lineTo(300 + d * 88, 100); g.lineTo(300 + d * 88, 176); g.strokeStyle = '#5f6b77'; g.lineWidth = 5; g.stroke(); g.strokeStyle = '#dfe6ec'; g.lineWidth = 2.6; g.stroke(); }
+  g.fillStyle = steel(g, 293, 0, 307, 0); g.fillRect(293, 122, 14, 58); g.save(); g.translate(300, 114); g.beginPath(); g.ellipse(0, 3, 62, 8, 0, 0, 7); g.fillStyle = '#4e5a66'; g.fill(); const q = g.createLinearGradient(-62, 0, 62, 0); q.addColorStop(0, '#8d99b0'); q.addColorStop(.4, '#dde4f0'); q.addColorStop(1, '#78839b'); g.beginPath(); g.ellipse(0, 0, 62, 8, 0, 0, 7); g.fillStyle = q; g.fill(); g.beginPath(); g.ellipse(0, -2, 62, 8, 0, 0, 7); g.fillStyle = 'rgba(138,63,192,.3)'; g.fill(); g.strokeStyle = 'rgba(50,60,85,.5)'; g.lineWidth = .8; for (let i = 0; i < 3; i++) { const c = a * 4 + i * 2.1; g.beginPath(); g.moveTo(Math.cos(c) * 10, Math.sin(c) * 1.3); g.lineTo(Math.cos(c) * 56, Math.sin(c) * 7); g.stroke(); } g.restore();
+  g.fillStyle = '#4a5561'; g.beginPath(); g.moveTo(294, 40); g.lineTo(306, 40); g.lineTo(302, 62); g.lineTo(298, 62); g.closePath(); g.fill(); g.strokeStyle = COL.sc1; g.lineWidth = 3.4; g.beginPath(); g.moveTo(300, 62); g.lineTo(300, 108); g.stroke(); text(g, '干净药液', 340, 50, {});
+  for (let i = 0; i < 40; i++) { const d = i % 2 ? 1 : -1, v = (a * .55 + hash(i)) % 1; g.fillStyle = i % 4 === 0 ? '#b3261e' : COL.sc1; let X, Y; if (v < .6) { X = 8 + v / .6 * 76; Y = X < 62 ? 113 : 113 + ((X - 62) / 22) ** 2 * 4; } else { X = 84; Y = 117 + ((v - .6) / .4) * 60; } g.beginPath(); g.arc(300 + d * X, Y, 1.9, 0, 7); g.fill(); }
+  text(g, '脏东西直接甩出去', 300, 202, { b: 1 }); text(g, '不会再落回这一片', 300, 218, { c: SUB, s: 11.5 });
+}
+
+{
+// dry/model.js
+const { DT, table, mol, AREA, plan, defaults, run, recAt, derived, fill, checks } = (() => {
+// 干燥一片的模型：照配方理想地走一遍，算腔里每一刻的压力、温度、两种东西各有多少克、有没有液面。
+// 没有控制器、没有故障，那是干 2 的事。浏览器和 Node 通用，不碰画面。
+const DT = 0.05;
+const lerp = (a, b, u) => a + (b - a) * u, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+function table(TB) {
+  const near = (L, v) => { let i = 0; while (i < L.length - 2 && L[i + 1] <= v) i++; return [i, clamp((v - L[i]) / (L[i + 1] - L[i]))]; };
+  const line = (L, v, k = 1) => { const [i, u] = near(L.map((q) => q[0]), v); return lerp(L[i][k], L[i + 1][k], u); };
+  const at = (name) => (t, p) => { const [i, u] = near(TB.T, t), [j, w] = near(TB.P, p), g = TB[name]; return lerp(lerp(g[i][j], g[i][j + 1], w), lerp(g[i + 1][j], g[i + 1][j + 1], w), u); };
+  const Tc = TB.sat.at(-1)[0], Pc = TB.sat.at(-1)[1];
+  // 纯二氧化碳的分界线：给温度得压力，给压力得温度
+  const psat = (t) => (t >= Tc ? Infinity : line(TB.sat, t)), tsat = (p) => (p >= Pc ? -Infinity : line(TB.sat.map((q) => [q[1], q[0]]), p));
+  const raw = at('rho');                                            // 靠近分界线时不跨线取平均：气归气，液归液
+  const rho = (t, p) => { const s = psat(t); if (s === Infinity) return raw(t, p); const lq = line(TB.sat, t, 2), gs = line(TB.sat, t, 3); return p < s ? Math.min(gs, raw(t, p)) : Math.max(lq, raw(t, p)); };
+  const pcm = (t) => line(TB.crit, t), ysAt = at('ys');
+  const ys = (t, p) => (p >= pcm(t) ? 1 : Math.min(.96, ysAt(t, p)));   // 二氧化碳里最多溶多少 IPA（摩尔分数）
+  return { Tc, Pc, psat, tsat, rho, h: at('h'), cp: at('cp'), tb: at('tb'), pcm, ys, sat: TB.sat, crit: TB.crit };
+}
+const mol = (w) => (w / 60.1) / (w / 60.1 + (1 - w) / 44.01);   // IPA 重量份额 → 摩尔份额
+const vap = (t) => 10 ** (7.7372 - 1512.94 / (t + 215.0)) / 760 * .1013;  // IPA 蒸气压 MPa（按 25 ℃ 与 82 ℃ 两点定的 Antoine 式）
+const AREA = Math.PI * .15 ** 2;                             // 300 mm 晶圆，m²
+
+function plan(R, set) {
+  const v = (x) => (typeof x === 'string' ? set[x] : x); let t = 0, p = .1;
+  return R.steps.map((s) => { const sec = v(s.sec) + (s.key === 'lock' ? set.wait : 0), o = { ...s, sec, t0: t, t1: t + sec, p0: p, p1: Math.min(v(s.p), s.key === 'slow' ? set.peak : 99) }; t += sec; p = o.p1; return o; });
+}
+const defaults = (R) => Object.fromEntries(Object.entries(R.set).map(([k, s]) => [k, s.v]));
+
+function run(P, R, tb, set) {
+  const V = P['cham.v'].v / 1e3, UA = P['cham.ua'].v / 1e3, Tw = set.temp, steps = plan(R, set), T = steps.at(-1).t1, n = Math.round(T / DT);
+  const share = P['mix.layer'].v, evap = P['ipa.evap'].v * 1e-6, boil = P['ipa.boil'].v, rhoI = P['ipa.rho'].v, F = R.kgmin.v / 60;
+  let Tg = Tw, Tf = P['cham.in'].v, liq = set.ipa * 1e-6 * rhoI;      // 气温、湿片温度、片上液体 IPA（kg）
+  const all = liq; let layer = 0, bulk = 0, out = 0, fed = 0, si = 0, melted = false, bare = false, dome = 0, prev = null;
+  const rec = [], ev = {};
+  const mark = (k, t, why) => { if (!(k in ev)) ev[k] = { t, why }; };
+  for (let i = 0; i <= n; i++) {
+    const t = i * DT; while (si < steps.length - 1 && t >= steps[si].t1 - 1e-9) si++;
+    const s = steps[si], u = clamp((t - s.t0) / (s.sec || 1)), p = s.key === 'down' ? s.p1 + (s.p0 - s.p1) * (1 - u) ** 1.5 : lerp(s.p0, s.p1, u), dp = prev == null ? 0 : p - prev; prev = p;
+    const shut = si > 1 && s.key !== 'open';
+    // 1. 温度：压缩变热、放气变凉、进来的气、腔壁补热
+    let rho = tb.rho(Tg, p); const m = rho * V;
+    if (shut) {
+      const Fin = s.flow ? F : 0, grow = Math.max(0, (rho - (rec.at(-1)?.rho ?? rho)) * V / DT), add = Fin + (dp > 0 ? grow : 0), cp = tb.cp(Tg, p);
+      Tg += (tb.tb(Tg, p) * dp + add * (tb.h(Tw, p) - tb.h(Tg, p)) * DT / m) / cp; Tg += (Tw - Tg) * (1 - Math.exp(-UA * DT / m / cp));
+      fed += add * DT;
+    } else Tg += (Tw - Tg) * Math.min(1, DT / 3);
+    // 2. 纯二氧化碳撞线：液和气一起在，温度被钉在线上，直到一边没了
+    const ts = tb.tsat(p); let co2 = p >= tb.Pc ? (Tg < tb.Tc ? 'liq' : 'sc') : Tg < ts ? 'liq' : 'gas';
+    const was = rec.at(-1)?.co2;
+    if (was && p < tb.Pc && ((was !== 'gas' && was !== 'dome' && co2 === 'gas' && Tg < tb.Tc) || (was === 'gas' && co2 === 'liq'))) { co2 = 'dome'; dome = 1.5; }
+    else if (was === 'sc' && co2 === 'liq' && p < tb.Pc) { co2 = 'dome'; dome = 1.5; }
+    else if (was === 'liq' && p < tb.Pc && p <= tb.psat(Tg)) { co2 = 'dome'; dome = 1.5; }
+    if (was === 'dome') { if (dome > 0) { co2 = 'dome'; dome -= DT; } else if (Tg < ts && dp < 0) co2 = 'dome'; }
+    if (co2 === 'dome' && dp < 0) Tg = Math.max(Tg, ts);
+    if (co2 === 'dome') mark('line', t, p);
+    rho = tb.rho(Tg, p);
+    // 3. IPA：先蒸发，再往二氧化碳里溶，压力够了整层化开
+    if (!shut) { Tf = Math.min(boil, Tf + (Tw - Tf) * DT / P['cham.warm'].v); if (Tw > boil && Tf > boil - .5) mark('boil', t, Tf); }
+    else Tf += (Tg - Tf) * DT / 5;
+    const M = rho * V, mL = M * share, mB = M - mL, pc = tb.pcm(Tg), free = p >= pc, y = tb.ys(Tg, p), wy = free ? 1 : y * 60.1 / (y * 60.1 + (1 - y) * 44.01);
+    if (liq > 0) {
+      if (!shut) { const e = Math.min(evap * vap(Tf) / vap(25) * (Tf >= boil - .5 && Tw > boil ? 10 : 1) * AREA * rhoI * DT, liq); liq -= e; out += e; }
+      else if (free) { const d = liq * DT / P['mix.melt'].v; liq -= d; layer += d; if (liq < all * .01) { layer += Math.max(0, liq); liq = 0; melted = true; } }
+      else { const d = Math.min(liq, Math.max(0, wy * mL / (1 - wy) - layer) * DT / 3); liq -= d; layer += d; }
+      if (liq <= 0 && !melted) { liq = 0; bare = true; mark('bare', t, p); }
+    }
+    if (shut) {
+      const tau = s.flow ? P['mix.flow'].v : P['mix.still'].v, k = mL / tau, a = layer / (mL + layer), b = bulk / (mB + bulk), q = k * (a - b) * DT;
+      layer -= q; bulk += q;
+      const vent = (s.flow ? F * DT : 0) + (dp < 0 ? Math.max(0, (rec.at(-1).rho - rho) * V) : 0), fL = dp < 0 ? layer * clamp(1 - rho / rec.at(-1).rho) : 0;
+      const g = Math.min(bulk, b * (s.flow ? vent : 0) + (dp < 0 ? bulk * clamp(1 - rho / rec.at(-1).rho) : 0)); bulk -= g; layer -= fL; out += g + fL;
+    } else if (si > 3) { out += layer + bulk; layer = bulk = 0; }
+    // 4. 化开以后又分成两层，就是结露
+    const w = (layer + bulk) / (M + layer + bulk), wl = layer / (mL + layer), dew = shut && melted && !free && p > .3 && mol(wl) > y;
+    if (dew) mark('dew', t, p);
+    const pull = (co2 === 'dome' && liq <= 0) || dew || (bare && !melted && p < pc && t - ev.bare.t < 3);
+    if (pull) mark('pull', t, co2 === 'dome' ? 'line' : dew ? 'dew' : 'bare');
+    rec.push({ t, si, p, T: Tg, Tf, rho, liq, w, wl, pc, co2, dew, pull, free, melted, ipaIn: layer + bulk, out, all, fed });
+  }
+  return { P, R, set, steps, T, rec, ev, tb };
+}
+const recAt = (r, t) => r.rec[clamp(Math.round(t / DT), 0, r.rec.length - 1)];
+
+function derived(P, R, tb, set) {
+  const A = AREA, kpa = (p) => p * 1e6 / 9.81e3;
+  return { film: (set.ipa * 1e-6 / A * 1e3).toFixed(2), doorTon: Math.round(kpa(R.set.peak.v) * .33 * .015), faceTon: Math.round(kpa(R.set.peak.v) * A), pcm: tb.pcm(set.temp).toFixed(1), atm: Math.round(R.set.peak.v / .1013), pcmMax: Math.max(...tb.crit.map((q) => q[1])).toFixed(1), co2g: Math.round(tb.rho(set.temp, set.peak) * P['cham.v'].v) };
+}
+const fill = (s, P, R, set, D) => s.replace(/\{\{(=?)([\w.]+)\}\}/g, (_, e, k) => { const v = e ? D[k] : k.startsWith('set.') ? set[k.slice(4)] : k.startsWith('kgmin') ? R.kgmin.v : P[k]?.v; if (v == null) throw new Error('没有这个数：' + k); return v; });
+
+// 现在就能核对的要求。返回 { ok, got, t }：t 是出问题的时刻，没出问题也给最紧的那一刻
+function checks(r) {
+  const { P, rec, steps, ev, tb } = r, st = (k) => steps.find((s) => s.key === k), L = (k) => P[k].v, sl = st('slow'), fl = st('flow'), dn = st('down'), o = {};
+  const min = (a, f) => a.reduce((q, x) => (f(x) < f(q) ? x : q), a[0]), seg = (a, b) => rec.filter((q) => q.t >= a - 1e-6 && q.t <= b + 1e-6);
+  const mL = (recAt(r, sl.t0).liq / L('ipa.rho')) * 1e6; o['REQ-101'] = { ok: mL >= L('ipa.need'), t: sl.t0, got: `升压开始时还有 ${mL.toFixed(1)} mL` };
+  const side = steps.find((s) => s.in === 'side'); o['REQ-102'] = { ok: side.p0 >= Math.min(L('lim.gentle'), r.set.peak), t: side.t0, got: `${side.p0.toFixed(1)} MPa 才改从侧面进` };
+  const a = min(seg(st('soak').t1, Math.max(st('soak').t1, dn.t0 - DT)), (q) => Math.min(q.p - L('lim.p'), q.p - q.pc - L('lim.over'))); o['REQ-103'] = { ok: a.p >= L('lim.p') - 1e-6 && a.p - a.pc >= L('lim.over'), t: a.t, got: `最低 ${a.p.toFixed(1)} MPa，这时要 ${a.pc.toFixed(1)} MPa 才不分层` };
+  const b = recAt(r, dn.t0 - DT), wm = Math.max(b.wl, (b.liq > 0 ? 1 : 0)) * 100; o['REQ-104'] = { ok: wm < L('lim.ipa'), t: dn.t0, got: b.liq > 0 ? '片上还有液体' : `片子旁边还剩 ${wm < .01 ? '不到 0.01' : wm.toFixed(wm < 1 ? 2 : 1)}%` };
+  const hi = seg(steps.find((s) => s.key === 'fast').t0, dn.t1).filter((q) => q.p >= L('co2.pc')), c = min(hi.length ? hi : rec, (q) => q.T); o['REQ-105'] = { ok: c.T >= L('co2.tc') + L('lim.dt'), t: c.t, got: `最凉 ${c.T.toFixed(0)} ℃，要不低于 ${(L('co2.tc') + L('lim.dt')).toFixed(1)} ℃` };
+  const why = { line: '撞上了二氧化碳的分界线', dew: '剩下的 IPA 又结成了液体', bare: '液体提前没了，沟里收干' };
+  o['REQ-113'] = { ok: !ev.pull, t: ev.pull?.t ?? 0, got: ev.pull ? `第 ${ev.pull.t.toFixed(1)} 秒，${why[ev.pull.why]}` : '一次都没有出现' };
+  o['REQ-114'] = { ok: !ev.boil, t: ev.boil?.t ?? sl.t0, got: ev.boil ? `第 ${ev.boil.t.toFixed(1)} 秒开始沸腾` : `升压前片子最热 ${Math.max(...seg(0, sl.t0).map((q) => q.Tf)).toFixed(0)} ℃` };
+  return o;
+}
+
+return { DT, table, mol, AREA, plan, defaults, run, recAt, derived, fill, checks };
+})();
+// dry/draw-dry.js
+const { walls, MAP, unmap, map, runMap, vial, chamber, trench, LX, LW, lanes } = (() => {
+// 干燥页面的全部画面。每个函数只看传进来的东西，自己不存状态；a 是动画秒数，只管气泡和箭头的飘动
+
+
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mix = (a, b, u) => a.map((x, i) => Math.round(x + (b[i] - x) * u)), rgba = (c, k = 1) => `rgba(${c.join(',')},${k})`;
+const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const RED = '#b3261e', HOT = '#c2410c', IPA = [18, 147, 106], CO2 = [74, 112, 168];
+const steel = (g, x0, y0, x1, y1) => { const q = g.createLinearGradient(x0, y0, x1, y1); [[0, '#87929d'], [.2, '#dfe5ea'], [.5, '#aab4be'], [.8, '#d5dce2'], [1, '#76818c']].forEach(([k, c]) => q.addColorStop(k, c)); return q; };
+const arrow = (g, x0, y0, x1, y1, c, w = 2) => { const a = Math.atan2(y1 - y0, x1 - x0), k = 5 + w; g.strokeStyle = g.fillStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1 - Math.cos(a) * k * .7, y1 - Math.sin(a) * k * .7); g.stroke(); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - k * Math.cos(a - .45), y1 - k * Math.sin(a - .45)); g.lineTo(x1 - k * Math.cos(a + .45), y1 - k * Math.sin(a + .45)); g.fill(); };
+const dots = (g, x, y, w, h, n, a, c, r = 1.3, v = 1) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < n; i++) { const X = x + ((hash(i) + a * v * .05 * (hash(i + 50) - .5)) % 1 + 1) % 1 * w, Y = y + ((hash(i + 99) + a * v * .05 * (hash(i + 20) - .5)) % 1 + 1) % 1 * h; g.moveTo(X + r, Y); g.arc(X, Y, r, 0, 7); } g.fill(); };
+
+// 一、两种干法并排。u：0 → 1 干完
+function walls(cv, u, a) {
+  const W = 400, H = 236, g = begin(cv, W, H);
+  const half = (x0, sc) => {
+    const base = 196, top = 84, pit = 36, n = 4, wt = 10, dry = clamp((u - .15) / .6), L = x0 + 18;
+    text(g, sc ? '超临界：没有液面' : 'IPA 甩干：液面往下退', x0 + 94, 16, { b: 1, s: 13 });
+    g.save(); g.beginPath(); g.rect(x0 + 4, 34, 180, base - 34); g.clip();
+    if (sc) { const k = clamp(dry * 1.6), th = clamp((dry - .45) / .55), dens = 1 - .92 * th; g.fillStyle = rgba(mix(IPA, CO2, k), .2 + .3 * dens); const y0 = k < .3 ? 62 : 34; g.fillRect(x0 + 4, y0, 180, base - y0); if (k < .3) { g.fillStyle = '#f4f7f9'; g.fillRect(x0 + 4, 34, 180, 28); g.strokeStyle = rgba(IPA, 1 - k / .3); g.lineWidth = 2.4; g.beginPath(); g.moveTo(x0 + 4, 62); g.lineTo(x0 + 184, 62); g.stroke(); } if (k > .1) dots(g, x0 + 4, 34, 180, base - 34, Math.round(150 * dens), a, rgba(CO2, .75 * clamp(k * 2))); }
+    else { g.fillStyle = '#f4f7f9'; g.fillRect(x0 + 4, 34, 180, base - 34); }
+    // 墙：左边两两往中间弯
+    const pull = sc ? 0 : clamp((dry - .22) / .35), lean = (i) => (i % 2 ? -1 : 1) * (pit - wt) / 2 * pull * pull;
+    const xs = Array.from({ length: n }, (_, i) => L + 14 + i * pit);
+    if (!sc) for (let i = -1; i < n; i++) {
+      const l = i < 0 ? x0 + 4 : xs[i] + wt, r = i + 1 < n ? xs[i + 1] : x0 + 184, lv = dry < .12 ? 62 + dry / .12 * 20 : clamp(84 + (dry - .12) * 160 + (hash(i + 3) - .5) * 22 * clamp(dry * 4), 84, base), bl = i < 0 ? 0 : lean(i), br = i + 1 < n ? lean(i + 1) : 0;
+      if (lv >= base - 1) continue; const f = (y) => ((base - y) / (base - top)) ** 2 * (y < top ? 0 : 1); g.fillStyle = rgba(IPA, .5); g.beginPath(); g.moveTo(l, base); for (let y = base; y >= lv; y -= 6) g.lineTo(l + bl * f(y), y);
+      const cl = l + bl * f(lv), cr = r + br * f(lv); g.lineTo(cl, lv); g.quadraticCurveTo((cl + cr) / 2, lv + (lv > 83 ? 9 : 0), cr, lv); for (let y = lv; y <= base; y += 6) g.lineTo(r + br * f(y), y); g.lineTo(r, base); g.fill();
+      g.strokeStyle = rgba(IPA); g.lineWidth = 2.2; g.beginPath(); g.moveTo(cl, lv); g.quadraticCurveTo((cl + cr) / 2, lv + (lv > 83 ? 9 : 0), cr, lv); g.stroke();
+      if (i >= 0 && i % 2 === 0 && i + 1 < n && pull > .05 && pull < .98) { arrow(g, l - 13, lv - 12, l + 3 + bl * f(lv), lv - 12, HOT, 2.2); arrow(g, r + 13, lv - 12, r - 3 + br * f(lv), lv - 12, HOT, 2.2); }
+    }
+    for (let i = 0; i < n; i++) { const b = lean(i), x = xs[i], q = g.createLinearGradient(x, 0, x + wt, 0); q.addColorStop(0, '#5d6a78'); q.addColorStop(.4, '#a9b4bf'); q.addColorStop(1, '#4b5764'); g.fillStyle = q; g.beginPath(); g.moveTo(x, base); g.quadraticCurveTo(x, (base + top) / 2, x + b, top); g.lineTo(x + wt + b, top); g.quadraticCurveTo(x + wt, (base + top) / 2, x + wt, base); g.fill(); g.strokeStyle = '#36424e'; g.lineWidth = .8; g.stroke(); }
+    g.restore(); g.fillStyle = '#6d7a87'; g.fillRect(x0 + 4, base, 180, 14); g.strokeStyle = '#c3ccd4'; g.lineWidth = 1; g.strokeRect(x0 + 4, 34, 180, base - 20);
+    const s = sc ? (u < .2 ? '沟里泡着 IPA' : dry < .5 ? '液体变成稠的气，界面化没了' : dry < .98 ? '再把气放掉，越来越稀' : '干了，墙站得直') : (u < .2 ? '沟里泡着 IPA' : pull < .05 ? '液面降到沟口' : pull < .98 ? '液面把两边的墙往中间拉' : '墙两两粘在一起，回不去了');
+    text(g, s, x0 + 94, 224, { s: 13, b: dry > .98, c: dry > .98 ? (sc ? '#0b6b3a' : RED) : INK });
+  };
+  half(4, false); half(208, true);
+}
+
+// 二、压力-温度图
+const MAP = { L: 34, T: 12, R: 384, H: 300, B: 268, t1: 120, p1: 20 };
+const mx = (t, M = MAP) => M.L + clamp(t, 0, M.t1) / M.t1 * (M.R - M.L), my = (p, M = MAP) => M.B - clamp(p, 0, M.p1) / M.p1 * (M.B - M.T);
+const unmap = (x, y, M = MAP) => ({ t: clamp((x - M.L) / (M.R - M.L)) * M.t1, p: clamp((M.B - y) / (M.B - M.T)) * M.p1 });
+// 会分成两层的区域：一圈上沿、一圈下沿。IPA 份额按百分之四一档存起来，不用每帧重算
+const kept = new Map();
+function region(tb, film, w) {
+  const key = film ? 'film' : Math.round(Math.log(Math.max(w, 1e-6)) * 25); if (kept.has(key)) return kept.get(key);
+  if (!film) w = Math.exp(key / 25);
+  const z = mol(w), up = [], lo = [];
+  for (let t = 0; t <= 120; t += 1) { const top = tb.pcm(t); if (film) { up.push([t, top]); lo.push([t, 0]); continue; } let a = null, b = null; for (let p = .1; p < top; p += .05) if (z > tb.ys(t, p)) { if (a == null) a = p; b = p; } if (a != null) { if (b > top - .32) b = top; up.push([t, b]); lo.push([t, a]); } }
+  if (!film) for (const L of [up, lo]) { const s = L.map((q) => q[1]); L.forEach((q, i) => { if (q[0] < tb.Tc + 2 && L === up) return; const n = Math.min(6, i, L.length - 1 - i); let k = 0; for (let j = i - n; j <= i + n; j++) k += s[j]; q[1] = k / (2 * n + 1); }); }   // 表是一格一格的，抹平锯齿
+  kept.set(key, [up, lo]); return [up, lo];
+}
+function map(cv, tb, o = {}) {
+  const M = { ...MAP, ...(o.box || {}) }, g = begin(cv, 400, M.H), X = (t) => mx(t, M), Y = (p) => my(p, M), Tc = tb.Tc, Pc = tb.Pc;
+  g.fillStyle = '#fbf6ea'; g.fillRect(M.L, M.T, M.R - M.L, M.B - M.T);
+  const line = tb.sat.filter((q) => q[0] >= 0);
+  g.fillStyle = '#dfe9f7'; g.beginPath(); g.moveTo(X(0), M.T); g.lineTo(X(0), Y(line[0][1])); for (const q of line) g.lineTo(X(q[0]), Y(q[1])); g.lineTo(X(Tc), M.T); g.fill();
+  g.fillStyle = '#ece7f5'; g.fillRect(X(Tc), M.T, M.R - X(Tc), Y(Pc) - M.T);
+  // 会分成两层的地方：film = 片上还有 IPA 液体；否则按剩下的 IPA 算哪里会结露
+  if (o.film || o.w > 0) {
+    const [up, lo] = region(tb, !!o.film, o.w || 0);
+    if (up.length > 1) { const c = o.film ? '18,147,106' : '200,50,38'; g.beginPath(); up.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](X(q[0]), Y(q[1]))); [...lo].reverse().forEach((q) => g.lineTo(X(q[0]), Y(q[1]))); g.closePath(); g.fillStyle = `rgba(${c},.2)`; g.fill(); g.save(); g.clip(); g.strokeStyle = `rgba(${c},.35)`; g.lineWidth = 1; g.beginPath(); for (let x = -300; x < 420; x += 9) { g.moveTo(x, M.B); g.lineTo(x + 280, M.B - 280); } g.stroke(); g.restore(); g.strokeStyle = `rgba(${c},.9)`; g.lineWidth = 1.6; g.beginPath(); up.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](X(q[0]), Y(q[1]))); g.stroke(); }
+  }
+  g.strokeStyle = '#8b97a2'; g.lineWidth = 1; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(X(Tc), M.T); g.lineTo(X(Tc), Y(Pc)); g.lineTo(M.R, Y(Pc)); g.stroke(); g.setLineDash([]);
+  g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); line.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](X(q[0]), Y(q[1]))); g.stroke(); g.fillStyle = INK; g.beginPath(); g.arc(X(Tc), Y(Pc), 4.2, 0, 7); g.fill();
+  const lab = (s, x, y, k = {}) => text(g, s, x, y, { halo: 'rgba(255,255,255,.85)', s: 13, ...k });
+  if (M.B > 200) { lab('液体', X(12), Y(9.5), { b: 1, c: '#2b5a94' }); lab('超临界', X(104), Y(18.6), { b: 1, c: '#5b3f8c' }); lab('气体', X(110), Y(1.3), { b: 1, c: '#7a5a12' }); if (!o.quiet && !(o.marks || []).length) lab('临界点', X(Tc) + 8, Y(Pc) + 13, { a: 'left' }); }
+  if (o.tag) lab(o.tag, X(o.film ? 68 : 60), Y(o.film ? 5.4 : 2.9) + (o.dot && o.dot.s && Math.abs(Y(o.dot.p) - 13 - Y(o.film ? 5.4 : 2.9)) < 17 ? 30 : 0), { b: 1, c: o.film ? '#0b6b4b' : RED });
+  g.strokeStyle = '#5b6875'; g.lineWidth = 1; g.strokeRect(M.L, M.T, M.R - M.L, M.B - M.T);
+  for (let t = 0; t <= 120; t += 20) text(g, `${t}`, X(t), M.B + 11, { c: SUB }); for (let p = 0; p <= 20; p += 5) text(g, `${p}`, M.L - 5, Y(p), { a: 'right', c: SUB });
+  text(g, '温度 ℃', M.R, M.B + 25, { a: 'right', c: SUB }); text(g, '压力 MPa', M.L + 4, M.T + 9, { a: 'left', c: SUB, halo: '#dfe9f7' });
+  const road = (L, w, c, d = []) => { if (L.length < 2) return; g.setLineDash(d); g.strokeStyle = c; g.lineWidth = w; g.beginPath(); L.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](X(q[0]), Y(q[1]))); g.stroke(); g.setLineDash([]); };
+  if (o.path) { road(o.path, 1.6, '#7b8894', [2, 5]); road(o.done || [], 3, HOT); }
+  for (const k of o.marks || []) { const x = X(k.t), y = Y(k.p); g.strokeStyle = '#fff'; g.lineWidth = 6; for (const c of [0, 1]) { if (c) { g.strokeStyle = RED; g.lineWidth = 3; } g.beginPath(); g.moveTo(x - 6, y - 6); g.lineTo(x + 6, y + 6); g.moveTo(x + 6, y - 6); g.lineTo(x - 6, y + 6); g.stroke(); } if (k.s) lab(k.s, k.left ? x - 11 : x + 11, y + (k.left ? 0 : -12), { a: k.left ? 'right' : 'left', b: 1, c: RED }); }
+  if (o.dot) { const x = X(o.dot.t), y = Y(o.dot.p); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); g.fillStyle = HOT; g.beginPath(); g.arc(x, y, 6.5, 0, 7); g.fill(); if (o.dot.s) lab(o.dot.s, x > 230 ? x - 13 : x + 13, y - 13 < M.T + 18 ? y + 15 : y - 13, { a: x > 230 ? 'right' : 'left', b: 1 }); }
+}
+function runMap(cv, r, t, box) {
+  const q = recAt(r, t), pts = [], done = []; for (let i = 0; i < r.rec.length; i += 4) { const k = r.rec[i]; pts.push([k.T, k.p]); if (k.t <= t) done.push([k.T, k.p]); } done.push([q.T, q.p]);
+  const film = q.liq > 0 && !q.melted, e = r.ev.pull, k = e && recAt(r, e.t);
+  map(cv, r.tb, { box, film, w: film ? 0 : q.wl, tag: film ? 'IPA 还是液体，盖着沟' : mol(q.wl) > .006 ? '掉进来就结出液体' : '', path: pts, done, quiet: 1, marks: e && t >= e.t - .01 ? [{ t: k.T, p: k.p, s: { line: '撞线', dew: '结露', bare: '收干' }[e.why], left: mx(k.T) <= 230 }] : [], dot: { t: q.T, p: q.p, s: `${q.T.toFixed(0)} ℃  ${q.p.toFixed(1)} MPa` } });
+}
+
+// 三、封死的玻璃管：同一管二氧化碳，看它是液、是气，还是分不出来
+function vial(cv, tb, t, p, a, lv) {
+  const g = begin(cv, 400, 168), x = 40, y = 16, w = 92, h = 136, s = tb.psat(t), two = lv != null, rho = tb.rho(t, p), sc = t >= tb.Tc && p >= tb.Pc;
+  g.save(); rr(g, x, y, w, h, 18); g.fillStyle = '#fff'; g.fill(); g.clip();
+  const fog = (y0, y1, d) => { g.fillStyle = rgba(CO2, .06 + .62 * clamp(d / 900)); g.fillRect(x, y0, w, y1 - y0); dots(g, x, y0, w, y1 - y0, Math.round((y1 - y0) / h * clamp(d / 5, 8, 150)), a, rgba([40, 74, 128], .7), 1.5, 3); };
+  if (two) { const Y = y + h * (1 - clamp(lv, .04, .96)), i = tb.sat.findIndex((q) => q[0] >= t), q = tb.sat[Math.max(0, i)]; fog(y, Y, q[3]); fog(Y, y + h, q[2]); g.strokeStyle = '#1d3f73'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, Y - 5); g.quadraticCurveTo(x + 8, Y, x + w / 2, Y); g.quadraticCurveTo(x + w - 8, Y, x + w, Y - 5); g.stroke(); }
+  else fog(y, y + h, rho);
+  g.restore(); rr(g, x, y, w, h, 18); g.strokeStyle = '#7f8b97'; g.lineWidth = 3; g.stroke(); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 4; g.beginPath(); g.moveTo(x + 11, y + 22); g.lineTo(x + 11, y + h - 26); g.stroke();
+  const L = 158, name = two ? '液和气分成两层' : sc ? '超临界：分不出液和气' : t < tb.Tc && p > s ? '液体' : '气体';
+  text(g, name, L, 32, { a: 'left', b: 1, s: 17, c: two ? RED : INK }); text(g, `${t.toFixed(0)} ℃，${p.toFixed(1)} MPa（${Math.round(p / .1013)} 个大气压）`, L, 58, { a: 'left', s: 13, c: SUB });
+  if (!two) { text(g, `每升 ${rho < 10 ? rho.toFixed(1) : Math.round(rho)} 克`, L, 84, { a: 'left', s: 14 }); rr(g, L, 96, 220, 9, 4); g.fillStyle = '#e6ebf0'; g.fill(); rr(g, L, 96, Math.max(4, 220 * clamp(rho / 1000)), 9, 4); g.fillStyle = rgba(CO2); g.fill(); text(g, '稀', L, 117, { a: 'left', c: SUB }); text(g, '和水一样重', L + 220, 117, { a: 'right', c: SUB }); }
+  else { text(g, '有液面，液面就会拉东西', L, 88, { a: 'left', s: 14, c: RED }); arrow(g, L - 4, 104, x + w + 5, y + h * (1 - clamp(lv, .04, .96)), RED, 2); }
+}
+
+// 四、高压腔剖面
+function chamber(cv, r, t, a) {
+  const W = 400, H = 286, g = begin(cv, W, H), q = recAt(r, t), s = r.steps[q.si], u = clamp((t - s.t0) / (s.sec || 1)), ez = (k) => k * k * (3 - 2 * k), key = s.key;
+  const slide = key === 'load' ? 1 - ez(clamp(u * 1.15)) : key === 'open' ? ez(clamp((u - .35) / .65)) : 0, pin = key === 'load' ? 0 : key === 'lock' ? ez(clamp((t - s.t0) / 2.2)) : key === 'open' ? 1 - ez(clamp(u / .3)) : 1;
+  const x0 = 116, x1 = 340, cy = 128, half = 13, warm = clamp((r.set.temp - 20) / 80), dx = -104 * slide;
+  g.fillStyle = '#f3f6f8'; g.fillRect(0, 0, W, H);
+  // 厚壁
+  rr(g, x0 - 6, cy - 66, x1 - x0 + 40, 132, 7); g.fillStyle = steel(g, 0, cy - 66, 0, cy + 66); g.fill(); g.strokeStyle = '#5f6b77'; g.lineWidth = 1.2; g.stroke();
+  g.save(); rr(g, x0 - 6, cy - 66, x1 - x0 + 40, 132, 7); g.clip(); g.strokeStyle = 'rgba(70,84,98,.22)'; g.lineWidth = 1; for (let x = x0 - 150; x < x1 + 50; x += 8) { g.beginPath(); g.moveTo(x, cy + 70); g.lineTo(x + 140, cy - 70); g.stroke(); } g.restore();
+  for (let i = 0; i < 6; i++) for (const d of [-1, 1]) { const X = x0 + 24 + i * 36, Y = cy + d * 44; g.fillStyle = `rgba(226,92,30,${.16 * warm})`; g.beginPath(); g.arc(X, Y, 11, 0, 7); g.fill(); g.fillStyle = rgba(mix([120, 126, 132], [226, 92, 30], warm)); g.beginPath(); g.arc(X, Y, 4.6, 0, 7); g.fill(); g.strokeStyle = '#4b5764'; g.lineWidth = 1; g.stroke(); }
+  // 腔里的流体
+  g.save(); rr(g, x0 - 6, cy - half, x1 - x0 + 6, half * 2, 4); g.fillStyle = '#fff'; g.fill(); g.clip(); const col = mix(CO2, IPA, clamp(q.w * 14)); g.fillStyle = rgba(col, .06 + .6 * clamp(q.rho / 700)); g.fillRect(x0 - 6, cy - half, x1 - x0 + 6, half * 2); dots(g, x0, cy - half, x1 - x0, half * 2, Math.round(clamp(q.rho / 4, 0, 110)), a, 'rgba(30,60,110,.55)', 1.1, 3); if (q.co2 === 'dome' || q.dew) { g.fillStyle = rgba(CO2, .8); for (let i = 0; i < 26; i++) { g.beginPath(); g.ellipse(x0 + 10 + hash(i) * 200, cy - 4 + hash(i + 7) * 14, 3.5, 2.4, 0, 0, 7); g.fill(); } } g.restore();
+  // 管路
+  const pipe = (P, on, ink = CO2) => { g.lineCap = 'butt'; for (const [c, w] of [['#5f6b77', 11], ['#e3e8ed', 8], [on ? rgba(ink, .75) : '#f6f8fa', 5]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); P.forEach((k, i) => g[i ? 'lineTo' : 'moveTo'](...k)); g.stroke(); } g.lineCap = 'round'; if (on) for (let i = 0; i < 3; i++) { const L = P.length - 1, f = ((a * .7 + i / 3) % 1) * L, j = Math.min(L - 1, Math.floor(f)), k = f - j, A = P[j], B = P[j + 1], X = A[0] + (B[0] - A[0]) * k, Y = A[1] + (B[1] - A[1]) * k, d = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1; arrow(g, X - (B[0] - A[0]) / d * 5, Y - (B[1] - A[1]) / d * 5, X + (B[0] - A[0]) / d * 5, Y + (B[1] - A[1]) / d * 5, '#fff', 2.6); } };
+  const valve = (x, y, on, name, al = 'left', nx = 13) => { g.fillStyle = on ? '#1f8a4c' : '#fff'; g.strokeStyle = '#35424f'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 9, y - 7); g.lineTo(x + 9, y + 7); g.lineTo(x + 9, y - 7); g.lineTo(x - 9, y + 7); g.closePath(); g.fill(); g.stroke(); text(g, name, x + (al === 'left' ? nx : -nx), y - 6, { a: al, b: on }); text(g, on ? '开' : '关', x + (al === 'left' ? nx : -nx), y + 9, { a: al, b: 1, c: on ? '#0b6b3a' : SUB }); };
+  const low = s.in === 'low', side = s.in === 'side', vent = !!s.flow || key === 'down';
+  pipe([[228, 262], [228, cy + half - 1]], low); pipe([[384, 226], [384, cy], [x1 - 1, cy]], side); pipe([[150, cy + half - 1], [150, 262]], vent, col);
+  valve(228, 232, low, '下面进气'); valve(384, 214, side, '侧面进气', 'right'); valve(150, 232, vent, '排气', 'right');
+  text(g, '二氧化碳', 236, 274, { a: 'left', c: SUB }); text(g, '二氧化碳', 396, 238, { a: 'right', c: SUB }); text(g, vent && q.w > .001 ? '二氧化碳 + IPA' : '回收 / 放掉', 142, 274, { a: 'right', c: SUB });
+  // 托盘带门，片子和片上的 IPA
+  g.fillStyle = steel(g, 0, cy - 40, 0, cy + 40); rr(g, x0 - 32 + dx, cy - 42, 26, 84, 4); g.fill(); g.strokeStyle = '#4f5b67'; g.lineWidth = 1.2; g.stroke(); for (const d of [-1, 1]) { g.fillStyle = '#1e252c'; g.beginPath(); g.arc(x0 - 7 + dx, cy + d * 22, 3.2, 0, 7); g.fill(); }
+  g.fillStyle = steel(g, 0, cy + 4, 0, cy + 11); rr(g, x0 - 8 + dx, cy + 4, 214, 6, 2); g.fill(); g.strokeStyle = '#66727e'; g.lineWidth = .8; g.stroke(); g.fillStyle = '#66727e'; for (const k of [16, 106, 192]) g.fillRect(x0 + k + dx, cy + 1, 5, 4);
+  g.fillStyle = '#39434d'; g.fillRect(x0 + 10 + dx, cy - 2, 192, 3.2); if (q.liq > 0) { const f = clamp(q.liq / q.all * r.set.ipa / 20, .06, 1.5) * 5.2; g.fillStyle = rgba(IPA, .85); rr(g, x0 + 11 + dx, cy - 2 - f, 190, f, Math.min(2, f / 2)); g.fill(); }
+  if (low) for (let i = 0; i < 4; i++) for (const d of [-1, 1]) { const k = (a * .6 + i / 4) % 1; arrow(g, 228 + d * (8 + k * 80), cy + half - 2.4, 228 + d * (18 + k * 80), cy + half - 2.4, 'rgba(255,255,255,.95)', 1.6); }
+  if (side) for (let i = 0; i < 6; i++) { const k = (a * .5 + i / 6) % 1; arrow(g, 332 - k * 196, cy - 8.5, 320 - k * 196, cy - 8.5, 'rgba(255,255,255,.95)', 1.8); }
+  // 锁销
+  for (const d of [-1, 1]) { const Y = cy + d * (42 + 25 * (1 - pin)); g.fillStyle = pin > .97 ? '#d79b1f' : '#c3ccd4'; g.strokeStyle = '#5a4210'; g.lineWidth = 1.2; rr(g, x0 - 44 + 1, d < 0 ? Y - 26 : Y, 11, 26, 2); g.fill(); g.stroke(); g.fillStyle = '#7f8b97'; rr(g, x0 - 50, cy + d * 75 - 9, 24, 18, 3); g.fill(); }
+  if (pin > .5) { g.fillStyle = '#d79b1f'; g.fillRect(x0 - 43, cy - 44, 11, 88); g.strokeStyle = '#5a4210'; g.strokeRect(x0 - 43, cy - 44, 11, 88); }
+  text(g, pin > .97 ? '锁好' : '没锁', x0 - 54, cy - 74, { a: 'right', b: 1, c: pin > .97 ? '#0b6b3a' : HOT });
+  if (q.p > 1) { const F = q.p * 1e6 / 9.81e3 * .33 * .015; arrow(g, 70, cy, 22, cy, HOT, 2 + q.p / 5); text(g, `门上顶着`, 6, cy + 20, { a: 'left', c: HOT }); text(g, `${F.toFixed(1)} 吨`, 6, cy + 36, { a: 'left', b: 1, s: 14, c: HOT }); }
+  // 两只压力表
+  for (const [x, n] of [[286, '压力表 A'], [350, '压力表 B']]) { const y = 30, k = Math.PI * (.75 + 1.5 * clamp(q.p / 20)); g.strokeStyle = '#5f6b77'; g.lineWidth = 4; g.beginPath(); g.moveTo(x, y + 20); g.lineTo(x, cy - 66); g.stroke(); g.fillStyle = steel(g, x - 21, 0, x + 21, 0); g.beginPath(); g.arc(x, y, 21, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 17.5, 0, 7); g.fill(); g.strokeStyle = '#34404b'; g.lineWidth = 1; for (let i = 0; i <= 8; i++) { const z = Math.PI * (.75 + 1.5 * i / 8); g.beginPath(); g.moveTo(x + Math.cos(z) * 17, y + Math.sin(z) * 17); g.lineTo(x + Math.cos(z) * 13.5, y + Math.sin(z) * 13.5); g.stroke(); } g.strokeStyle = RED; g.lineWidth = 2; g.beginPath(); g.moveTo(x - Math.cos(k) * 4, y - Math.sin(k) * 4); g.lineTo(x + Math.cos(k) * 13, y + Math.sin(k) * 13); g.stroke(); g.fillStyle = '#34404b'; g.beginPath(); g.arc(x, y, 2.4, 0, 7); g.fill(); }
+  text(g, '两只压力表', 258, 13, { a: 'right', c: SUB }); text(g, `${q.p.toFixed(1)} MPa`, 258, 31, { a: 'right', b: 1, s: 15 }); text(g, `加热棒 · 腔体 ${r.set.temp} ℃`, x0 + 4, cy - 75, { a: 'left', c: SUB, halo: '#f3f6f8' });
+}
+
+// 五、沟里放大
+function trench(cv, r, t, a) {
+  const W = 400, H = 178, g = begin(cv, W, H), q = recAt(r, t), base = 150, top = 66, n = 9, pit = 40, wt = 11, x0 = 20, e = r.ev.pull, bent = e && t >= e.t ? clamp((t - e.t) / 1.5) : 0, film = q.liq > 0 && !q.melted, hot = e && t >= e.t && t < e.t + 4;
+  const fluid = mix(CO2, IPA, clamp(q.wl * 5)); g.save(); g.beginPath(); g.rect(0, 0, W, base); g.clip(); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = rgba(film ? CO2 : fluid, .05 + .6 * clamp(q.rho / 700)); g.fillRect(0, 0, W, base); dots(g, 0, 0, W, base, Math.round(clamp(q.rho / 2.6, 0, 200)), a, 'rgba(30,60,110,.5)', 1.3, 3);
+  let lv = 0; if (film) { const f = clamp(q.liq / q.all * r.set.ipa / 20, 0, 1.6); lv = top - 4 - f * 30; const k = q.free ? clamp(q.liq / q.all * 1.25) : 1; const G = g.createLinearGradient(0, lv - 26 * (1 - k), 0, lv + 60 * (1 - k) + .1); G.addColorStop(0, rgba(IPA, 0)); G.addColorStop(1, rgba(IPA, .72)); g.fillStyle = k > .97 ? rgba(IPA, .72) : G; g.fillRect(0, k > .97 ? lv : 0, W, base); if (k > .05) { g.strokeStyle = rgba([9, 92, 66], k); g.lineWidth = 2.6; g.beginPath(); g.moveTo(0, lv); g.lineTo(W, lv); g.stroke(); } }
+  const lean = (i) => (i === n - 1 ? 0 : (i % 2 ? -1 : 1)) * (pit - wt) / 2 * bent * bent, xs = Array.from({ length: n }, (_, i) => x0 + i * pit), f = (y) => ((base - y) / (base - top)) ** 2;
+  if (hot) { const lq = e.why === 'line' ? CO2 : IPA; for (let i = 0; i < n - 1; i++) { const y = clamp(top + 10 + (t - e.t) / 4 * 70 + (hash(i) - .5) * 18, top + 4, base - 2), l = xs[i] + wt + lean(i) * f(y), z = xs[i + 1] + lean(i + 1) * f(y); g.fillStyle = rgba(lq, .8); g.beginPath(); g.moveTo(xs[i] + wt, base); g.lineTo(l, y); g.quadraticCurveTo((l + z) / 2, y + 9, z, y); g.lineTo(xs[i + 1], base); g.fill(); g.strokeStyle = RED; g.lineWidth = 2.2; g.beginPath(); g.moveTo(l, y); g.quadraticCurveTo((l + z) / 2, y + 9, z, y); g.stroke(); } }
+  for (let i = 0; i < n; i++) { const b = lean(i), x = xs[i], G = g.createLinearGradient(x, 0, x + wt, 0); G.addColorStop(0, '#5d6a78'); G.addColorStop(.4, '#a9b4bf'); G.addColorStop(1, '#4b5764'); g.fillStyle = G; g.beginPath(); g.moveTo(x, base); g.quadraticCurveTo(x, (base + top) / 2, x + b, top); g.lineTo(x + wt + b, top); g.quadraticCurveTo(x + wt, (base + top) / 2, x + wt, base); g.fill(); g.strokeStyle = '#36424e'; g.lineWidth = .8; g.stroke(); }
+  g.restore(); g.fillStyle = '#6d7a87'; g.fillRect(0, base, W, H - base);
+  const s = hot ? { line: '沟里出现液体二氧化碳，液面在拉墙', dew: '剩下的 IPA 结成液体，液面在拉墙', bare: 'IPA 没了，液面在沟里收干，在拉墙' }[e.why] : e && t >= e.t ? '墙已经粘在一起，后面怎么做都救不回来' : film ? (q.free ? '压力够了，液面正在化开' : '液面在墙顶上面，沟一直泡着：不拉墙') : q.rho > 60 ? `没有液面，IPA 还剩 ${q.wl * 100 < .01 ? '不到 0.01' : (q.wl * 100).toFixed(q.wl > .01 ? 1 : 2)}%` : '只剩稀薄的气，墙站得直';
+  text(g, s, 200, 164, { b: 1, s: 14, c: '#fff' });
+  text(g, '片面放大，高度和宽度是示意', 394, 11, { a: 'right', c: SUB, halo: '#fff' });
+}
+
+// 六、时序图
+const TT = { step: 0, p: 24, T: 86, w: 148, sw: 206 }, ROW = 18, LH = 336;
+const LX = 62;
+const LW = 332;
+const SW = [['门锁', (q, s) => !['load', 'open'].includes(s.key)], ['下面进气', (q, s) => s.in === 'low'], ['侧面进气', (q, s) => s.in === 'side'], ['排气', (q, s) => !!s.flow || s.key === 'down'], ['加热', () => true]];
+function lanes(cv, r, t) {
+  const g = begin(cv, 400, LH), X = (k) => LX + k / r.T * LW, P = r.P, E = r.rec.filter((_, i) => i % 5 === 0);
+  const box = (y, h) => { g.fillStyle = '#f1f4f7'; g.fillRect(LX, y, LW, h); }, name = (s, y, k = {}) => text(g, s, LX - 5, y, { a: 'right', ...k });
+  name('步骤', 10); r.steps.forEach((s, i) => { const a = X(s.t0), w = X(s.t1) - a; if (w <= 0) return; g.fillStyle = r.rec.length && recAt(r, t).si === i ? HOT : i % 2 ? '#7a8896' : '#5b6875'; g.fillRect(a, 2, Math.max(1, w - .8), 17); g.font = '600 12px system-ui'; for (const n of [s.name, s.name.slice(0, 2)]) if (w > g.measureText(n).width + 4) { text(g, n, a + w / 2, 11, { b: 1, c: '#fff' }); break; } });
+  const curve = (y, h, get, max, c, w = 2.2, d = [], min = 0) => { g.save(); g.beginPath(); g.rect(LX, y - 2, LW, h + 4); g.clip(); g.setLineDash(d); g.strokeStyle = c; g.lineWidth = w; g.beginPath(); let pen = 0; for (const q of E) { const v = get(q); if (v == null) { pen = 0; continue; } g[pen ? 'lineTo' : 'moveTo'](X(q.t), y + h - clamp((v - min) / (max - min), -.1, 1.1) * h); pen = 1; } g.stroke(); g.restore(); };
+  const lim = (y, s, at = .5, c = RED) => { g.strokeStyle = c; g.lineWidth = 1; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(LX, y); g.lineTo(LX + LW, y); g.stroke(); g.setLineDash([]); text(g, s, LX + LW * at + 3, y - 7, { a: at ? 'center' : 'left', c, halo: '#f1f4f7' }); };
+  const h = 54, Yp = (p) => TT.p + h - p / 20 * h, Yt = (v) => TT.T + h - v / 120 * h, Yw = (v) => TT.w + 50 - clamp((Math.log10(Math.max(v, 1e-5)) + 5) / 5) * 50;
+  box(TT.p, h); lim(Yp(P['co2.pc'].v), `临界 ${P['co2.pc'].v}`, .74); curve(TT.p, h, (q) => (q.liq > 0 || mol(q.wl) > .004 ? q.pc : null), 20, '#0b6b4b', 1.4, [4, 3]); curve(TT.p, h, (q) => q.p, 20, '#2f6fae'); name('压力', TT.p + 14, { b: 1 }); name('MPa', TT.p + 30, { c: SUB }); name('0～20', TT.p + 46, { c: SUB });
+  box(TT.T, h); lim(Yt(P['co2.tc'].v), `临界 ${P['co2.tc'].v}`); curve(TT.T, h, (q) => (q.liq > 0 && !q.melted ? q.Tf : null), 120, '#0b6b4b', 1.4, [4, 3]); curve(TT.T, h, (q) => q.T, 120, HOT); name('温度', TT.T + 14, { b: 1 }); name('℃', TT.T + 30, { c: SUB }); name('0～120', TT.T + 46, { c: SUB });
+  box(TT.w, 50); lim(Yw(P['lim.ipa'].v / 100), `降压前要低于 ${P['lim.ipa'].v}%`, 0); g.save(); g.beginPath(); g.rect(LX, TT.w, LW, 50); g.clip(); g.strokeStyle = rgba(IPA); g.lineWidth = 2.2; g.beginPath(); let on = false; for (const q of E) { const v = q.liq > 0 && !q.melted ? 1 : q.wl; if (q.si > 6) break; g[on ? 'lineTo' : 'moveTo'](X(q.t), Yw(v) + 1.2); on = true; } g.stroke(); g.restore(); name('片边 IPA', TT.w + 13, { b: 1 }); name('一格', TT.w + 29, { c: SUB }); name('差十倍', TT.w + 43, { c: SUB }); g.strokeStyle = 'rgba(90,104,117,.18)'; for (let i = 1; i < 5; i++) { g.beginPath(); g.moveTo(LX, TT.w + i * 10); g.lineTo(LX + LW, TT.w + i * 10); g.stroke(); }
+  SW.forEach(([n, f], i) => { const y = TT.sw + i * ROW; box(y, 14); name(n, y + 7.5); for (const s of r.steps) if (f(null, s)) { g.fillStyle = '#33475b'; g.fillRect(X(s.t0), y + 2, Math.max(0, X(s.t1) - X(s.t0)) + .4, 10); } });
+  const y = TT.sw + SW.length * ROW; box(y, 14); name('液面', y + 7.5, { b: 1 }); let p0 = null; const st = (q) => (q.pull ? 'bad' : q.liq > 0 && !q.melted ? 'on' : ''); const seg = (k, a, b) => { if (!k) return; const w = Math.max(k === 'bad' ? 3 : 0, X(b) - X(a)); g.fillStyle = k === 'bad' ? RED : rgba(IPA, .75); g.fillRect(X(a), y, w, 14); if (k === 'on' && w > 84) text(g, '在墙顶上面', X(a) + w / 2, y + 7.5, { b: 1, c: '#fff' }); if (k === 'bad') text(g, '✕ 拉墙', X(a) > 330 ? X(a) - 4 : X(a) + w + 4, y + 7.5, { a: X(a) > 330 ? 'right' : 'left', b: 1, c: RED, halo: '#fff' }); };
+  let from = 0; for (const q of r.rec) { const k = st(q); if (p0 !== null && k !== p0) { seg(p0, from, q.t); from = q.t; } p0 = k; } seg(p0, from, r.T);
+  const end = y + 16; const dt = r.T > 220 ? 50 : r.T > 90 ? 20 : 10; for (let k = 0; k <= r.T - dt * .2; k += dt) text(g, `${k}`, X(k), end + 8, { c: SUB }); text(g, '秒', LX - 5, end + 8, { a: 'right', c: SUB });
+  g.strokeStyle = INK; g.lineWidth = 1.6; g.beginPath(); g.moveTo(X(t), 0); g.lineTo(X(t), end); g.stroke();
+}
+
+return { walls, MAP, unmap, map, runMap, vial, chamber, trench, LX, LW, lanes };
+})();
+// dry/main-dry.js
+const {  } = (() => {
+// 干燥页面的界面：把 JSON 里的字和数填进页面，管播放、拖动、滑块
+
+
+
+const SPEC = {"P":{"_说明":"干燥页面唯一的数字来源。v 数值，u 单位，b 依据（资料 / 通识 / 推断 / 估算 / 假设），why 理由，src 指向 要求.json 里 sources 的编号。二氧化碳和混合物的物性在 物性.json。改完跑 node build.mjs。","co2.tc":{"name":"二氧化碳的临界温度","v":31.1,"u":"℃","b":"资料","src":"US8771429B2","why":"比它热，加多大的压都变不成液体"},"co2.pc":{"name":"二氧化碳的临界压力","v":7.38,"u":"MPa","b":"通识","why":"约 73 个大气压"},"water.crit":{"name":"水的临界点","v":"374 ℃、22 MPa","u":"","b":"通识","why":"太热，片子受不了"},"ipa.crit":{"name":"IPA 的临界温度","v":235,"u":"℃","b":"通识","why":"也太热"},"ipa.boil":{"name":"IPA 的沸点","v":82,"u":"℃","b":"资料","src":"US11201050B2","why":"常压下到这个温度就冒泡，盖不住沟"},"ipa.rho":{"name":"IPA 的密度","v":785,"u":"kg/m³","b":"通识","why":"25 ℃"},"ipa.evap":{"name":"IPA 液膜 25 ℃ 时的蒸发速度","v":0.3,"u":"μm/s","b":"假设","why":"和湿洗那一页取同一个数；热了按蒸气压等比例变快"},"ipa.need":{"name":"升压时片上最少要有的 IPA","v":10,"u":"mL","b":"资料","src":"US10096462B2","why":"资料给 10～50 mL，再少就有地方先干"},"cham.v":{"name":"腔里能装流体的体积","v":0.6,"u":"L","b":"估算","why":"直径约 330 mm、上下加起来约 7 mm 的扁缝"},"cham.ua":{"name":"腔壁给流体传热的本事","v":60,"u":"W/℃","b":"估算","why":"上下两面共 0.16 m²，每平方米每度约 400 W，托盘放出来的热也算在里面"},"cham.warm":{"name":"湿片被腔体烤热的快慢","v":12,"u":"s","b":"假设","why":"过这么久，温差缩到约三分之一"},"cham.in":{"name":"片子进腔时的温度","v":25,"u":"℃","b":"假设","why":"室温"},"mix.layer":{"name":"贴着片子那一层占腔体的份额","v":0.2,"u":"","b":"假设","why":"流得慢，IPA 出来要多花时间"},"mix.still":{"name":"只升压、不流通时，那一层换一遍要多久","v":12,"u":"s","b":"假设","why":"气从片子下面进，上面流得慢。取 8～20 秒都试过：IPA 要 8～10 mL 起才够"},"mix.flow":{"name":"流通时，那一层换一遍要多久","v":8,"u":"s","b":"假设","why":"横着吹过片面，换得快"},"mix.melt":{"name":"压力够了以后，液体化开的快慢","v":2,"u":"s","b":"假设","why":"两样能随便混，很快就没有界面"},"lim.p":{"name":"流通时最低压力","v":15,"u":"MPa","b":"资料","src":"US20180138035A1","why":"资料里整段都用 15，不管混了多少 IPA 都不分层"},"lim.over":{"name":"要高出“不分层压力”多少","v":1,"u":"MPa","b":"假设","why":"留给表的误差和压力波动"},"lim.ipa":{"name":"开始降压时剩下的 IPA","v":0.1,"u":"%","b":"假设","why":"按重量算。远低于会结露的量，少留残渣"},"lim.dt":{"name":"比临界温度多留的余量","v":10,"u":"℃","b":"假设","why":"温度计有偏差，片子上也不均匀"},"lim.gentle":{"name":"低于这个压力，进气不许冲正面","v":8,"u":"MPa","b":"推断","src":"US12456632B2","why":"这时片上还是液体，一冲就跑"}},"R":{"_说明":"干燥一片的八步。set 是能拖的六个数（min / max / step 是滑块范围）；steps 的 sec 写成 set 里的名字就跟着滑块走；p 是这一步末尾的压力（MPa，或 set 里的名字）；in 进气口：low 片子下面、side 侧面；flow=1 表示一头进一头出。","set":{"temp":{"name":"腔体温度","v":80,"u":"℃","min":20,"max":110,"step":5,"b":"推断","why":"热一点颗粒少，但不能超过 IPA 的沸点"},"ipa":{"name":"片上带多少 IPA","v":20,"u":"mL","min":5,"max":40,"step":1,"b":"推断","why":"摊在整片上约 {{=film}} 毫米厚"},"wait":{"name":"关门后多等几秒才升压","v":0,"u":"秒","min":0,"max":60,"step":5,"b":"假设","why":"正常不等"},"peak":{"name":"最高压力","v":16,"u":"MPa","min":6,"max":19,"step":0.5,"b":"资料","why":"要高过混合物的不分层压力"},"flow":{"name":"流通时间","v":90,"u":"秒","min":0,"max":180,"step":5,"b":"资料","why":"资料给 45～180 秒"},"down":{"name":"降压时间","v":30,"u":"秒","min":3,"max":60,"step":1,"b":"假设","why":"太快会自己变凉"}},"kgmin":{"name":"流通时二氧化碳的流量","v":1.5,"u":"kg/min","b":"假设","why":"约 10 秒换一遍腔里的流体"},"steps":[{"id":"D10","key":"load","name":"湿片进腔","sec":5,"p":0.1,"b":"假设","do":"托盘带着湿片推进腔里。片上那层 IPA 约 {{=film}} 毫米厚，把沟全盖住。腔体早就热好了。","why":"沟里一直泡着，就没有液面去拉墙。"},{"id":"D20","key":"lock","name":"关门上锁","sec":3,"p":0.1,"b":"假设","do":"门压紧，锁销插到位，两只开关都亮了才算锁好。","why":"等一下门上要顶约 {{=doorTon}} 吨的力。没锁好就进气，门会飞出去。"},{"id":"D30","key":"slow","name":"慢升压","sec":30,"p":8,"in":"low","b":"推断","src":["US12456632B2"],"do":"二氧化碳从片子下面慢慢进。它一边升压，一边往 IPA 里溶。","why":"片上现在还是液体。从正面吹，会把 IPA 吹跑，沟就露出来了。"},{"id":"D40","key":"fast","name":"快升压","sec":20,"p":"peak","in":"side","b":"推断","src":["CN111540694B"],"do":"改从侧面进气，升到 {{set.peak}} MPa。大约在 {{=pcm}} MPa，IPA 和二氧化碳能随便混了，液面自己消失。","why":"液面是“化没”的，没有往沟里退，所以不拉墙。"},{"id":"D50","key":"soak","name":"停一会儿","sec":10,"p":"peak","b":"假设","do":"压力不动，让沟里的 IPA 往外散。","why":"沟很细，里面的 IPA 要自己慢慢走出来。"},{"id":"D60","key":"flow","name":"流通","sec":"flow","p":"peak","in":"side","flow":1,"b":"资料","src":["CN111540694B"],"do":"一头进干净的二氧化碳，一头放出带 IPA 的。压力保持 {{set.peak}} MPa。","why":"IPA 越少，图上的红色区域越小。它缩到让开路，才能往下走。"},{"id":"D70","key":"down","name":"降压","sec":"down","p":0.1,"b":"假设","do":"关进气，从排气口放掉。加热不停。","why":"气体一放就会变凉，像打火机放气那样。凉过 {{co2.tc}} ℃，就会撞上液体变气体那条线。"},{"id":"D80","key":"open","name":"开门取片","sec":5,"p":0.1,"b":"假设","do":"两只压力表都归零，才拔锁销、开门。片子是干的。","why":"只剩一点压力，门上也有很大的力。"}],"cases":[{"key":"ok","name":"照规划做","set":{},"red":[],"say":"全程绕着走。红色区域先缩没了，再降压。"},{"key":"fastdown","name":"降压太快","set":{"down":5},"red":["REQ-105","REQ-113"],"say":"气放得太急，腔壁来不及补热，自己凉到线上，沟里出现液体二氧化碳。"},{"key":"cool","name":"腔体 45 ℃","set":{"temp":45},"red":["REQ-105","REQ-113"],"say":"45 ℃ 比 31.1 ℃ 高，看着够。可是一降压就变凉，还是撞线。"},{"key":"cold","name":"腔体没加热","set":{"temp":25},"red":["REQ-105","REQ-113"],"say":"上去时被压缩挤热，勉强绕了过去。停下来又凉成液体，一降压就穿线。"},{"key":"lowp","name":"压力不够","set":{"peak":9},"red":["REQ-103","REQ-104","REQ-113"],"say":"过了 7.4 MPa，看着已经超临界。但混着 IPA 还不够，液面一直在，最后在沟里收干。"},{"key":"short","name":"流通太短","set":{"flow":0},"red":["REQ-104","REQ-113"],"say":"IPA 还没走就降压，路上又结出液体，像水汽结露。"},{"key":"thin","name":"IPA 带少了","set":{"ipa":6},"red":["REQ-101","REQ-113"],"say":"压力还没到，液体就被带光了，沟先露出来。"},{"key":"late","name":"关门后等太久","set":{"wait":60},"red":["REQ-101","REQ-113"],"say":"热腔里 IPA 干得快。等的这一会儿，片子已经干了。"},{"key":"hot","name":"腔体 110 ℃ 又等 20 秒","set":{"temp":110,"wait":20},"red":["REQ-101","REQ-113","REQ-114"],"say":"超过 82 ℃，IPA 在片上直接沸腾，几秒就光。"}]},"Q":{"_说明":"干燥的要求，编号从 REQ-101 开始，和湿洗分开。live=true 现在就能按八步流程核对（model.js 的 checks）；later 写哪一步、用什么故障来查。b 依据：资料 / 通识 / 推断 / 假设。","groups":{"绕过去":"全程没有液面拉墙","湿片":"进腔到升压这一段","安全":"压力、门、二氧化碳","交接":"和湿洗腔的约定"},"items":[{"id":"REQ-113","g":"绕过去","name":"沟里从头到尾没有液面拉墙","req":"IPA 化开以后，压力和温度不许再走进“会分成两层”的地方；化开之前，IPA 要一直盖过墙顶。","why":"这是整个干燥的目的，下面几条都是为它服务的。","b":"资料","src":["US20180138035A1","US8771429B2"],"live":true},{"id":"REQ-101","g":"湿片","name":"升压前片上还有足够的 IPA","req":"升压开始时，片上 IPA 不少于 {{ipa.need}} mL。","why":"升压那几十秒里，一部分 IPA 会被二氧化碳带走。带光了，沟就先露出来。","b":"资料","src":["US10096462B2"],"live":true},{"id":"REQ-114","g":"湿片","name":"湿片不许沸腾","req":"升压之前，片子不超过 {{ipa.boil}} ℃。","why":"常压下 IPA 到这个温度就冒泡，几秒就干。所以腔体要么低于它，要么进腔后马上升压。","b":"资料","src":["US11201050B2"],"live":true},{"id":"REQ-102","g":"湿片","name":"先从下面慢慢进气","req":"到 {{lim.gentle}} MPa 之前，进气不许冲片子正面。","why":"片上还是液体，一冲就跑。","b":"推断","src":["US12456632B2"],"live":true},{"id":"REQ-103","g":"绕过去","name":"流通时压力够高","req":"流通全程不低于 {{lim.p}} MPa，并且比“混着 IPA 也不分层”的压力高 {{lim.over}} MPa 以上。","why":"只过二氧化碳自己的 {{co2.pc}} MPa 还不够。混了 IPA，要到 {{=pcm}} MPa 左右才不分层。","b":"资料","src":["US20180138035A1","lim2007"],"live":true},{"id":"REQ-104","g":"绕过去","name":"IPA 带干净了才许降压","req":"片子旁边的 IPA 低于 {{lim.ipa}}%，才许开始降压。","why":"剩得多，降压路上会重新结出液体。剩得少，也会留下残渣。","b":"假设","src":[],"live":true},{"id":"REQ-105","g":"绕过去","name":"降压时不许变凉过头","req":"压力降到 {{co2.pc}} MPa 之前，腔里不低于 {{co2.tc}} ℃ 加 {{lim.dt}} ℃。","why":"气体放出去会自己变凉。凉过临界温度再往下降压，就会撞上液体变气体那条线。","b":"推断","src":["US8771429B2"],"live":true},{"id":"REQ-106","g":"安全","name":"锁好才许进气","req":"锁销的两只开关都确认，才许开进气阀。","why":"最高压力时，门上顶着约 {{=doorTon}} 吨。","b":"推断","src":[],"later":"干 2：锁销卡住、开关骗人"},{"id":"REQ-107","g":"安全","name":"没压力才许开锁","req":"两只压力表都归零，才许开锁。","why":"只信一只表，它坏了停在零的时候，就会带压开门。","b":"推断","src":[],"later":"干 2：一只表坏了停在 0"},{"id":"REQ-108","g":"安全","name":"超压自己放","req":"任何时候不超过设计压力，超了由泄压阀自己放，不经过程序。","why":"程序会死机，弹簧不会。","b":"通识","src":[],"later":"干 2：背压阀卡死"},{"id":"REQ-109","g":"安全","name":"断电时慢慢放空","req":"断电时进气关、排气开小口，锁不开。","why":"放得太急会变凉撞线，门打开会伤人。","b":"推断","src":[],"later":"干 2：每一步断一次电"},{"id":"REQ-110","g":"安全","name":"漏了二氧化碳要停供","req":"房间里二氧化碳浓度高了，就停供、报警、加大抽风。","why":"它没有颜色也没有味道，多了会让人缺氧。腔里一次就有约 {{=co2g}} 克。","b":"通识","src":[],"later":"干 2：密封圈漏"},{"id":"REQ-111","g":"交接","name":"干燥腔准备好，湿洗才许换 IPA","req":"没收到“准备好了”，片子停在水洗，不往下走。","why":"水可以一直冲着等，摊好的 IPA 等不起。","b":"推断","src":[],"later":"干 3：干燥腔报警、上一片没取走"},{"id":"REQ-112","g":"交接","name":"干片和湿片分开拿","req":"取干片和送湿片不用同一只手。","why":"手上沾一滴 IPA，干片就白干了。","b":"推断","src":[],"later":"干 3：机械手排错"}],"sources":{"US8771429B2":{"t":"专利 US8771429B2","u":"https://patents.google.com/patent/US8771429B2/en","note":"临界温度和压力；温度越高颗粒越少"},"US20180138035A1":{"t":"专利 US20180138035A1","u":"https://patents.google.com/patent/US20180138035A1/en","note":"混合物的临界压力随比例变，压力要高过那条曲线的最高点；例子用 15 MPa，供气 16～20 MPa"},"CN111540694B":{"t":"专利 CN111540694B","u":"https://patents.google.com/patent/CN111540694B/en","note":"升压 40～70 秒、流通 45～180 秒、16 MPa"},"US12456632B2":{"t":"专利 US12456632B2","u":"https://patents.google.com/patent/US12456632B2/en","note":"先从片子下面慢进气，再改从侧面"},"US10096462B2":{"t":"专利 US10096462B2","u":"https://patents.google.com/patent/US10096462B2/en","note":"片上 IPA 要 10～50 mL 才能一直湿着"},"US11201050B2":{"t":"专利 US11201050B2","u":"https://patents.google.com/patent/US11201050B2/en","note":"IPA 约 82 ℃ 沸腾，建议腔体低于 80 ℃"},"US11587803B2":{"t":"专利 US11587803B2","u":"https://patents.google.com/patent/US11587803B2/en","note":"扁腔、侧面开口、托盘带着门"},"lim2007":{"t":"二氧化碳 + IPA 的实验数据","u":"https://trc.nist.gov/ThermoML/10.1021/je700360n.html","note":"Lim、Jung、Yoo，2007 年，50～80 ℃ 时两层各有多少 IPA。红色区域用它校准"},"upb":{"t":"临界压力数据汇总（论文）","u":"https://scientificbulletin.upb.ro/static/pdfs/rez9cd_270979.pdf","note":"二氧化碳 + IPA 历年实测的临界压力，表 1"},"coolprop":{"t":"CoolProp 开源物性库","u":"http://www.coolprop.org/fluid_properties/fluids/CarbonDioxide.html","note":"二氧化碳的密度、焓和那条分界线"}}},"TB":{"_说明":"由 ../物性.py 生成，不要手改。T ℃，P MPa；rho 密度 kg/m³，h 焓 kJ/kg，cp kJ/(kg·K)，tb 压力变化带来的冷热 kJ/(kg·MPa)；ys 二氧化碳里最多溶多少 IPA（摩尔分数；压力高过 crit 时随便混，那些格子不用）；sat 纯二氧化碳的分界线 [℃, MPa, 液密度, 气密度]；crit 混着 IPA 时，压力要高过多少才一定不分层 [℃, MPa]","check":{"k":0.06,"l":-0.06,"n":28,"dx":0.0405,"dy":0.0042,"exp":[[323.15,0.0585,1060,0.9709],[323.15,0.0884,1570,0.9822],[323.15,0.227,3790,0.9876],[323.15,0.343,5440,0.9873],[323.15,0.5167,7320,0.9859],[323.15,0.6845,8340,0.984],[323.15,0.8631,8970,0.9754],[323.15,0.9014,9080,0.972],[333.15,0.1026,2010,0.9719],[333.15,0.237,4370,0.9818],[333.15,0.3538,6160,0.9826],[333.15,0.4168,6950,0.9805],[333.15,0.5297,8050,0.9794],[333.15,0.595,8560,0.9724],[333.15,0.6647,8910,0.9691],[343.15,0.0807,1990,0.9574],[343.15,0.1864,4180,0.9702],[343.15,0.3584,6800,0.9693],[343.15,0.4933,8210,0.9652],[343.15,0.6364,9180,0.9574],[343.15,0.7209,9680,0.9516],[343.15,0.7702,9970,0.9451],[353.15,0.2226,5130,0.9589],[353.15,0.3219,6910,0.9571],[353.15,0.3949,7950,0.9544],[353.15,0.5155,9330,0.9464],[353.15,0.6124,10090,0.9349],[353.15,0.7358,10770,0.9167]]},"T":[-20,-15,-10,-5,0,5,10,15,20,25,30,35,40,45,50,55,60,65,70,75,80,85,90,95,100,105,110,115,120],"P":[0.1,0.4,0.8,1.2,1.6,2,2.4,2.8,3.2,3.6,4,4.4,4.8,5.2,5.6,6,6.4,6.8,7.2,7.6,8,8.4,8.8,9.2,9.6,10,10.4,10.8,11.2,11.6,12,12.4,12.8,13.2,13.6,14,14.4,14.8,15.2,15.6,16,16.4,16.8,17.2,17.6,18,18.4,18.8,19.2,19.6,20],"sat":[[-50,0.6823,1155,18],[-40,1.0045,1116,26],[-30,1.4278,1076,37],[-20,1.9696,1032,52],[-10,2.6487,983,71],[0,3.4851,927,98],[5,3.9695,896,115],[10,4.5022,861,135],[15,5.0871,821,161],[20,5.7291,773,194],[23,6.144,738,221],[26,6.5837,694,256],[28,6.8918,655,289],[29,7.0509,629,312],[30,7.2137,593,345],[30.5,7.2967,565,372],[30.9,7.364,521,416],[30.98,7.3773,468,468]],"crit":[[-50,0.6823],[-40,1.0045],[-30,1.4278],[-20,1.9696],[-10,2.6487],[0,3.4851],[5,3.9695],[10,4.5022],[15,5.0871],[20,5.7291],[23,6.144],[26,6.5837],[28,6.8918],[29,7.0509],[30,7.2137],[30.5,7.2967],[30.9,7.364],[30.98,7.3773],[35,7.45],[40,8.05],[50,9.1],[60,10.15],[70,11.2],[80,12.2],[90,13],[100,13.7],[110,14.15],[120,14.4]],"rho":[[2.1,8.7,18,28.3,39.7,1031.8,1033.6,1035.4,1037.2,1039,1040.7,1042.4,1044,1045.7,1047.3,1048.9,1050.4,1052,1053.5,1055,1056.5,1058,1059.5,1060.9,1062.3,1063.7,1065.1,1066.5,1067.8,1069.2,1070.5,1071.8,1073.1,1074.4,1075.7,1076.9,1078.2,1079.4,1080.6,1081.9,1083.1,1084.2,1085.4,1086.6,1087.7,1088.9,1090,1091.2,1092.3,1093.4,1094.5],[2.1,8.5,17.6,27.5,38.4,50.6,1008.6,1010.7,1012.7,1014.8,1016.8,1018.7,1020.6,1022.5,1024.3,1026.2,1028,1029.7,1031.4,1033.2,1034.8,1036.5,1038.1,1039.7,1041.3,1042.9,1044.4,1046,1047.5,1049,1050.4,1051.9,1053.3,1054.7,1056.1,1057.5,1058.9,1060.3,1061.6,1062.9,1064.2,1065.5,1066.8,1068.1,1069.4,1070.6,1071.9,1073.1,1074.3,1075.5,1076.7],[2,8.3,17.2,26.7,37.2,48.8,61.9,983.9,986.3,988.7,991.1,993.4,995.6,997.8,1000,1002.1,1004.1,1006.2,1008.1,1010.1,1012,1013.9,1015.7,1017.6,1019.4,1021.1,1022.9,1024.6,1026.3,1027.9,1029.6,1031.2,1032.8,1034.4,1035.9,1037.4,1039,1040.5,1041.9,1043.4,1044.9,1046.3,1047.7,1049.1,1050.5,1051.8,1053.2,1054.5,1055.9,1057.2,1058.5],[2,8.1,16.8,26.1,36.1,47.1,59.4,73.4,957.4,960.3,963.2,965.9,968.6,971.2,973.8,976.2,978.7,981,983.3,985.6,987.8,990,992.1,994.2,996.2,998.2,1000.2,1002.2,1004.1,1005.9,1007.8,1009.6,1011.4,1013.2,1014.9,1016.6,1018.3,1019.9,1021.6,1023.2,1024.8,1026.4,1027.9,1029.5,1031,1032.5,1034,1035.5,1036.9,1038.3,1039.8],[2,8,16.4,25.4,35.1,45.6,57.2,70.1,85.1,928.5,932.1,935.6,938.9,942.1,945.2,948.2,951.1,953.9,956.7,959.3,961.9,964.5,967,969.4,971.7,974.1,976.3,978.5,980.7,982.8,984.9,987,989,991,992.9,994.9,996.8,998.6,1000.4,1002.2,1004,1005.8,1007.5,1009.2,1010.9,1012.5,1014.2,1015.8,1017.4,1018.9,1020.5],[1.9,7.8,16.1,24.8,34.2,44.2,55.2,67.3,81,96.8,896.4,901,905.3,909.5,913.4,917.2,920.8,924.2,927.6,930.8,933.9,937,939.9,942.8,945.5,948.3,950.9,953.5,956,958.4,960.8,963.2,965.5,967.7,970,972.1,974.3,976.3,978.4,980.4,982.4,984.4,986.3,988.2,990,991.9,993.7,995.5,997.2,999,1000.7],[1.9,7.7,15.7,24.2,33.3,43,53.5,64.9,77.5,91.8,108.4,128.9,865.7,871.4,876.8,881.8,886.5,891,895.2,899.3,903.1,906.9,910.4,913.9,917.2,920.5,923.6,926.6,929.6,932.4,935.2,938,940.6,943.2,945.7,948.2,950.6,953,955.3,957.6,959.9,962,964.2,966.3,968.4,970.4,972.5,974.4,976.4,978.3,980.2],[1.8,7.5,15.4,23.7,32.5,41.8,51.9,62.7,74.5,87.6,102.4,119.7,140.9,823.7,832,839.4,846.1,852.3,858,863.4,868.4,873.2,877.7,882,886.1,890.1,893.9,897.6,901.1,904.5,907.8,911,914.1,917.1,920.1,922.9,925.7,928.4,931.1,933.7,936.2,938.7,941.1,943.5,945.9,948.2,950.4,952.6,954.8,956.9,959],[1.8,7.4,15.1,23.2,31.7,40.8,50.4,60.7,71.8,84,97.5,112.7,130.5,152.1,181.4,782.6,794.2,804.1,812.8,820.6,827.7,834.2,840.3,846,851.3,856.3,861.1,865.6,870,874.1,878.1,881.9,885.6,889.2,892.7,896,899.3,902.4,905.5,908.5,911.4,914.2,917,919.7,922.3,924.9,927.4,929.9,932.3,934.7,937],[1.8,7.2,14.8,22.7,31,39.8,49,58.9,69.5,80.9,93.3,107.1,122.7,140.6,162.3,190.6,236.5,733.6,751.2,765.1,776.6,786.7,795.5,803.6,810.9,817.6,823.9,829.8,835.3,840.5,845.5,850.2,854.7,859,863.1,867.1,871,874.7,878.3,881.7,885.1,888.4,891.5,894.6,897.6,900.6,903.4,906.2,909,911.6,914.2],[1.8,7.1,14.5,22.3,30.3,38.8,47.8,57.3,67.3,78.1,89.8,102.4,116.4,132.1,150.1,171.4,198.3,236.7,331.9,671.9,701.7,721.9,737.6,750.5,761.7,771.5,780.3,788.3,795.7,802.6,808.9,814.9,820.5,825.9,831,835.8,840.4,844.8,849.1,853.2,857.1,860.9,864.6,868.2,871.6,875,878.3,881.4,884.5,887.6,890.5],[1.7,7,14.3,21.8,29.7,38,46.6,55.7,65.4,75.6,86.6,98.4,111.2,125.3,141,158.8,179.6,204.9,237.9,288.4,419.1,595.7,646.1,675.3,696.2,712.8,726.6,738.5,749.1,758.5,767.1,775,782.2,789,795.4,801.4,807.1,812.5,817.6,822.5,827.2,831.7,836,840.1,844.2,848,851.8,855.4,859,862.4,865.7],[1.7,6.9,14,21.4,29.1,37.1,45.5,54.3,63.6,73.4,83.8,94.8,106.7,119.6,133.7,149.3,166.7,186.8,210.4,239.5,277.9,334.7,429.1,532,592,628.6,654.7,674.9,691.4,705.5,717.8,728.7,738.5,747.4,755.6,763.3,770.4,777,783.3,789.3,794.9,800.3,805.4,810.3,815,819.5,823.9,828,832.1,836,839.8],[1.7,6.8,13.8,21,28.5,36.3,44.5,53,61.9,71.3,81.2,91.7,102.8,114.8,127.6,141.6,156.9,173.9,193.1,215.1,241,272.7,312.9,365.7,432,498.3,550.2,588,616.5,639.1,657.7,673.6,687.4,699.6,710.5,720.5,729.6,738,745.8,753.1,760,766.5,772.6,778.4,783.9,789.2,794.3,799.2,803.8,808.3,812.7],[1.6,6.7,13.5,20.6,28,35.6,43.5,51.8,60.4,69.4,78.9,88.8,99.3,110.5,122.4,135.2,149,164,180.4,198.7,219.2,242.6,269.7,301.7,339.8,384.3,433.3,480.9,522.5,556.8,584.7,607.8,627.4,644.3,659,672.2,684,694.7,704.6,713.7,722.1,730,737.3,744.3,750.9,757.1,763.1,768.7,774.1,779.3,784.3],[1.6,6.5,13.3,20.3,27.4,34.9,42.6,50.6,58.9,67.6,76.7,86.2,96.2,106.7,117.9,129.7,142.3,155.9,170.5,186.3,203.6,222.7,244,267.8,294.7,325.1,359,395.9,433.9,470.8,504.5,534.1,559.8,582,601.4,618.5,633.6,647.2,659.5,670.8,681.1,690.7,699.6,707.9,715.7,723.1,730,736.6,742.9,748.9,754.6],[1.6,6.4,13.1,19.9,26.9,34.2,41.7,49.5,57.6,66,74.7,83.8,93.4,103.4,113.8,124.9,136.6,149,162.3,176.4,191.6,208.1,225.9,245.3,266.6,290,315.5,343.2,372.8,403.5,434.4,464.3,492.3,517.8,540.8,561.4,579.8,596.4,611.4,625,637.5,649,659.6,669.4,678.6,687.2,695.4,703,710.3,717.1,723.7],[1.6,6.3,12.9,19.6,26.5,33.6,40.9,48.5,56.3,64.5,72.9,81.6,90.8,100.3,110.2,120.6,131.6,143.1,155.3,168.2,181.8,196.4,212,228.7,246.6,265.8,286.5,308.7,332.3,357.2,382.9,409,434.8,459.8,483.6,505.7,526.2,545,562.1,577.9,592.4,605.7,618,629.5,640.1,650.1,659.4,668.2,676.4,684.3,691.7],[1.5,6.2,12.7,19.2,26,33,40.1,47.5,55.1,63,71.2,79.6,88.4,97.5,106.9,116.8,127.1,137.9,149.2,161.1,173.6,186.8,200.8,215.5,231.2,247.8,265.4,284,303.7,324.3,345.8,368,390.5,413,435.1,456.6,477.2,496.6,514.8,531.9,547.8,562.5,576.3,589.1,601,612.2,622.7,632.6,641.9,650.7,659.1],[1.5,6.2,12.5,18.9,25.6,32.4,39.4,46.6,54,61.7,69.5,77.7,86.1,94.9,103.9,113.3,123.1,133.3,143.9,155,166.5,178.7,191.4,204.7,218.7,233.4,248.9,265.1,282.1,299.8,318.2,337.3,356.8,376.5,396.4,416.1,435.4,454.2,472.3,489.5,505.9,521.4,536,549.7,562.7,574.9,586.3,597.2,607.4,617.1,626.2],[1.5,6.1,12.3,18.6,25.1,31.8,38.7,45.7,52.9,60.4,68,75.9,84.1,92.5,101.2,110.1,119.5,129.1,139.1,149.5,160.3,171.6,183.3,195.6,208.3,221.6,235.5,249.9,265,280.6,296.7,313.4,330.5,348,365.6,383.4,401.1,418.5,435.7,452.3,468.4,483.9,498.7,512.9,526.3,539.1,551.2,562.7,573.6,584,593.9],[1.5,6,12.1,18.3,24.7,31.3,38,44.9,51.9,59.2,66.6,74.3,82.1,90.2,98.6,107.2,116.1,125.3,134.8,144.6,154.8,165.4,176.3,187.6,199.4,211.6,224.2,237.3,250.9,264.9,279.4,294.3,309.5,325.1,340.9,356.9,372.9,389,404.9,420.5,435.9,450.9,465.4,479.4,492.9,505.8,518.2,530.1,541.5,552.3,562.7],[1.5,5.9,11.9,18.1,24.3,30.8,37.3,44.1,50.9,58,65.2,72.7,80.3,88.2,96.2,104.5,113,121.8,130.9,140.2,149.9,159.8,170.1,180.7,191.6,202.9,214.6,226.6,239,251.8,264.9,278.4,292.2,306.3,320.6,335.1,349.7,364.4,379,393.6,408,422.2,436.1,449.7,462.9,475.7,488,500,511.5,522.5,533.2],[1.4,5.8,11.7,17.8,24,30.3,36.7,43.3,50,56.9,64,71.2,78.6,86.2,94,102,110.2,118.6,127.3,136.2,145.4,154.8,164.5,174.5,184.8,195.3,206.2,217.4,228.8,240.6,252.7,265,277.7,290.5,303.6,316.8,330.2,343.7,357.2,370.7,384.2,397.5,410.7,423.6,436.3,448.7,460.8,472.6,484,495,505.7],[1.4,5.7,11.6,17.5,23.6,29.8,36.1,42.5,49.1,55.9,62.7,69.8,77,84.4,91.9,99.6,107.6,115.7,124,132.5,141.3,150.3,159.5,168.9,178.6,188.6,198.8,209.2,219.9,230.9,242.1,253.5,265.2,277,289.1,301.3,313.6,326.1,338.6,351.2,363.7,376.2,388.6,400.8,412.9,424.8,436.5,447.9,459.1,469.9,480.5],[1.4,5.6,11.4,17.3,23.2,29.3,35.5,41.8,48.3,54.9,61.6,68.5,75.5,82.6,89.9,97.4,105.1,112.9,120.9,129.1,137.5,146.1,154.9,163.9,173.1,182.5,192.1,202,212,222.3,232.8,243.4,254.3,265.3,276.5,287.9,299.3,310.9,322.6,334.3,346,357.7,369.3,380.9,392.3,403.7,414.9,425.9,436.7,447.2,457.6],[1.4,5.6,11.2,17,22.9,28.9,35,41.2,47.5,53.9,60.5,67.2,74,81,88.1,95.3,102.8,110.3,118.1,125.9,134,142.2,150.7,159.2,168,177,186.1,195.4,204.9,214.6,224.5,234.5,244.7,255,265.5,276.1,286.8,297.7,308.6,319.5,330.5,341.5,352.4,363.4,374.2,385,395.7,406.2,416.6,426.8,436.8],[1.4,5.5,11.1,16.8,22.6,28.4,34.4,40.5,46.7,53,59.4,66,72.6,79.4,86.3,93.4,100.6,107.9,115.4,123,130.8,138.7,146.8,155,163.4,171.9,180.6,189.5,198.5,207.7,217,226.5,236.1,245.9,255.7,265.7,275.8,286,296.2,306.5,316.8,327.2,337.5,347.9,358.1,368.4,378.5,388.6,398.6,408.4,418.1],[1.3,5.4,10.9,16.5,22.2,28,33.9,39.9,45.9,52.1,58.4,64.8,71.3,77.9,84.7,91.5,98.5,105.6,112.9,120.2,127.7,135.4,143.2,151.1,159.1,167.3,175.6,184.1,192.7,201.4,210.3,219.3,228.4,237.6,247,256.4,265.9,275.5,285.2,294.9,304.7,314.5,324.3,334.1,343.8,353.6,363.2,372.8,382.4,391.8,401.2]],"h":[[468.5,464.4,458.4,451.9,444.6,154.4,154.4,154.3,154.2,154.2,154.1,154.1,154,154,154,153.9,153.9,153.9,153.9,153.9,153.9,153.9,153.9,153.9,153.9,153.9,153.9,153.9,153.9,153.9,154,154,154,154.1,154.1,154.1,154.2,154.2,154.3,154.3,154.3,154.4,154.5,154.5,154.6,154.6,154.7,154.7,154.8,154.9,154.9],[472.6,468.6,463,456.9,450.1,442.5,165.3,165.2,165.1,164.9,164.8,164.7,164.7,164.6,164.5,164.4,164.4,164.3,164.2,164.2,164.2,164.1,164.1,164,164,164,164,164,164,163.9,163.9,163.9,163.9,163.9,164,164,164,164,164,164.1,164.1,164.1,164.1,164.2,164.2,164.2,164.3,164.3,164.4,164.4,164.5],[476.7,472.9,467.5,461.8,455.5,448.6,440.7,176.4,176.2,176.1,175.9,175.7,175.6,175.4,175.3,175.2,175,174.9,174.8,174.7,174.6,174.6,174.5,174.4,174.3,174.3,174.2,174.2,174.1,174.1,174.1,174,174,174,173.9,173.9,173.9,173.9,173.9,173.9,173.9,173.9,173.9,173.9,173.9,174,174,174,174,174,174.1],[480.8,477.1,472.1,466.6,460.8,454.4,447.3,439.1,187.9,187.6,187.4,187.1,186.9,186.7,186.4,186.2,186,185.9,185.7,185.5,185.4,185.3,185.1,185,184.9,184.8,184.7,184.6,184.5,184.4,184.3,184.3,184.2,184.1,184.1,184,184,183.9,183.9,183.9,183.8,183.8,183.8,183.8,183.8,183.8,183.8,183.8,183.8,183.8,183.8],[484.9,481.4,476.6,471.4,465.9,460,453.5,446.2,437.9,199.9,199.5,199.1,198.7,198.4,198,197.7,197.5,197.2,196.9,196.7,196.5,196.3,196.1,195.9,195.7,195.5,195.4,195.2,195.1,194.9,194.8,194.7,194.6,194.5,194.4,194.3,194.2,194.1,194.1,194,193.9,193.9,193.8,193.8,193.7,193.7,193.6,193.6,193.6,193.6,193.5],[489,485.7,481.1,476.2,471,465.5,459.5,452.9,445.5,437,212.5,211.8,211.3,210.8,210.3,209.8,209.4,209,208.7,208.3,208,207.7,207.4,207.1,206.8,206.6,206.4,206.1,205.9,205.7,205.5,205.4,205.2,205,204.9,204.8,204.6,204.5,204.4,204.3,204.2,204.1,204,203.9,203.8,203.7,203.7,203.6,203.5,203.5,203.4],[493.2,490,485.6,481,476.1,470.8,465.3,459.2,452.6,445.1,436.6,426.1,225.1,224.2,223.5,222.8,222.2,221.6,221,220.5,220,219.6,219.2,218.8,218.4,218.1,217.7,217.4,217.1,216.8,216.6,216.3,216.1,215.9,215.6,215.4,215.3,215.1,214.9,214.7,214.6,214.4,214.3,214.2,214,213.9,213.8,213.7,213.6,213.5,213.4],[497.4,494.3,490.1,485.7,481,476.1,470.9,465.3,459.2,452.6,445.2,436.6,426.2,239.6,238.3,237.1,236.1,235.2,234.3,233.6,232.9,232.2,231.6,231.1,230.5,230,229.6,229.1,228.7,228.3,228,227.6,227.3,227,226.7,226.4,226.1,225.9,225.7,225.4,225.2,225,224.8,224.6,224.5,224.3,224.1,224,223.8,223.7,223.6],[501.6,498.7,494.6,490.4,486,481.3,476.4,471.2,465.6,459.6,453,445.6,437.2,427,413.6,254.3,252.3,250.7,249.3,248,246.9,245.9,245,244.2,243.4,242.7,242,241.4,240.9,240.3,239.8,239.3,238.9,238.5,238.1,237.7,237.3,237,236.7,236.4,236.1,235.8,235.6,235.3,235.1,234.8,234.6,234.4,234.2,234,233.9],[505.9,503,499.1,495.1,490.9,486.5,481.8,477,471.8,466.2,460.3,453.7,446.5,438.3,428.6,416.2,397,270.6,267.5,265,263.1,261.4,259.9,258.6,257.4,256.4,255.4,254.5,253.7,253,252.3,251.6,251,250.4,249.9,249.4,248.9,248.5,248,247.6,247.3,246.9,246.6,246.2,245.9,245.6,245.3,245.1,244.8,244.6,244.3],[510.1,507.4,503.7,499.8,495.8,491.6,487.2,482.6,477.7,472.6,467.1,461.3,454.9,447.8,439.9,430.7,419.5,404.1,369.5,289.6,284,280.3,277.5,275.2,273.3,271.6,270.1,268.8,267.6,266.6,265.6,264.7,263.8,263,262.3,261.6,261,260.4,259.8,259.3,258.8,258.3,257.9,257.4,257,256.7,256.3,255.9,255.6,255.3,255],[514.4,511.8,508.2,504.5,500.6,496.6,492.5,488.1,483.6,478.8,473.7,468.4,462.6,456.4,449.6,442,433.4,423.2,410.5,392.2,352.3,312.1,302.1,296.5,292.6,289.5,287,284.9,283.1,281.4,280,278.7,277.5,276.4,275.4,274.5,273.6,272.8,272.1,271.4,270.8,270.1,269.6,269,268.5,268,267.5,267.1,266.7,266.3,265.9],[518.7,516.2,512.7,509.2,505.5,501.7,497.7,493.6,489.3,484.8,480.1,475.1,469.9,464.3,458.3,451.7,444.5,436.5,427.4,416.5,402.9,384.4,357.7,333.2,320.5,313,307.9,304,300.9,298.3,296.1,294.1,292.4,290.9,289.5,288.2,287.1,286,285,284.1,283.2,282.4,281.7,281,280.3,279.7,279.1,278.5,278,277.5,277],[523.1,520.6,517.3,513.8,510.3,506.7,502.9,499,494.9,490.7,486.3,481.7,476.8,471.7,466.3,460.5,454.2,447.5,440,431.8,422.3,411.4,398.2,382.3,364.4,348.3,336.6,328.6,322.7,318.2,314.6,311.6,309,306.7,304.7,303,301.4,299.9,298.6,297.4,296.3,295.3,294.3,293.4,292.6,291.8,291,290.3,289.7,289,288.4],[527.4,525.1,521.8,518.5,515.1,511.6,508,504.3,500.4,496.5,492.3,488,483.5,478.8,473.8,468.6,463,457.1,450.8,443.9,436.4,428.1,418.9,408.5,396.8,384.1,371.1,359.4,349.9,342.3,336.4,331.6,327.7,324.4,321.6,319.1,316.9,314.9,313.1,311.5,310.1,308.7,307.5,306.3,305.3,304.3,303.3,302.5,301.6,300.9,300.1],[531.8,529.5,526.4,523.2,520,516.6,513.1,509.6,505.9,502.1,498.2,494.2,489.9,485.6,481,476.2,471.2,465.9,460.3,454.3,448,441.1,433.8,425.8,417.2,407.8,397.9,387.8,377.9,368.8,361,354.3,348.7,344,340,336.6,333.6,331,328.6,326.5,324.6,322.9,321.3,319.9,318.5,317.3,316.1,315,314,313,312.2],[536.2,534,531,527.9,524.8,521.5,518.2,514.8,511.3,507.7,504,500.2,496.2,492.1,487.9,483.4,478.8,474,469,463.7,458.1,452.2,446,439.4,432.4,425,417.2,409.1,400.8,392.5,384.6,377.3,370.7,364.9,359.8,355.4,351.5,348.1,345.1,342.4,340,337.8,335.8,334,332.3,330.7,329.3,328,326.7,325.6,324.5],[540.6,538.5,535.6,532.6,529.6,526.5,523.3,520,516.7,513.3,509.7,506.1,502.4,498.5,494.5,490.4,486.2,481.7,477.1,472.3,467.4,462.2,456.7,451,445.1,438.8,432.3,425.6,418.7,411.6,404.6,397.8,391.3,385.1,379.5,374.5,369.9,365.8,362.1,358.9,355.9,353.2,350.8,348.6,346.5,344.7,342.9,341.3,339.8,338.5,337.2],[545.1,543,540.2,537.3,534.4,531.4,528.4,525.2,522,518.7,515.4,511.9,508.4,504.8,501,497.2,493.2,489.1,484.8,480.5,475.9,471.2,466.4,461.3,456.1,450.7,445,439.3,433.3,427.3,421.2,415.1,409.1,403.3,397.8,392.6,387.8,383.3,379.2,375.5,372,368.9,366.1,363.5,361.1,358.9,356.8,355,353.2,351.6,350.1],[549.6,547.6,544.8,542.1,539.2,536.3,533.4,530.4,527.3,524.2,521,517.7,514.3,510.9,507.3,503.7,500,496.2,492.2,488.2,484,479.7,475.3,470.7,466,461.2,456.2,451.1,445.9,440.6,435.3,429.9,424.5,419.2,414.1,409.1,404.3,399.8,395.5,391.6,387.9,384.5,381.3,378.4,375.7,373.2,370.9,368.7,366.7,364.9,363.1],[554.1,552.1,549.5,546.8,544.1,541.3,538.4,535.5,532.6,529.6,526.5,523.4,520.2,516.9,513.5,510.1,506.6,503,499.3,495.6,491.7,487.7,483.7,479.5,475.2,470.8,466.4,461.8,457.2,452.4,447.6,442.8,438,433.2,428.4,423.8,419.3,414.9,410.7,406.7,403,399.4,396.1,393,390.1,387.4,384.8,382.5,380.2,378.2,376.2],[558.6,556.7,554.1,551.5,548.9,546.2,543.5,540.7,537.8,534.9,532,529,525.9,522.8,519.6,516.4,513.1,509.7,506.2,502.7,499.1,495.4,491.6,487.8,483.8,479.8,475.8,471.6,467.4,463.1,458.8,454.4,450,445.7,441.3,437,432.8,428.7,424.7,420.8,417.1,413.6,410.2,407,404,401.1,398.5,395.9,393.5,391.3,389.2],[563.1,561.3,558.8,556.3,553.7,551.1,548.5,545.8,543.1,540.3,537.4,534.6,531.6,528.7,525.6,522.5,519.4,516.2,512.9,509.6,506.2,502.8,499.2,495.7,492,488.3,484.5,480.7,476.9,472.9,469,465,461,457,453,449,445.1,441.3,437.5,433.8,430.2,426.8,423.5,420.3,417.2,414.3,411.6,409,406.5,404.1,401.9],[567.7,565.9,563.5,561,558.6,556,553.5,550.9,548.3,545.6,542.9,540.1,537.3,534.5,531.6,528.6,525.6,522.6,519.5,516.3,513.1,509.9,506.6,503.2,499.8,496.4,492.9,489.3,485.8,482.1,478.5,474.8,471.1,467.5,463.8,460.1,456.5,452.9,449.3,445.8,442.4,439.1,435.9,432.8,429.8,426.9,424.1,421.5,419,416.6,414.3],[572.3,570.5,568.2,565.8,563.4,561,558.5,556,553.5,550.9,548.3,545.6,542.9,540.2,537.4,534.6,531.7,528.8,525.9,522.9,519.9,516.8,513.7,510.6,507.4,504.1,500.9,497.6,494.2,490.9,487.5,484.1,480.6,477.2,473.8,470.4,467,463.6,460.3,457,453.8,450.6,447.6,444.6,441.6,438.8,436.1,433.5,430.9,428.5,426.2],[576.9,575.2,572.9,570.6,568.3,565.9,563.5,561.1,558.6,556.1,553.6,551.1,548.5,545.9,543.2,540.5,537.8,535,532.2,529.4,526.5,523.6,520.7,517.7,514.7,511.6,508.5,505.4,502.3,499.2,496,492.8,489.6,486.4,483.2,480,476.9,473.7,470.6,467.5,464.5,461.5,458.5,455.6,452.8,450.1,447.5,444.9,442.4,440,437.7],[581.5,579.9,577.7,575.4,573.1,570.9,568.5,566.2,563.8,561.4,559,556.5,554,551.5,548.9,546.4,543.8,541.1,538.4,535.7,533,530.2,527.4,524.6,521.8,518.9,516,513.1,510.1,507.2,504.2,501.2,498.2,495.2,492.2,489.2,486.2,483.3,480.3,477.4,474.5,471.7,468.9,466.1,463.5,460.8,458.3,455.8,453.3,451,448.7],[586.2,584.6,582.4,580.2,578,575.8,573.6,571.3,569,566.7,564.3,561.9,559.5,557.1,554.6,552.2,549.7,547.1,544.6,542,539.4,536.7,534.1,531.4,528.7,526,523.2,520.4,517.7,514.9,512.1,509.2,506.4,503.6,500.8,498,495.1,492.3,489.6,486.8,484.1,481.4,478.7,476.1,473.5,471,468.5,466.1,463.8,461.5,459.2],[590.8,589.3,587.2,585.1,582.9,580.8,578.6,576.4,574.1,571.9,569.6,567.3,565,562.7,560.3,557.9,555.5,553.1,550.6,548.1,545.7,543.1,540.6,538,535.5,532.9,530.3,527.6,525,522.3,519.7,517,514.3,511.7,509,506.3,503.7,501,498.4,495.8,493.2,490.7,488.1,485.6,483.2,480.8,478.4,476,473.8,471.5,469.4]],"cp":[[0.808,0.85,0.917,1.005,1.125,2.164,2.154,2.144,2.134,2.124,2.115,2.106,2.098,2.089,2.081,2.074,2.066,2.059,2.052,2.045,2.038,2.032,2.026,2.02,2.014,2.008,2.002,1.997,1.992,1.986,1.981,1.976,1.971,1.967,1.962,1.958,1.953,1.949,1.945,1.941,1.937,1.933,1.929,1.925,1.921,1.918,1.914,1.91,1.907,1.904,1.9],[0.813,0.851,0.912,0.989,1.091,1.235,2.224,2.211,2.198,2.185,2.173,2.162,2.151,2.14,2.13,2.12,2.111,2.102,2.093,2.085,2.076,2.068,2.061,2.053,2.046,2.039,2.033,2.026,2.02,2.013,2.007,2.002,1.996,1.99,1.985,1.98,1.974,1.969,1.964,1.96,1.955,1.95,1.946,1.942,1.937,1.933,1.929,1.925,1.921,1.917,1.913],[0.817,0.853,0.908,0.976,1.063,1.181,1.352,2.3,2.282,2.265,2.248,2.233,2.218,2.205,2.191,2.179,2.167,2.155,2.144,2.133,2.123,2.113,2.104,2.094,2.086,2.077,2.069,2.061,2.053,2.046,2.038,2.031,2.025,2.018,2.012,2.005,1.999,1.993,1.988,1.982,1.977,1.971,1.966,1.961,1.956,1.951,1.946,1.942,1.937,1.933,1.929],[0.822,0.855,0.905,0.966,1.042,1.14,1.275,1.476,2.398,2.373,2.35,2.328,2.308,2.289,2.271,2.254,2.238,2.222,2.208,2.194,2.181,2.168,2.156,2.145,2.134,2.123,2.113,2.103,2.093,2.084,2.076,2.067,2.059,2.051,2.043,2.036,2.028,2.021,2.015,2.008,2.002,1.995,1.989,1.983,1.978,1.972,1.967,1.961,1.956,1.951,1.946],[0.827,0.857,0.903,0.958,1.025,1.109,1.218,1.37,1.601,2.531,2.495,2.462,2.432,2.404,2.378,2.354,2.331,2.31,2.29,2.272,2.254,2.238,2.222,2.207,2.193,2.179,2.166,2.154,2.142,2.131,2.12,2.109,2.099,2.09,2.08,2.071,2.063,2.054,2.046,2.038,2.031,2.023,2.016,2.009,2.003,1.996,1.99,1.984,1.978,1.972,1.966],[0.832,0.86,0.902,0.952,1.011,1.084,1.175,1.295,1.463,1.722,2.722,2.665,2.615,2.57,2.53,2.493,2.46,2.429,2.401,2.374,2.35,2.327,2.306,2.286,2.267,2.249,2.233,2.217,2.202,2.187,2.173,2.16,2.148,2.136,2.125,2.114,2.103,2.093,2.083,2.074,2.065,2.056,2.047,2.039,2.031,2.024,2.016,2.009,2.002,1.995,1.989],[0.836,0.863,0.902,0.947,1,1.064,1.141,1.24,1.37,1.552,1.832,2.344,2.924,2.839,2.766,2.704,2.648,2.599,2.555,2.516,2.48,2.447,2.417,2.389,2.363,2.339,2.316,2.295,2.275,2.256,2.239,2.222,2.206,2.191,2.177,2.163,2.15,2.138,2.126,2.115,2.104,2.093,2.083,2.073,2.064,2.055,2.046,2.038,2.03,2.022,2.014],[0.841,0.866,0.902,0.944,0.991,1.048,1.115,1.198,1.302,1.44,1.632,1.925,2.45,3.378,3.206,3.072,2.963,2.872,2.794,2.727,2.669,2.617,2.571,2.529,2.491,2.457,2.425,2.396,2.369,2.344,2.32,2.298,2.278,2.258,2.24,2.223,2.207,2.191,2.177,2.163,2.149,2.137,2.124,2.113,2.101,2.091,2.08,2.071,2.061,2.052,2.043],[0.846,0.869,0.903,0.941,0.984,1.035,1.094,1.164,1.251,1.36,1.503,1.7,1.997,2.508,3.689,3.945,3.621,3.393,3.221,3.085,2.974,2.882,2.803,2.735,2.675,2.622,2.574,2.532,2.493,2.458,2.425,2.396,2.368,2.342,2.318,2.296,2.275,2.256,2.237,2.22,2.203,2.187,2.172,2.158,2.145,2.132,2.119,2.108,2.096,2.086,2.075],[0.851,0.872,0.904,0.939,0.979,1.024,1.076,1.138,1.211,1.3,1.412,1.557,1.755,2.044,2.519,3.483,7.2,4.96,4.247,3.833,3.554,3.349,3.191,3.063,2.957,2.868,2.791,2.724,2.666,2.613,2.566,2.524,2.485,2.45,2.418,2.388,2.361,2.335,2.311,2.289,2.268,2.248,2.23,2.212,2.196,2.18,2.165,2.151,2.137,2.124,2.112],[0.856,0.876,0.905,0.938,0.974,1.015,1.062,1.116,1.179,1.254,1.345,1.458,1.602,1.795,2.069,2.492,3.254,5.138,12,7.111,5.221,4.424,3.964,3.656,3.432,3.26,3.122,3.008,2.913,2.83,2.759,2.696,2.641,2.591,2.546,2.505,2.468,2.434,2.403,2.374,2.347,2.322,2.298,2.276,2.256,2.236,2.218,2.201,2.184,2.169,2.154],[0.86,0.879,0.907,0.937,0.971,1.008,1.05,1.098,1.154,1.218,1.293,1.384,1.496,1.637,1.821,2.073,2.44,3.034,4.168,7.248,12,10.631,6.521,5.14,4.43,3.989,3.684,3.459,3.285,3.144,3.028,2.93,2.847,2.774,2.709,2.652,2.601,2.555,2.514,2.476,2.441,2.408,2.379,2.351,2.325,2.301,2.279,2.258,2.238,2.219,2.202],[0.865,0.883,0.909,0.937,0.968,1.002,1.041,1.084,1.132,1.188,1.253,1.328,1.418,1.527,1.662,1.834,2.06,2.374,2.836,3.581,4.95,7.913,12,10.658,7.215,5.657,4.808,4.274,3.905,3.635,3.428,3.263,3.128,3.016,2.921,2.839,2.767,2.704,2.647,2.597,2.551,2.51,2.472,2.437,2.405,2.375,2.347,2.322,2.298,2.275,2.254],[0.87,0.887,0.911,0.937,0.966,0.998,1.033,1.072,1.115,1.164,1.22,1.284,1.358,1.446,1.55,1.677,1.835,2.036,2.301,2.663,3.181,3.964,5.184,6.95,8.517,8.081,6.753,5.641,4.895,4.384,4.015,3.737,3.518,3.343,3.199,3.078,2.975,2.886,2.809,2.741,2.681,2.627,2.578,2.534,2.494,2.457,2.423,2.392,2.363,2.336,2.31],[0.874,0.89,0.913,0.938,0.965,0.994,1.026,1.061,1.1,1.144,1.193,1.248,1.311,1.383,1.468,1.567,1.685,1.828,2.004,2.227,2.513,2.889,3.393,4.067,4.914,5.808,6.381,6.29,5.795,5.216,4.708,4.303,3.985,3.733,3.53,3.363,3.222,3.103,3,2.91,2.832,2.762,2.7,2.645,2.594,2.549,2.507,2.469,2.434,2.402,2.371],[0.879,0.894,0.916,0.939,0.964,0.991,1.021,1.053,1.088,1.127,1.171,1.219,1.273,1.334,1.404,1.484,1.577,1.685,1.814,1.968,2.154,2.382,2.664,3.014,3.44,3.937,4.46,4.916,5.177,5.17,4.966,4.675,4.373,4.096,3.854,3.648,3.473,3.325,3.198,3.087,2.991,2.906,2.83,2.763,2.702,2.647,2.597,2.552,2.51,2.472,2.437],[0.884,0.898,0.918,0.94,0.963,0.989,1.016,1.046,1.078,1.113,1.152,1.195,1.242,1.295,1.354,1.42,1.496,1.582,1.681,1.795,1.928,2.085,2.269,2.486,2.74,3.033,3.358,3.695,4.011,4.259,4.399,4.415,4.328,4.179,4.005,3.828,3.66,3.506,3.367,3.244,3.134,3.038,2.952,2.874,2.805,2.742,2.685,2.633,2.586,2.542,2.502],[0.888,0.902,0.921,0.942,0.964,0.987,1.012,1.04,1.069,1.101,1.136,1.174,1.216,1.262,1.313,1.37,1.433,1.503,1.582,1.672,1.773,1.889,2.02,2.17,2.341,2.533,2.745,2.973,3.207,3.431,3.625,3.771,3.855,3.874,3.837,3.76,3.66,3.55,3.438,3.329,3.226,3.13,3.042,2.961,2.887,2.82,2.759,2.703,2.651,2.604,2.56],[0.893,0.906,0.924,0.943,0.964,0.986,1.009,1.035,1.062,1.091,1.123,1.157,1.195,1.235,1.28,1.329,1.382,1.441,1.507,1.579,1.66,1.75,1.85,1.961,2.085,2.221,2.37,2.531,2.699,2.87,3.035,3.184,3.309,3.4,3.455,3.472,3.457,3.417,3.359,3.291,3.217,3.142,3.068,2.997,2.928,2.864,2.804,2.748,2.696,2.647,2.602],[0.897,0.91,0.927,0.945,0.965,0.985,1.007,1.031,1.056,1.083,1.112,1.143,1.176,1.213,1.252,1.295,1.341,1.392,1.447,1.507,1.573,1.646,1.725,1.812,1.907,2.01,2.121,2.24,2.365,2.495,2.625,2.75,2.867,2.969,3.052,3.113,3.151,3.166,3.161,3.139,3.105,3.062,3.014,2.962,2.91,2.858,2.806,2.757,2.709,2.664,2.621],[0.902,0.914,0.93,0.947,0.966,0.985,1.006,1.027,1.051,1.076,1.102,1.131,1.161,1.194,1.229,1.266,1.307,1.351,1.398,1.45,1.505,1.565,1.63,1.7,1.776,1.857,1.944,2.036,2.133,2.233,2.336,2.438,2.537,2.63,2.713,2.785,2.843,2.886,2.914,2.926,2.926,2.914,2.894,2.866,2.834,2.799,2.762,2.724,2.686,2.648,2.611],[0.906,0.917,0.933,0.949,0.967,0.985,1.004,1.025,1.046,1.069,1.094,1.12,1.148,1.177,1.209,1.242,1.279,1.317,1.359,1.403,1.45,1.501,1.556,1.614,1.676,1.742,1.812,1.886,1.963,2.043,2.126,2.208,2.291,2.37,2.446,2.515,2.577,2.629,2.671,2.703,2.724,2.735,2.737,2.731,2.718,2.701,2.679,2.655,2.628,2.6,2.572],[0.911,0.921,0.936,0.952,0.968,0.985,1.003,1.023,1.043,1.064,1.087,1.111,1.136,1.163,1.192,1.222,1.254,1.289,1.325,1.364,1.405,1.449,1.496,1.545,1.597,1.652,1.71,1.771,1.835,1.9,1.967,2.036,2.104,2.172,2.237,2.3,2.358,2.411,2.457,2.496,2.528,2.552,2.569,2.578,2.581,2.579,2.571,2.56,2.545,2.528,2.509],[0.915,0.925,0.939,0.954,0.97,0.986,1.003,1.021,1.04,1.06,1.081,1.103,1.126,1.151,1.177,1.205,1.234,1.264,1.297,1.331,1.368,1.406,1.446,1.489,1.534,1.58,1.63,1.681,1.734,1.789,1.845,1.902,1.96,2.017,2.074,2.129,2.181,2.23,2.276,2.317,2.352,2.382,2.407,2.426,2.439,2.448,2.452,2.451,2.447,2.44,2.43],[0.919,0.929,0.942,0.957,0.971,0.987,1.003,1.02,1.038,1.056,1.076,1.096,1.118,1.141,1.164,1.19,1.216,1.244,1.273,1.304,1.336,1.37,1.405,1.442,1.481,1.522,1.564,1.608,1.653,1.7,1.747,1.796,1.845,1.894,1.943,1.991,2.038,2.083,2.125,2.164,2.2,2.232,2.26,2.284,2.303,2.319,2.33,2.338,2.342,2.342,2.34],[0.924,0.933,0.946,0.959,0.973,0.988,1.003,1.019,1.036,1.053,1.071,1.091,1.111,1.132,1.154,1.177,1.201,1.226,1.252,1.28,1.309,1.339,1.37,1.403,1.437,1.473,1.51,1.548,1.587,1.627,1.668,1.71,1.752,1.795,1.838,1.88,1.921,1.961,1.999,2.036,2.07,2.102,2.131,2.156,2.179,2.198,2.214,2.227,2.236,2.243,2.247],[0.928,0.937,0.949,0.962,0.975,0.989,1.003,1.019,1.034,1.051,1.068,1.086,1.104,1.124,1.144,1.165,1.187,1.21,1.234,1.259,1.286,1.313,1.341,1.37,1.401,1.432,1.464,1.498,1.532,1.567,1.603,1.64,1.677,1.714,1.751,1.788,1.824,1.86,1.895,1.928,1.96,1.99,2.019,2.044,2.068,2.089,2.107,2.123,2.136,2.147,2.155],[0.932,0.941,0.952,0.964,0.977,0.99,1.004,1.018,1.033,1.049,1.065,1.081,1.099,1.117,1.136,1.155,1.176,1.197,1.219,1.242,1.266,1.29,1.316,1.342,1.369,1.397,1.426,1.456,1.486,1.517,1.549,1.581,1.613,1.646,1.679,1.712,1.744,1.776,1.808,1.838,1.867,1.895,1.922,1.947,1.97,1.991,2.011,2.028,2.043,2.056,2.068],[0.936,0.944,0.956,0.967,0.979,0.992,1.005,1.018,1.033,1.047,1.062,1.078,1.094,1.111,1.129,1.147,1.166,1.185,1.205,1.226,1.248,1.27,1.294,1.317,1.342,1.367,1.393,1.42,1.447,1.475,1.503,1.531,1.56,1.589,1.619,1.648,1.677,1.705,1.734,1.761,1.788,1.814,1.839,1.863,1.885,1.906,1.925,1.943,1.959,1.974,1.986]],"tb":[[487.754,129.701,70.997,52.513,44.586,1.163,1.146,1.129,1.113,1.098,1.083,1.069,1.056,1.042,1.03,1.017,1.006,0.994,0.983,0.972,0.961,0.951,0.941,0.932,0.922,0.913,0.904,0.895,0.887,0.879,0.871,0.863,0.855,0.848,0.841,0.833,0.826,0.82,0.813,0.806,0.8,0.794,0.788,0.782,0.776,0.77,0.764,0.759,0.753,0.748,0.743],[496.756,131.537,71.493,52.364,43.816,40.051,1.322,1.298,1.276,1.255,1.234,1.215,1.196,1.179,1.162,1.145,1.129,1.114,1.1,1.085,1.072,1.059,1.046,1.033,1.022,1.01,0.999,0.988,0.977,0.967,0.957,0.947,0.938,0.928,0.919,0.911,0.902,0.894,0.886,0.878,0.87,0.863,0.855,0.848,0.841,0.834,0.827,0.821,0.814,0.808,0.802],[505.792,133.42,72.066,52.348,43.291,38.857,37.349,1.524,1.49,1.459,1.43,1.402,1.376,1.351,1.327,1.305,1.283,1.263,1.243,1.224,1.206,1.188,1.172,1.156,1.14,1.125,1.111,1.097,1.083,1.07,1.058,1.045,1.033,1.022,1.011,1,0.989,0.979,0.969,0.959,0.95,0.941,0.932,0.923,0.915,0.906,0.898,0.89,0.882,0.875,0.867],[514.86,135.345,72.704,52.437,42.948,38.014,35.73,35.638,1.789,1.74,1.695,1.652,1.613,1.577,1.542,1.51,1.479,1.45,1.423,1.397,1.372,1.349,1.326,1.305,1.284,1.264,1.246,1.227,1.21,1.193,1.177,1.161,1.146,1.132,1.117,1.104,1.091,1.078,1.065,1.053,1.042,1.03,1.019,1.009,0.998,0.988,0.978,0.969,0.959,0.95,0.941],[523.957,137.306,73.396,52.612,42.746,37.417,34.598,33.595,34.457,2.154,2.077,2.008,1.945,1.887,1.834,1.785,1.74,1.697,1.657,1.62,1.585,1.552,1.521,1.491,1.463,1.436,1.411,1.387,1.363,1.341,1.32,1.3,1.28,1.261,1.243,1.226,1.209,1.193,1.178,1.162,1.148,1.134,1.12,1.107,1.094,1.082,1.07,1.058,1.047,1.036,1.025],[533.078,139.3,74.135,52.857,42.653,37.001,33.786,32.198,32.013,33.519,2.693,2.562,2.448,2.348,2.258,2.177,2.103,2.037,1.975,1.919,1.866,1.818,1.773,1.73,1.691,1.653,1.618,1.585,1.553,1.523,1.495,1.468,1.442,1.417,1.394,1.371,1.35,1.329,1.309,1.29,1.272,1.254,1.237,1.221,1.205,1.189,1.174,1.16,1.146,1.133,1.119],[542.223,141.323,74.915,53.16,42.647,36.72,33.198,31.201,30.383,30.727,32.626,37.566,3.325,3.115,2.938,2.786,2.654,2.538,2.435,2.342,2.259,2.183,2.113,2.049,1.99,1.936,1.885,1.838,1.793,1.752,1.713,1.676,1.641,1.608,1.577,1.547,1.519,1.492,1.466,1.441,1.418,1.395,1.374,1.353,1.333,1.314,1.295,1.277,1.26,1.243,1.227],[551.388,143.371,75.729,53.512,42.711,36.544,32.774,30.473,29.232,28.907,29.575,31.651,36.498,4.724,4.255,3.893,3.604,3.366,3.166,2.995,2.846,2.716,2.601,2.497,2.404,2.32,2.243,2.172,2.107,2.047,1.991,1.939,1.891,1.845,1.803,1.763,1.725,1.689,1.655,1.623,1.592,1.563,1.535,1.508,1.483,1.459,1.435,1.413,1.392,1.371,1.351],[560.572,145.442,76.573,53.905,42.834,36.452,32.472,29.936,28.393,27.638,27.623,28.46,30.529,34.949,46.232,6.69,5.709,5.034,4.534,4.146,3.834,3.577,3.36,3.175,3.014,2.872,2.747,2.635,2.534,2.443,2.36,2.284,2.214,2.149,2.089,2.033,1.981,1.932,1.886,1.843,1.802,1.764,1.728,1.693,1.66,1.629,1.6,1.571,1.544,1.518,1.493],[569.773,147.534,77.445,54.334,43.004,36.426,32.267,29.539,27.768,26.715,26.274,26.442,27.33,29.251,33.032,41.412,74.298,10.573,8.119,6.744,5.842,5.194,4.702,4.313,3.997,3.733,3.509,3.316,3.148,3,2.869,2.751,2.645,2.549,2.461,2.381,2.307,2.239,2.175,2.116,2.061,2.01,1.961,1.916,1.873,1.832,1.794,1.758,1.723,1.69,1.659],[578.99,149.644,78.339,54.793,43.216,36.456,32.137,29.249,27.299,26.026,25.296,25.054,25.312,26.166,27.85,30.916,36.879,51.898,264.466,19.889,12.335,9.32,7.647,6.563,5.794,5.214,4.759,4.391,4.085,3.827,3.606,3.414,3.245,3.096,2.962,2.842,2.734,2.635,2.545,2.462,2.385,2.315,2.249,2.188,2.131,2.077,2.027,1.98,1.935,1.893,1.853],[588.221,151.771,79.255,55.28,43.463,36.532,32.069,29.043,26.946,25.504,24.565,24.049,23.925,24.209,24.973,26.377,28.76,32.897,40.949,62.002,184.162,39.089,19.02,12.944,10.009,8.266,7.103,6.266,5.632,5.133,4.727,4.391,4.107,3.864,3.652,3.467,3.303,3.156,3.024,2.905,2.797,2.698,2.608,2.524,2.447,2.375,2.309,2.247,2.188,2.134,2.083],[597.464,153.913,80.19,55.79,43.739,36.647,32.052,28.905,26.684,25.107,24.009,23.297,22.919,22.858,23.124,23.768,24.889,26.678,29.506,34.154,42.441,58.426,77.074,45.945,24.847,16.638,12.54,10.12,8.53,7.407,6.572,5.925,5.408,4.985,4.633,4.333,4.076,3.852,3.655,3.48,3.324,3.184,3.057,2.942,2.836,2.739,2.65,2.568,2.491,2.42,2.354],[606.72,156.068,81.142,56.322,44.043,36.795,32.077,28.821,26.493,24.804,23.582,22.723,22.165,21.874,21.837,22.06,22.572,23.43,24.733,26.645,29.439,33.538,39.338,45.882,47.097,36.744,25.726,18.575,14.316,11.616,9.778,8.456,7.462,6.69,6.074,5.571,5.153,4.8,4.497,4.235,4.006,3.803,3.623,3.462,3.316,3.184,3.064,2.954,2.853,2.76,2.674],[615.987,158.237,82.11,56.872,44.369,36.972,32.138,28.782,26.361,24.576,23.252,22.278,21.587,21.133,20.894,20.856,21.023,21.406,22.035,22.954,24.227,25.939,28.167,30.877,33.625,35.205,33.72,28.79,23.134,18.405,14.909,12.399,10.573,9.206,8.152,7.318,6.644,6.088,5.623,5.229,4.89,4.596,4.339,4.112,3.91,3.73,3.567,3.42,3.286,3.164,3.051],[625.263,160.417,83.091,57.439,44.716,37.173,32.23,28.781,26.276,24.408,22.998,21.932,21.137,20.563,20.18,19.967,19.915,20.021,20.287,20.725,21.349,22.178,23.226,24.484,25.877,27.19,28.015,27.826,26.224,23.383,20.12,17.085,14.541,12.5,10.884,9.603,8.578,7.746,7.06,6.487,6.001,5.586,5.226,4.912,4.636,4.391,4.173,3.977,3.801,3.641,3.495],[634.549,162.607,84.084,58.021,45.08,37.397,32.348,28.813,26.23,24.29,22.806,21.663,20.784,20.117,19.627,19.29,19.09,19.016,19.062,19.227,19.51,19.913,20.433,21.061,21.772,22.506,23.151,23.537,23.466,22.781,21.444,19.599,17.532,15.511,13.692,12.124,10.798,9.687,8.756,7.975,7.316,6.754,6.271,5.852,5.487,5.165,4.88,4.626,4.398,4.193,4.007],[643.844,164.808,85.089,58.616,45.461,37.639,32.49,28.872,26.218,24.211,22.663,21.455,20.507,19.765,19.193,18.763,18.456,18.258,18.16,18.153,18.233,18.395,18.633,18.938,19.295,19.68,20.053,20.35,20.492,20.391,19.976,19.217,18.145,16.843,15.429,14.021,12.7,11.507,10.451,9.528,8.724,8.027,7.421,6.894,6.432,6.027,5.668,5.349,5.065,4.809,4.578],[653.147,167.017,86.105,59.224,45.857,37.899,32.651,28.956,26.235,24.167,22.562,21.296,20.29,19.487,18.848,18.346,17.959,17.671,17.471,17.349,17.297,17.309,17.377,17.494,17.649,17.828,18.013,18.174,18.278,18.281,18.141,17.823,17.309,16.606,15.743,14.77,13.741,12.713,11.726,10.808,9.971,9.216,8.539,7.936,7.398,6.92,6.493,6.112,5.771,5.465,5.188],[662.457,169.234,87.13,59.843,46.265,38.174,32.83,29.06,26.276,24.152,22.494,21.178,20.121,19.267,18.574,18.013,17.564,17.208,16.932,16.728,16.584,16.495,16.452,16.45,16.479,16.53,16.591,16.648,16.682,16.673,16.596,16.429,16.153,15.758,15.245,14.626,13.924,13.165,12.38,11.596,10.837,10.117,9.446,8.828,8.263,7.747,7.279,6.855,6.47,6.121,5.805],[671.774,171.459,88.164,60.472,46.685,38.462,33.025,29.182,26.338,24.162,22.456,21.094,19.993,19.093,18.355,17.747,17.247,16.837,16.504,16.237,16.027,15.866,15.747,15.663,15.607,15.572,15.55,15.532,15.507,15.463,15.385,15.262,15.078,14.825,14.497,14.092,13.616,13.081,12.501,11.892,11.271,10.652,10.05,9.473,8.928,8.418,7.943,7.504,7.099,6.727,6.384],[681.097,173.691,89.206,61.11,47.115,38.763,33.234,29.321,26.419,24.193,22.443,21.04,19.898,18.959,18.181,17.533,16.991,16.538,16.16,15.845,15.584,15.369,15.194,15.051,14.935,14.84,14.76,14.688,14.616,14.537,14.443,14.325,14.174,13.983,13.745,13.457,13.119,12.734,12.306,11.845,11.359,10.858,10.353,9.852,9.362,8.89,8.44,8.013,7.612,7.237,6.887],[690.426,175.93,90.255,61.757,47.556,39.075,33.456,29.474,26.517,24.244,22.451,21.009,19.832,18.858,18.045,17.362,16.785,16.296,15.88,15.527,15.226,14.97,14.752,14.565,14.405,14.266,14.143,14.03,13.923,13.815,13.702,13.576,13.433,13.267,13.073,12.847,12.588,12.295,11.969,11.614,11.234,10.834,10.422,10.003,9.584,9.168,8.762,8.369,7.991,7.63,7.288],[699.761,178.174,91.312,62.412,48.005,39.396,33.688,29.64,26.629,24.311,22.478,21.001,19.789,18.784,17.94,17.227,16.619,16.1,15.653,15.268,14.934,14.645,14.394,14.173,13.979,13.806,13.65,13.507,13.372,13.241,13.109,12.973,12.828,12.67,12.496,12.303,12.088,11.85,11.589,11.305,11,10.678,10.341,9.994,9.641,9.285,8.93,8.579,8.237,7.903,7.582],[709.101,180.425,92.375,63.074,48.462,39.727,33.932,29.817,26.754,24.392,22.522,21.01,19.768,18.733,17.862,17.121,16.487,15.941,15.468,15.056,14.696,14.38,14.101,13.853,13.632,13.433,13.251,13.084,12.927,12.776,12.629,12.482,12.332,12.175,12.01,11.833,11.643,11.437,11.216,10.979,10.726,10.458,10.178,9.888,9.589,9.285,8.979,8.672,8.368,8.068,7.774],[718.445,182.68,93.443,63.742,48.927,40.066,34.184,30.005,26.89,24.486,22.58,21.037,19.765,18.703,17.806,17.041,16.383,15.813,15.317,14.882,14.5,14.161,13.859,13.59,13.347,13.126,12.924,12.737,12.562,12.396,12.236,12.078,11.922,11.763,11.6,11.431,11.255,11.068,10.872,10.665,10.446,10.217,9.978,9.73,9.474,9.213,8.947,8.679,8.411,8.144,7.88],[727.795,184.941,94.517,64.417,49.398,40.413,34.445,30.202,27.038,24.593,22.651,21.077,19.778,18.69,17.77,16.982,16.303,15.712,15.196,14.741,14.339,13.98,13.66,13.372,13.11,12.872,12.653,12.451,12.261,12.081,11.91,11.743,11.58,11.418,11.255,11.089,10.92,10.745,10.564,10.376,10.181,9.978,9.768,9.55,9.327,9.099,8.866,8.63,8.393,8.156,7.919],[737.148,187.206,95.596,65.097,49.876,40.766,34.714,30.408,27.194,24.709,22.734,21.13,19.805,18.693,17.75,16.942,16.243,15.634,15.099,14.626,14.207,13.832,13.495,13.191,12.914,12.661,12.428,12.212,12.01,11.819,11.637,11.463,11.293,11.127,10.962,10.798,10.632,10.464,10.293,10.117,9.937,9.753,9.563,9.368,9.168,8.965,8.758,8.548,8.336,8.124,7.911],[746.505,189.476,96.68,65.782,50.359,41.126,34.989,30.621,27.359,24.835,22.827,21.195,19.844,18.71,17.746,16.918,16.201,15.574,15.023,14.535,14.1,13.71,13.359,13.04,12.75,12.484,12.239,12.012,11.799,11.599,11.409,11.227,11.052,10.881,10.714,10.549,10.385,10.221,10.055,9.888,9.718,9.546,9.37,9.192,9.01,8.825,8.638,8.448,8.257,8.065,7.872]],"ys":[[0.0028,0.0008,0.0004,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003],[0.0043,0.0012,0.0007,0.0005,0.0004,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003,0.0003],[0.0064,0.0017,0.001,0.0007,0.0006,0.0006,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004],[0.0095,0.0026,0.0014,0.0011,0.0009,0.0008,0.0007,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005,0.0005],[0.0138,0.0037,0.0021,0.0015,0.0013,0.0012,0.0011,0.001,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006],[0.0197,0.0053,0.0029,0.0022,0.0018,0.0016,0.0015,0.0014,0.0014,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001],[0.0277,0.0074,0.0041,0.003,0.0025,0.0022,0.0021,0.002,0.0019,0.0019,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015],[0.0384,0.0103,0.0056,0.0041,0.0034,0.003,0.0028,0.0027,0.0026,0.0026,0.0025,0.0022,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013,0.0013],[0.0525,0.014,0.0077,0.0056,0.0046,0.0041,0.0037,0.0035,0.0034,0.0034,0.0034,0.0034,0.0032,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025,0.0025],[0.0708,0.0189,0.0103,0.0075,0.0061,0.0054,0.0049,0.0047,0.0045,0.0044,0.0044,0.0045,0.0046,0.0045,0.0041,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029,0.0029],[0.0945,0.0251,0.0136,0.0099,0.0081,0.007,0.0064,0.006,0.0058,0.0057,0.0057,0.0057,0.0058,0.006,0.0061,0.006,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054,0.0054],[0.1245,0.033,0.0178,0.0129,0.0105,0.0091,0.0083,0.0077,0.0074,0.0072,0.0072,0.0072,0.0073,0.0075,0.0078,0.0081,0.0084,0.0083,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078,0.0078],[0.1622,0.0429,0.0231,0.0166,0.0135,0.0117,0.0106,0.0098,0.0094,0.0091,0.009,0.009,0.0091,0.0093,0.0096,0.01,0.0105,0.0111,0.0116,0.0122,0.0132,0.0132,0.0132,0.0132,0.0132,0.0132,0.0132,0.0132,0.0132,0.0132,0.0132,0.0132,0.0132,0.0132,0.0132,0.0132,0.0132,0.0132,0.0132,0.0132,0.0132,0.0132,0.0132,0.0132,0.0132,0.0132,0.0132,0.0132,0.0132,0.0132,0.0132],[0.2093,0.0552,0.0296,0.0213,0.0172,0.0148,0.0133,0.0124,0.0118,0.0114,0.0111,0.0111,0.0111,0.0113,0.0116,0.012,0.0126,0.0133,0.0142,0.0153,0.0168,0.0194,0.0194,0.0194,0.0194,0.0194,0.0194,0.0194,0.0194,0.0194,0.0194,0.0194,0.0194,0.0194,0.0194,0.0194,0.0194,0.0194,0.0194,0.0194,0.0194,0.0194,0.0194,0.0194,0.0194,0.0194,0.0194,0.0194,0.0194,0.0194,0.0194],[0.2672,0.0703,0.0377,0.0269,0.0217,0.0186,0.0167,0.0155,0.0146,0.0141,0.0137,0.0136,0.0136,0.0137,0.0139,0.0143,0.0149,0.0156,0.0165,0.0178,0.0194,0.0216,0.0254,0.0254,0.0254,0.0254,0.0254,0.0254,0.0254,0.0254,0.0254,0.0254,0.0254,0.0254,0.0254,0.0254,0.0254,0.0254,0.0254,0.0254,0.0254,0.0254,0.0254,0.0254,0.0254,0.0254,0.0254,0.0254,0.0254,0.0254,0.0254],[0.338,0.0888,0.0474,0.0338,0.0271,0.0233,0.0208,0.0192,0.018,0.0173,0.0168,0.0165,0.0164,0.0165,0.0167,0.0171,0.0176,0.0183,0.0192,0.0203,0.0218,0.0239,0.0267,0.0313,0.0454,0.0454,0.0454,0.0454,0.0454,0.0454,0.0454,0.0454,0.0454,0.0454,0.0454,0.0454,0.0454,0.0454,0.0454,0.0454,0.0454,0.0454,0.0454,0.0454,0.0454,0.0454,0.0454,0.0454,0.0454,0.0454,0.0454],[0.4236,0.1112,0.0592,0.0421,0.0337,0.0288,0.0257,0.0236,0.0221,0.0211,0.0204,0.02,0.0198,0.0198,0.0199,0.0202,0.0207,0.0214,0.0222,0.0233,0.0247,0.0265,0.0289,0.0322,0.0373,0.0484,0.0484,0.0484,0.0484,0.0484,0.0484,0.0484,0.0484,0.0484,0.0484,0.0484,0.0484,0.0484,0.0484,0.0484,0.0484,0.0484,0.0484,0.0484,0.0484,0.0484,0.0484,0.0484,0.0484,0.0484,0.0484],[0.5262,0.138,0.0733,0.052,0.0415,0.0354,0.0314,0.0288,0.0269,0.0256,0.0247,0.0241,0.0237,0.0236,0.0237,0.0239,0.0243,0.0249,0.0257,0.0267,0.028,0.0297,0.0317,0.0344,0.0382,0.0437,0.0539,0.0539,0.0539,0.0539,0.0539,0.0539,0.0539,0.0539,0.0539,0.0539,0.0539,0.0539,0.0539,0.0539,0.0539,0.0539,0.0539,0.0539,0.0539,0.0539,0.0539,0.0539,0.0539,0.0539,0.0539],[0.6482,0.1699,0.0901,0.0637,0.0507,0.0431,0.0382,0.0349,0.0325,0.0308,0.0296,0.0288,0.0283,0.028,0.028,0.0281,0.0285,0.029,0.0297,0.0307,0.0319,0.0334,0.0353,0.0376,0.0407,0.0448,0.0507,0.0605,0.0605,0.0605,0.0605,0.0605,0.0605,0.0605,0.0605,0.0605,0.0605,0.0605,0.0605,0.0605,0.0605,0.0605,0.0605,0.0605,0.0605,0.0605,0.0605,0.0605,0.0605,0.0605,0.0605],[0.7919,0.2077,0.1099,0.0776,0.0616,0.0522,0.0462,0.042,0.0391,0.0369,0.0354,0.0343,0.0336,0.0331,0.0329,0.033,0.0332,0.0337,0.0343,0.0352,0.0363,0.0377,0.0395,0.0416,0.0443,0.0477,0.0522,0.0584,0.0683,0.0908,0.0908,0.0908,0.0908,0.0908,0.0908,0.0908,0.0908,0.0908,0.0908,0.0908,0.0908,0.0908,0.0908,0.0908,0.0908,0.0908,0.0908,0.0908,0.0908,0.0908,0.0908],[0.9596,0.2519,0.1331,0.0937,0.0743,0.0628,0.0554,0.0503,0.0466,0.044,0.042,0.0406,0.0396,0.039,0.0386,0.0385,0.0386,0.039,0.0396,0.0404,0.0414,0.0427,0.0443,0.0463,0.0488,0.0518,0.0555,0.0605,0.0672,0.0773,0.0972,0.0972,0.0972,0.0972,0.0972,0.0972,0.0972,0.0972,0.0972,0.0972,0.0972,0.0972,0.0972,0.0972,0.0972,0.0972,0.0972,0.0972,0.0972,0.0972,0.0972],[1,0.3035,0.1601,0.1125,0.089,0.0751,0.0661,0.0599,0.0554,0.0521,0.0496,0.0478,0.0465,0.0456,0.0451,0.0448,0.0448,0.045,0.0455,0.0462,0.0472,0.0484,0.0499,0.0518,0.054,0.0568,0.0601,0.0643,0.0697,0.077,0.0877,0.1073,0.1073,0.1073,0.1073,0.1073,0.1073,0.1073,0.1073,0.1073,0.1073,0.1073,0.1073,0.1073,0.1073,0.1073,0.1073,0.1073,0.1073,0.1073,0.1073],[1,0.3631,0.1914,0.1343,0.106,0.0893,0.0784,0.0708,0.0654,0.0614,0.0583,0.0561,0.0544,0.0532,0.0524,0.0519,0.0517,0.0518,0.0522,0.0528,0.0536,0.0548,0.0562,0.058,0.0601,0.0626,0.0657,0.0695,0.0742,0.0802,0.0881,0.0997,0.1207,0.1207,0.1207,0.1207,0.1207,0.1207,0.1207,0.1207,0.1207,0.1207,0.1207,0.1207,0.1207,0.1207,0.1207,0.1207,0.1207,0.1207,0.1207],[1,0.4316,0.2273,0.1593,0.1255,0.1055,0.0925,0.0834,0.0768,0.0719,0.0682,0.0654,0.0633,0.0618,0.0607,0.0599,0.0596,0.0595,0.0597,0.0602,0.0609,0.062,0.0633,0.065,0.067,0.0694,0.0723,0.0758,0.08,0.0853,0.0919,0.1009,0.1139,0.1383,0.1383,0.1383,0.1383,0.1383,0.1383,0.1383,0.1383,0.1383,0.1383,0.1383,0.1383,0.1383,0.1383,0.1383,0.1383,0.1383,0.1383],[1,0.5097,0.2684,0.1878,0.1478,0.1241,0.1085,0.0977,0.0898,0.0839,0.0794,0.076,0.0734,0.0714,0.07,0.069,0.0684,0.0681,0.0681,0.0685,0.0691,0.07,0.0713,0.0728,0.0747,0.077,0.0798,0.0831,0.087,0.0918,0.0978,0.1054,0.1156,0.1308,0.1643,0.1643,0.1643,0.1643,0.1643,0.1643,0.1643,0.1643,0.1643,0.1643,0.1643,0.1643,0.1643,0.1643,0.1643,0.1643,0.1643],[1,0.5981,0.315,0.2202,0.1731,0.1451,0.1267,0.1138,0.1045,0.0974,0.0921,0.0879,0.0847,0.0823,0.0804,0.0791,0.0782,0.0777,0.0775,0.0777,0.0782,0.079,0.0801,0.0816,0.0834,0.0856,0.0882,0.0914,0.0952,0.0997,0.1052,0.112,0.1208,0.1329,0.1522,0.1522,0.1522,0.1522,0.1522,0.1522,0.1522,0.1522,0.1522,0.1522,0.1522,0.1522,0.1522,0.1522,0.1522,0.1522,0.1522],[1,0.6974,0.3677,0.2568,0.2016,0.1688,0.1472,0.132,0.121,0.1126,0.1063,0.1013,0.0974,0.0944,0.0921,0.0904,0.0892,0.0884,0.088,0.088,0.0883,0.089,0.09,0.0914,0.0931,0.0952,0.0977,0.1008,0.1044,0.1087,0.1139,0.1203,0.1283,0.1389,0.1541,0.1828,0.1828,0.1828,0.1828,0.1828,0.1828,0.1828,0.1828,0.1828,0.1828,0.1828,0.1828,0.1828,0.1828,0.1828,0.1828],[1,0.8082,0.4267,0.298,0.2337,0.1954,0.1701,0.1524,0.1395,0.1297,0.1221,0.1162,0.1116,0.108,0.1051,0.103,0.1014,0.1003,0.0997,0.0994,0.0996,0.1001,0.1009,0.1022,0.1038,0.1058,0.1083,0.1112,0.1148,0.119,0.124,0.1301,0.1377,0.1474,0.1607,0.1821,0.1821,0.1821,0.1821,0.1821,0.1821,0.1821,0.1821,0.1821,0.1821,0.1821,0.1821,0.1821,0.1821,0.1821,0.1821],[1,0.9307,0.4926,0.344,0.2695,0.2251,0.1958,0.1752,0.1601,0.1486,0.1398,0.1328,0.1273,0.123,0.1196,0.1169,0.1149,0.1135,0.1125,0.112,0.112,0.1123,0.113,0.1141,0.1156,0.1176,0.12,0.1229,0.1263,0.1304,0.1354,0.1414,0.1487,0.158,0.1704,0.1891,0.1891,0.1891,0.1891,0.1891,0.1891,0.1891,0.1891,0.1891,0.1891,0.1891,0.1891,0.1891,0.1891,0.1891,0.1891]]},"W":{"wafer.gap":{"name":"细沟宽度","v":20,"u":"nm","b":"假设","why":"算表面张力用的示意尺寸"},"ipa.gamma":{"name":"IPA 的表面张力","v":21,"u":"mN/m","b":"通识","why":"25 ℃ 左右，不到水的三分之一"},"water.gamma":{"name":"水的表面张力","v":72,"u":"mN/m","b":"通识","why":"25 ℃ 左右"}},"wetTotal":155}, { P, R, Q } = SPEC, tb = table(SPEC.TB), $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)];
+const still = new URLSearchParams(location.search).has('still'), slow = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const tag = (b) => `<span class="tag ${b}">${b}</span>`, link = (k) => { const s = Q.sources[k]; return `<a class="src" href="${s.u}" target="_blank" rel="noopener">${s.t}</a>`; };
+const set0 = defaults(R), base = run(P, R, tb, set0), ok0 = checks(base), W = SPEC.W;
+const atm = (g) => Math.round(2 * g * 1e-3 / (W['wafer.gap'].v * 1e-9) / 101325), down = base.rec.filter((q) => q.t >= base.steps[6].t0 && q.t <= base.steps[6].t1), DEMO = { t: 20, hi: 7, lo: 2 };
+const PP = { ...P, 'demo.t': { v: DEMO.t }, 'wet.wafer.gap': W['wafer.gap'] }, C = SPEC.TB.check;
+const D0 = { ...derived(P, R, tb, set0), pullIpa: atm(W['ipa.gamma'].v), pullWater: atm(W['water.gamma'].v), pcAtm: Math.round(P['co2.pc'].v / .101325), crit40: tb.pcm(40).toFixed(1), crit120: tb.pcm(120).toFixed(1), boilGap: P['ipa.boil'].v - set0.temp, expN: C.n, expDy: (C.dy * 100).toFixed(1), hot: Math.round(down[0].T), cold: Math.round(Math.min(...down.map((q) => q.T))), total: Math.round(base.T), wetTotal: SPEC.wetTotal };
+const F = (s, set = set0, D = D0) => fill(s, PP, R, set, D);
+{ const w = document.createTreeWalker($('main'), NodeFilter.SHOW_TEXT); while (w.nextNode()) if (w.currentNode.data.includes('{{')) w.currentNode.data = F(w.currentNode.data); }
+$$('[data-src]').forEach((e) => (e.outerHTML = link(e.dataset.src)));
+let tab = '1', a = 0;
+
+// 一次干燥的播放器：第 3、4 章各一个
+function player(id, onDraw) {
+  const el = (k) => $(`#${id}-${k}`), me = { r: base, t: 0, on: false, dirty: true }, cv = { cham: el('cham'), map: el('map'), tren: el('tren'), lanes: el('lanes') };
+  me.play = (v) => { me.on = v; el('play').textContent = v ? '❚❚ 暂停' : '▶ 播放'; me.dirty = true; };
+  me.seek = (t) => { me.t = Math.max(0, Math.min(me.r.T, t)); me.dirty = true; };
+  me.use = (r) => { me.r = r; el('scrub').max = r.T; me.seek(me.t); };
+  me.draw = () => { if (cv.cham) chamber(cv.cham, me.r, me.t, a); runMap(cv.map, me.r, me.t); trench(cv.tren, me.r, me.t, a); lanes(cv.lanes, me.r, me.t); el('scrub').value = me.t; el('clock').textContent = `${me.t.toFixed(1)} 秒`; onDraw?.(me); me.dirty = false; };
+  me.frame = (dt) => { if (me.on) { me.t += dt * (el('speed') ? +el('speed').value : 8); if (me.t >= me.r.T) { me.t = me.r.T; me.play(false); } me.dirty = true; } if (me.dirty) me.draw(); };
+  el('play').onclick = () => { if (!me.on && me.t >= me.r.T - .1) me.t = 0; me.play(!me.on); }; el('scrub').oninput = (e) => { me.play(false); me.seek(+e.target.value); };
+  let drag = false; const at = (e) => { const b = cv.lanes.getBoundingClientRect(); me.seek(((e.clientX - b.left) / b.width * 400 - LX) / LW * me.r.T); };
+  cv.lanes.addEventListener('pointerdown', (e) => { drag = true; me.play(false); cv.lanes.setPointerCapture(e.pointerId); at(e); }); cv.lanes.addEventListener('pointermove', (e) => drag && at(e)); for (const k of ['pointerup', 'pointercancel']) cv.lanes.addEventListener(k, () => (drag = false));
+  return me;
+}
+
+// 第 1 章
+let wu = 0, won = !slow, hold = 0; const wPlay = (v) => { won = v; $('#w-play').textContent = v ? '❚❚ 暂停' : '▶ 播放'; };
+$('#w-play').onclick = () => { if (!won && wu >= 1) wu = 0; wPlay(!won); }; $('#w-scrub').oninput = (e) => { wPlay(false); wu = +e.target.value; walls($('#walls'), wu, a); };
+const drawWalls = () => { walls($('#walls'), wu, a); $('#w-scrub').value = wu; };
+
+// 第 2 章：两条路
+const PATH = { cut: [[DEMO.t, DEMO.hi], [DEMO.t, DEMO.lo]], round: [[DEMO.t, DEMO.hi], [DEMO.t, 10], [50, 10], [50, DEMO.lo], [DEMO.t, DEMO.lo]] };
+const demo = { t: DEMO.t, p: DEMO.hi, trail: [[DEMO.t, DEMO.hi]], key: '', d: 0, wait: 0, lv: null, hits: 0, marks: [] };
+const liquid = (t, p) => t < tb.Tc && p > tb.psat(t);
+const sayDemo = (s) => ($('#demo-say').innerHTML = s);
+const started = '先按一个按钮，看管子里有没有液面。';
+function reset() { Object.assign(demo, { t: DEMO.t, p: DEMO.hi, trail: [[DEMO.t, DEMO.hi]], d: 0, wait: 0, lv: null, hits: 0, marks: [] }); }
+function drawDemo() { map($('#map0'), tb, { path: demo.key ? PATH[demo.key] : [], done: demo.trail, dot: { t: demo.t, p: demo.p }, marks: demo.marks }); vial($('#vial'), tb, demo.t, demo.p, a, demo.lv); }
+function stepDemo(dt) {
+  if (!demo.key) return; const L = PATH[demo.key]; if (demo.wait > 0) { demo.wait -= dt; demo.lv = Math.max(.02, demo.wait / 2.6); if (demo.wait <= 0) demo.lv = null; return; }
+  let need = demo.d + dt * 26; const px = (q) => [q[0] * 3, q[1] * 13]; let left = need, i = 0; for (; i < L.length - 1; i++) { const A = px(L[i]), B = px(L[i + 1]), n = Math.hypot(B[0] - A[0], B[1] - A[1]); if (left <= n) { const u = left / n, was = liquid(demo.t, demo.p), t = L[i][0] + (L[i + 1][0] - L[i][0]) * u, p = L[i][1] + (L[i + 1][1] - L[i][1]) * u; demo.d = need; demo.t = t; demo.p = p; demo.trail.push([t, p]); if (was && !liquid(t, p) && t < tb.Tc && p < tb.Pc) { demo.hits++; demo.wait = 2.6; demo.lv = 1; demo.marks.push({ t, p: tb.psat(t), s: '出现液面' }); sayDemo('<b class="no">踩到线了。</b>一部分先变成气，和剩下的液体分成两层，液面从上往下退。沟里要是这样，墙就倒了。'); } return; } left -= n; }
+  [demo.t, demo.p] = L.at(-1); demo.trail.push([demo.t, demo.p]); sayDemo(demo.hits ? `<b class="no">到了，液面出现过 ${demo.hits} 次。</b>液体是变成气了，代价是液面从头退到尾。` : '<b class="ok">到了，一次液面都没有。</b>起点是液体，终点是气体，中间只是一点一点变稀。'); demo.key = '';
+}
+$('#demo').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; reset(); demo.key = b.dataset.d; $$('#demo button').forEach((x) => x.classList.toggle('on', x === b)); sayDemo(b.dataset.d === 'cut' ? '温度不动，直接往下降压……' : '先加压、再加热，从临界点上面绕过去，然后降压、放凉……'); };
+{ const cv = $('#map0'); let on = false; const at = (e) => { const b = cv.getBoundingClientRect(), k = 400 / b.width, q = unmap((e.clientX - b.left) * k, (e.clientY - b.top) * k), was = liquid(demo.t, demo.p); q.p = Math.max(.1, q.p); const now = liquid(q.t, q.p), cold = q.t < tb.Tc && q.p < tb.Pc && demo.t < tb.Tc; demo.t = q.t; demo.p = q.p; demo.trail.push([q.t, q.p]); if (demo.trail.length > 600) demo.trail.shift(); const gap = q.t < tb.Tc ? q.p - tb.psat(q.t) : 9; demo.lv = Math.abs(gap) < .22 ? .5 + gap / .5 : null; if (was !== now && (cold || (was && q.t < tb.Tc))) { demo.hits++; demo.marks.push({ t: q.t, p: Math.min(tb.Pc, tb.psat(q.t)) }); if (demo.marks.length > 8) demo.marks.shift(); } sayDemo(demo.hits ? `已经穿过那条线 <b class="no">${demo.hits} 次</b>，每次都有液面。` : '还没穿过线，<b class="ok">没出现液面</b>。'); drawDemo(); };
+  cv.addEventListener('pointerdown', (e) => { on = true; demo.key = ''; demo.wait = 0; demo.hits = 0; demo.marks = []; demo.trail = []; $$('#demo button').forEach((x) => x.classList.remove('on')); const b = cv.getBoundingClientRect(), k = 400 / b.width, q = unmap((e.clientX - b.left) * k, (e.clientY - b.top) * k); demo.t = q.t; demo.p = Math.max(.1, q.p); cv.setPointerCapture(e.pointerId); at(e); }); cv.addEventListener('pointermove', (e) => on && at(e)); for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, () => (on = false)); }
+function drawMix() { const v = +$('#r-w').value, w = v ? 10 ** (-3 + v / 100 * 2.3) : 0, top = (() => { const t = 80, z = (w / 60.1) / (w / 60.1 + (1 - w) / 44.01); let b = 0; for (let p = .5; p < tb.pcm(t); p += .1) if (z > tb.ys(t, p)) b = p; return b; })();
+  map($('#map1'), tb, { w, tag: '' }); $('#o-w').textContent = w ? `${(w * 100).toFixed(w < .01 ? 2 : 1)}%` : '没有'; $('#w-say').innerHTML = !w ? '纯二氧化碳：只有一条黑线。' : top ? `80 ℃ 时，${top.toFixed(1)} MPa 以下会分成两层，冒出液面。` : w > .006 ? '80 ℃ 已经安全了。但凉的地方还有红色，所以降压时不能变凉。' : '红色几乎缩没了，可以降压。'; }
+$('#r-w').oninput = drawMix;
+
+// 第 3 章
+let last = -1;
+const p3 = player('p3', (me) => { const i = recAt(me.r, me.t).si; if (i === last) return; last = i; const s = me.r.steps[i]; $('#card').innerHTML = `<h2>${s.name}</h2><p>${F(s.do)}</p><p><span class="lab">为什么</span>${F(s.why)}</p><div class="n"><span><b>${s.sec}</b> 秒 ${tag(s.b)}</span><span>${s.p0 === s.p1 ? `<b>${s.p1}</b> MPa` : `<b>${s.p0} → ${s.p1}</b> MPa`}</span>${(s.src || []).map(link).join('')}</div>`; $$('#p3-chips button').forEach((b, k) => b.classList.toggle('on', k === i)); const b = $$('#p3-chips button')[i], c = $('#p3-chips'); if (c.scrollWidth > c.clientWidth) c.scrollTo({ left: b.offsetLeft - c.offsetLeft - 60, behavior: still ? 'auto' : 'smooth' }); });
+$('#p3-chips').innerHTML = base.steps.map((s, i) => `<button data-i="${i}">${s.name}</button>`).join('');
+const go = (i) => { const s = base.steps[Math.max(0, Math.min(7, i))]; p3.seek(s.t0 + Math.min(2, s.sec / 2)); };
+$('#p3-chips').onclick = (e) => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); }; $('#p3-prev').onclick = () => go(recAt(p3.r, p3.t).si - 1); $('#p3-next').onclick = () => go(recAt(p3.r, p3.t).si + 1);
+$('#steps').innerHTML = '<tr><th>步</th><th>名称</th><th>秒</th><th>压力 MPa</th><th>依据</th><th>做什么</th></tr>' + base.steps.map((s) => `<tr><td>${s.id}</td><td>${s.name}</td><td>${s.sec}</td><td>${s.p0 === s.p1 ? s.p1 : `${s.p0} → ${s.p1}`}</td><td>${tag(s.b)}</td><td>${F(s.do)}</td></tr>`).join('');
+
+// 第 4 章
+let set = { ...set0 }, kase = 'fastdown';
+const p4 = player('p4', (me) => { const e = me.r.ev.pull, b = $('#p4-bad'), now = e && me.t >= e.t; b.className = 'badge' + (e ? ' no' : ''); b.textContent = !e ? '全程没有液面拉墙' : now ? `第 ${e.t.toFixed(0)} 秒，墙倒了` : `会在第 ${e.t.toFixed(0)} 秒出事`; $('#p4-jump').hidden = !e; });
+$('#cases').innerHTML = R.cases.map((c) => `<button data-k="${c.key}">${c.name}</button>`).join('');
+$('#sliders').innerHTML = Object.entries(R.set).map(([k, s]) => `<label>${s.name}<output id="o-${k}"></output><input data-k="${k}" type="range" min="${s.min}" max="${s.max}" step="${s.step}"></label>`).join('') + '<p><button id="s-reset">恢复照规划做</button></p>';
+function rerun(jump) {
+  const r = run(P, R, tb, set), k = checks(r); p4.use(r); for (const [n, s] of Object.entries(R.set)) { $(`#o-${n}`).textContent = `${set[n]} ${s.u}`; $(`[data-k="${n}"]`).value = set[n]; }
+  const c = R.cases.find((q) => q.key === kase); $$('#cases button').forEach((b) => b.classList.toggle('on', b.dataset.k === kase)); $('#case-say').textContent = c ? c.say : '你自己调的。下面看哪条没做到。';
+  $('#judge').innerHTML = Q.items.filter((q) => q.live).map((q) => ({ q, v: k[q.id] })).sort((x, y) => x.v.ok - y.v.ok).map(({ q, v }) => `<li class="${v.ok ? '' : 'bad'}"><span class="${v.ok ? 'ok' : 'no'}">${v.ok ? '✓' : '✕'}</span> ${q.name}<small>${v.got}${v.ok ? '' : `　<button class="jump" data-t="${v.t}">看那一刻</button>`}</small></li>`).join('');
+  if (jump) { p4.play(false); p4.seek(r.ev.pull ? r.ev.pull.t + 2 : r.steps[6].t0); }
+}
+$('#cases').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; kase = b.dataset.k; set = { ...set0, ...R.cases.find((c) => c.key === kase).set }; rerun(true); };
+$('#sliders').oninput = (e) => { const k = e.target.dataset.k; if (!k) return; set[k] = +e.target.value; kase = R.cases.find((c) => Object.keys(set0).every((n) => ({ ...set0, ...c.set })[n] === set[n]))?.key; rerun(true); };
+$('#s-reset').onclick = () => { kase = 'ok'; set = { ...set0 }; rerun(true); }; $('#judge').onclick = (e) => { const b = e.target.closest('.jump'); if (b) { p4.play(false); p4.seek(+b.dataset.t + .5); $('#p4-map').scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }); } };
+$('#p4-jump').onclick = () => { p4.play(false); p4.seek(p4.r.ev.pull.t + 1.5); };
+
+// 第 5 章
+{ const L = Q.items.filter((q) => q.live), bad = L.filter((q) => !ok0[q.id].ok); $('#count').textContent = Q.items.length;
+  $('#score').innerHTML = `现在能核对的 ${L.length} 条，按第 3 章的流程：${bad.length ? `<span class="no">✕ ${bad.length} 条没做到</span>` : '<span class="ok">✓ 全部做到</span>'}。其余 ${Q.items.length - L.length} 条要等控制程序和机械手做好再查。`;
+  $('#reqs').innerHTML = Object.entries(Q.groups).map(([g, d]) => `<h3>${g}<small class="note">${d}</small></h3>` + Q.items.filter((q) => q.g === g).map((q) => `<div class="req" id="${q.id}"><h4><small>${q.id}</small>${q.name} ${tag(q.b)}</h4><p>${F(q.req)}</p><p class="why"><span class="lab">为什么</span>${F(q.why)}${q.src.map(link).join('')}</p><p class="st">${q.live ? `<span class="${ok0[q.id].ok ? 'ok">✓ 做到' : 'no">✕ 没做到'}</span>　${ok0[q.id].got}` : `<span class="lab">以后查</span>${q.later}`}</p></div>`).join('')).join('');
+  const row = (p) => `<tr><td>${p.name}</td><td>${p.v} ${p.u}</td><td>${tag(p.b)}</td><td>${F(p.why)}${p.src ? link(p.src) : ''}</td></tr>`; $('#params').innerHTML = '<tr><th>名称</th><th>数值</th><th>依据</th><th>理由</th></tr>' + [...Object.values(R.set), R.kgmin, ...Object.values(P).filter((p) => p.name)].map(row).join('');
+  $('#sources').innerHTML = Object.keys(Q.sources).map((k) => `<li>${link(k)}：${Q.sources[k].note}</li>`).join(''); }
+
+function draw() { if (tab === '1') drawWalls(); if (tab === '2') { drawDemo(); drawMix(); } if (tab === '3') p3.draw(); if (tab === '4') p4.draw(); }
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1)) || '1', req = h.startsWith('REQ-'), was = tab; tab = req ? '5' : '12345'.includes(h[0]) ? h[0] : '1';
+  $$('main>section').forEach((s) => s.classList.toggle('on', s.id === 'c' + tab)); $$('#tabs a').forEach((x) => x.classList.toggle('on', x.hash === '#' + tab)); p3.play(false); p4.play(false);
+  if (h[1] === '-') { if (tab === '3') { const i = base.steps.findIndex((s) => s.key === h.slice(2)); if (i >= 0) go(i); } if (tab === '4') $(`#cases [data-k="${CSS.escape(h.slice(2))}"]`)?.click(); }
+  if (was !== tab) scrollTo(0, 0); if (req) document.getElementById(h)?.scrollIntoView(); draw();
+}
+// 离线合集把两页装进一个框里，# 链接要自己换（平时不起作用）
+if (window.__jump__) { window.__jump__ = (id) => { location.hash = id; }; document.addEventListener('click', (e) => { const x = e.target.closest?.('a[href^="#"]'); if (x) { e.preventDefault(); location.hash = x.getAttribute('href').slice(1); } }); }
+addEventListener('hashchange', route); addEventListener('resize', draw);
+p3.use(base); go(2); sayDemo(started); set = { ...set0, ...R.cases.find((c) => c.key === kase).set }; rerun(true); route();
+let pt = 0;
+function frame(now) {
+  const dt = Math.min(.1, (now - pt) / 1000 || 0); pt = now; a += dt;
+  if (tab === '1' && won) { if (wu >= 1) { hold += dt; if (hold > 2.5) { hold = 0; wu = 0; } } else wu = Math.min(1, wu + dt / 9); drawWalls(); }
+  if (tab === '2') { const live = demo.key; stepDemo(dt); if (live || !slow) drawDemo(); }
+  if (tab === '3') p3.frame(dt); if (tab === '4') p4.frame(dt); requestAnimationFrame(frame);
+}
+if (!still) requestAnimationFrame(frame);
+window.__dry = { p3, p4, demo, base, checks: ok0, walls(u) { wu = u; drawWalls(); }, snap(k, t, anim = 3) { a = anim; const p = k === 3 ? p3 : p4; p.play(false); p.seek(t); p.draw(); }, demoRun(key, sec) { reset(); demo.key = key; for (let i = 0; i < sec * 30; i++) stepDemo(1 / 30); drawDemo(); } };
+
+return {  };
+})();
+}
+</script>
+</body>
+</html>

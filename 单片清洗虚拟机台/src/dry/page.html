@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>超临界干燥 · 单片清洗虚拟机台</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+  <h1>超临界二氧化碳干燥</h1>
+  <p>怎么从液体走到气体，中间不出现液面 · <a href="index.html">回到湿洗</a></p>
+</header>
+<nav id="tabs"><a href="#1">1 为什么</a><a href="#2">2 绕过去</a><a href="#3">3 一片</a><a href="#4">4 弄坏它</a><a href="#5">5 要求</a></nav>
+
+<main>
+<section id="c1">
+  <h2>把墙拉倒的，是液面</h2>
+  <canvas id="walls" class="fig" role="img" aria-label="左边 IPA 甩干，液面退进沟里，把墙拉到一起；右边超临界干燥，没有液面，墙站得直"></canvas>
+  <div class="see solo"><div class="bar"><button id="w-play">❚❚ 暂停</button><output id="w-clock" class="note"></output></div><input id="w-scrub" type="range" min="0" max="1" step="0.005" value="0" aria-label="干到几成"></div>
+  <p>芯片上的墙又细又高，沟只有 {{wet.wafer.gap}} 纳米宽。沟里泡满液体时，墙两边一样，不受力。</p>
+  <p>液体收干时，液面退进沟里。<b>液面像一张绷紧的膜</b>，把两边的墙往中间拉。IPA 的拉力约 {{=pullIpa}} 个大气压，水约 {{=pullWater}} 个。墙一碰上就粘住，分不开。</p>
+  <p class="key">拉力只来自液面。<b>没有液面，就没有拉力。</b></p>
+  <p>所以要找一条路：液体变成气体，中间却没有液面。这条路真的有，下一章用一管二氧化碳走一遍。</p>
+  <p class="note">图里墙的形状和弯多少是示意。拉力按液体的表面张力和沟宽算，和湿洗那页第 2 章用的是同一组数。</p>
+</section>
+
+<section id="c2">
+  <h2>同样的起点和终点，两条路</h2>
+  <p>一管二氧化碳，开始是液体，最后要变成气体。温度都从 {{demo.t}} ℃ 出发，也回到 {{demo.t}} ℃。</p>
+  <div class="two">
+    <canvas id="map0" class="fig drag" role="img" aria-label="二氧化碳的压力温度图，可以拖动圆点"></canvas>
+    <div>
+      <canvas id="vial" class="fig" role="img" aria-label="玻璃管里的二氧化碳"></canvas>
+      <div class="btns" id="demo"><button data-d="cut">直接降压</button><button data-d="round">绕过临界点</button></div>
+      <p id="demo-say" class="say2"></p>
+    </div>
+  </div>
+  <p class="note">也可以用手指拖圆点，自己找路。</p>
+  <ul class="plain">
+    <li><b>黑线</b>是液和气的分界。踩在线上，两样同时在，中间就有液面。</li>
+    <li>黑线<b>有尽头</b>，叫<b>临界点</b>：{{co2.tc}} ℃、{{co2.pc}} MPa，约 {{=pcAtm}} 个大气压。</li>
+    <li>过了尽头，液和气分不出来，叫<b>超临界</b>。它可以很稠，也可以很稀，中间一点一点变，没有界面。</li>
+  </ul>
+  <p class="key">干燥走的就是第二条路：<b>先加压，热着，再降压。</b></p>
+  <h3>为什么用二氧化碳</h3>
+  <p>水也有临界点，可是要 {{water.crit}}，片子受不了。IPA 要 {{ipa.crit}} ℃。二氧化碳只要 {{co2.tc}} ℃，比体温还低。<span class="tag 通识">通识</span></p>
+  <p>它几乎不溶水，但和 IPA 能混得很匀。所以湿洗最后要先把水换成 IPA，再进干燥腔。</p>
+
+  <h2>混了 IPA，线会胖成一片</h2>
+  <p>片子上带着 IPA。两样混在一起时，会冒出液面的地方就不止一条线了。拖一拖，看红色区域怎么变。</p>
+  <canvas id="map1" class="fig" role="img" aria-label="混了 IPA 以后会分成两层的区域"></canvas>
+  <div class="try"><label>二氧化碳里有多少 IPA（重量）<output id="o-w"></output><input id="r-w" type="range" min="0" max="100" step="1" value="72"></label><p id="w-say"></p></div>
+  <ul class="plain">
+    <li>IPA 多的时候，{{set.temp}} ℃ 要到 <b>{{=pcm}} MPa</b> 以上才安全。只过 {{co2.pc}} 不够，所以干燥要升到 {{set.peak}} MPa。</li>
+    <li>IPA 少了，红色区域自己缩小，把下来的路让开。所以要先<b>流通</b>，把 IPA 带走，再降压。</li>
+  </ul>
+  <p class="note">红色区域用状态方程算，再用公开的实验数据校准（50～80 ℃，{{=expN}} 个点）。二氧化碳那一侧平均差 {{=expDy}} 个百分点。文献里 40～120 ℃ 的临界压力是 8.1～13.4 MPa，这里算出来是 {{=crit40}}～{{=crit120}} MPa，热的一头偏高，偏安全。<span class="tag 估算">估算</span><a data-src="lim2007"></a><a data-src="upb"></a><a data-src="coolprop"></a></p>
+</section>
+
+<section id="c3">
+  <div class="walk">
+    <div class="see">
+      <canvas id="p3-cham" class="fig" role="img" aria-label="高压干燥腔剖面"></canvas>
+      <div class="bar"><button id="p3-prev" aria-label="上一步">◀</button><button id="p3-play" class="main">▶ 播放</button><button id="p3-next" aria-label="下一步">▶</button><select id="p3-speed" aria-label="播放速度"><option value="1">原速</option><option value="5" selected>5 倍</option><option value="15">15 倍</option></select><output id="p3-clock" class="clk"></output></div>
+      <input id="p3-scrub" type="range" min="0" step="0.05" value="0" aria-label="时间">
+      <canvas id="p3-map" class="fig" role="img" aria-label="压力温度图上的走法"></canvas>
+    </div>
+    <div class="say">
+      <div class="chips" id="p3-chips"></div>
+      <div id="card"></div>
+      <canvas id="p3-tren" class="fig" role="img" aria-label="沟里放大"></canvas>
+      <h3>时序图</h3>
+      <canvas id="p3-lanes" class="fig touch" role="img" aria-label="压力、温度、IPA、阀的时序"></canvas>
+      <p class="note">在图上左右拖，也能换时间。压力格里的绿虚线，是当时“不分层”要的压力；温度格里的，是湿片自己的温度。</p>
+    </div>
+  </div>
+  <h2>三处容易想错的地方</h2>
+  <ul class="plain">
+    <li><b>升压时圆点在绿色区域里走，没关系。</b>那时 IPA 还盖在墙顶上，液面碰不到墙。要等它盖着的时候升到顶，让液面在墙顶上化掉。</li>
+    <li><b>降压时会自己变凉。</b>照规划降 {{set.down}} 秒，腔里从 {{=hot}} ℃ 一路凉到 {{=cold}} ℃，再慢慢回来。所以腔体要热到 {{set.temp}} ℃，刚过 {{co2.tc}} ℃ 不够用。</li>
+    <li><b>{{co2.pc}} MPa 只管纯二氧化碳。</b>带着 IPA，要看绿虚线。</li>
+  </ul>
+  <h2>八步一览</h2>
+  <div class="scroll"><table id="steps"></table></div>
+  <p class="note">合计 {{=total}} 秒，湿洗一片约 {{=wetTotal}} 秒，所以干燥腔是瓶颈。这里照流程理想地走，阀和门都准时。控制程序和故障是下一步的事。</p>
+</section>
+
+<section id="c4">
+  <h2>故意做错，看它在哪里撞线</h2>
+  <div class="chips" id="cases"></div>
+  <p id="case-say" class="key"></p>
+  <div class="walk">
+    <div class="see">
+      <div id="p4-bad" class="badge"></div>
+      <canvas id="p4-map" class="fig" role="img" aria-label="压力温度图上的走法"></canvas>
+      <div class="bar"><button id="p4-play" class="main">▶ 播放</button><button id="p4-jump">到出事的时候</button><output id="p4-clock" class="clk"></output></div>
+      <input id="p4-scrub" type="range" min="0" step="0.05" value="0" aria-label="时间">
+      <canvas id="p4-tren" class="fig" role="img" aria-label="沟里放大"></canvas>
+    </div>
+    <div class="say">
+      <h3>要求做到了没有</h3>
+      <ul id="judge"></ul>
+      <h3>自己调</h3>
+      <div class="try" id="sliders"></div>
+      <h3>时序图</h3>
+      <canvas id="p4-lanes" class="fig touch" role="img" aria-label="压力、温度、IPA、阀的时序"></canvas>
+    </div>
+  </div>
+  <h2>温度两头都有代价</h2>
+  <div class="scroll"><table>
+    <tr><th></th><th>低一点</th><th>高一点</th></tr>
+    <tr><td>降压变凉</td><td>容易撞线</td><td>离线远</td></tr>
+    <tr><td>颗粒</td><td>多</td><td>少<a data-src="US8771429B2"></a></td></tr>
+    <tr><td>湿片进腔</td><td>安全</td><td>过了 {{ipa.boil}} ℃，IPA 会沸腾<a data-src="US11201050B2"></a></td></tr>
+  </table></div>
+  <p>所以先取 {{set.temp}} ℃：离沸腾还差 {{=boilGap}} ℃，而片子进腔时是凉的，来不及热到那么高就升压了。</p>
+</section>
+
+<section id="c5">
+  <h2>要做到什么：<span id="count"></span> 条</h2>
+  <p id="score"></p>
+  <div id="reqs"></div>
+  <h2>页面里的数字</h2>
+  <details><summary>参数和依据</summary><div class="scroll"><table id="params"></table></div></details>
+  <h2>资料</h2>
+  <ul id="sources"></ul>
+  <h2>哪些是简化</h2>
+  <ul class="plain">
+    <li>腔里只分两块：片子旁边一层，和其余的。每块按一搅就匀算，没算流场。</li>
+    <li>腔壁、托盘、片子放出来的热，合成一个数。降压时到底凉多少，就看它。真机要实测。</li>
+    <li>沟里只判断“有没有液面在拉”，不算墙到底倒不倒，也不给良率。</li>
+    <li>全部是虚构参数和公开资料，不能当真机的配方或设定值。</li>
+  </ul>
+</section>
+</main>
+<script>
+/*JS*/
+</script>
+</body>
+</html>

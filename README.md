@@ -89,6 +89,12 @@
 
 <a href="https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/"><img src="docs/previews/clean-tool.webp" width="360" alt="单片清洗处理腔剖面：四道挡液环、切换阀、六条排液管和三路排气"></a>
 
+### [超临界二氧化碳干燥：绕开液面](https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/%E5%B9%B2%E7%87%A5.html)
+
+细高的墙是被液面拉倒的。拖一个圆点，看二氧化碳怎么从液体变成气体，中间却没有液面；再看一片晶圆在高压腔里走完八步。故意降压太快、压力不够、IPA 带少，图上就能看到在哪里撞线，要求表跟着变红。属于上面的单片清洗虚拟机台 · [源码和说明](%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/)
+
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/%E5%B9%B2%E7%87%A5.html"><img src="docs/previews/clean-dry.webp" width="480" alt="高压干燥腔剖面和压力温度图，圆点绕开临界点走一圈"></a>
+
 ### [单片式旋转清洗 · 单腔原理与控制](https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E5%BC%8F%E6%97%8B%E8%BD%AC%E6%B8%85%E6%B4%97/)
 
 剖开 300 mm 清洗腔，跟着晶圆看正背面供液、挡液环换位、回收和排废怎么切换、甩干。点设备查实时 I/O，对照 31 项报警和两层状态机，演练停止、条件救援与晶圆回收。支持离线使用 · [源码和说明](%E5%8D%95%E7%89%87%E5%BC%8F%E6%97%8B%E8%BD%AC%E6%B8%85%E6%B4%97/) · [状态事件表练习](https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E5%BC%8F%E6%97%8B%E8%BD%AC%E6%B8%85%E6%B4%97/practice.html)
