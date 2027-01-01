@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#179aa3"/>
+      <stop offset="55%" stop-color="#0d6f7b"/>
+      <stop offset="100%" stop-color="#084c59"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="28%" cy="22%" r="65%">
+      <stop offset="0%" stop-color="#4fd1c5" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#4fd1c5" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gear" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e5f1f3"/>
+    </linearGradient>
+    <linearGradient id="play" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff942e"/>
+      <stop offset="100%" stop-color="#f25711"/>
+    </linearGradient>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#042a32" flood-opacity="0.34"/>
+    </filter>
+    <filter id="playShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#042229" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <!-- Opaque square background (iOS clips corners automatically) -->
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <rect width="512" height="512" fill="url(#glow)"/>
+  <!-- Subtle technical ring -->
+  <circle cx="256" cy="256" r="204" fill="none" stroke="#ffffff" stroke-opacity="0.10" stroke-width="3"/>
+  <!-- White mechanical gear -->
+  <g filter="url(#shadow)">
+    <path d="M 222.6,129.3 Q 228.1,127.0 228.6,121.0 L 231.4,89.6 Q 232.1,81.6 240.1,81.6 L 271.9,81.6 Q 279.9,81.6 280.6,89.6 L 283.4,121.0 Q 283.9,127.0 289.4,129.3 A 132.0,132.0 0 0,1 322.0,142.7 Q 327.5,145.0 332.1,141.2 L 356.3,120.9 Q 362.4,115.8 368.1,121.5 L 390.5,143.9 Q 396.2,149.6 391.1,155.7 L 370.8,179.9 Q 367.0,184.5 369.3,190.0 A 132.0,132.0 0 0,1 382.7,222.6 Q 385.0,228.1 391.0,228.6 L 422.4,231.4 Q 430.4,232.1 430.4,240.1 L 430.4,271.9 Q 430.4,279.9 422.4,280.6 L 391.0,283.4 Q 385.0,283.9 382.7,289.4 A 132.0,132.0 0 0,1 369.3,322.0 Q 367.0,327.5 370.8,332.1 L 391.1,356.3 Q 396.2,362.4 390.5,368.1 L 368.1,390.5 Q 362.4,396.2 356.3,391.1 L 332.1,370.8 Q 327.5,367.0 322.0,369.3 A 132.0,132.0 0 0,1 289.4,382.7 Q 283.9,385.0 283.4,391.0 L 280.6,422.4 Q 279.9,430.4 271.9,430.4 L 240.1,430.4 Q 232.1,430.4 231.4,422.4 L 228.6,391.0 Q 228.1,385.0 222.6,382.7 A 132.0,132.0 0 0,1 190.0,369.3 Q 184.5,367.0 179.9,370.8 L 155.7,391.1 Q 149.6,396.2 143.9,390.5 L 121.5,368.1 Q 115.8,362.4 120.9,356.3 L 141.2,332.1 Q 145.0,327.5 142.7,322.0 A 132.0,132.0 0 0,1 129.3,289.4 Q 127.0,283.9 121.0,283.4 L 89.6,280.6 Q 81.6,279.9 81.6,271.9 L 81.6,240.1 Q 81.6,232.1 89.6,231.4 L 121.0,228.6 Q 127.0,228.1 129.3,222.6 A 132.0,132.0 0 0,1 142.7,190.0 Q 145.0,184.5 141.2,179.9 L 120.9,155.7 Q 115.8,149.6 121.5,143.9 L 143.9,121.5 Q 149.6,115.8 155.7,120.9 L 179.9,141.2 Q 184.5,145.0 190.0,142.7 Z" fill="url(#gear)"/>
+    <circle cx="256" cy="256" r="98" fill="#cde3e7"/>
+    <circle cx="256" cy="256" r="88" fill="#094a56"/>
+  </g>
+  <!-- Inner ring accent -->
+  <circle cx="256" cy="256" r="88" fill="none" stroke="#188794" stroke-opacity="0.45" stroke-width="2.5"/>
+  <!-- Orange play button -->
+  <path d="M 227.0,217.0 Q 227.0,206.0 236.5,211.6 L 301.5,250.4 Q 311.0,256.0 301.5,261.6 L 236.5,300.4 Q 227.0,306.0 227.0,295.0 Z" fill="url(#play)" filter="url(#playShadow)"/>
+</svg>

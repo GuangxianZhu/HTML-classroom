@@ -1,12 +1,14 @@
-# 离线网页
+# 原理演示（离线网页）
 
-本仓库的演示网页，一个项目一个 html 文件，断网能用，体积压到最小，方便用手机下载。
+本仓库的演示网页，一个项目一个 html 文件，断网能用，体积压到最小，方便用手机下载或添加到主屏幕。
 
 [▶ 打开目录页](https://guangxianzhu.github.io/HTML-classroom/offline-html/)
 
 ## 在手机上用
 
-三种方式，选一种：
+推荐在 Safari / 浏览器里打开目录页后，点「分享 → 添加到主屏幕」：桌面图标会显示青绿底白色齿轮，名字叫「原理演示」，以独立全屏网页 App 打开（点进任意演示时顶部会自动带一条「‹ 目录」返回栏）。
+
+离线查看有三种方式，选一种：
 
 | 方式 | 怎么做 |
 |---|---|
@@ -23,6 +25,7 @@ iPhone 自带的文件预览不运行网页程序，直接点 html 看不到 3D�
 ```bash
 pip install numpy                              # 只需一次，Python 3.9+
 python3 offline-html/tools/pack.py             # 只重打改过的，并更新目录页
+python3 offline-html/tools/pack.py --catalog   # 只重新生成目录页和 sw.js
 python3 offline-html/tools/pack.py --check     # 只检查有没有漏打的，不写文件
 python3 offline-html/tools/pack.py --all       # 全部重打
 ```
@@ -36,7 +39,8 @@ python3 offline-html/tools/pack.py --all       # 全部重打
 | 想改什么 | 改哪里 |
 |---|---|
 | 收录哪些项目、编号、分组 | `tools/projects.json` |
-| 目录页、下载全部 | `tools/catalog.html` |
+| 目录页、返回顶栏、下载全部 | `tools/catalog.html` |
+| 桌面图标和名称 | `tools/icon.svg`、`icon-180.png`、`icon-192.png`、`icon-512.png`、`manifest.webmanifest`、`tools/catalog.html` |
 | 断网缓存 | `tools/sw.js` |
 | 压缩和还原 | `tools/codec.py`、`tools/decode.js`，两边要一起改 |
 | 多页课程的外壳 | `tools/shell.html`、`tools/frame.js` |

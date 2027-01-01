@@ -2,13 +2,24 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>离线网页</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>原理演示</title>
+<meta name="application-name" content="原理演示">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="原理演示">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14171b" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <style>
 :root{color-scheme:light dark;--bg:#f4f5f7;--card:#fff;--fg:#1b1f24;--sub:#667080;--line:#e2e5ea;--ac:#0b63ce}
 @media(prefers-color-scheme:dark){:root{--bg:#14171b;--card:#1e2329;--fg:#e8ebef;--sub:#98a2b0;--line:#2d343d;--ac:#6fb0ff}}
 *{box-sizing:border-box}
-body{margin:0 auto;max-width:680px;padding:20px 14px 60px;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,"PingFang SC","Noto Sans SC",sans-serif}
+body{margin:0 auto;max-width:680px;padding:calc(20px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,"PingFang SC","Noto Sans SC",sans-serif}
+body.viewing{overflow:hidden}
 h1{font-size:24px;margin:0 0 4px}h2{font-size:15px;color:var(--sub);margin:26px 4px 8px;font-weight:600}
 p{margin:0 0 12px;color:var(--sub);font-size:14px}
 .top{display:grid;gap:10px;margin:14px 0}
@@ -19,16 +30,35 @@ h2+.r{border-radius:12px 12px 0 0}.r:has(+h2),.r:last-child{border-radius:0 0 12
 .t{flex:1;min-width:0;display:flex;gap:12px;align-items:center;padding:11px 14px;color:inherit;text-decoration:none}
 .t b{width:24px;color:var(--sub);font-weight:600;font-variant-numeric:tabular-nums}.t small{display:block;color:var(--sub);font-size:12px}
 .d{display:flex;align-items:center;padding:0 16px;color:var(--ac);text-decoration:none;border-left:1px solid var(--line)}
+.viewer{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;background:var(--bg)}
+.viewer[hidden]{display:none}
+.vbar{flex:0 0 auto;display:flex;align-items:center;gap:6px;min-height:calc(44px + env(safe-area-inset-top));padding:env(safe-area-inset-top) calc(12px + env(safe-area-inset-right)) 0 calc(4px + env(safe-area-inset-left));background:var(--card);border-bottom:1px solid var(--line);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.vback{flex:0 0 auto;display:inline-flex;align-items:center;gap:2px;min-height:44px;min-width:72px;padding:0 10px;border:0;background:none;color:var(--ac);font-family:inherit;font-size:16px;font-weight:600;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vback:active{opacity:.55}
+.vtitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:600;color:var(--fg);padding-right:6px}
+.vstage{position:relative;flex:1 1 auto;min-height:0;background:var(--bg)}
+.vload{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:14px;pointer-events:none}
+.vframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent}
+.vframe.ready{background:#fff}
 </style>
 </head>
 <body>
-<h1>离线网页</h1>
+<h1>原理演示</h1>
 <p>__COUNT__ 个项目，每个都是一个独立文件，断网能用。点名字直接打开，点「下载」存成文件。</p>
 <div class="top">
 <button class="big" id="zip">下载全部（zip，约 __ZIPMB__ MB）</button>
 <button class="big s" id="save">存进这个浏览器，断网再打开</button>
 </div>
 __ROWS__
+<div class="viewer" id="viewer" hidden>
+<div class="vbar">
+<button class="vback" id="vback" type="button" aria-label="返回目录">‹ 目录</button>
+<span class="vtitle" id="vtitle"></span>
+</div>
+<div class="vstage" id="vstage">
+<div class="vload" id="vload">正在载入…</div>
+</div>
+</div>
 <script>
 const FILES = __FILES__, names = Object.keys(FILES), C = 'classroom-offline';
 const key = n => encodeURIComponent(n) + '?v=' + FILES[n], $ = id => document.getElementById(id);
@@ -41,10 +71,12 @@ async function missing() {
   return r;
 }
 async function showSaved() {
+  const btn = $('save');
+  if (!btn) return;
   const m = (await missing()).length;
-  if (!m) $('save').textContent = '全部存好了，断网也能从这一页打开';
-  else if (m < names.length) $('save').textContent = `已存 ${names.length - m} / ${names.length}，点一下补齐`;
-  $('save').disabled = !m;
+  if (!m) btn.textContent = '全部存好了，断网也能从这一页打开';
+  else if (m < names.length) btn.textContent = `已存 ${names.length - m} / ${names.length}，点一下补齐`;
+  btn.disabled = !m;
 }
 if (!web || !self.caches || !('serviceWorker' in navigator)) $('save').remove();
 else {
@@ -64,6 +96,93 @@ else {
   };
 }
 
+// 手机桌面独立全屏模式：点进演示时顶部加一条「‹ 目录」返回栏，避免没有浏览器返回键出不来
+const standalone = window.matchMedia('(display-mode: standalone)').matches
+  || window.navigator.standalone === true
+  || new URLSearchParams(location.search).get('standalone') === '1';
+
+if (standalone) {
+  const viewer = $('viewer'), vstage = $('vstage'), vtitle = $('vtitle'), vload = $('vload');
+  const titleOf = file => {
+    const a = [...document.querySelectorAll('a.t')].find(el => el.getAttribute('href') === file);
+    return a ? (a.dataset.title || a.querySelector('span')?.firstChild?.textContent || file) : file.replace(/\.html$/, '');
+  };
+  let currentFile = null;
+
+  function clearFrame() {
+    const old = vstage.querySelector('iframe.vframe');
+    if (old) old.remove();
+  }
+
+  function closeDemo(syncUrl) {
+    if (!currentFile && viewer.hidden) return;
+    currentFile = null;
+    clearFrame();
+    viewer.hidden = true;
+    document.body.classList.remove('viewing');
+    vload.hidden = false;
+    if (syncUrl && location.hash.startsWith('#demo=')) {
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+    if (web && self.caches && $('save')) showSaved();
+  }
+
+  function openDemo(file, title, push) {
+    if (!FILES[file]) return;
+    currentFile = file;
+    vtitle.textContent = title || titleOf(file);
+    vload.hidden = false;
+    clearFrame();
+    const f = document.createElement('iframe');
+    f.className = 'vframe';
+    f.allow = 'fullscreen; autoplay';
+    f.addEventListener('load', () => {
+      if (currentFile !== file) return;
+      vload.hidden = true;
+      f.classList.add('ready');
+    });
+    f.src = encodeURIComponent(file);
+    vstage.appendChild(f);
+    viewer.hidden = false;
+    document.body.classList.add('viewing');
+    if (push) {
+      history.pushState({ demo: file }, '', '#demo=' + encodeURIComponent(file));
+    }
+  }
+
+  function demoFromHash() {
+    if (!location.hash.startsWith('#demo=')) return null;
+    try {
+      const f = decodeURIComponent(location.hash.slice(6));
+      return FILES[f] ? f : null;
+    } catch (e) { return null; }
+  }
+
+  document.addEventListener('click', e => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest('a.t');
+    if (!a) return;
+    const file = a.getAttribute('href');
+    if (!FILES[file]) return;
+    e.preventDefault();
+    openDemo(file, a.dataset.title || a.querySelector('span')?.firstChild?.textContent, true);
+  });
+
+  $('vback').addEventListener('click', () => closeDemo(true));
+
+  window.addEventListener('popstate', () => {
+    const file = demoFromHash();
+    if (file) {
+      if (file !== currentFile) openDemo(file, titleOf(file), false);
+    } else {
+      closeDemo(false);
+    }
+  });
+
+  const initFile = demoFromHash();
+  if (initFile) openDemo(initFile, titleOf(initFile), false);
+}
+
 // 下载全部：在浏览器里现打 zip，仓库里就不用存一份几十 MB 的压缩包
 const T = Uint32Array.from({ length: 256 }, (_, i) => { for (let k = 0; k < 8; k++) i = i & 1 ? i >>> 1 ^ 0xEDB88320 : i >>> 1; return i; });
 function crc32(d) { let c = -1; for (let i = 0; i < d.length; i++) c = T[(c ^ d[i]) & 255] ^ c >>> 8; return ~c >>> 0; }
@@ -77,7 +196,7 @@ async function makeZip(step) {
   for (let i = 0; i < names.length; i++) {
     step(i + 1);
     const r = c && await c.match(key(names[i])) || await fetch(key(names[i])); if (!r.ok) throw r.status;
-    const d = new Uint8Array(await r.arrayBuffer()), [m, z] = await deflate(d), n = new TextEncoder().encode('离线网页/' + names[i]);
+    const d = new Uint8Array(await r.arrayBuffer()), [m, z] = await deflate(d), n = new TextEncoder().encode('原理演示/' + names[i]);
     // 2048 = 文件名是 UTF-8；23585 = 2026-01-01
     const f = [[2, 20], [2, 2048], [2, m], [2, 0], [2, 23585], [4, crc32(d)], [4, z.size], [4, d.length], [2, n.length], [2, 0]];
     const h = head(0x04034b50, f), e = head(0x02014b50, [[2, 20], ...f, [2, 0], [2, 0], [2, 0], [4, 0], [4, at]]);
@@ -91,7 +210,7 @@ else $('zip').onclick = async () => {
   const b = $('zip'); b.disabled = true;
   try {
     const z = await makeZip(i => { b.textContent = `正在打包 ${i} / ${names.length}`; }), a = document.createElement('a');
-    a.className = 'big'; a.id = 'zip'; a.href = URL.createObjectURL(z); a.download = '全部离线网页.zip';
+    a.className = 'big'; a.id = 'zip'; a.href = URL.createObjectURL(z); a.download = '全部原理演示.zip';
     a.textContent = `打包好了，点这里保存（${Math.round(z.size / 1e6)} MB）`;
     b.replaceWith(a);
   } catch (e) { b.disabled = false; b.textContent = '中断了，点一下重试'; }

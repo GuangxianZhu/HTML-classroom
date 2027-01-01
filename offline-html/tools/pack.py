@@ -2,6 +2,7 @@
 """把仓库里的演示网页打成一个项目一个文件的离线版，只重打改过的。
 
 用法：python3 offline-html/tools/pack.py            打包改过的，更新目录页
+      python3 offline-html/tools/pack.py --catalog  只重新生成目录页和 sw.js
       python3 offline-html/tools/pack.py --check    只检查有没有漏打的，不写文件
       python3 offline-html/tools/pack.py --all      全部重打
 """
@@ -189,10 +190,19 @@ def load():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--all', action='store_true', help='全部重打')
+    ap.add_argument('--catalog', action='store_true', help='只重新生成目录页和 sw.js')
     ap.add_argument('--check', action='store_true', help='只检查，有漏打的返回 1')
     a = ap.parse_args()
     groups, jobs = load()
     old = json.loads(rd(STATE)) if os.path.exists(STATE) else {}
+    if a.catalog:
+        missing = [n for n in jobs if n not in old]
+        if missing:
+            sys.exit('state.json 缺少编号 %s，请先运行不带 --catalog 的 pack.py' % ', '.join(missing))
+        res = {n: old[n] for n in jobs}
+        catalog(groups, res)
+        print('已更新目录页和 sw.js（共 %d 个项目）' % len(res))
+        return
     todo = []
     for num, (name, pats) in jobs.items():
         files, st = sources(name, pats)[1], old.get(num)
@@ -229,7 +239,7 @@ def catalog(groups, res):
         rows.append('<h2>%s</h2>' % g['group'])
         for i in g['items']:
             r = res[i[0]]
-            rows.append('<div class="r"><a class="t" href="{0}"><b>{1}</b><span>{2}<small>{3:.1f} MB{4}</small></span></a>'
+            rows.append('<div class="r"><a class="t" href="{0}" data-title="{2}"><b>{1}</b><span>{2}<small>{3:.1f} MB{4}</small></span></a>'
                         '<a class="d" href="{0}" download="{0}">下载</a></div>'.format(
                             html.escape(r['file']), i[0], html.escape(i[1]), max(r['size'] / 1e6, .1),
                             '，%d 页合一' % r['pages'] if r['pages'] > 1 else ''))
