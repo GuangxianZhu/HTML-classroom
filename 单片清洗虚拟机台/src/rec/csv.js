@@ -1,0 +1,6 @@
+// 表格文件：逗号分开，开头带一个记号（BOM），表格软件才认得中文。每张表第一行是列名，单位写在列名里
+const cell = (x) => { let s = x === null || x === undefined ? '' : String(x); if (typeof x !== 'number' && /^[=+@\t]/.test(s)) s = "'" + s; return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+export const toCSV = (rows) => '\ufeff' + rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
+export function readCSV(s) { const out = [[]]; let c = '', q = false; s = s.replace(/^\ufeff/, ''); for (let i = 0; i < s.length; i++) { const k = s[i]; if (q) { if (k === '"') { if (s[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += k; } else if (k === '"') q = true; else if (k === ',') { out.at(-1).push(c); c = ''; } else if (k === '\n') { out.at(-1).push(c); c = ''; out.push([]); } else if (k !== '\r') c += k; } if (c || out.at(-1).length) out.at(-1).push(c); return out.filter((r) => r.length); }
+// 第几秒 → 年月日时分秒，带三位小数。不看电脑的时区
+export function stamp(base, t) { const z = (n, k = 2) => String(n).padStart(k, '0'), [d, h] = base.split(' '), [Y, Mo, Da] = d.split('-').map(Number), [H, Mi, S] = h.split(':').map(Number), x = new Date(Date.UTC(Y, Mo - 1, Da, H, Mi, S) + Math.round(t * 1e3)); return `${x.getUTCFullYear()}-${z(x.getUTCMonth() + 1)}-${z(x.getUTCDate())} ${z(x.getUTCHours())}:${z(x.getUTCMinutes())}:${z(x.getUTCSeconds())}.${z(x.getUTCMilliseconds(), 3)}`; }

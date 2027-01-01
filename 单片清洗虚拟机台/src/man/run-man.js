@@ -15,7 +15,7 @@ const FREE = { place: 1, wait: 1, safe: 1, done: 1 };
 // A = { P, R, S 应对.json, B 恢复.json, M 管理.json }；o = { S 换一张联锁表, cfg 手动台的写法, keep 留几拍记录 }
 export function makeDesk(A, o = {}) {
   const { P, R, B } = A, S = o.S || A.S, v = (k) => P[k].v, dt = v('scan'), N = 5, keep = o.keep || 0, log = [], rec = []; let set = setOf(P, R), rcp = null;
-  const G = makeGuard(P, S, o.ilk !== false), plant = makePlant(P, set, [], 'load'), faults = new Set(); let judge, jm = makeJudgeM(P), rc = makeRecover(P, B), hand = makeHand(P, set, G, HOME_O, o.cfg), ctl = null, mode = 'auto', t = 0, I = null, O = { ...HOME_O }, pressed = false, touched = false, ran = false, gone = null, rstAt = null, red = {}, way = null, dirty = false;
+  const G = makeGuard(P, S, o.ilk !== false), plant = makePlant(P, set, [], 'load', o.drift), faults = new Set(); let judge, jm = makeJudgeM(P), rc = makeRecover(P, B), hand = makeHand(P, set, G, HOME_O, o.cfg), ctl = null, mode = 'auto', t = 0, I = null, O = { ...HOME_O }, pressed = false, touched = false, ran = false, gone = null, rstAt = null, red = {}, way = null, dirty = false;
   const freshJ = () => { judge = makeJudge(P, { dhf: 0 }); }; freshJ();
   const say = (text, x = {}) => log.push({ t, text, ...x }), pull = () => { const L = ctl ? ctl.log : hand.log; for (; L.i = L.i || 0, L.i < L.length; L.i++) log.push({ ...L[L.i], t }); };
   const conf = () => ({ ...CFG, head: set.sec.rinse1head, chead: set.sec.sc1head, bk: { lim: v('back.lim'), more: v('back.more'), rewet: v('back.rewet') } });
@@ -28,7 +28,7 @@ export function makeDesk(A, o = {}) {
       I = plant.inputs(); if (gone !== null && t >= gone) { plant.put(0); gone = null; } const s0 = ctl ? null : hand.log.length;
       O = { ...(ctl ? ctl.scan(I) : hand.scan(I)) }; const s = st(), asked = ctl ? [] : hand.log.slice(s0).filter((e) => e.did && e.x && NOZ[e.y]).map((e) => NOZ[e.y]); if (!ctl && mode === 'hand' && hand.log.slice(s0).some((e) => e.did && ((e.x && NOZ[e.y]) || (e.y === 'Y_BSW' && e.x)))) touched = true; if (ctl && FREE[s.step] !== 1) rc.note(I, s, t); else if (ctl && s.step === 'safe') rc.note(I, s, t); pull();
       if (keep) { rec.push({ t, I, O, st: s, x: plant.truth(true) }); if (rec.length > keep) rec.shift(); }
-      for (let j = 1; j <= N; j++) { plant.step(O, dt / N); const x = plant.peek(), q = t + j * dt / N; if (!o.nojudge) { judge.see(q, x, O, s, dt / N); jm.see(q, x, O, { asked, hand: !ctl, press: pressed, lend: G.mem.lend.sc1 || G.mem.lend.dhf || s.moved }, dt / N); pressed = false; } }
+      for (let j = 1; j <= N; j++) { plant.step(O, dt / N); if (!o.nojudge) { const x = plant.peek(), q = t + j * dt / N; judge.see(q, x, O, s, dt / N); jm.see(q, x, O, { asked, hand: !ctl, press: pressed, lend: G.mem.lend.sc1 || G.mem.lend.dhf || s.moved }, dt / N); pressed = false; } }
       if (!o.nojudge) { for (const k of judge.red()) if (KEEP.includes(k) && !(k in red)) red[k] = t; for (const k in jm.bad) if (!(k in red)) red[k] = jm.bad[k]; } t += dt; return D;
     },
     run(sec) { for (let i = 0; i < Math.round(sec / dt); i++) D.step(); return D; },

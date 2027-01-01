@@ -168,7 +168,7 @@ details #w-log,details #s-log{border:0}
 <body>
 <header>
   <h1>手动、配方、权限</h1>
-  <p>人直接动手的时候，靠什么不出事 · <a href="index.html">湿洗</a> · <a href="恢复.html">恢复</a> · <a href="图纸.html">图纸</a></p>
+  <p>人直接动手的时候，靠什么不出事 · <a href="index.html">湿洗</a> · <a href="恢复.html">恢复</a> · <a href="图纸.html">图纸</a> · <a href="记录.html">履历和上报</a></p>
 </header>
 <nav id="tabs"><a href="#1">1 手动</a><a href="#2">2 每颗都按</a><a href="#3">3 配方</a><a href="#4">4 约定</a></nav>
 <div id="who" role="group" aria-label="现在是谁在操作"></div>
@@ -637,7 +637,7 @@ const M = ['sc1', 'water', 'dhf', 'ipa'], zero = () => ({ sc1: 0, water: 0, dhf:
 const R_Y = [['base', 'Y_RB'], ['acid', 'Y_RA'], ['water', 'Y_RW'], ['org', 'Y_RO']], NOZ = [['sc1', 'Y_SC1', 'Y_SB_S', 'a1', 'A_SC1'], ['dhf', 'Y_DHF', 'Y_SB_D', 'a1', 'A_DHF'], ['water', 'Y_WTR', 'Y_SB_W', 'a2', 'A_WTR'], ['ipa', 'Y_IPA', 'Y_SB_I', 'a2', 'A_IPA']], DRY = { sc1: 'noSc1', dhf: 'noDhf', ipa: 'noIpa' }, FILL = [['sc1', 'Y_F1'], ['dhf', 'Y_F2']], REC = [['sc1Rec', 'sc1'], ['dhfRec', 'dhf']], WST = [['acidWaste', 'sc1'], ['baseWaste', 'dhf']];
 
 // 安全回路（急停、门、断电、IPA 气体）也在这里：它是硬件，不听程序的，切断以后要人复位才放开
-// drift：传感器读数偏了多少（恢复页用），真实的东西不变，只有读数变
+// drift：传感器读数偏了多少（恢复页用），真实的东西不变，只有读数变；dv 例外，是 SC1 切换阀真的走多少秒（记录页用）
 function makePlant(P, set, faults, from = 'load', drift = {}) {
   const bad = new Set(faults), has = (k) => bad.has(k);
   const val = new Map(Object.entries(P).map(([k, p]) => [k, p.v])), v = (k) => val.get(k), mid = from === 'main', cold0 = has('tankCold');
@@ -666,7 +666,7 @@ function makePlant(P, set, faults, from = 'load', drift = {}) {
       // 安全回路和弹簧：切断以后，液体全关，切换阀弹回排废，夹爪靠弹簧夹住；没有电或没有气，环、手臂、风门停在原位
       const off = sf.cut || has('air'), held = off, O = off || sf.gas ? { ...cmd } : cmd; if (off) { O.Y_SC1 = O.Y_DHF = O.Y_WTR = O.Y_IPA = O.Y_DV = O.Y_DA = O.Y_BSW = O.Y_BSN = O.Y_N2 = O.Y_UCL = 0; O.Y_SB_S = O.Y_SB_D = O.Y_SB_W = O.Y_SB_I = 1; } if (sf.cut) { O.A_RPM = 0; O.Y_H1 = O.Y_F1 = O.Y_F2 = 0; } if (sf.gas) O.Y_IPA = 0;
       waf.t += dt; s.clamp = go(s.clamp, waf.t > 0 && O.Y_UCL && !has('uclFail') ? 0 : 1, dt, v('clamp.move'));
-      if (!((has('valveStuck') || has('lsLie')) && up(s.dv)) && !(has('recStuck') && dn(s.dv))) s.dv = go(s.dv, O.Y_DV ? 1 : 0, dt, v(has('valveSlow') ? 'fault.slow' : 'valve.move')); if (!(has('dhfStuck') && up(s.da))) s.da = go(s.da, O.Y_DA ? 1 : 0, dt, v('valve.move'));
+      if (!((has('valveStuck') || has('lsLie')) && up(s.dv)) && !(has('recStuck') && dn(s.dv))) s.dv = go(s.dv, O.Y_DV ? 1 : 0, dt, drift.dv || v(has('valveSlow') ? 'fault.slow' : 'valve.move')); if (!(has('dhfStuck') && up(s.da))) s.da = go(s.da, O.Y_DA ? 1 : 0, dt, v('valve.move'));
       if (!held) {
       for (const [r, y] of R_Y) if (!(r === 'acid' && has('ringStuck') && !O.Y_RA)) s[r] = go(s[r], O[y] ? 1 : 0, dt, v('ring.move'));
       if (!has('armStuck') || O.Y_A1 === 0 || s.a1 > .6) s.a1 = go(s.a1, O.Y_A1, dt, v('arm.move')); else s.a1 = Math.min(.6, go(s.a1, 1, dt, v('arm.move'))); s.a2 = go(s.a2, O.Y_A2, dt, v('arm.move'));
@@ -1439,7 +1439,7 @@ const FREE = { place: 1, wait: 1, safe: 1, done: 1 };
 // A = { P, R, S 应对.json, B 恢复.json, M 管理.json }；o = { S 换一张联锁表, cfg 手动台的写法, keep 留几拍记录 }
 function makeDesk(A, o = {}) {
   const { P, R, B } = A, S = o.S || A.S, v = (k) => P[k].v, dt = v('scan'), N = 5, keep = o.keep || 0, log = [], rec = []; let set = setOf(P, R), rcp = null;
-  const G = makeGuard(P, S, o.ilk !== false), plant = makePlant(P, set, [], 'load'), faults = new Set(); let judge, jm = makeJudgeM(P), rc = makeRecover(P, B), hand = makeHand(P, set, G, HOME_O, o.cfg), ctl = null, mode = 'auto', t = 0, I = null, O = { ...HOME_O }, pressed = false, touched = false, ran = false, gone = null, rstAt = null, red = {}, way = null, dirty = false;
+  const G = makeGuard(P, S, o.ilk !== false), plant = makePlant(P, set, [], 'load', o.drift), faults = new Set(); let judge, jm = makeJudgeM(P), rc = makeRecover(P, B), hand = makeHand(P, set, G, HOME_O, o.cfg), ctl = null, mode = 'auto', t = 0, I = null, O = { ...HOME_O }, pressed = false, touched = false, ran = false, gone = null, rstAt = null, red = {}, way = null, dirty = false;
   const freshJ = () => { judge = makeJudge(P, { dhf: 0 }); }; freshJ();
   const say = (text, x = {}) => log.push({ t, text, ...x }), pull = () => { const L = ctl ? ctl.log : hand.log; for (; L.i = L.i || 0, L.i < L.length; L.i++) log.push({ ...L[L.i], t }); };
   const conf = () => ({ ...CFG, head: set.sec.rinse1head, chead: set.sec.sc1head, bk: { lim: v('back.lim'), more: v('back.more'), rewet: v('back.rewet') } });
@@ -1452,7 +1452,7 @@ function makeDesk(A, o = {}) {
       I = plant.inputs(); if (gone !== null && t >= gone) { plant.put(0); gone = null; } const s0 = ctl ? null : hand.log.length;
       O = { ...(ctl ? ctl.scan(I) : hand.scan(I)) }; const s = st(), asked = ctl ? [] : hand.log.slice(s0).filter((e) => e.did && e.x && NOZ[e.y]).map((e) => NOZ[e.y]); if (!ctl && mode === 'hand' && hand.log.slice(s0).some((e) => e.did && ((e.x && NOZ[e.y]) || (e.y === 'Y_BSW' && e.x)))) touched = true; if (ctl && FREE[s.step] !== 1) rc.note(I, s, t); else if (ctl && s.step === 'safe') rc.note(I, s, t); pull();
       if (keep) { rec.push({ t, I, O, st: s, x: plant.truth(true) }); if (rec.length > keep) rec.shift(); }
-      for (let j = 1; j <= N; j++) { plant.step(O, dt / N); const x = plant.peek(), q = t + j * dt / N; if (!o.nojudge) { judge.see(q, x, O, s, dt / N); jm.see(q, x, O, { asked, hand: !ctl, press: pressed, lend: G.mem.lend.sc1 || G.mem.lend.dhf || s.moved }, dt / N); pressed = false; } }
+      for (let j = 1; j <= N; j++) { plant.step(O, dt / N); if (!o.nojudge) { const x = plant.peek(), q = t + j * dt / N; judge.see(q, x, O, s, dt / N); jm.see(q, x, O, { asked, hand: !ctl, press: pressed, lend: G.mem.lend.sc1 || G.mem.lend.dhf || s.moved }, dt / N); pressed = false; } }
       if (!o.nojudge) { for (const k of judge.red()) if (KEEP.includes(k) && !(k in red)) red[k] = t; for (const k in jm.bad) if (!(k in red)) red[k] = jm.bad[k]; } t += dt; return D;
     },
     run(sec) { for (let i = 0; i < Math.round(sec / dt); i++) D.step(); return D; },

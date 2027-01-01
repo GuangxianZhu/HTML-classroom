@@ -4628,7 +4628,7 @@ const M = ['sc1', 'water', 'dhf', 'ipa'], zero = () => ({ sc1: 0, water: 0, dhf:
 const R_Y = [['base', 'Y_RB'], ['acid', 'Y_RA'], ['water', 'Y_RW'], ['org', 'Y_RO']], NOZ = [['sc1', 'Y_SC1', 'Y_SB_S', 'a1', 'A_SC1'], ['dhf', 'Y_DHF', 'Y_SB_D', 'a1', 'A_DHF'], ['water', 'Y_WTR', 'Y_SB_W', 'a2', 'A_WTR'], ['ipa', 'Y_IPA', 'Y_SB_I', 'a2', 'A_IPA']], DRY = { sc1: 'noSc1', dhf: 'noDhf', ipa: 'noIpa' }, FILL = [['sc1', 'Y_F1'], ['dhf', 'Y_F2']], REC = [['sc1Rec', 'sc1'], ['dhfRec', 'dhf']], WST = [['acidWaste', 'sc1'], ['baseWaste', 'dhf']];
 
 // 安全回路（急停、门、断电、IPA 气体）也在这里：它是硬件，不听程序的，切断以后要人复位才放开
-// drift：传感器读数偏了多少（恢复页用），真实的东西不变，只有读数变
+// drift：传感器读数偏了多少（恢复页用），真实的东西不变，只有读数变；dv 例外，是 SC1 切换阀真的走多少秒（记录页用）
 function makePlant(P, set, faults, from = 'load', drift = {}) {
   const bad = new Set(faults), has = (k) => bad.has(k);
   const val = new Map(Object.entries(P).map(([k, p]) => [k, p.v])), v = (k) => val.get(k), mid = from === 'main', cold0 = has('tankCold');
@@ -4657,7 +4657,7 @@ function makePlant(P, set, faults, from = 'load', drift = {}) {
       // 安全回路和弹簧：切断以后，液体全关，切换阀弹回排废，夹爪靠弹簧夹住；没有电或没有气，环、手臂、风门停在原位
       const off = sf.cut || has('air'), held = off, O = off || sf.gas ? { ...cmd } : cmd; if (off) { O.Y_SC1 = O.Y_DHF = O.Y_WTR = O.Y_IPA = O.Y_DV = O.Y_DA = O.Y_BSW = O.Y_BSN = O.Y_N2 = O.Y_UCL = 0; O.Y_SB_S = O.Y_SB_D = O.Y_SB_W = O.Y_SB_I = 1; } if (sf.cut) { O.A_RPM = 0; O.Y_H1 = O.Y_F1 = O.Y_F2 = 0; } if (sf.gas) O.Y_IPA = 0;
       waf.t += dt; s.clamp = go(s.clamp, waf.t > 0 && O.Y_UCL && !has('uclFail') ? 0 : 1, dt, v('clamp.move'));
-      if (!((has('valveStuck') || has('lsLie')) && up(s.dv)) && !(has('recStuck') && dn(s.dv))) s.dv = go(s.dv, O.Y_DV ? 1 : 0, dt, v(has('valveSlow') ? 'fault.slow' : 'valve.move')); if (!(has('dhfStuck') && up(s.da))) s.da = go(s.da, O.Y_DA ? 1 : 0, dt, v('valve.move'));
+      if (!((has('valveStuck') || has('lsLie')) && up(s.dv)) && !(has('recStuck') && dn(s.dv))) s.dv = go(s.dv, O.Y_DV ? 1 : 0, dt, drift.dv || v(has('valveSlow') ? 'fault.slow' : 'valve.move')); if (!(has('dhfStuck') && up(s.da))) s.da = go(s.da, O.Y_DA ? 1 : 0, dt, v('valve.move'));
       if (!held) {
       for (const [r, y] of R_Y) if (!(r === 'acid' && has('ringStuck') && !O.Y_RA)) s[r] = go(s[r], O[y] ? 1 : 0, dt, v('ring.move'));
       if (!has('armStuck') || O.Y_A1 === 0 || s.a1 > .6) s.a1 = go(s.a1, O.Y_A1, dt, v('arm.move')); else s.a1 = Math.min(.6, go(s.a1, 1, dt, v('arm.move'))); s.a2 = go(s.a2, O.Y_A2, dt, v('arm.move'));

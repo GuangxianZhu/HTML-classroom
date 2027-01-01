@@ -113,6 +113,12 @@
 
 <a href="https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/%E7%AE%A1%E7%90%86.html"><img src="docs/previews/clean-hand.webp" width="360" alt="处理腔剖面和手动操作台：按开水被挡住，写着还差什么"></a>
 
+### [报警履历、趋势、上报：机器停过以后，怎么说得清](https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/%E8%AE%B0%E5%BD%95.html)
+
+一班洗八片，报警响了 9 条，其实只停了 6 次。每次标出第一条，再算哪一样最耽误时间：门开了三次才 85 秒，阀卡一次就是五分钟。曲线每秒记一个数，看不见 0.2 秒的断流，换一种记法就看得见。七张表能导出，还有一份给工厂通信用的接口表。属于上面的单片清洗虚拟机台 · [源码和说明](%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/)
+
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/%E8%AE%B0%E5%BD%95.html"><img src="docs/previews/clean-log.webp" width="360" alt="一班的时间带和停机列表：第五次停机展开，四条报警按先后排好，第一条标红"></a>
+
 ### [干燥腔停下以后怎么恢复：先看压力，再谈片子](https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/%E5%B9%B2%E7%87%A5%E6%81%A2%E5%A4%8D.html)
 
 高压干燥腔停在 160 个大气压，门打不开，片子也在里面。压力一直在，等多久都行；压力放掉过，片子就可疑。断电、断气、漏气、泵停、死机，10 种起因放到 10 个时刻，看该接着干、重走一遍送检，还是放空等人来取。再看重启时输出先归零为什么会把锁销拔掉，压力表和流量计慢慢变坏时怎么用腔体自己来核对 · [源码和说明](%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/)

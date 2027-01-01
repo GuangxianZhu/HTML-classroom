@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>报警履历、趋势、上报 · 单片清洗虚拟机台</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+  <h1>报警履历、趋势、上报</h1>
+  <p>机器停过以后，怎么说得清当时发生了什么 · <a href="index.html">湿洗</a> · <a href="管理.html">手动和配方</a> · <a href="恢复.html">恢复</a></p>
+</header>
+<nav id="tabs"><a href="#1">1 履历</a><a href="#2">2 趋势</a><a href="#3">3 导出</a><a href="#4">4 工厂</a><a href="#5">5 约定</a></nav>
+<div id="shift" role="group" aria-label="看哪一班"></div>
+<main>
+<section id="c1">
+  <h2 id="h-title"></h2>
+  <p class="key" id="h-key"></p>
+  <canvas id="line" class="fig" role="img" aria-label="这一班的时间带，圆圈是停机"></canvas>
+  <ul id="leg"></ul>
+  <div class="sg" id="how"></div>
+  <div id="stops"></div>
+  <h3>先修哪一样</h3>
+  <p id="rk-say"></p>
+  <div class="sg" id="by"></div>
+  <div id="rank"></div>
+  <h3>自己排一次故障</h3>
+  <details id="mine"><summary>选一种故障、坏在哪一步，机器当场跑两片</summary>
+    <div class="row"><label>坏什么<select id="m-f"></select></label><label>坏在哪一步<select id="m-c"></select></label><label>人过多久来处理<select id="m-t"><option value="20">20 秒</option><option value="60" selected>1 分钟</option><option value="300">5 分钟</option></select></label></div>
+    <button class="go" id="m-go">跑两片</button> <span id="m-say" role="status"></span>
+  </details>
+  <h3>第一条，多半就是起因</h3>
+  <p>同一次停机里，后面的报警常常是被第一条带出来的。断电那次最明显：驱动器没电，风门和手臂停在半路，跟着又响了三条。</p>
+  <p id="h-odd"></p>
+</section>
+<section id="c2">
+  <h2>曲线要留到一秒以内</h2>
+  <p class="key" id="t-key"></p>
+  <p class="note">看整班，或者只看某一次停机的前后：</p>
+  <div class="sg" id="range"></div>
+  <div class="sg" id="mode"></div>
+  <canvas id="lanes" class="fig" role="img" aria-label="转速、流量、抽力、罐温、液量的曲线"></canvas>
+  <div id="read" aria-live="off"></div>
+  <p class="note">按住图左右移，读那一刻的数。</p>
+  <p id="t-say"></p>
+  <h3>三种记法，各占多少地方</h3>
+  <div class="scroll"><table class="nums" id="cost"></table></div>
+  <p>所以分两份存：平时每秒两个数，一直留着；出了事，再把前 {{rec.pre}} 秒、后 {{rec.post}} 秒每拍都留下。</p>
+  <h2>一条报警都没有，也在变坏</h2>
+  <p>每洗一片，记下 SC1 切换阀走了几秒。拖动下面的滑块，看到第几片才看得出来。</p>
+  <div id="n-row"><input type="range" id="seen" min="1" max="13" aria-label="看到第几片"><output id="n-out"></output></div>
+  <canvas id="wear" class="fig" role="img" aria-label="每片切换阀走了几秒"></canvas>
+  <p id="told"></p>
+</section>
+<section id="c3">
+  <h2>七张表，打开就能用</h2>
+  <p class="key">存成 CSV（逗号分开的文字表格），表格软件双击就开。<b>每张表都带时刻</b>，用的是同一只钟，靠它对到一起。</p>
+  <div id="files"></div>
+  <div id="prev"></div>
+  <h3>打开以后，先做这三件</h3>
+  <ol class="plain">
+    <li>看“停机”表，按“停下到重新动”从大到小排。最上面那一行，最值得修。</li>
+    <li>记下它的时刻，到“每秒”表里找同一行，往上看十几行。</li>
+    <li>还看不清先后，就打开那次的“出事前后”，那里 0.05 秒一行。</li>
+  </ol>
+  <p class="note">时刻带三位小数。有的表格软件把它当文字，照样能排先后；要算差多少秒，用旁边“第几秒”那一列。</p>
+</section>
+<section id="c4">
+  <h2>要告诉工厂什么，听工厂什么</h2>
+  <p class="key">工厂那头的电脑叫<b>上位机</b>。这一章是写给两边对的表，<b>只写清楚，没有接通</b>。下面的“机器说了什么”是真的从上面那一班里算出来的。</p>
+  <h3>一片洗完，要说多少句</h3>
+  <div class="sg" id="m-w"></div>
+  <div id="msgs"></div>
+  <h3>机器主动说的</h3>
+  <div class="scroll"><table class="nums" id="evs"></table></div>
+  <h3>报警分三类说</h3>
+  <p>工厂收到编号，要马上知道急不急。</p>
+  <div class="scroll"><table class="nums" id="cls"></table></div>
+  <h3>工厂随时能问的</h3>
+  <div class="scroll"><table class="nums" id="vars"></table></div>
+  <h3>工厂能叫机器做的</h3>
+  <div class="scroll"><table class="nums" id="cmds"></table></div>
+  <h3>远程没有的</h3>
+  <div class="scroll"><table class="nums" id="never"></table></div>
+  <h3>听谁的，分三档</h3>
+  <p>在机器旁边换。换到本地，不用等工厂同意。</p>
+  <div class="scroll"><table class="nums" id="ctl"></table></div>
+  <h3>通信断了怎么办</h3>
+  <div class="scroll"><table class="nums" id="cutoff"></table></div>
+  <h3>用哪几份行业标准</h3>
+  <p>半导体工厂大多用 SEMI（国际半导体产业协会）的这几份。这里只写名字和用途，原文要向 SEMI 取。</p>
+  <div class="scroll"><table class="nums" id="std"></table></div>
+  <p class="note">用途参考 <a href="https://semi.org/en/standards-watch-2022-Sept/intro-to-semi-communication-standards">SEMI 的通信标准介绍</a>和 <a href="https://www.semi.org/en/industry-groups/smart-manufacturing/standards">SEMI 的标准列表</a>。表里的 S几F几 是常见用法，没有逐条对过原文，真要做之前照现行版本核一遍。</p>
+</section>
+<section id="c5">
+  <h2>要做到什么</h2>
+  <div id="reqs"></div>
+  <h2>页面里的数字</h2>
+  <div class="scroll"><table class="nums" id="params"></table></div>
+  <h2>哪些是简化</h2>
+  <ul class="plain">
+    <li>示范的两班是虚拟机台真的跑出来的，可是哪一片坏什么，是排好的。真机的故障没有这么整齐。</li>
+    <li>来处理的人每次都照章办事：先修好，再复位，再按开始。处理多久也是排好的。</li>
+    <li>记录只在这一页里，关掉就没了。真机要存在断电不丢的地方，还要定期搬到机器外面。</li>
+    <li>机器只有一只钟。真机要和工厂对时，对完要在履历里留一行。</li>
+    <li>估“第几片到线”用的是一条直线。真的磨损常常越到后面越快，只能当提醒。</li>
+    <li>上位机没有接，第 4 章的命令一条都没实现。</li>
+    <li>只管湿洗腔。全部是虚构参数，不能当真机的设定值。</li>
+  </ul>
+</section>
+</main>
+<script>
+/*JS*/
+</script>
+</body>
+</html>
