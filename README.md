@@ -107,6 +107,12 @@
 
 <a href="https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/%E6%81%A2%E5%A4%8D.html"><img src="docs/previews/clean-back.webp" width="480" alt="清洗腔剖面和片上液体的变化：断电后液膜干掉，按恢复以后重新冲水"></a>
 
+### [手动、配方、权限：人直接动手，靠什么不出事](https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/%E7%AE%A1%E7%90%86.html)
+
+一台一直开着的虚拟清洗机，手动按钮随便按。药液流着去开水、没夹住就想转，联锁当场挡住，并写出还差什么。15 种状态 × 40 颗按钮全按过一遍：只用配着自动程序写的 18 条联锁，有 38 格会闯祸，补到 39 条以后一格都没有。配方改一个数，要写理由、试跑一整片、换一个人批准。属于上面的单片清洗虚拟机台 · [源码和说明](%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/)
+
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/%E7%AE%A1%E7%90%86.html"><img src="docs/previews/clean-hand.webp" width="360" alt="处理腔剖面和手动操作台：按开水被挡住，写着还差什么"></a>
+
 ### [干燥腔停下以后怎么恢复：先看压力，再谈片子](https://guangxianzhu.github.io/HTML-classroom/%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/%E5%B9%B2%E7%87%A5%E6%81%A2%E5%A4%8D.html)
 
 高压干燥腔停在 160 个大气压，门打不开，片子也在里面。压力一直在，等多久都行；压力放掉过，片子就可疑。断电、断气、漏气、泵停、死机，10 种起因放到 10 个时刻，看该接着干、重走一遍送检，还是放空等人来取。再看重启时输出先归零为什么会把锁销拔掉，压力表和流量计慢慢变坏时怎么用腔体自己来核对 · [源码和说明](%E5%8D%95%E7%89%87%E6%B8%85%E6%B4%97%E8%99%9A%E6%8B%9F%E6%9C%BA%E5%8F%B0/)

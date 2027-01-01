@@ -16,7 +16,7 @@ for (const s of R.steps) { for (const k of ['rpm', 'flow', 'sec']) assert(KIND.i
 assert(Q.items.length >= 25); Q.items.forEach((r, i) => { assert.equal(r.id, 'REQ-' + String(i + 1).padStart(3, '0')); assert(KIND.includes(r.b) && Q.groups[r.g] && r.why, r.id); (r.src || []).forEach((x) => assert(Q.sources[x], x)); assert(r.live ? C[r.id] : r.act || r.saf || /^阶段 \d/.test(r.later), r.id + ' 没人盯'); if (r.b === '资料') assert(r.src?.length, r.id); });
 
 // 2. 文案里的数字都从 JSON 来：去掉 {{…}} 和白名单之后，不许再有数字
-const allow = /一共 18 条|第 4、5、6 章|T-\d+|ALM-\d+|\d+-\d 开水|第 \d、\d 章|SC[12]|水洗 [12]|REQ-\d+|第 \d 章|阶段 \d|1 公里|前后 6 秒|断 1 秒|1 秒后|大约 \d 秒|\d+ 倍|<[^>]+>|&\w+;|\b0 (秒|mL)|\d 点输[出入]/g, words = [];
+const allow = /一共 39 条|第 4、5、6 章|T-\d+|ALM-\d+|\d+-\d 开水|第 \d、\d 章|SC[12]|水洗 [12]|REQ-\d+|第 \d 章|阶段 \d|1 公里|前后 6 秒|断 1 秒|1 秒后|大约 \d 秒|\d+ 倍|<[^>]+>|&\w+;|\b0 (秒|mL)|\d 点输[出入]/g, words = [];
 for (const s of R.steps) words.push(s.do, s.why, s.skip); for (const r of Q.items) words.push(r.req, r.why, r.name); for (const p of Object.values(P)) if (p.why) words.push(['sc1.temp', 'dhf.ratio', 'dhf.ref', 'water.nu', 'ipa.nu', 'water.gamma', 'ipa.gamma'].some((k) => P[k] === p) ? '' : p.why);
 words.push(...TT.opts.flatMap((o) => o.pick.map((p) => p[1])), ...Object.values(TT.alarms).flatMap((k) => [k.name, k.when, k.do]), ...TT.layers.map((l) => l[1]), ...Object.values(V.faults).flatMap((k) => [k.name, k.say]), ...V.tests.flatMap((k) => [k.name, k.see]), ...TB.presets.flatMap((p) => [p.name, p.see]), ...Object.values(S7.faults).flatMap((k) => [k.name, k.say, k.on]), ...S7.events.map((e) => e.why), ...Object.values(S7.acts).map((x) => x.say), ...Object.values(S7.ends).map((x) => x.say), ...S7.ilk.flatMap((k) => [k.name, k.why]), ...S7.tests.flatMap((k) => [k.name, k.see]));
 words.push(...rd('page.html').split('<main>')[1].split('</main>')[0].split('\n').map((l) => l.replace(/<h2>1|>[123] /g, '>')));
@@ -103,7 +103,7 @@ if (T3) {
 if (T4) {
   // 表没有空格：每种异常在每个阶段都写了做什么；每条报警都有人响；联锁引用的点都在点表里
   const tags = new Set(IO.points.map((p) => p.tag)); for (const e of [...S7.events, S7.other]) { for (const p in S7.phases) assert(S7.acts[e.act[p]], `${e.id || '其余'} 在${S7.phases[p]}没写怎么办`); if (e.alm) assert(TT.alarms[e.alm], e.alm); if (e.t) assert(P[e.t], e.t); }
-  for (const k of S7.ilk) { assert(tags.has(k.y), k.y); for (const c of k.need.flatMap((x) => x.split('|'))) assert(tags.has(c) || S7.conds[c], c); } assert.equal(S7.ilk.length, 18); assert.deepEqual([...FAULTS].sort(), [...Object.keys(V.faults).filter((k) => k !== 'none'), ...Object.keys(S7.faults)].sort(), '有故障没放进矩阵');
+  for (const k of S7.ilk) { assert(tags.has(k.y), k.y); for (const c of k.need.flatMap((x) => x.split('|'))) assert(tags.has(c) || S7.conds[c], c); } assert.equal(S7.ilk.length, 39); assert.deepEqual([...FAULTS].sort(), [...Object.keys(V.faults).filter((k) => k !== 'none'), ...Object.keys(S7.faults)].sort(), '有故障没放进矩阵');
   // 没有故障的时候，装上联锁和应对，和第 5 章一模一样
   { const a = runWafer(P, R), b = runSafe(P, R, S7, { list: [] }); assert.equal(a.rec.length, b.rec.length); a.rec.forEach((r, i) => assert.deepEqual(r.O, b.rec[i].O)); assert.equal(b.log.filter((l) => l.ilk).length, 0); assert.deepEqual(b.J.red, []); flat(b); }
   // 每个场景符合预期，液体账平

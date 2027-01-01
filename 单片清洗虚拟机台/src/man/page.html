@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>手动、配方、权限 · 单片清洗虚拟机台</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+  <h1>手动、配方、权限</h1>
+  <p>人直接动手的时候，靠什么不出事 · <a href="index.html">湿洗</a> · <a href="恢复.html">恢复</a> · <a href="图纸.html">图纸</a></p>
+</header>
+<nav id="tabs"><a href="#1">1 手动</a><a href="#2">2 每颗都按</a><a href="#3">3 配方</a><a href="#4">4 约定</a></nav>
+<div id="who" role="group" aria-label="现在是谁在操作"></div>
+<main>
+<section id="c1">
+  <h2>自己按按看，闯不了祸</h2>
+  <p class="key">手动的命令，出门前过的是<b>自动程序那一张联锁表</b>。条件不够就挡住，当场作废，并且写出还差什么。</p>
+  <div class="walk" id="desk">
+    <div id="msg" class="badge" aria-live="polite"></div>
+    <div class="see">
+      <canvas id="chamber" class="fig" role="img" aria-label="处理腔剖面"></canvas>
+      <div id="stat"></div>
+      <div class="bar" id="main"></div>
+    </div>
+    <div class="say"><div id="pad"></div></div>
+  </div>
+  <p class="note" id="lay">按钮发灰，是现在按了会被挡住。照样能按，按了会写出差什么。</p>
+  <h3>看例子</h3>
+  <div class="chips" id="scenes"></div>
+  <p class="see2" id="see"></p>
+  <details id="d-log" open><summary>刚才发生的事</summary><ol id="log"></ol></details>
+  <h3>手动比自动多的三条规矩</h3>
+  <ol class="plain">
+    <li><b>挡住就作废</b>。命令要是留着等，条件一好，阀就在没人想到的时候自己开了。</li>
+    <li><b>没人动就自己关</b>。{{man.idle}} 秒没人按，液体和主轴都停。</li>
+    <li><b>出异常一律全停</b>。自动时会先救片子，手动时人就在旁边，先保人。</li>
+  </ol>
+  <h3>换回自动的时候</h3>
+  <div class="scroll"><table class="nums">
+    <tr><th>片子碰过什么</th><th>按“开始”以后走哪条路</th></tr>
+    <tr><td>一滴都没碰过</td><td>回到原位，从头开始</td></tr>
+    <tr><td>自动洗到一半停下，手动没开过液体</td><td>照<a href="恢复.html">恢复表</a>走</td></tr>
+    <tr><td>手动开过液体</td><td><b>冲净甩干，退出等人判定</b>。程序说不清药液碰了多久</td></tr>
+  </table></div>
+  <p>换方式的那一刻，<b>一个输出都不动</b>。要动，得再按一次“开始”。</p>
+</section>
+<section id="c2">
+  <h2>原来的 18 条，手动一按就漏</h2>
+  <p class="key" id="m-key"></p>
+  <p>原因很简单：那 18 条是配着自动程序写的。自动程序从不在 SC1 流着的时候降碱环，所以没人想到要写。<b>人会。</b></p>
+  <div class="bar" id="m-tab"></div>
+  <div class="scroll tall"><table id="mx"></table></div>
+  <ul id="m-leg"></ul>
+  <div id="cell" class="see2"></div>
+  <h3>补之前，漏在哪里</h3>
+  <ul class="plain" id="leak"></ul>
+  <p id="m-mk"></p>
+  <h3>现在的联锁表</h3>
+  <p>新补的用颜色标出。自动程序也用这张表：31 种故障 × 17 步重新跑过，<b>527 格结果一格没变</b>，说明补的这些不会挡住正常干活。</p>
+  <div class="scroll"><table class="nums" id="ilk"></table></div>
+</section>
+<section id="c3">
+  <h2>改一个数，要过三道关</h2>
+  <p class="key"><b>范围 → 试跑 → 别人批准。</b>每个数都在范围里，合在一起也可能不行，所以送审之前先在虚拟机台上洗一整片。</p>
+  <h3>点一个例子</h3>
+  <div class="chips" id="demo"></div>
+  <div id="book"></div>
+  <h3>改动记录</h3>
+  <p class="note" id="audit"></p>
+  <div class="scroll"><table class="nums" id="hist"></table></div>
+  <div class="bar flat"><button id="csv">导出记录（表格）</button><button id="wipe">清空，从 V1 重来</button></div>
+</section>
+<section id="c4">
+  <h2>谁能做什么</h2>
+  <p class="key">级别越高，能改的越多。可是<b>停机不看级别，联锁哪一级都拆不掉</b>。</p>
+  <div class="scroll"><table class="nums" id="perm"></table></div>
+  <h2>三种数，三种管法</h2>
+  <div class="scroll"><table class="nums">
+    <tr><th></th><th>是什么</th><th>谁能改</th></tr>
+    <tr><td><b>配方</b></td><td>片子要洗多久、转多快</td><td>工程师改，主管批</td></tr>
+    <tr><td><b>机器参数</b></td><td>阀走多久算超时、报警线</td><td>跟着机器走，改了要重跑故障矩阵</td></tr>
+    <tr><td><b>联锁</b></td><td>什么条件下不许动</td><td>画面上改不了，要改程序</td></tr>
+  </table></div>
+  <h2>要做到什么</h2>
+  <div id="reqs"></div>
+  <h2>页面里的数字</h2>
+  <details><summary>参数和依据</summary><div class="scroll"><table class="nums" id="params"></table></div></details>
+  <h2>哪些是简化</h2>
+  <ul class="plain">
+    <li>换人只要点一下，没有密码。真机要有账号，离开要自动退出登录。</li>
+    <li>配方和记录存在这台设备的浏览器里，换一台就看不到。真机要存在机器外面，还要备份。</li>
+    <li>记录用一串指纹接起来，能看出中间哪行被改过，防不住整本重写。</li>
+    <li>有些机器有维修用的联锁旁路钥匙。这里不做，要做的话得单独评审。</li>
+    <li>联锁记得片上碰过什么。真机要把这份记忆存在断电不丢的地方；这里重启以后会忘掉，还没补。</li>
+    <li>只管湿洗腔。全部是虚构参数，不能当真机的设定值。</li>
+  </ul>
+</section>
+</main>
+<script>
+/*JS*/
+</script>
+</body>
+</html>
