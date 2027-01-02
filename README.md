@@ -11,6 +11,12 @@
 
 想下载到手机上断网看：[离线网页合集](https://guangxianzhu.github.io/HTML-classroom/offline-html/)，一个项目一个文件，压小了，也能一次全下 · [说明](offline-html/)
 
+### [薄荷茶：热水冲下去的那一刻](https://guangxianzhu.github.io/HTML-classroom/%E8%96%84%E8%8D%B7%E8%8C%B6/index.html)
+
+热水冲过一网薄荷叶，气泡翻上来，蒸汽往上卷。鼠标划过去能把蒸汽吹散；可以从空杯倒起、拆开看、切成网格，也能全屏当动态壁纸 · [源码和说明](%E8%96%84%E8%8D%B7%E8%8C%B6/)
+
+<a href="https://guangxianzhu.github.io/HTML-classroom/%E8%96%84%E8%8D%B7%E8%8C%B6/index.html"><img src="docs/previews/mint-tea.webp" width="360" alt="热水冲薄荷：蒸汽升起，薄荷叶、滤网、玻璃杯拆开，再切成网格"></a>
+
 ### [真空感应熔炼炉：从头炼一炉](https://guangxianzhu.github.io/HTML-classroom/%E7%9C%9F%E7%A9%BA%E6%84%9F%E5%BA%94%E7%86%94%E7%82%BC%E7%82%89/index.html)
 
 500 kg 真空感应炉整台剖开：三台泵接力抽真空，料篮从气闸送进去，坩埚绕着炉嘴翻过来，钢液过挡渣墙和过滤片浇成三支锭子。拖着记录曲线走，拖到哪，炉子就动到哪。最后有一张检查表，请懂行的师傅逐条打勾打叉 · [源码和说明](%E7%9C%9F%E7%A9%BA%E6%84%9F%E5%BA%94%E7%86%94%E7%82%BC%E7%82%89/)

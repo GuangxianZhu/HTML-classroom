@@ -1,0 +1,9 @@
+blender_path.txt
+*.blend
+*.blend1
+__pycache__/
+web/node_modules/
+blender/out/
+blender/cache/steam.vdb
+blender/cache/S_*.npy
+blender/cache/proj_*.npy

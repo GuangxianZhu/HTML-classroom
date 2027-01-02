@@ -50,7 +50,8 @@
  {"group": "其他", "items": [
   ["A", "上海迪士尼3D地图", ["../GeneralUsing/shanghai-disney-map/index.html"]],
   ["B", "从图纸到17张表", ["../GeneralUsing/design-doc-tables/tutorial/index.html"]],
-  ["C", "别墅网页看房", ["../GeneralUsing/modern-villa/web/dist/villa.html"]]]}
+  ["C", "别墅网页看房", ["../GeneralUsing/modern-villa/web/dist/villa.html"]],
+  ["49", "薄荷茶"]]}
 ],
  "skip": {
   "上海十一天": "家庭行程页，不放进演示合集",

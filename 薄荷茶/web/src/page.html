@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>热水冲薄荷</title>
+<meta name="claude:search" content="一杯正在冲热水的薄荷茶，可以当动态壁纸看的实时 3D 场景。鼠标划过能吹散蒸汽，拖动转视角，可以停水、从空杯倒起、拆开看结构、看网格。黑底逆光，玻璃杯、滤网、薄荷叶、亚麻布。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--ink:#e6ecf5;--dim:#93a1b8;--leaf:#a8d84a}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#000;color:var(--ink);overflow:hidden;font:15px/1.5 "HarmonyOS Sans SC","PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}#c:active{cursor:grabbing}
+#hud,#bar,#toast{transition:opacity .6s}
+#hud{position:fixed;right:max(24px,2.6vw);top:max(20px,2.6vh);text-align:right;pointer-events:none;color:var(--dim);font-size:14px;text-shadow:0 1px 8px #000}
+#hud b{font-weight:500;color:var(--ink);font-size:19px;font-variant-numeric:tabular-nums;margin-left:6px}
+#bar{position:fixed;left:50%;bottom:max(18px,2.4vh);transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:4px;width:max-content;max-width:calc(100vw - 20px);padding:5px;border-radius:14px;background:rgba(10,14,22,.66);backdrop-filter:blur(14px)}
+button{font:inherit;color:var(--ink);background:none;border:0;border-radius:10px;min-height:44px;padding:0 15px;cursor:pointer;white-space:nowrap}
+button:hover{background:rgba(160,185,225,.14)}button:focus-visible{outline:2px solid var(--leaf);outline-offset:-2px}
+button[aria-pressed=true]{color:var(--leaf)}
+.idle #bar,.idle #hud,.bare #bar,.bare #hud{opacity:0}.bare #bar{pointer-events:none}.idle #c{cursor:none}
+#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);opacity:0;pointer-events:none;text-shadow:0 1px 10px #000}#toast.on{opacity:1}
+#labels{position:fixed;inset:0;pointer-events:none;opacity:0}
+.lb{position:absolute;left:0;top:0;padding-left:54px;white-space:nowrap;line-height:1.35;margin-top:-10px;text-shadow:0 1px 8px #000}
+.lb::before{content:"";position:absolute;left:4px;top:10px;width:42px;height:1px;background:var(--dim)}
+.lb b{display:block;font-weight:500}.lb span{font-size:13px;color:var(--dim)}
+#load,#err{position:fixed;inset:0;display:grid;place-items:center;color:var(--dim);background:#000;padding:24px;text-align:center}#err[hidden]{display:none}
+@media(max-width:600px){button{padding:0 11px}.lb{padding-left:26px}.lb::before{width:16px}.lb span{white-space:normal;display:block;width:104px}}
+@media(prefers-reduced-motion:reduce){#hud,#bar,#toast{transition:none}}
+</style></head><body>
+<canvas id="c" aria-label="热水冲进装着薄荷叶的玻璃杯，蒸汽升起"></canvas>
+<div id="hud"><div>水温<b><span id="temp">93</span> ℃</b></div><div>水深<b><span id="lvl">26</span> mm</b></div><div>浸泡<b id="steep">循环</b></div></div>
+<div id="labels"></div><div id="toast" role="status"></div>
+<div id="bar"><button id="bPour" aria-pressed="true">停水</button><button id="bNew">从空杯倒起</button><button id="bEx" aria-pressed="false">拆开</button><button id="bWire" aria-pressed="false">网格</button><button id="bSnd" aria-pressed="false">声音</button><button id="bHome">壁纸视角</button><button id="bHide" title="按 H 或双击画面恢复">隐藏界面</button></div>
+<div id="load">正在烧水…</div>
+<div id="err" hidden>这个页面需要 WebGL 2。请打开浏览器的硬件加速后刷新。</div>
+<script>__APP__</script></body></html>

@@ -1,0 +1,7 @@
+{
+  "name": "mint-tea-web",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs", "test": "node test.mjs" },
+  "dependencies": { "esbuild": "^0.28.2", "three": "0.188.0" }
+}
